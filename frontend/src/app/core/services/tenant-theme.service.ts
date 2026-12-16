@@ -1,87 +1,13 @@
+import { DEFAULT_THEME, THEME_PRESETS, ResolvedTenantTheme } from './school-theme-catalog';
 import { Injectable } from '@angular/core';
 import type {
   SchoolLoginBranding,
   SchoolThemeConfig,
   SchoolThemePreset,
 } from './schools-api.service';
-import { SCHOOL_THEME_PRESETS } from './schools-api.service';
+import { SCHOOL_THEME_PRESETS, PUBLIC_SCHOOL_THEME_PRESETS } from './schools-api.service';
 
 type TenantColorMode = 'light' | 'dark' | 'contrast';
-
-interface ResolvedTenantTheme extends SchoolThemeConfig {
-  primary: string;
-  primaryDark: string;
-  primaryLight: string;
-  secondary: string;
-  accent: string;
-  accentDark: string;
-  accentLight: string;
-  background: string;
-  surface: string;
-  surfaceAlt: string;
-  text: string;
-  textMuted: string;
-  border: string;
-  navBackground: string;
-  navBackgroundStrong: string;
-  navText: string;
-  navActiveText: string;
-  success: string;
-  warning: string;
-  danger: string;
-}
-
-const DEFAULT_THEME: ResolvedTenantTheme = {
-  primary: '#16603f',
-  primaryDark: '#0f4b33',
-  primaryLight: '#e8f1eb',
-  secondary: '#3b7b2c',
-  accent: '#f68f22',
-  accentDark: '#c16010',
-  accentLight: '#fff2e2',
-  background: '#f7f1e7',
-  surface: '#ffffff',
-  surfaceAlt: '#fbf5ec',
-  text: '#1d2a20',
-  textMuted: '#5d6a5f',
-  border: '#d7c8b2',
-  navBackground: '#173b2e',
-  navBackgroundStrong: '#0f2b22',
-  navText: '#f7f1e8',
-  navActiveText: '#fff7ed',
-  success: '#1f8b5f',
-  warning: '#f2b93c',
-  danger: '#d1302f',
-};
-
-const PREMIUM_NOIR_OR_THEME: ResolvedTenantTheme = {
-  preset: 'premium-noir-or',
-  primary: '#141414',
-  primaryDark: '#050505',
-  primaryLight: '#fff7cf',
-  secondary: '#e30613',
-  accent: '#ffd600',
-  accentDark: '#f0ad00',
-  accentLight: '#fff7cc',
-  background: '#fffaf0',
-  surface: '#ffffff',
-  surfaceAlt: '#fff7dc',
-  text: '#171717',
-  textMuted: '#645f56',
-  border: '#eadfbe',
-  navBackground: '#111111',
-  navBackgroundStrong: '#050505',
-  navText: '#fffdf4',
-  navActiveText: '#ffd600',
-  success: '#00a651',
-  warning: '#ffd600',
-  danger: '#e30613',
-};
-
-const THEME_PRESETS: Record<SchoolThemePreset, ResolvedTenantTheme> = {
-  'standard-doniso': { ...DEFAULT_THEME, preset: 'standard-doniso' },
-  'premium-noir-or': PREMIUM_NOIR_OR_THEME,
-};
 
 const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> }> = [
   {
@@ -180,14 +106,13 @@ export class TenantThemeService {
     const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
     const legacyEntry = LEGACY_THEMES.find((entry) => entry.match.test(identity));
     const legacyPremiumDisabled =
-      legacyEntry?.match.test('ladoniso') && !this.allowedPresetSet(branding).has('premium-noir-or');
+      legacyEntry?.match.test('ladoniso') &&
+      !this.allowedPresetSet(branding).has('premium-noir-or');
     const legacy = legacyPremiumDisabled ? {} : (legacyEntry?.theme ?? {});
     const presetId = this.presetId(branding);
     const preset = presetId ? THEME_PRESETS[presetId] : {};
     const theme =
-      branding?.theme?.preset && presetId !== branding.theme.preset
-        ? {}
-        : (branding?.theme ?? {});
+      branding?.theme?.preset && presetId !== branding.theme.preset ? {} : (branding?.theme ?? {});
 
     // Priorité : socle DONISO < compatibilité historique < preset partagé
     // < éventuels overrides de couleurs du tenant.
@@ -195,8 +120,9 @@ export class TenantThemeService {
   }
 
   private allowedPresetSet(branding?: SchoolLoginBranding | null): Set<SchoolThemePreset> {
-    const values = branding?.allowedThemePresets?.filter(this.isKnownPreset) ?? SCHOOL_THEME_PRESETS;
-    return new Set(values.length > 0 ? values : SCHOOL_THEME_PRESETS);
+    const values =
+      branding?.allowedThemePresets?.filter(this.isKnownPreset) ?? PUBLIC_SCHOOL_THEME_PRESETS;
+    return new Set(values);
   }
 
   private isKnownPreset(value: unknown): value is SchoolThemePreset {
@@ -281,10 +207,35 @@ export class TenantThemeService {
       };
     }
 
+    if (theme.preset === 'clair-de-lune') {
+      return {
+        ...theme,
+        primary: '#83c9ed',
+        primaryDark: '#b9e4fa',
+        primaryLight: '#10364b',
+        secondary: '#abd86b',
+        accent: '#f49bd0',
+        accentDark: '#ffd0ea',
+        accentLight: '#402037',
+        background: '#09151e',
+        surface: '#10232f',
+        surfaceAlt: '#172e3b',
+        text: '#f4f9fc',
+        textMuted: '#b5cbd6',
+        border: '#35515f',
+        navBackground: '#081722',
+        navBackgroundStrong: '#060f17',
+        navText: '#f4f9fc',
+        navActiveText: '#ffd07a',
+        success: '#86d7a1',
+        warning: '#ffd07a',
+        danger: '#ff9d9d',
+      };
+    }
     if (theme.preset === 'premium-noir-or') {
       return {
         ...theme,
-        primary: '#d81924',
+        primary: '#ff858b',
         primaryDark: '#ffb4b8',
         primaryLight: '#331317',
         secondary: '#ffd600',
@@ -307,22 +258,41 @@ export class TenantThemeService {
       };
     }
 
+    // Les couleurs saisies par l'école peuvent aller du noir au blanc.
+    // Les liens et les fonds de navigation ont donc des contraintes opposées.
+    const primary = this.onDark(theme.primary);
+    const accent = this.onDark(theme.accent);
     return {
       ...theme,
-      primary: this.mixHex(theme.primary, '#ffffff', 0.32),
-      primaryDark: this.mixHex(theme.primary, '#ffffff', 0.52),
-      primaryLight: this.mixHex(theme.primary, '#000000', 0.62),
+      primary,
+      primaryDark: this.mixHex(primary, '#ffffff', 0.35),
+      primaryLight: this.mixHex(primary, '#111713', 0.85),
+      secondary: this.onDark(theme.secondary),
+      accent,
+      accentDark: this.mixHex(accent, '#ffffff', 0.35),
+      accentLight: this.mixHex(accent, '#111713', 0.85),
       background: '#090d0b',
       surface: '#111713',
       surfaceAlt: '#18211c',
       text: '#f7faf8',
       textMuted: '#b7c2bc',
       border: '#314039',
+      navBackground: this.mixHex(theme.navBackground, '#070c0a', 0.89),
+      navBackgroundStrong: this.mixHex(theme.navBackgroundStrong, '#040806', 0.94),
       navText: '#f8faf9',
-      navActiveText: theme.accent,
-      success: this.mixHex(theme.success, '#ffffff', 0.18),
-      danger: this.mixHex(theme.danger, '#ffffff', 0.16),
+      navActiveText: accent,
+      success: this.onDark(theme.success),
+      warning: this.onDark(theme.warning),
+      danger: this.onDark(theme.danger),
     };
+  }
+
+  private onDark(hex: string): string {
+    for (const ratio of [0, 0.2, 0.35, 0.5, 0.65, 0.72]) {
+      const color = this.mixHex(hex, '#ffffff', ratio);
+      if (!this.isDark(color)) return color;
+    }
+    return '#b7c2bc';
   }
 
   private mixHex(base: string, target: string, targetRatio: number): string {

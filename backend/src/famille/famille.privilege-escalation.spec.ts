@@ -82,12 +82,17 @@ function buildService(
   };
 
   const service = new FamilleService(
-    {} as never, // eleveModel — non sollicité par ces méthodes
+    avecTransactions({}),
     userModel as never,
     {} as never, // crypto
     {} as never, // uploadService
     {} as never, // eleveAccess
     blocklist as never,
+    {
+      updateMany: jest
+        .fn()
+        .mockReturnValue({ exec: async () => ({ matchedCount: 1 }) }),
+    } as never,
   );
 
   return {
@@ -311,3 +316,16 @@ describe('FamilleService — cloisonnement de l’administration de comptes', ()
     });
   });
 });
+
+function avecTransactions(model: object): never {
+  return {
+    updateMany: jest
+      .fn()
+      .mockReturnValue({ exec: async () => ({ matchedCount: 1 }) }),
+    ...model,
+    db: {
+      transaction: async (operation: (session: object) => Promise<unknown>) =>
+        operation({}),
+    },
+  } as never;
+}

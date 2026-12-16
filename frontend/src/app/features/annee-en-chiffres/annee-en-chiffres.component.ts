@@ -1,7 +1,11 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { createRequestScope } from '../../shared/utils/request-scope';
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
+import { acquisAnnee } from '../../shared/utils/acquis-periode';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -16,7 +20,7 @@ import {
   AppreciationsApiService,
   Appreciation,
 } from '../../core/services/appreciations-api.service';
-import { currentSchoolYear, schoolYearMonths } from '../../shared/utils/school-year';
+import { schoolYearBounds, schoolYearMonths } from '../../shared/utils/school-year';
 
 interface Stat {
   key: string;
@@ -34,7 +38,12 @@ interface Stat {
   templateUrl: './annee-en-chiffres.component.html',
   styleUrl: './annee-en-chiffres.component.scss',
 })
-export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
+export class AnneeEnChiffresComponent implements OnInit {
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
+  private readonly activeYear = inject(AnneeScolaireActiveService);
+  readonly error = signal(false);
+  periode = this.activeYear.fallback();
   private auth = inject(AuthService);
   readonly ts = inject(TranslationService);
   private elevesApi = inject(ElevesApiService);
@@ -50,20 +59,15 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
   selectedId = signal<string | null>(null);
   loading = signal(true);
   stats = signal<Stat[]>([]);
-  displayed = signal<Record<string, number | undefined>>({});
   domainesData = signal<{ key: string; acquis: number; total: number }[]>([]);
   humeurData = signal({ heureux: 0, neutre: 0, triste: 0, total: 0 });
   photos = signal<GaleriePhoto[]>([]);
   lightboxUrl = signal<string | null>(null);
 
-  private animIntervals: ReturnType<typeof setInterval>[] = [];
-
   readonly selectedEnfant = computed(
     (): Eleve | null =>
       this.enfants().find((e) => e._id === this.selectedId()) ?? this.enfants()[0] ?? null,
   );
-
-  private readonly schoolMonths = schoolYearMonths(currentSchoolYear());
 
   readonly DOMAINS = [
     'Langage',
@@ -75,47 +79,64 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
-        this.enfants.set(enfants);
-        if (enfants.length > 0) this.loadForEnfant(enfants[0]._id);
-        else this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+    this.load();
   }
 
-  selectEnfant(id: string): void {
-    this.selectedId.set(id);
-    this.clearAnimations();
+  load(): void {
     this.loading.set(true);
-    this.loadForEnfant(id);
+    this.error.set(false);
+    forkJoin({ enfants: this.elevesApi.getEleves(this.ecoleId), annee: this.activeYear.resolve() })
+      .pipe(this.childReads.untilCancelled())
+      .subscribe({
+        next: ({ enfants, annee }) => {
+          this.enfants.set(enfants);
+          this.periode = annee;
+          if (enfants.length) this.selectEnfant(this.selection.initial(enfants));
+          else this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
-  private loadForEnfant(eleveId: string): void {
+  selectEnfant(eleveId: string): void {
+    if (eleveId === this.selectedId() && !this.error()) return;
+    this.childReads.cancel();
+    this.selection.remember(eleveId);
+    this.selectedId.set(eleveId);
+    this.lightboxUrl.set(null);
+    this.loading.set(true);
+    this.error.set(false);
+    const dates = schoolYearBounds(this.periode);
+    const months = schoolYearMonths(this.periode).map((m) =>
+      this.presencesApi.getByEleveMonth(eleveId, m.year, m.month),
+    );
     forkJoin({
       acquis: this.acquisApi.getByEleve(eleveId),
       galerie: this.galerieApi.getByEcole(this.ecoleId, undefined, eleveId),
-      vq: this.vqApi.getByEleve(eleveId),
-      appreciations: this.appreciationsApi.getByEleve(eleveId, currentSchoolYear()),
-    }).subscribe({
-      next: ({ acquis, galerie, vq, appreciations }) => {
-        const presObs = this.schoolMonths.map((m) =>
-          this.presencesApi.getByEleveMonth(eleveId, m.year, m.month),
-        );
-        forkJoin(presObs).subscribe({
-          next: (presMonths) => {
-            this.buildStats(acquis, galerie, vq, appreciations, presMonths.flat());
-            this.loading.set(false);
-          },
-          error: () => {
-            this.buildStats(acquis, galerie, vq, appreciations, []);
-            this.loading.set(false);
-          },
-        });
-      },
-      error: () => this.loading.set(false),
-    });
+      vq: this.vqApi.getByEleve(eleveId, { ...dates, limit: 300 }),
+      appreciations: this.appreciationsApi.getByEleve(eleveId, this.periode),
+      presences: months.length ? forkJoin(months) : of([]),
+    })
+      .pipe(this.childReads.untilCancelled())
+      .subscribe({
+        next: ({ acquis, galerie, vq, appreciations, presences }) => {
+          this.buildStats(
+            acquisAnnee(acquis, this.periode),
+            galerie.filter((p) => p.createdAt >= dates.dateDebut && p.createdAt < dates.dateFin),
+            vq,
+            appreciations,
+            presences.flat(),
+          );
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
   private buildStats(
@@ -125,13 +146,14 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
     appreciations: Appreciation[],
     presences: PresenceRecord[],
   ): void {
-    const joursPresent = presences.filter((p) => p.statut === 'present').length;
+    const sessions = presences.filter((p) => p.statut === 'present' || p.statut === 'cantine');
+    const joursPresent = new Set(sessions.map((p) => p.date.slice(0, 10))).size;
     const acquisCount = acquis.filter((a) => a.niveau === 'acquis').length;
     const enCoursCount = acquis.filter((a) => a.niveau === 'en_cours').length;
-    const activitesCount = vq.reduce((s, r) => s + r.activites.length, 0);
+    const activitesCount = vq.reduce((s, r) => s + (r.activites?.length ?? 0), 0);
     const bonneHumeur = vq.filter((r) => r.humeur === 'heureux' || r.humeur === 'excite').length;
     const tauxPresence =
-      presences.length > 0 ? Math.round((joursPresent / presences.length) * 100) : 0;
+      presences.length > 0 ? Math.round((sessions.length / presences.length) * 100) : 0;
 
     this.humeurData.set({
       heureux: vq.filter((r) => r.humeur === 'heureux' || r.humeur === 'excite').length,
@@ -210,42 +232,6 @@ export class AnneeEnChiffresComponent implements OnInit, OnDestroy {
       },
     ];
     this.stats.set(stats);
-
-    const init: Record<string, number> = {};
-    for (const s of stats) init[s.key] = 0;
-    this.displayed.set(init);
-
-    setTimeout(() => this.startAnimations(stats), 120);
-  }
-
-  private startAnimations(stats: Stat[]): void {
-    const duration = 1800;
-    const fps = 60;
-    const steps = Math.round(duration / (1000 / fps));
-    for (const stat of stats) {
-      if (stat.target === 0) continue;
-      let step = 0;
-      const interval = setInterval(() => {
-        step++;
-        const t = step / steps;
-        const value = Math.round((1 - Math.pow(1 - t, 3)) * stat.target);
-        this.displayed.update((v) => ({ ...v, [stat.key]: value }));
-        if (step >= steps) {
-          this.displayed.update((v) => ({ ...v, [stat.key]: stat.target }));
-          clearInterval(interval);
-        }
-      }, 1000 / fps);
-      this.animIntervals.push(interval);
-    }
-  }
-
-  private clearAnimations(): void {
-    for (const i of this.animIntervals) clearInterval(i);
-    this.animIntervals = [];
-  }
-
-  ngOnDestroy(): void {
-    this.clearAnimations();
   }
 
   get prenom(): string {

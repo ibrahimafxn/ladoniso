@@ -144,6 +144,25 @@
         }
       }
 
+      @for (confirmation of inscriptionsConfirmees(); track confirmation.numeroDossier) {
+        @if (envoisPreuves()[confirmation.numeroDossier]; as etat) {
+          <p role="status" [class.re-piece-ok]="etat === 'recu'">
+            <strong>{{ confirmation.prenom }} · {{ confirmation.numeroDossier }}</strong>
+            @switch (etat) {
+              @case ('envoi') {
+                Envoi du justificatif en cours. Gardez cette page ouverte.
+              }
+              @case ('recu') {
+                Preuve reçue. Le paiement reste à vérifier par l’école.
+              }
+              @case ('erreur') {
+                Le dossier est enregistré. Renvoyez la preuve de paiement depuis Mon dossier.
+              }
+            }
+          </p>
+        }
+      }
+
       @if (numeroDossier()) {
         <!--
           Le parent connecté a déjà son dossier rattaché à son compte : on
@@ -499,6 +518,37 @@
             </small>
           }
         </label>
+        @if (estParentConnecte()) {
+          <div class="re-fichier">
+            <label for="preuvePaiement"
+              >Preuve de paiement des frais d’inscription
+              <span class="re-facultatif">facultatif au dépôt</span></label
+            >
+            <input
+              id="preuvePaiement"
+              type="file"
+              #preuveInput
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
+              (change)="choisirPreuve(preuveInput)"
+            />
+            <small class="re-help"
+              >Joignez le reçu de cet enfant, photo ou PDF de 8 Mo maximum. Un premier versement,
+              même partiel, doit être confirmé par l’école avant l’inscription définitive. Vous
+              pouvez aussi envoyer le reçu plus tard dans Mon dossier.</small
+            >
+            @if (erreurPreuve()) {
+              <small role="alert">{{ erreurPreuve() }}</small>
+            }
+            @if (preuve(); as fichier) {
+              <small class="re-fichier-choisi"
+                >{{ fichier.name }}
+                <button type="button" class="re-link-button" (click)="preuve.set(null)">
+                  Retirer
+                </button>
+              </small>
+            }
+          </div>
+        }
       </section>
 
       <section class="re-card">
@@ -509,68 +559,82 @@
           parenté. Demander évite d'inscrire une mère comme père dans le
           registre qui sert ensuite à autoriser les retraits.
         -->
-        @if (peutPreremplir()) {
-          <fieldset class="re-qualite">
+        @if (estParentConnecte() || peutPreremplir()) {
+          <fieldset class="re-qualite" id="champ-relation" tabindex="-1">
             <legend>Je remplis ce dossier en tant que</legend>
-            <div class="re-qualite-choix">
-              <button
-                type="button"
-                class="re-qualite-btn re-qualite-btn--pere"
-                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'pere'"
-                [attr.aria-pressed]="qualiteDeclarant() === 'pere'"
-                (click)="choisirQualite('pere')"
+            @if (profilParent()?.qualite && qualiteDeclarant() && !modifierLien()) {
+              <div class="re-qualite-choix">
+                <strong>{{ libelleQualite(qualiteDeclarant()) }}</strong>
+                <button type="button" class="re-link-button" (click)="modifierLien.set(true)">
+                  Modifier le lien pour cet enfant
+                </button>
+              </div>
+            } @else {
+              <div class="re-qualite-choix">
+                <button
+                  type="button"
+                  class="re-qualite-btn re-qualite-btn--pere"
+                  [class.re-qualite-btn--actif]="qualiteDeclarant() === 'pere'"
+                  [attr.aria-pressed]="qualiteDeclarant() === 'pere'"
+                  (click)="choisirQualite('pere')"
+                >
+                  <span class="re-qualite-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path d="M12 11.2a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                      <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
+                      <path d="m10.5 14.4 1.5 2.1 1.5-2.1" />
+                      <path d="m11.1 16.5-.6 4.1h3l-.6-4.1" />
+                    </svg>
+                  </span>
+                  <span>Père</span>
+                </button>
+                <button
+                  type="button"
+                  class="re-qualite-btn re-qualite-btn--mere"
+                  [class.re-qualite-btn--actif]="qualiteDeclarant() === 'mere'"
+                  [attr.aria-pressed]="qualiteDeclarant() === 'mere'"
+                  (click)="choisirQualite('mere')"
+                >
+                  <span class="re-qualite-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                      <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
+                      <path d="M8.5 5.1c1.1-2 5.9-2 7 0" />
+                      <path d="M9.2 16.2 12 19l2.8-2.8" />
+                    </svg>
+                  </span>
+                  <span>Mère</span>
+                </button>
+                <button
+                  type="button"
+                  class="re-qualite-btn re-qualite-btn--autre"
+                  [class.re-qualite-btn--actif]="qualiteDeclarant() === 'tuteur'"
+                  [attr.aria-pressed]="qualiteDeclarant() === 'tuteur'"
+                  (click)="choisirQualite('tuteur')"
+                >
+                  <span class="re-qualite-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path d="M12 3.5 19 7v5.2c0 4.4-3 7.2-7 8.3-4-1.1-7-3.9-7-8.3V7l7-3.5Z" />
+                      <path d="M8.8 12.2 11 14.4l4.3-4.5" />
+                    </svg>
+                  </span>
+                  <span>Tuteur ou tutrice</span>
+                </button>
+              </div>
+            }
+            @if (estParentConnecte() && !qualiteDeclarant()) {
+              <small class="re-help"
+                >Choisissez votre lien avec cet enfant pour utiliser votre compte actuel.</small
               >
-                <span class="re-qualite-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <path d="M12 11.2a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-                    <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
-                    <path d="m10.5 14.4 1.5 2.1 1.5-2.1" />
-                    <path d="m11.1 16.5-.6 4.1h3l-.6-4.1" />
-                  </svg>
-                </span>
-                <span>Père</span>
-              </button>
-              <button
-                type="button"
-                class="re-qualite-btn re-qualite-btn--mere"
-                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'mere'"
-                [attr.aria-pressed]="qualiteDeclarant() === 'mere'"
-                (click)="choisirQualite('mere')"
-              >
-                <span class="re-qualite-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-                    <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
-                    <path d="M8.5 5.1c1.1-2 5.9-2 7 0" />
-                    <path d="M9.2 16.2 12 19l2.8-2.8" />
-                  </svg>
-                </span>
-                <span>Mère</span>
-              </button>
-              <button
-                type="button"
-                class="re-qualite-btn re-qualite-btn--autre"
-                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'tuteur'"
-                [attr.aria-pressed]="qualiteDeclarant() === 'tuteur'"
-                (click)="choisirQualite('tuteur')"
-              >
-                <span class="re-qualite-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <path d="M12 3.5 19 7v5.2c0 4.4-3 7.2-7 8.3-4-1.1-7-3.9-7-8.3V7l7-3.5Z" />
-                    <path d="M8.8 12.2 11 14.4l4.3-4.5" />
-                  </svg>
-                </span>
-                <span>Tuteur ou autre proche</span>
-              </button>
-            </div>
+            }
             @if (qualiteDeclarant() === 'tuteur') {
               <small class="re-help">
-                Renseignez le père et la mère de l’enfant ci-dessous. Ajoutez-vous en contact
-                d’urgence pour que l’école puisse vous joindre.
+                Renseignez le père et la mère de l’enfant ci-dessous. Votre compte sera rattaché
+                comme tuteur ou tutrice.
               </small>
             } @else if (qualiteDeclarant()) {
               <small class="re-help">
-                Vos informations ont été reprises de votre compte. Corrigez-les si besoin.
+                Vous gardez votre compte actuel, même si vous indiquez une autre adresse de contact.
               </small>
             }
           </fieldset>

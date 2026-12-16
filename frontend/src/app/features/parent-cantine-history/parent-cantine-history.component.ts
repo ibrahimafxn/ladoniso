@@ -1,7 +1,12 @@
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { createRequestScope } from '../../shared/utils/request-scope';
+import { mealLabel, mealMenu } from '../../shared/utils/parent-meal';
+import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import {
@@ -22,11 +27,14 @@ export class ParentCantineHistoryComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly vqApi = inject(VieQuotidienneApiService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
+  readonly ts = inject(TranslationService);
+  readonly visibleCount = signal(15);
   private readonly location = inject(Location);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly startDate = this.schoolYearStart();
+  readonly startDate = schoolYearBounds(currentSchoolYear()).dateDebut;
   readonly endDate = new Date().toISOString().slice(0, 10);
 
   enfants = signal<Eleve[]>([]);
@@ -41,7 +49,7 @@ export class ParentCantineHistoryComponent implements OnInit {
 
   cantineEntries = computed(() =>
     this.entries()
-      .filter((entry) => this.hasMealData(entry))
+      .filter((entry) => entry.repas || !!mealMenu(entry))
       .sort((a, b) => b.date.localeCompare(a.date)),
   );
 
@@ -60,31 +68,40 @@ export class ParentCantineHistoryComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const requestedChild = this.route.snapshot.queryParamMap.get('enfant') ?? '';
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
-        this.enfants.set(enfants);
-        const selected = enfants.some((enfant) => enfant._id === requestedChild)
-          ? requestedChild
-          : (enfants[0]?._id ?? '');
-        this.selectedChildId.set(selected);
-        if (selected) this.loadHistory(selected);
-        else this.loading.set(false);
-      },
-      error: () => {
-        this.error.set('Impossible de charger les enfants rattaches a ce compte.');
-        this.loading.set(false);
-      },
-    });
+    this.loadChildren();
+  }
+
+  loadChildren(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.elevesApi
+      .getEleves(this.ecoleId)
+      .pipe(this.childReads.untilCancelled())
+      .subscribe({
+        next: (enfants) => {
+          this.enfants.set(enfants);
+          const selected = this.selection.initial(enfants);
+          if (selected) this.onChildChange(selected);
+          else this.loading.set(false);
+        },
+        error: () => {
+          this.error.set('Impossible de charger les enfants rattachés à ce compte.');
+          this.loading.set(false);
+        },
+      });
   }
 
   onChildChange(childId: string): void {
     if (!childId || childId === this.selectedChildId()) return;
+    this.selection.remember(childId);
     this.selectedChildId.set(childId);
     this.loadHistory(childId);
   }
 
   loadHistory(childId: string): void {
+    this.childReads.cancel();
+    this.visibleCount.set(15);
+    this.entries.set([]);
     this.loading.set(true);
     this.error.set(null);
     this.vqApi
@@ -93,6 +110,7 @@ export class ParentCantineHistoryComponent implements OnInit {
         dateFin: this.endDate,
         limit: 260,
       })
+      .pipe(this.childReads.untilCancelled())
       .subscribe({
         next: (entries) => {
           this.entries.set(entries);
@@ -107,23 +125,11 @@ export class ParentCantineHistoryComponent implements OnInit {
   }
 
   menuLabel(entry: VieQuotidienne): string {
-    const menu = this.normalizeMenu(entry.menuCantine);
-    if (menu.length > 0) return menu.join(' · ');
-    return (
-      [entry.platPrincipal, entry.accompagnement, entry.dessert, entry.boisson]
-        .filter(Boolean)
-        .join(' · ') || 'Menu non renseigne'
-    );
+    return mealMenu(entry) || 'Menu non renseigné';
   }
 
   repasLabel(value: VieQuotidienne['repas']): string {
-    const map: Record<RepasKey, string> = {
-      rien: "N'a pas mange",
-      peu: 'A peu mange',
-      bien: 'A bien mange',
-      tout: 'A tout mange',
-    };
-    return value ? map[value] : 'Repas non renseigne';
+    return mealLabel(this.ts, value);
   }
 
   repasClass(value: VieQuotidienne['repas']): string {
@@ -137,33 +143,5 @@ export class ParentCantineHistoryComponent implements OnInit {
       month: 'long',
       year: 'numeric',
     });
-  }
-
-  private normalizeMenu(value: VieQuotidienne['menuCantine']): string[] {
-    if (Array.isArray(value)) return value.filter(Boolean);
-    if (typeof value === 'string') {
-      return value
-        .split(/\s*(?:[·|,-]| - )\s*/g)
-        .map((part) => part.trim())
-        .filter(Boolean);
-    }
-    return [];
-  }
-
-  private hasMealData(entry: VieQuotidienne): boolean {
-    return !!(
-      entry.repas ||
-      this.normalizeMenu(entry.menuCantine).length ||
-      entry.platPrincipal ||
-      entry.accompagnement ||
-      entry.dessert ||
-      entry.boisson
-    );
-  }
-
-  private schoolYearStart(): string {
-    const now = new Date();
-    const year = now.getMonth() + 1 >= 9 ? now.getFullYear() : now.getFullYear() - 1;
-    return `${year}-09-01`;
   }
 }

@@ -42,6 +42,9 @@ export interface DossierSummary {
   statut: StatutDossier;
   eleveId: string | null;
   sectionAffecteeId: string | null;
+  preuveEnAttente?: boolean;
+  versementConfirme?: boolean;
+  synchronisationAdmissionRequise?: boolean;
   motifDecision: string | null;
   decideLe: string | null;
   decidePar: string | null;
@@ -118,6 +121,7 @@ export interface Entretien {
 /** Dossier complet, déchiffré côté serveur pour instruction. */
 /** Preuve de paiement déposée par la famille, vue de la direction. */
 export interface JustificatifVersement {
+  motifRefus?: string | null;
   mimeType: string;
   nomOriginal: string | null;
   deposeParFamille: boolean;
@@ -125,7 +129,9 @@ export interface JustificatifVersement {
 }
 
 export interface DossierDetail extends DossierSummary {
-  /** Barème de la campagne ; nul quand l'école n'en a pas renseigné. */
+  anneeScolaireActive?: string;
+  grillePubliee?: boolean;
+  /** Droit publié du niveau ou, à défaut, montant de la campagne. */
   montantAttendu?: number | null;
   resteAPayer?: number | null;
   justificatifsVersement?: JustificatifVersement[];
@@ -138,6 +144,9 @@ export interface DossierDetail extends DossierSummary {
     nom: string;
     telephone: string | null;
     email: string | null;
+    adresse?: string | null;
+    situationFamiliale?: string | null;
+    autoriteParentale?: boolean;
   }>;
   contactsUrgence: Array<{
     nomComplet: string;
@@ -224,6 +233,7 @@ export interface CompteParent {
 }
 
 export interface Campagne {
+  updatedAt?: string;
   _id?: string;
   anneeScol: string;
   ouverte: boolean;
@@ -335,7 +345,8 @@ export interface PremierVersement {
   moyen: MoyenVersement;
   reference: string | null;
   recuLe: string;
-  encaissePar: string;
+  encaissePar?: string;
+  justificatifIndex?: number;
 }
 
 /** Une pièce du dossier, telle que la famille la voit. */
@@ -390,6 +401,7 @@ export interface DossierFamille {
     modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null;
     engagementAccepte: boolean | null;
     premierVersement: PremierVersement | null;
+    justificatifs?: Array<{ deposeLe: string; motifRefus: string | null }>;
     /** Barème de la campagne ; nul quand l'école n'en a pas renseigné. */
     montantAttendu: number | null;
     resteAPayer: number | null;
@@ -486,6 +498,8 @@ export class DossiersApiService {
       niveauDemande: string;
       /** Accès famille ouverts au passage — identifiants compris. */
       comptesParents: CompteParent[];
+      avertissements?: string[];
+      synchronisationAdmissionRequise?: boolean;
     }>(`${this.base}/${encodeURIComponent(id)}/inscrire`, {
       sectionId,
       niveauDemande,
@@ -538,8 +552,7 @@ export class DossiersApiService {
   /**
    * Encaissement du premier versement, par la direction.
    *
-   * Point BLOQUANT du score de complétude, jamais du bouton « Inscrire » :
-   * il incite la famille, il n'interdit pas à l'école d'accueillir.
+   * Un premier versement validé suffit, même partiel.
    */
   enregistrerVersement(
     id: string,
@@ -548,11 +561,19 @@ export class DossiersApiService {
       moyen: MoyenVersement;
       reference?: string;
       recuLe?: string;
+      justificatifIndex?: number;
     },
   ) {
     return this.http.post<DossierDetail>(
       `${this.base}/${encodeURIComponent(id)}/versement`,
       versement,
+    );
+  }
+
+  refuserJustificatif(id: string, index: number, motif: string) {
+    return this.http.post<DossierDetail>(
+      `${this.base}/${encodeURIComponent(id)}/justificatifs/${index}/refus`,
+      { motif },
     );
   }
 

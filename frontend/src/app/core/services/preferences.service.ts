@@ -1,3 +1,10 @@
+import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from './school-theme-catalog';
+import {
+  PUBLIC_SCHOOL_THEME_PRESETS,
+  SCHOOL_THEME_PRESETS,
+  SchoolThemePreset,
+  SchoolLoginBranding,
+} from './schools-api.service';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { PwaBrandingService } from './pwa-branding.service';
 import { AuthService } from '../auth/auth.service';
@@ -12,7 +19,7 @@ export type FontSizePreference = 'small' | 'normal' | 'large' | 'xlarge';
  * une seconde identité bleu/violet/magenta proposée dans les préférences.
  * Chacune définit ses propres jeux de tokens clair ET sombre.
  */
-export type PalettePreference = 'ivoire' | 'aurore';
+export type PalettePreference = 'ivoire' | 'aurore' | SchoolThemePreset;
 
 export interface UiPreferences {
   theme: ThemePreference;
@@ -61,12 +68,40 @@ export class PreferencesService {
     return theme;
   });
 
+  /** Styles privés que le serveur a attribués à l'école active. */
+  readonly schoolStyles = computed(() => {
+    const branding = this.pwaBranding.currentBranding();
+    const userSchool = this.auth.currentUser()?.ecoleId;
+    if (!branding || (userSchool && branding._id !== userSchool)) return [];
+    return SCHOOL_THEME_CATALOG.filter(
+      (style) =>
+        !PUBLIC_SCHOOL_THEME_PRESETS.includes(style.id) &&
+        branding.allowedThemePresets?.includes(style.id),
+    ).map((style) => ({ ...style, palette: THEME_PRESETS[style.id] }));
+  });
+
+  readonly effectivePalette = computed<PalettePreference>(() => {
+    const palette = this.preferences().palette;
+    return palette === 'ivoire' ||
+      palette === 'aurore' ||
+      this.schoolStyles().some((style) => style.id === palette)
+      ? palette
+      : 'ivoire';
+  });
+
+  /** Surcharge personnelle, sans changer l'identité partagée de l'établissement. */
+  readonly themeBranding = computed<SchoolLoginBranding | null>(() => {
+    const branding = this.pwaBranding.currentBranding();
+    const palette = this.effectivePalette();
+    if (!branding || palette === 'ivoire' || palette === 'aurore') return branding;
+    return { ...branding, theme: { preset: palette } };
+  });
+
   constructor() {
     this.watchSystemTheme();
 
     effect(() => {
-      const tenantId =
-        this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
+      const tenantId = this.currentTenantId();
       const userId = this.currentUserId();
       const nextKey = this.storageKeyFor(tenantId, userId);
       if (nextKey !== this.activeStorageKey) {
@@ -94,6 +129,13 @@ export class PreferencesService {
   }
 
   update<K extends keyof UiPreferences>(key: K, value: UiPreferences[K]): void {
+    if (
+      key === 'palette' &&
+      value !== 'ivoire' &&
+      value !== 'aurore' &&
+      !this.schoolStyles().some((style) => style.id === value)
+    )
+      return;
     this.preferences.update((current) => ({ ...current, [key]: value }));
   }
 
@@ -133,7 +175,11 @@ export class PreferencesService {
         ['system', 'light', 'dark', 'contrast'],
         DEFAULT_PREFERENCES.theme,
       ),
-      palette: this.oneOf(value.palette, ['ivoire', 'aurore'], DEFAULT_PREFERENCES.palette),
+      palette: this.oneOf(
+        value.palette,
+        ['ivoire', 'aurore', ...SCHOOL_THEME_PRESETS],
+        DEFAULT_PREFERENCES.palette,
+      ),
       density: this.oneOf(
         value.density,
         ['comfortable', 'standard', 'compact'],
@@ -190,7 +236,7 @@ export class PreferencesService {
 
     const root = document.documentElement;
     root.dataset['theme'] = effectiveTheme;
-    root.dataset['palette'] = preferences.palette;
+    root.dataset['palette'] = this.effectivePalette();
     root.dataset['density'] = preferences.density;
     root.dataset['fontSize'] = preferences.fontSize;
     root.classList.toggle('dark', effectiveTheme === 'dark' || effectiveTheme === 'contrast');
@@ -230,7 +276,11 @@ export class PreferencesService {
   }
 
   private currentTenantId(): string | null {
-    return this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
+    return (
+      this.auth.currentUser()?.ecoleId ??
+      this.pwaBranding.activeManifestSchoolId() ??
+      this.pwaBranding.preferredSchoolId()
+    );
   }
 
   private currentUserId(): string | null {

@@ -231,6 +231,12 @@ export class RegistreConsentementsService {
     let enregistres = 0;
     for (const [type, valeur] of correspondances) {
       if (valeur === null || valeur === undefined) continue;
+      if (dossier._id) {
+        const dejaImporte = await this.consentementModel.findOne({
+          ecoleId: dossier.ecoleId, eleveId, type, dossierId: dossier._id,
+        }).exec();
+        if (dejaImporte) continue;
+      }
       await this.enregistrer({
         ecoleId: dossier.ecoleId,
         eleveId,

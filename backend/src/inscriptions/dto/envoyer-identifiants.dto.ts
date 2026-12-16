@@ -15,10 +15,7 @@ export class IdentifiantParentDto {
   @MaxLength(160)
   email: string;
 
-  /**
-   * Absent pour un compte préexistant : ses identifiants sont inchangés, et
-   * le message le dira au lieu d'annoncer un mot de passe vide.
-   */
+  /** Une demande sans mot de passe est ignorée sans envoi par le service. */
   @IsOptional()
   @IsString()
   @MaxLength(64)

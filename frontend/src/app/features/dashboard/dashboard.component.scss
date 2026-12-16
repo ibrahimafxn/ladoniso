@@ -5,17 +5,17 @@
   --d-ladoniso-green: #00a651;
   --d-ladoniso-yellow: #ffd600;
   --d-ladoniso-red: #e30613;
-  --d-indigo: #4f46e5;
-  --d-indigo-dk: #3730a3;
-  --d-emerald: #10b981;
-  --d-amber: #f59e0b;
-  --d-red: #ef4444;
-  --d-slate-50: #f8fafc;
-  --d-slate-100: #f1f5f9;
-  --d-slate-200: #e2e8f0;
-  --d-slate-400: #94a3b8;
-  --d-slate-600: #475569;
-  --d-slate-900: #0f172a;
+  --d-indigo: var(--color-primary);
+  --d-indigo-dk: var(--color-primary-dark);
+  --d-emerald: var(--color-success);
+  --d-amber: var(--color-warning);
+  --d-red: var(--color-danger);
+  --d-slate-50: var(--color-surface-alt);
+  --d-slate-100: var(--color-bg);
+  --d-slate-200: var(--color-border);
+  --d-slate-400: var(--color-text-light);
+  --d-slate-600: var(--color-text-light);
+  --d-slate-900: var(--color-text);
   --d-radius: 14px;
   --d-radius-sm: 8px;
   --d-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.06);
@@ -33,7 +33,7 @@
       radial-gradient(circle at 12% 6%, rgba(255, 214, 0, 0.14), transparent 22rem),
       radial-gradient(circle at 92% 2%, rgba(227, 6, 19, 0.07), transparent 20rem),
       radial-gradient(circle at 88% 86%, rgba(0, 166, 81, 0.05), transparent 18rem),
-      linear-gradient(180deg, #fffaf0 0%, #fffdf7 48%, #fff5d4 100%);
+      linear-gradient(180deg, var(--dark-raised, #fffaf0) 0%, var(--dark-raised, #fffdf7) 48%, var(--dark-warning-bg, #fff5d4) 100%);
   }
 }
 
@@ -345,7 +345,7 @@
     border-radius: 999px;
     background: rgba(16, 185, 129, 0.2);
     border: 1px solid rgba(167, 243, 208, 0.3);
-    color: #d1fae5;
+    color: var(--school-banner-muted-text, #d1fae5);
     font-size: 0.66rem;
     font-weight: 900;
   }
@@ -353,7 +353,7 @@
   :host-context(.app-body--ladoniso-school) &__status {
     background: rgba(0, 166, 81, 0.28);
     border-color: rgba(126, 247, 176, 0.34);
-    color: #eaffef;
+    color: var(--school-banner-muted-text, #eaffef);
   }
 
   &__link {
@@ -380,8 +380,8 @@
     margin: -0.75rem 0 1.1rem;
     padding: 0.75rem 0.9rem;
     border-radius: 14px;
-    background: rgba(254, 226, 226, 0.94);
-    color: #991b1b;
+    background: var(--dark-danger-bg, rgba(254, 226, 226, 0.94));
+    color: var(--dark-danger, #991b1b);
     font-weight: 800;
     font-size: 0.8rem;
   }
@@ -397,9 +397,9 @@
   margin: 0 0 1.1rem;
   padding: 0.8rem 1rem;
   border-radius: 14px;
-  background: rgba(255, 251, 235, 0.96);
+  background: var(--dark-warning-bg, rgba(255, 251, 235, 0.96));
   border: 1.5px solid #fcd34d;
-  color: #92400e;
+  color: var(--dark-warning, #92400e);
   font-size: 0.85rem;
   text-decoration: none;
   transition:
@@ -445,7 +445,7 @@
 
 @media (max-width: 720px) {
   .d-page {
-    background-color: #f8fafc;
+    background-color: var(--dark-raised, #f8fafc);
   }
 
   .d-hero {
@@ -741,7 +741,7 @@
   font-weight: 500;
   text-decoration: none;
   color: inherit;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--d-accent) 12%, #fff), #fff 70%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--d-accent) 12%, var(--dark-surface, #fff)), var(--dark-surface, #fff) 70%);
   border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
   box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--d-accent) 60%, transparent);
   transition:
@@ -758,7 +758,7 @@
     width: 5px;
     background: linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--d-accent) 70%, #fff),
+      color-mix(in srgb, var(--d-accent) 70%, var(--dark-surface, #fff)),
       var(--d-accent)
     );
   }
@@ -781,7 +781,7 @@
     align-items: center;
     justify-content: center;
     font-size: 1.2rem;
-    background: color-mix(in srgb, var(--d-accent) 16%, #fff);
+    background: color-mix(in srgb, var(--d-accent) 16%, var(--dark-surface, #fff));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--d-accent) 22%, transparent);
   }
   &__text {
@@ -808,15 +808,15 @@
 
   &--red {
     --d-accent: var(--d-red);
-    color: #7f1d1d;
+    color: var(--dark-danger, #7f1d1d);
   }
   &--amber {
     --d-accent: var(--d-amber);
-    color: #7c2d12;
+    color: var(--dark-warning, #7c2d12);
   }
   &--indigo {
     --d-accent: var(--d-indigo);
-    color: #312e81;
+    color: var(--dark-info, #312e81);
   }
 }
 
@@ -837,7 +837,7 @@
 }
 
 .d-kpi {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--d-radius);
   padding: 1.25rem 1.5rem;
   box-shadow: var(--d-shadow);
@@ -921,7 +921,7 @@
 }
 
 .d-cmd {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--d-radius);
   padding: 1.4rem 1rem;
   box-shadow: var(--d-shadow);
@@ -962,55 +962,55 @@
   &--presences {
     border-top-color: #10b981;
     .d-cmd__icon {
-      background: #d1fae5;
+      background: var(--dark-success-bg, #d1fae5);
     }
   }
   &--pointage {
     border-top-color: #3b82f6;
     .d-cmd__icon {
-      background: #dbeafe;
+      background: var(--dark-info-bg, #dbeafe);
     }
   }
   &--sorties {
     border-top-color: #f97316;
     .d-cmd__icon {
-      background: #ffedd5;
+      background: var(--dark-warning-bg, #ffedd5);
     }
   }
   &--sante {
     border-top-color: #8b5cf6;
     .d-cmd__icon {
-      background: #ede9fe;
+      background: var(--dark-violet-bg, #ede9fe);
     }
   }
   &--bulletins {
     border-top-color: #06b6d4;
     .d-cmd__icon {
-      background: #cffafe;
+      background: var(--dark-info-bg, #cffafe);
     }
   }
   &--messages {
     border-top-color: #ec4899;
     .d-cmd__icon {
-      background: #fce7f3;
+      background: var(--dark-violet-bg, #fce7f3);
     }
   }
   &--annuaire {
     border-top-color: #f59e0b;
     .d-cmd__icon {
-      background: #fef3c7;
+      background: var(--dark-warning-bg, #fef3c7);
     }
   }
   &--pilotage {
     border-top-color: #0f766e;
     .d-cmd__icon {
-      background: #ccfbf1;
+      background: var(--dark-success-bg, #ccfbf1);
     }
   }
   &--abonnement {
     border-top-color: #6366f1;
     .d-cmd__icon {
-      background: #e0e7ff;
+      background: var(--dark-info-bg, #e0e7ff);
     }
   }
 }
@@ -1043,7 +1043,7 @@
 
 // ── Carte générique ───────────────────────────────────────────────────────────
 .d-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--d-radius);
   padding: 1.5rem;
   box-shadow: var(--d-shadow);
@@ -1385,7 +1385,7 @@
   align-items: center;
   justify-content: center;
   font-size: 1.15rem;
-  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  background: linear-gradient(135deg, var(--dark-raised, #eef2ff), var(--dark-info-bg, #e0e7ff));
   border: 1px solid rgba(79, 70, 229, 0.18);
   box-shadow: 0 3px 10px -4px rgba(79, 70, 229, 0.4);
 }

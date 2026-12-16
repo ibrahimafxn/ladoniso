@@ -2,16 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { SwPush } from '@angular/service-worker';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject, timeout } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
-import {
-  PushNotifications,
-  Token,
-  ActionPerformed,
-  PushNotificationSchema,
-} from '@capacitor/push-notifications';
+import { PushNotifications, Token, ActionPerformed } from '@capacitor/push-notifications';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from '../auth/token-storage.service';
+
+export type PushDeviceStatus = NotificationPermission | 'unsupported' | 'pendingRemoval';
 
 const NATIVE_FCM_TOKEN_KEY = 'doniso-native-fcm-token';
 const WEB_PUSH_ENDPOINT_KEY = 'doniso-web-push-endpoint';
@@ -32,7 +29,7 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   PHOTO_GALERIE_AJOUTEE: '/galerie',
   EVENEMENT_AJOUTE: '/agenda',
   DEVOIR_AJOUTE: '/parent/aide-maison',
-  NOUVEAU_ACQUIS: '/parent/aide-maison',
+  NOUVEAU_ACQUIS: '/parent/dashboard',
   BULLETIN_PUBLIE: '/bulletins',
   PAIEMENT_ECHEANCE: '/mes-paiements',
   PAIEMENT_CONFIRME: '/mes-paiements',
@@ -71,21 +68,32 @@ export class PushNotificationsService {
   private nativeListenersReady = false;
   private syncedUserId: string | null = null;
 
-  async init(): Promise<void> {
+  private readonly nativeRegistration = new Subject<boolean>();
+
+  private deviceKey(userId: string): string {
+    return 'doniso-push-disabled:' + userId;
+  }
+
+  async init(userId?: string): Promise<void> {
     if (!environment.pushNotificationsEnabled) return;
 
     // L'App root existe aussi sur les écrans de connexion. On prépare les
     // listeners Web mais on ne rattache jamais un appareil sans session JWT.
     if (!Capacitor.isNativePlatform()) this.initWebPushListeners();
-    if (!this.tokenStorage.getAccessToken()) return;
+    if (!userId || !this.tokenStorage.getAccessToken() || this.readStorage(this.deviceKey(userId)))
+      return;
 
     if (Capacitor.isNativePlatform()) {
-      await this.initNativePush();
+      await this.initNativePush(false);
       return;
     }
 
     if (this.canUseWebPush() && Notification.permission === 'granted') {
-      await this.registerWebPush();
+      try {
+        await this.registerWebPush();
+      } catch {
+        // Le démarrage reste possible hors ligne. Une activation manuelle signale l'échec.
+      }
     }
   }
 
@@ -96,19 +104,22 @@ export class PushNotificationsService {
    */
   async syncForUser(userId: string): Promise<void> {
     if (!userId || this.syncedUserId === userId) return;
-    await this.init();
+    await this.init(userId);
     this.syncedUserId = userId;
   }
 
-  async activateWebPush(): Promise<{ ok: boolean; message: string }> {
+  async activateWebPush(userId: string): Promise<{ ok: boolean; message: string }> {
     if (!environment.pushNotificationsEnabled) {
       return { ok: false, message: 'Les notifications push ne sont pas activées.' };
     }
-    if (!this.tokenStorage.getAccessToken()) {
+    if (!userId || !this.tokenStorage.getAccessToken()) {
       return { ok: false, message: 'Connectez-vous pour activer les notifications.' };
     }
     if (Capacitor.isNativePlatform()) {
-      await this.initNativePush();
+      if (!(await this.initNativePush(true))) {
+        return { ok: false, message: 'Activation refusée ou indisponible sur cet appareil.' };
+      }
+      this.removeStorage(this.deviceKey(userId));
       return { ok: true, message: 'Notifications natives activées.' };
     }
     if (!this.canUseWebPush()) {
@@ -126,11 +137,15 @@ export class PushNotificationsService {
     }
     this.initWebPushListeners();
     await this.registerWebPush();
+    this.removeStorage(this.deviceKey(userId));
     return { ok: true, message: 'Notifications PWA activées sur cet appareil.' };
   }
 
-  async deactivateWebPush(): Promise<void> {
+  async deactivateWebPush(userId: string): Promise<void> {
+    // Une déconnexion détache seulement le compte. Seul un refus explicite persiste.
+    this.writeStorage(this.deviceKey(userId), 'pendingRemoval');
     await this.releaseCurrentDevice();
+    this.writeStorage(this.deviceKey(userId), 'disabled');
   }
 
   /**
@@ -148,24 +163,37 @@ export class PushNotificationsService {
     await this.releaseWebPush();
   }
 
-  webPushPermission(): NotificationPermission | 'unsupported' {
-    if (Capacitor.isNativePlatform()) return 'unsupported';
-    if (typeof Notification === 'undefined' || !this.swPush.isEnabled) return 'unsupported';
-    return Notification.permission;
+  async deviceStatus(userId: string): Promise<PushDeviceStatus> {
+    if (!environment.pushNotificationsEnabled || !userId) return 'unsupported';
+    const disabled = this.readStorage(this.deviceKey(userId));
+    if (disabled === 'pendingRemoval') return 'pendingRemoval';
+    if (Capacitor.isNativePlatform()) {
+      const status = await PushNotifications.checkPermissions().catch(() => null);
+      if (!status) return 'unsupported';
+      if (status.receive === 'denied') return 'denied';
+      return status.receive === 'granted' && !disabled && this.readStorage(NATIVE_FCM_TOKEN_KEY)
+        ? 'granted'
+        : 'default';
+    }
+    if (!this.canUseWebPush()) return 'unsupported';
+    if (Notification.permission !== 'granted') return Notification.permission;
+    if (disabled) return 'default';
+    const subscription = await firstValueFrom(this.swPush.subscription).catch(() => null);
+    return subscription && subscription.endpoint === this.readStorage(WEB_PUSH_ENDPOINT_KEY)
+      ? 'granted'
+      : 'default';
   }
 
-  private async initNativePush(): Promise<void> {
-    if (!Capacitor.isNativePlatform() || !environment.pushNotificationsEnabled) return;
-
+  private async initNativePush(explicit: boolean): Promise<boolean> {
     try {
       const { receive } = await PushNotifications.checkPermissions();
 
       let permission = receive;
-      if (permission === 'prompt') {
+      if (explicit && (permission === 'prompt' || permission === 'prompt-with-rationale')) {
         const requested = await PushNotifications.requestPermissions();
         permission = requested.receive;
       }
-      if (permission !== 'granted') return;
+      if (permission !== 'granted') return false;
 
       // Les listeners doivent exister AVANT register(), sinon un plugin natif
       // très rapide peut émettre `registration` avant que le callback soit posé.
@@ -175,15 +203,9 @@ export class PushNotificationsService {
         });
 
         await PushNotifications.addListener('registrationError', (err) => {
+          this.nativeRegistration.next(false);
           console.error('[Push] Registration error:', err);
         });
-
-        await PushNotifications.addListener(
-          'pushNotificationReceived',
-          (notification: PushNotificationSchema) => {
-            console.log('[Push] Received in foreground:', notification);
-          },
-        );
 
         await PushNotifications.addListener(
           'pushNotificationActionPerformed',
@@ -199,9 +221,16 @@ export class PushNotificationsService {
         this.nativeListenersReady = true;
       }
 
+      // Le plugin confirme l'enregistrement par un événement, parfois avant la fin de register().
+      const registered = explicit
+        ? firstValueFrom(this.nativeRegistration.pipe(timeout(15000))).catch(() => false)
+        : null;
       await PushNotifications.register();
+      return registered ?? true;
     } catch (error) {
+      this.nativeRegistration.next(false);
       console.warn('[Push] Disabled or unavailable:', error);
+      return false;
     }
   }
 
@@ -269,10 +298,13 @@ export class PushNotificationsService {
 
   private registerToken(fcmToken: string): void {
     const platform = Capacitor.getPlatform();
-    this.writeStorage(NATIVE_FCM_TOKEN_KEY, fcmToken);
-    this.http
-      .post(`${environment.apiUrl}/devices/push-token`, { fcmToken, platform })
-      .subscribe({ error: (e) => console.error('[Push] Token registration failed:', e) });
+    this.http.post(`${environment.apiUrl}/devices/push-token`, { fcmToken, platform }).subscribe({
+      next: () => {
+        this.writeStorage(NATIVE_FCM_TOKEN_KEY, fcmToken);
+        this.nativeRegistration.next(true);
+      },
+      error: () => this.nativeRegistration.next(false),
+    });
   }
 
   private async releaseNativePush(): Promise<void> {
@@ -282,17 +314,20 @@ export class PushNotificationsService {
           this.http.delete(`${environment.apiUrl}/devices/push-token`, {
             body: { fcmToken },
           }),
-        ).catch(() => null)
+        )
       : Promise.resolve(null);
 
     // Le DELETE HttpClient est souscrit ci-dessus pendant que le JWT est encore
     // présent dans l'interceptor. Le nettoyage natif peut ensuite se poursuivre.
-    await Promise.allSettled([
+    const results = await Promise.allSettled([
       serverCleanup,
       PushNotifications.removeAllListeners(),
       PushNotifications.unregister(),
     ]);
     this.nativeListenersReady = false;
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error('Désactivation native incomplète.');
+    }
     this.removeStorage(NATIVE_FCM_TOKEN_KEY);
   }
 
@@ -303,14 +338,20 @@ export class PushNotificationsService {
           this.http.delete(`${this.webPushBase}/subscriptions`, {
             body: { endpoint },
           }),
-        ).catch(() => null)
+        )
       : Promise.resolve(null);
 
-    let subscription: PushSubscription | null = null;
-    if (this.swPush.isEnabled) {
-      subscription = await firstValueFrom(this.swPush.subscription).catch(() => null);
+    const unsubscribe = async () => {
+      if (!this.swPush.isEnabled) return;
+      const subscription = await firstValueFrom(this.swPush.subscription);
+      if (subscription && !(await subscription.unsubscribe())) {
+        throw new Error('Abonnement encore actif.');
+      }
+    };
+    const results = await Promise.allSettled([serverCleanup, unsubscribe()]);
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error('Désactivation web incomplète.');
     }
-    await Promise.allSettled([serverCleanup, subscription?.unsubscribe() ?? Promise.resolve(true)]);
     this.removeStorage(WEB_PUSH_ENDPOINT_KEY);
   }
 

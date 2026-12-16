@@ -1,10 +1,10 @@
 .pilotage-page {
-  --pg-bg: #f4f7fb;
-  --pg-surface: #ffffff;
-  --pg-surface-soft: #f8fbff;
+  --pg-bg: var(--dark-bg, #f4f7fb);
+  --pg-surface: var(--dark-surface, #ffffff);
+  --pg-surface-soft: var(--dark-raised, #f8fbff);
   --pg-border: rgba(20, 33, 61, 0.08);
-  --pg-ink: #14213d;
-  --pg-slate: #5b6478;
+  --pg-ink: var(--dark-text, #14213d);
+  --pg-slate: var(--dark-muted, #5b6478);
   --pg-navy: #0f3564;
   --pg-teal: #12705a;
   --pg-amber: #b66410;
@@ -14,7 +14,7 @@
   min-height: calc(100vh - 4rem);
   padding: 1.5rem;
   color: var(--pg-ink);
-  background: linear-gradient(180deg, #f8fbff 0%, var(--pg-bg) 100%);
+  background: linear-gradient(180deg, var(--dark-raised, #f8fbff) 0%, var(--pg-bg) 100%);
 }
 
 .pilotage-hero {
@@ -122,8 +122,8 @@
 }
 
 .btn-primary {
-  background: #fef0d7;
-  color: #8a4a00;
+  background: var(--dark-warning-bg, #fef0d7);
+  color: var(--dark-warning, #8a4a00);
   box-shadow: 0 14px 30px rgba(248, 216, 159, 0.24);
 }
 
@@ -153,15 +153,15 @@
 }
 
 .pilotage-banner--error {
-  background: #fff1f1;
-  color: #9c2f2f;
-  border: 1px solid #f3c4c4;
+  background: var(--dark-raised, #fff1f1);
+  color: var(--dark-danger, #9c2f2f);
+  border: 1px solid var(--dark-danger-border, #f3c4c4);
 }
 
 .pilotage-banner--success {
-  background: #eefbf6;
-  color: #17684f;
-  border: 1px solid #b7e4d1;
+  background: var(--dark-raised, #eefbf6);
+  color: var(--dark-text, #17684f);
+  border: 1px solid var(--dark-success-border, #b7e4d1);
 }
 
 .pilotage-topcards {
@@ -187,11 +187,11 @@
 }
 
 .pilotage-card--summary {
-  background: linear-gradient(180deg, rgba(23, 96, 136, 0.08), rgba(255, 255, 255, 0.95));
+  background: linear-gradient(180deg, rgba(23, 96, 136, 0.08), var(--dark-surface, rgba(255, 255, 255, 0.95)));
 }
 
 .pilotage-card--status {
-  background: linear-gradient(180deg, rgba(17, 82, 112, 0.08), #fff);
+  background: linear-gradient(180deg, rgba(17, 82, 112, 0.08), var(--dark-surface, #fff));
 }
 
 .pilotage-card--actions {
@@ -250,27 +250,27 @@
 .status-active,
 .score-pill--good,
 .state-good {
-  background: #e9f9f3;
-  color: var(--pg-teal);
+  background: var(--dark-raised, #e9f9f3);
+  color: var(--dark-primary, var(--pg-teal));
 }
 
 .status-trial,
 .score-pill--warn,
 .state-warn {
-  background: #fff6ea;
-  color: var(--pg-amber);
+  background: var(--dark-warning-bg, #fff6ea);
+  color: var(--dark-warning, var(--pg-amber));
 }
 
 .status-suspended,
 .score-pill--risk,
 .state-risk {
-  background: #fff0f0;
-  color: var(--pg-red);
+  background: var(--dark-raised, #fff0f0);
+  color: var(--dark-danger, var(--pg-red));
 }
 
 .sub-chip {
-  background: #edf4ff;
-  color: var(--pg-blue);
+  background: var(--dark-raised, #edf4ff);
+  color: var(--dark-info, var(--pg-blue));
 }
 
 .summary-list,
@@ -293,7 +293,7 @@
   background: var(--pg-surface-soft);
   padding: 1rem;
   border-radius: 18px;
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--dark-border, #e8eef5);
 }
 
 .summary-footnote {
@@ -309,7 +309,7 @@
 .score-track {
   height: 14px;
   border-radius: 999px;
-  background: #e8eef5;
+  background: var(--dark-raised, #e8eef5);
   overflow: hidden;
   margin: 1rem 0 1.1rem;
 }
@@ -339,8 +339,8 @@
 .totals-row > div {
   padding: 1rem;
   border-radius: 18px;
-  background: #f8fbff;
-  border: 1px solid #e3ebf5;
+  background: var(--dark-raised, #f8fbff);
+  border: 1px solid var(--dark-border, #e3ebf5);
 }
 
 .kpi-value,
@@ -373,8 +373,8 @@
 .action-list li {
   padding: 1rem;
   border-radius: 18px;
-  background: #f8fbff;
-  border: 1px solid #e8eef5;
+  background: var(--dark-raised, #f8fbff);
+  border: 1px solid var(--dark-border, #e8eef5);
 }
 
 .action-list li strong {
@@ -399,15 +399,15 @@
   padding: 0.85rem 1rem;
   border-radius: 999px;
   text-decoration: none;
-  background: #edf4ff;
-  color: var(--pg-blue);
+  background: var(--dark-raised, #edf4ff);
+  color: var(--dark-info, var(--pg-blue));
   font-weight: 700;
 }
 
 .table-wrap {
   overflow-x: auto;
   border-radius: 18px;
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--dark-border, #e8eef5);
   margin-top: 1rem;
 }
 
@@ -421,7 +421,7 @@
 .pilotage-table th,
 .pilotage-table td {
   padding: 1rem 0.9rem;
-  border-bottom: 1px solid #e8eef5;
+  border-bottom: 1px solid var(--dark-border, #e8eef5);
   text-align: left;
   vertical-align: top;
 }
@@ -431,7 +431,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pg-slate);
-  background: #f8fbff;
+  background: var(--dark-raised, #f8fbff);
 }
 
 .pilotage-table td small {

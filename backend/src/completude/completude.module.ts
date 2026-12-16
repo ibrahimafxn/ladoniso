@@ -1,3 +1,4 @@
+import { FraisModule } from '../frais/frais.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CompletudeService } from './completude.service';
@@ -21,6 +22,7 @@ import {
  */
 @Module({
   imports: [
+    FraisModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       // Le niveau de la classe décide si les habitudes de crèche s'appliquent.

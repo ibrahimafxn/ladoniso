@@ -149,6 +149,9 @@
             formControlName="themePreset"
             (change)="chooseThemePreset($any($event.target).value)"
           >
+            @for (preset of privateThemePresets; track preset.id) {
+              <option [value]="preset.id">{{ preset.label }} · style privé</option>
+            }
             @for (preset of themePresets; track preset.id) {
               <option [value]="preset.id">{{ preset.label }}</option>
             }

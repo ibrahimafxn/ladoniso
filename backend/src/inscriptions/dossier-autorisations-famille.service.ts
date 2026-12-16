@@ -22,15 +22,16 @@ const STATUTS_MODIFIABLES_FAMILLE: StatutDossier[] = [
 
 const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
 
-const LIBELLES_AUTORISATIONS: Record<keyof MajAutorisationsFamilleDto, string> = {
-  vaccinationsAJour: 'vaccinations',
-  autorisationDoliprane: 'soins d’urgence',
-  droitImage: 'droit à l’image',
-  activitesSorties: 'activités et sorties',
-  retraitParPersonnesAutorisees: 'retrait par un tiers',
-  initiationIslamique: 'initiation islamique',
-  reglementInterieurAccepte: 'règlement intérieur',
-};
+const LIBELLES_AUTORISATIONS: Record<keyof MajAutorisationsFamilleDto, string> =
+  {
+    vaccinationsAJour: 'vaccinations',
+    autorisationDoliprane: 'soins d’urgence',
+    droitImage: 'droit à l’image',
+    activitesSorties: 'activités et sorties',
+    retraitParPersonnesAutorisees: 'retrait par un tiers',
+    initiationIslamique: 'initiation islamique',
+    reglementInterieurAccepte: 'règlement intérieur',
+  };
 
 export interface AutorisationsFamilleVue {
   modifiable: boolean;
@@ -67,7 +68,10 @@ export class DossierAutorisationsFamilleService {
     private readonly dossierModel: Model<DossierScolariteDocument>,
   ) {}
 
-  async lire(userId: string, dossierId: string): Promise<AutorisationsFamilleVue> {
+  async lire(
+    userId: string,
+    dossierId: string,
+  ): Promise<AutorisationsFamilleVue> {
     const dossier = await this.charger(userId, dossierId);
     return this.projeter(dossier);
   }
@@ -110,7 +114,6 @@ export class DossierAutorisationsFamilleService {
     const filtreModifiable = {
       _id: dossier._id,
       comptesFamille: new Types.ObjectId(userId),
-      eleveId: null,
       statut: { $in: STATUTS_MODIFIABLES_FAMILLE },
     };
 
@@ -123,21 +126,18 @@ export class DossierAutorisationsFamilleService {
     }
 
     const resultat = await this.dossierModel
-      .updateOne(
-        filtreModifiable,
-        {
-          $set: set,
-          $push: {
-            historique: {
-              de: dossier.statut,
-              vers: dossier.statut,
-              par: acteur,
-              motif: `Déclarations famille mises à jour : ${modifications.join(', ')}`,
-              le: new Date(),
-            },
+      .updateOne(filtreModifiable, {
+        $set: { ...set, entretien: null },
+        $push: {
+          historique: {
+            de: dossier.statut,
+            vers: dossier.statut,
+            par: acteur,
+            motif: `Déclarations famille mises à jour : ${modifications.join(', ')}`,
+            le: new Date(),
           },
         },
-      )
+      })
       .exec();
 
     if ((resultat.matchedCount ?? 0) !== 1) {
@@ -177,7 +177,7 @@ export class DossierAutorisationsFamilleService {
     statut: StatutDossier;
     eleveId?: Types.ObjectId | null;
   }): boolean {
-    return !dossier.eleveId && STATUTS_MODIFIABLES_FAMILLE.includes(dossier.statut);
+    return STATUTS_MODIFIABLES_FAMILLE.includes(dossier.statut);
   }
 
   private projeter(dossier: {
@@ -196,7 +196,9 @@ export class DossierAutorisationsFamilleService {
         autorisationDoliprane: reponse(a?.autorisationDoliprane),
         droitImage: reponse(a?.droitImage),
         activitesSorties: reponse(a?.activitesSorties),
-        retraitParPersonnesAutorisees: reponse(a?.retraitParPersonnesAutorisees),
+        retraitParPersonnesAutorisees: reponse(
+          a?.retraitParPersonnesAutorisees,
+        ),
         initiationIslamique: reponse(a?.initiationIslamique),
         reglementInterieurAccepte: reponse(a?.reglementInterieurAccepte),
       },

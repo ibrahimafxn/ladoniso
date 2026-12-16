@@ -62,3 +62,7 @@ date: 2026-05-27
 - [ADR-033 — Disponibilité indépendante du SMTP](ADR-033-disponibilite-smtp-independante.md) — Accepted
 
 - [ADR-034 — Comptes par école et plateforme](ADR-034-comptes-par-ecole.md) — Accepted
+
+- [ADR-035 — Styles privés attribués aux établissements](ADR-035-styles-prives-etablissements.md) — Accepted
+
+- [ADR-036 — Démarrage avec identité restaurée et chargements indépendants](ADR-036-demarrage-theme-et-chargement-progressif.md) — Accepted

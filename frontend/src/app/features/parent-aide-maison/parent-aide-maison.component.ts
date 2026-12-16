@@ -1,8 +1,10 @@
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule, Location } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, finalize, of } from 'rxjs';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   AideMaisonApiService,
@@ -20,6 +22,8 @@ import { TranslationService } from '../../core/services/translation.service';
   styleUrls: ['./parent-aide-maison.component.scss'],
 })
 export class ParentAideMaisonComponent implements OnInit {
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
   readonly ts = inject(TranslationService);
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
@@ -62,6 +66,7 @@ export class ParentAideMaisonComponent implements OnInit {
 
   onChildChange(childId: string): void {
     if (!childId || childId === this.selectedChildId()) return;
+    this.selection.remember(childId);
     this.selectedChildId.set(childId);
     this.loadGuides(childId);
   }
@@ -71,11 +76,16 @@ export class ParentAideMaisonComponent implements OnInit {
   }
 
   mark(reco: RecommandationParent, statut: StatutFeedbackAideMaison): void {
+    if (this.pendingFeedbackId() || this.syncLoading()) return;
+    this.error.set(null);
     this.pendingFeedbackId.set(reco._id);
     this.success.set(null);
     this.aideMaisonApi
       .recordFeedback(reco._id, statut)
-      .pipe(finalize(() => this.pendingFeedbackId.set(null)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.pendingFeedbackId.set(null)),
+      )
       .subscribe({
         next: (feedback) => {
           this.recommandations.update((list) =>
@@ -107,58 +117,63 @@ export class ParentAideMaisonComponent implements OnInit {
     });
   }
 
+  retry(): void {
+    if (this.selectedChildId()) this.loadGuides(this.selectedChildId());
+    else this.loadChildren();
+  }
+
   private loadChildren(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
-        this.enfants.set(enfants);
-        const selected = enfants[0]?._id ?? '';
-        this.selectedChildId.set(selected);
-        if (selected) this.loadGuides(selected);
-        else this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(this.ts.t('parentAideMaison.erreurEnfants'));
-        this.loading.set(false);
-      },
-    });
+    this.elevesApi
+      .getEleves(this.ecoleId)
+      .pipe(this.childReads.untilCancelled())
+      .subscribe({
+        next: (enfants) => {
+          this.enfants.set(enfants);
+          const selected = this.selection.initial(enfants);
+          if (selected) this.onChildChange(selected);
+          else this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(this.ts.t('parentAideMaison.erreurEnfants'));
+          this.loading.set(false);
+        },
+      });
   }
 
   private loadGuides(childId: string): void {
+    this.childReads.cancel();
+    this.error.set(null);
+    this.success.set(null);
     const cached = this.loadGuidesFromCache(childId);
-    if (cached) {
-      this.recommandations.set(cached);
-      this.loading.set(false);
-      this.syncGuides(childId);
-      return;
-    }
-    this.loading.set(true);
-    this.syncGuides(childId, true);
-  }
-
-  private syncGuides(childId: string, showLoading = false): void {
+    this.recommandations.set(cached ?? []);
+    this.expandedId.set(cached?.[0]?._id ?? null);
+    this.loading.set(!cached);
     this.syncLoading.set(true);
     this.aideMaisonApi
       .getForParent(childId)
       .pipe(
-        catchError(() => {
-          if (showLoading) {
-            this.error.set(this.ts.t('parentAideMaison.erreurChargement'));
-          }
-          return of<RecommandationParent[]>([]);
-        }),
+        this.childReads.untilCancelled(),
         finalize(() => {
           this.syncLoading.set(false);
           this.loading.set(false);
         }),
       )
-      .subscribe((list) => {
-        if (list.length > 0 || showLoading) {
+      .subscribe({
+        next: (list) => {
           this.recommandations.set(list);
           this.saveGuidesToCache(childId, list);
-          this.expandedId.set(list[0]?._id ?? null);
-        }
+          if (!list.some((item) => item._id === this.expandedId()))
+            this.expandedId.set(list[0]?._id ?? null);
+        },
+        error: (err) => {
+          if ([401, 403, 404].includes(err?.status)) {
+            this.recommandations.set([]);
+            this.saveGuidesToCache(childId, []);
+          }
+          this.error.set(this.ts.t('parentAideMaison.erreurChargement'));
+        },
       });
   }
 
@@ -176,13 +191,16 @@ export class ParentAideMaisonComponent implements OnInit {
       const raw = localStorage.getItem(this.cacheKey(childId));
       if (!raw) return null;
       const parsed = JSON.parse(raw) as { list: RecommandationParent[]; timestamp: number };
-      if (Date.now() - parsed.timestamp > this.cacheTtl) {
+      if (
+        !Array.isArray(parsed.list) ||
+        !Number.isFinite(parsed.timestamp) ||
+        Date.now() - parsed.timestamp > this.cacheTtl
+      ) {
         localStorage.removeItem(this.cacheKey(childId));
         return null;
       }
       return parsed.list;
     } catch {
-      localStorage.removeItem(this.cacheKey(childId));
       return null;
     }
   }

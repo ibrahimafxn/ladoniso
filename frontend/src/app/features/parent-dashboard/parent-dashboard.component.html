@@ -61,7 +61,7 @@
       type="button"
       class="p-action-btn p-action-btn--primary p-absence-request__submit"
       dnActionButton="validate"
-      [disabled]="absenceLoading()"
+      [disabled]="absenceLoading() || !absenceDate()"
       (click)="submitAbsenceJustification()"
     >
       {{
@@ -88,7 +88,32 @@
   </section>
 </ng-template>
 
+@if (childrenError() || summaryError()) {
+  <div class="p-retry" role="alert">
+    <span>{{ ts.t('common.loadFailed') }}</span>
+    <button type="button" class="np-btn" (click)="retry()">{{ ts.t('common.retry') }}</button>
+  </div>
+} @else if (!loading() && enfants().length === 0) {
+  <div class="p-section">
+    <p class="p-section__empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
+    <p class="p-section__empty">{{ ts.t('parentDashboard.dossierEnAttente') }}</p>
+    <a class="p-section__link" routerLink="/mon-dossier">
+      {{ ts.t('parentDashboard.suivreMonDossier') }}
+    </a>
+  </div>
+}
+
 @if (auroreActive()) {
+  @if (enfants().length > 1) {
+    <div class="aurore-childrow">
+      <app-child-switcher
+        [enfants]="enfants()"
+        [selectedChildId]="selectedChildId()"
+        [badges]="childBadges()"
+        (selectedChildIdChange)="selectChild($event)"
+      />
+    </div>
+  }
   <app-aurore-dashboard-view
     [summary]="selectedChildSummary()"
     [enfant]="selectedChild"
@@ -101,10 +126,10 @@
     />
   }
 } @else {
-  <div class="page-container np-page p-page">
+  <div data-school-surface="page" class="page-container np-page p-page">
     <header class="np-appbar">
       <div class="np-appbar__row">
-        <span class="np-appbar__back" aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
         <h1 class="np-appbar__title">{{ ts.t('nav.monEspace') }}</h1>
         <a
           routerLink="/messages"
@@ -126,7 +151,7 @@
       </div>
     </header>
 
-    <div class="np-large-title premium-page-header" data-page-icon="🏠">
+    <div data-school-surface="hero" class="np-large-title premium-page-header" data-page-icon="🏠">
       @if (schoolLogoUrl(); as logoUrl) {
         <img
           class="p-dashboard-watermark"
@@ -161,21 +186,6 @@
 
       <!-- ══ CARTES ENFANTS ══════════════════════════════════════════════════════ -->
       @if (!loading()) {
-        @if (enfants().length === 0) {
-          <!--
-            Aucun enfant ne signifie pas « rien à faire » : entre la création du
-            compte et la validation par la direction, le parent suit un DOSSIER.
-            Sans ce renvoi, il croyait l'application cassée et appelait l'école.
-          -->
-          <div class="p-section">
-            <p class="p-section__empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
-            <p class="p-section__empty">{{ ts.t('parentDashboard.dossierEnAttente') }}</p>
-            <a class="p-section__link" routerLink="../../mon-dossier">
-              {{ ts.t('parentDashboard.suivreMonDossier') }}
-            </a>
-          </div>
-        }
-
         <app-child-switcher
           [enfants]="enfants()"
           [selectedChildId]="selectedChildId()"
@@ -280,7 +290,7 @@
                     <div class="p-photo-strip">
                       @for (photo of summary.latestPhotos; track photo._id) {
                         <img
-                          [src]="photo.url"
+                          [src]="photo.thumbnailUrl || photo.url"
                           [alt]="photo.legende || ts.t('parentDashboard.photoClasse')"
                           loading="lazy"
                         />
@@ -316,7 +326,7 @@
                     <span>{{ ts.t('menu.extraScolaire') }}</span>
                     <strong>🏅</strong>
                   </div>
-                  <p>Clubs, ateliers, horaires et encadrants.</p>
+                  <p>{{ ts.t('parentDashboard.extraDescription') }}</p>
                 </a>
 
                 <a routerLink="/agenda" class="p-feed-card p-feed-card--agenda">
@@ -385,79 +395,91 @@
               </div>
             </div>
 
-            <!-- Statut aujourd'hui -->
-            <div
-              class="p-today-status"
-              [class.p-today-status--present]="todayStatus === 'present'"
-              [class.p-today-status--absent]="todayStatus === 'absent'"
-              [class.p-today-status--justifie]="todayStatus === 'justifie'"
-              [class.p-today-status--none]="todayStatus === 'none'"
-            >
-              <div class="p-today-status__dot"></div>
-              <div>
-                @if (todayStatus === 'present') {
-                  <span>{{ ts.t('parentDashboard.presentAujourdhui') }}</span>
-                }
-                @if (todayStatus === 'absent') {
-                  <span>{{ ts.t('parentDashboard.absentAujourdhui') }}</span>
-                }
-                @if (todayStatus === 'justifie') {
-                  <span>{{ ts.t('parentDashboard.absenceJustifiee') }}</span>
-                }
-                @if (todayStatus === 'none') {
-                  <span>{{ ts.t('parentDashboard.pasEncorePointe') }}</span>
-                }
-                <span class="p-today-status__label">{{ ts.t('parentDashboard.statutJour') }}</span>
+            @if (selectedChildSummary()) {
+              <!-- Statut aujourd'hui -->
+              <div
+                class="p-today-status"
+                [class.p-today-status--present]="todayStatus === 'present'"
+                [class.p-today-status--absent]="todayStatus === 'absent'"
+                [class.p-today-status--justifie]="todayStatus === 'justifie'"
+                [class.p-today-status--none]="todayStatus === 'none'"
+              >
+                <div class="p-today-status__dot"></div>
+                <div>
+                  @if (todayStatus === 'present') {
+                    <span>{{ ts.t('parentDashboard.presentAujourdhui') }}</span>
+                  }
+                  @if (todayStatus === 'absent') {
+                    <span>{{ ts.t('parentDashboard.absentAujourdhui') }}</span>
+                  }
+                  @if (todayStatus === 'justifie') {
+                    <span>{{ ts.t('parentDashboard.absenceJustifiee') }}</span>
+                  }
+                  @if (todayStatus === 'none') {
+                    <span>{{ ts.t('parentDashboard.pasEncorePointe') }}</span>
+                  }
+                  <span class="p-today-status__label">{{
+                    ts.t('parentDashboard.statutJour')
+                  }}</span>
+                </div>
               </div>
-            </div>
-
+            }
             <ng-container
               [ngTemplateOutlet]="absenceJustificationTpl"
               [ngTemplateOutletContext]="{ $implicit: enfant }"
             />
 
-            <!-- Semaine en cours -->
-            <div class="p-week">
-              <div class="p-week__title">{{ ts.t('parentDashboard.cetteSemaine') }}</div>
-              <div class="p-week__row">
-                @for (day of weekDays; track day.iso) {
-                  @let ds = presenceStatusFor(enfant._id, day.iso);
-                  <div class="p-week__day">
-                    <span class="p-week__label">{{ day.label }}</span>
-                    <div
-                      class="p-week__dot p-week__dot--{{ ds }}"
-                      [class.p-week__dot--today]="day.isToday"
-                    >
-                      @if (ds === 'present') {
-                        ✓
-                      }
-                      @if (ds === 'absent') {
-                        ✕
-                      }
-                      @if (ds === 'justifie') {
-                        ~
-                      }
+            @if (selectedChildSummary()) {
+              <!-- Semaine en cours -->
+              <div class="p-week">
+                <div class="p-week__title">{{ ts.t('parentDashboard.cetteSemaine') }}</div>
+                <div class="p-week__row">
+                  @for (day of weekDays; track day.iso) {
+                    @let ds = presenceStatusFor(enfant._id, day.iso);
+                    <div class="p-week__day">
+                      <span class="p-week__label">{{ day.label }}</span>
+                      <div
+                        class="p-week__dot p-week__dot--{{ ds }}"
+                        [class.p-week__dot--today]="day.isToday"
+                      >
+                        @if (ds === 'present') {
+                          ✓
+                        }
+                        @if (ds === 'absent') {
+                          ✕
+                        }
+                        @if (ds === 'justifie') {
+                          ~
+                        }
+                      </div>
                     </div>
-                  </div>
-                }
+                  }
+                </div>
               </div>
-            </div>
-
+            }
             <!-- Bilan de la semaine -->
             @if (!isSecondaryChild(enfant._id)) {
               <div class="p-bilan-semaine">
-                <app-bilan-semaine [eleveId]="enfant._id" />
+                @defer (on viewport) {
+                  <app-bilan-semaine [eleveId]="enfant._id" />
+                } @placeholder {
+                  <div class="p-summary-loading">{{ ts.t('common.loading') }}</div>
+                }
               </div>
             }
 
             <!-- KPIs du mois -->
-            @if (!isSecondaryChild(enfant._id)) {
+            @if (selectedChildSummary() && !isSecondaryChild(enfant._id)) {
               <div class="p-month-stats">
                 <div class="p-month-stats__item">
                   <span
                     class="p-month-stats__val"
                     [style.color]="
-                      tauxMois >= 80 ? '#059669' : tauxMois >= 60 ? '#d97706' : '#dc2626'
+                      tauxMois >= 80
+                        ? 'var(--dark-success, #059669)'
+                        : tauxMois >= 60
+                          ? 'var(--dark-warning, #d97706)'
+                          : 'var(--dark-danger, #dc2626)'
                     "
                   >
                     {{ tauxMois }}%
@@ -473,7 +495,11 @@
                 <div class="p-month-stats__item">
                   <span
                     class="p-month-stats__val"
-                    [style.color]="absentsCountFor(enfant._id) > 0 ? '#dc2626' : '#059669'"
+                    [style.color]="
+                      absentsCountFor(enfant._id) > 0
+                        ? 'var(--dark-danger, #dc2626)'
+                        : 'var(--dark-success, #059669)'
+                    "
                   >
                     {{ absentsCountFor(enfant._id) }}
                   </span>
@@ -482,7 +508,9 @@
                 <div class="p-month-stats__item">
                   <span
                     class="p-month-stats__val"
-                    [style.color]="nAcquis > 0 ? '#7c3aed' : '#94a3b8'"
+                    [style.color]="
+                      nAcquis > 0 ? 'var(--dark-violet, #7c3aed)' : 'var(--dark-muted, #94a3b8)'
+                    "
                   >
                     {{ nAcquis }}
                   </span>
@@ -491,7 +519,7 @@
                   }}</span>
                 </div>
               </div>
-            } @else {
+            } @else if (isSecondaryChild(enfant._id)) {
               <div class="p-secondary-followup-card">
                 <span class="p-secondary-followup-card__eyebrow">{{
                   section ? sectionBadgeLabel(section) : ts.t('parentDashboard.secondaire')
@@ -500,17 +528,18 @@
                 <p>{{ ts.t('parentDashboard.acquisSecondaireDesc') }}</p>
                 <div class="p-secondary-followup-card__actions">
                   <a
-                    routerLink="/bulletin-trimestre"
+                    routerLink="/parent/carnet"
+                    [queryParams]="{ eleveId: enfant._id }"
                     class="p-action-btn p-action-btn--outline"
                     data-button-action-ignore
                   >
                     📄 {{ ts.t('menu.bulletinTrimestriel') }}
                   </a>
                   <a
-                    routerLink="/evaluations"
+                    routerLink="/emploi-du-temps"
                     class="p-action-btn p-action-btn--outline"
                     data-button-action-ignore
-                    >📝 {{ ts.t('menu.evaluations') }}</a
+                    >📝 {{ ts.t('nav.emploiDuTemps') }}</a
                   >
                 </div>
               </div>
@@ -575,7 +604,7 @@
                         <button
                           type="button"
                           class="p-paiements-history__recu"
-                          [disabled]="telechargementRecuId() === paiement._id"
+                          [disabled]="!!telechargementRecuId()"
                           (click)="downloadRecuPaiement(paiement)"
                           data-button-action-ignore
                         >
@@ -588,48 +617,54 @@
               </div>
             }
 
+            @if (downloadError()) {
+              <p role="alert">{{ ts.t('bulletin.erreurExportPdf') }}</p>
+            }
             <!-- Actions rapides -->
             <div class="p-actions">
               <a
-                [routerLink]="['/eleves', enfant._id]"
+                routerLink="/mon-dossier"
+                [queryParams]="{ liste: 1 }"
                 class="p-action-btn p-action-btn--outline"
                 data-button-action-ignore
               >
                 📋 {{ ts.t('parentDashboard.dossier') }}
               </a>
-              <a
-                [routerLink]="bulletinRoute(enfant)"
-                class="p-action-btn p-action-btn--outline"
-                data-button-action-ignore
-              >
-                📄 {{ bulletinLabel(enfant._id) }}
-              </a>
-              <a
-                routerLink="/parent/carnet"
-                class="p-action-btn p-action-btn--outline"
-                data-button-action-ignore
-              >
-                📘 {{ ts.t('parentDashboard.carnet') }}
-              </a>
               @if (!isSecondaryChild(enfant._id)) {
                 <a
-                  routerLink="/acquis"
+                  [routerLink]="['/bulletin', enfant._id]"
                   class="p-action-btn p-action-btn--outline"
                   data-button-action-ignore
                 >
-                  🎯 {{ ts.t('parentDashboard.competences') }}
+                  📄 {{ ts.t('parentDashboard.bulletinSimple') }}
+                </a>
+                <a
+                  routerLink="/parent/carnet"
+                  [queryParams]="{ eleveId: enfant._id }"
+                  class="p-action-btn p-action-btn--outline"
+                  data-button-action-ignore
+                >
+                  📘 {{ ts.t('parentDashboard.carnet') }}
                 </a>
               }
+              <a
+                routerLink="/mes-paiements"
+                [queryParams]="{ eleveId: enfant._id }"
+                class="p-action-btn p-action-btn--outline"
+                data-button-action-ignore
+              >
+                {{ ts.t('menu.paiements') }}
+              </a>
               <button
                 class="p-action-btn p-action-btn--primary"
                 dnActionButton="export"
-                (click)="exportBulletinPdf(enfant)"
-                [disabled]="exportingBulletinId() === enfant._id"
+                (click)="exportDossierPdf(enfant)"
+                [disabled]="exportingDossierId() === enfant._id"
               >
                 {{
-                  exportingBulletinId() === enfant._id
+                  exportingDossierId() === enfant._id
                     ? '⏳ ' + ts.t('parentDashboard.exportEnCours')
-                    : '⬇️ ' + ts.t('parentDashboard.telecharger')
+                    : '⬇️ ' + ts.t('parentDashboard.telechargerDossier')
                 }}
               </button>
               @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
@@ -659,20 +694,20 @@
                   style="
                     font-size: 0.78rem;
                     font-weight: 700;
-                    color: #475569;
+                    color: var(--dark-text, #475569);
                     margin-bottom: 0.5rem;
                   "
                 >
                   {{ ts.t('parentDashboard.competencesParDomaine') }}
                 </div>
                 <div class="p-radar-panel__legend">
-                  @for (d of radarDataFor(getAcquisFor(enfant._id)); track d.key) {
+                  @for (d of radarData(); track d.key) {
                     @if (d.total > 0) {
                       <div class="p-radar-panel__leg-item">
                         <span
                           style="
                             font-size: 0.72rem;
-                            color: #64748b;
+                            color: var(--dark-muted, #64748b);
                             overflow: hidden;
                             text-overflow: ellipsis;
                             white-space: nowrap;
@@ -689,10 +724,6 @@
                 </div>
               </div>
             }
-          </div>
-        } @else {
-          <div class="p-section">
-            <p class="p-section__empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
           </div>
         }
 
@@ -775,7 +806,11 @@
         }
 
         @if (selectedChild; as enfantIa) {
-          <app-parent-ai-assistant [enfant]="enfantIa"></app-parent-ai-assistant>
+          @defer (on viewport) {
+            <app-parent-ai-assistant [enfant]="enfantIa" />
+          } @placeholder {
+            <div class="p-summary-loading">{{ ts.t('staffAideMaison.tabAssistant') }}</div>
+          }
         }
       }
     </div>
@@ -783,22 +818,23 @@
 }
 
 <!-- ══ PASSEPORT ÉLÈVE ════════════════════════════════════════════════════════ -->
-@if (passeportEleveId()) {
-  @let pEnfant = enfants().find(e => e._id === passeportEleveId());
-  @if (pEnfant) {
-    <app-passeport-eleve
-      [eleveId]="pEnfant._id"
-      [ecoleId]="ecoleId"
-      [prenom]="pEnfant.prenom"
-      [nom]="pEnfant.nom"
-      [sectionNom]="sectionFor(pEnfant._id)?.nom ?? null"
-      [genre]="pEnfant.genre"
-      [dateNaissance]="pEnfant.dateNaissance"
-      (closed)="passeportEleveId.set(null)"
-    />
+@defer (when passeportEleveId()) {
+  @if (passeportEleveId()) {
+    @let pEnfant = enfants().find(e => e._id === passeportEleveId());
+    @if (pEnfant) {
+      <app-passeport-eleve
+        [eleveId]="pEnfant._id"
+        [ecoleId]="ecoleId"
+        [prenom]="pEnfant.prenom"
+        [nom]="pEnfant.nom"
+        [sectionNom]="sectionFor(pEnfant._id)?.nom ?? null"
+        [genre]="pEnfant.genre"
+        [dateNaissance]="pEnfant.dateNaissance"
+        (closed)="passeportEleveId.set(null)"
+      />
+    }
   }
 }
-
 <!-- ══ LIGHTBOX RADAR ══════════════════════════════════════════════════════════ -->
 @if (radarLightboxId()) {
   @let lbEnfant = enfants().find(e => e._id === radarLightboxId());
@@ -820,7 +856,7 @@
           @for (level of GRID_LEVELS; track level) {
             <polygon [attr.points]="radarGrid(level)" class="radar-grid" />
           }
-          @for (d of radarDataFor(getAcquisFor(lbEnfant._id)); track $index; let i = $index) {
+          @for (d of radarData(); track $index; let i = $index) {
             <line
               [attr.x1]="CX"
               [attr.y1]="CY"
@@ -829,8 +865,8 @@
               class="radar-axis"
             />
           }
-          <polygon [attr.points]="radarPolygonFor(getAcquisFor(lbEnfant._id))" class="radar-data" />
-          @for (d of radarDataFor(getAcquisFor(lbEnfant._id)); track $index; let i = $index) {
+          <polygon [attr.points]="radarPolygon()" class="radar-data" />
+          @for (d of radarData(); track $index; let i = $index) {
             <text
               [attr.x]="radarLabel(i).x"
               [attr.y]="radarLabel(i).y"
@@ -853,10 +889,12 @@
         </svg>
 
         <div class="p-radar-panel__legend" style="margin-top: 0.75rem">
-          @for (d of radarDataFor(getAcquisFor(lbEnfant._id)); track d.key) {
+          @for (d of radarData(); track d.key) {
             @if (d.total > 0) {
               <div class="p-radar-panel__leg-item">
-                <span style="font-size: 0.72rem; color: #64748b">{{ d.short }}</span>
+                <span style="font-size: 0.72rem; color: var(--dark-muted, #64748b)">{{
+                  d.short
+                }}</span>
                 <div class="p-radar-panel__track">
                   <div class="p-radar-panel__fill" [style.width.%]="d.pct * 100"></div>
                 </div>

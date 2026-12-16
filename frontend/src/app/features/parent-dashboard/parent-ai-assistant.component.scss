@@ -5,10 +5,10 @@
 
 .pai-panel {
   padding: 0.85rem;
-  border: 1px solid #c7d2fe;
+  border: 1px solid var(--dark-info-border, #c7d2fe);
   border-radius: 12px;
-  background: #eef2ff;
-  color: #475569;
+  background: var(--dark-raised, #eef2ff);
+  color: var(--dark-text, #475569);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -30,7 +30,7 @@
 .pai-head span,
 .pai-list span {
   display: block;
-  color: #4338ca;
+  color: var(--dark-info, #4338ca);
   font-size: 0.66rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -38,15 +38,15 @@
 
 .pai-head strong,
 .pai-advice strong {
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
   font-size: 0.88rem;
 }
 
 .pai-head em {
   padding: 0.28rem 0.42rem;
   border-radius: 8px;
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--dark-info-bg, #e0e7ff);
+  color: var(--dark-info, #3730a3);
   font-size: 0.62rem;
   font-style: normal;
   font-weight: 900;
@@ -54,8 +54,8 @@
 }
 
 .pai-mode--external {
-  background: #dcfce7 !important;
-  color: #166534 !important;
+  background: var(--dark-success-bg, #dcfce7) !important;
+  color: var(--dark-success, #166534) !important;
 }
 
 .pai-tabs {
@@ -71,25 +71,25 @@
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #475569;
+    color: var(--dark-text, #475569);
     font-size: 0.75rem;
     font-weight: 900;
   }
 
   .active {
-    background: #fff;
-    color: #3730a3;
+    background: var(--dark-surface, #fff);
+    color: var(--dark-info, #3730a3);
   }
 }
 
 textarea {
   min-height: 72px;
   resize: vertical;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--dark-info-border, #cbd5e1);
   border-radius: 10px;
   padding: 0.7rem;
-  background: #fff;
-  color: #0f172a;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #0f172a);
   font-size: 0.85rem;
   line-height: 1.35;
 }
@@ -111,8 +111,8 @@ textarea {
 .pai-error {
   padding: 0.65rem 0.75rem;
   border-radius: 10px;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dark-danger-bg, #fee2e2);
+  color: var(--dark-danger, #991b1b);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -131,7 +131,7 @@ textarea {
 
 .pai-summary {
   margin: 0;
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
   font-size: 0.86rem;
   font-weight: 800;
   line-height: 1.35;
@@ -155,16 +155,16 @@ textarea {
 
 .pai-advice,
 .pai-plan {
-  border: 1px solid rgba(199, 210, 254, 0.9);
+  border: 1px solid var(--dark-info-border, rgba(199, 210, 254, 0.9));
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.78));
 }
 
 .pai-advice {
   padding: 0.68rem;
 
   span {
-    color: #4338ca;
+    color: var(--dark-info, #4338ca);
     font-size: 0.68rem;
     font-weight: 800;
     white-space: nowrap;
@@ -180,7 +180,7 @@ textarea {
 .pai-plan summary {
   min-height: 42px;
   padding: 0.66rem 0.72rem;
-  color: #3730a3;
+  color: var(--dark-info, #3730a3);
   font-size: 0.8rem;
   font-weight: 900;
 }

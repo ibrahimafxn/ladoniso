@@ -15,6 +15,7 @@ import {
 } from '../inscriptions/campagne-inscription.schema';
 import { AuthModule } from '../auth/auth.module';
 import { MailModule } from '../mail/mail.module';
+import { UploadModule } from '../upload/upload.module';
 import { CryptoModule } from '../crypto/crypto.module';
 
 @Module({
@@ -29,6 +30,7 @@ import { CryptoModule } from '../crypto/crypto.module';
     MailModule,
     AdminModule,
     CryptoModule,
+    UploadModule,
   ],
   providers: [InvitationsService],
   controllers: [InvitationsController],

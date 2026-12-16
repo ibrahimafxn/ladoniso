@@ -1,3 +1,5 @@
+import { todayPresenceLabelKey } from './today-presence-label';
+import { mealLabel } from '../../shared/utils/parent-meal';
 import { Component, Input, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -36,26 +38,16 @@ export class AuroreDashboardViewComponent {
   }
 
   presenceLabel(): string {
-    const status = this.summary?.todayPresence?.status ?? 'unknown';
-    const map: Record<string, string> = {
-      present: this.ts.t('parentDashboard.presentAujourdhui'),
-      absent: this.ts.t('parentDashboard.absentAujourdhui'),
-      justifie: this.ts.t('parentDashboard.absenceJustifiee'),
-      cantine: this.ts.t('parentDashboard.presenceCantine'),
-      unknown: this.ts.t('parentDashboard.pasEncorePointe'),
-    };
-    return map[status] ?? status;
+    return this.ts.t(todayPresenceLabelKey(this.summary));
   }
 
   repasLabel(item: CantineHistoryItem | null): string {
-    if (!item?.repas) return this.ts.t('parentDashboard.repasNonRenseigne');
-    const map: Record<string, string> = {
-      rien: this.ts.t('parentDashboard.repasRien'),
-      peu: this.ts.t('parentDashboard.repasPeu'),
-      bien: this.ts.t('parentDashboard.repasBien'),
-      tout: this.ts.t('parentDashboard.repasTout'),
-    };
-    return map[item.repas] ?? item.repas;
+    return mealLabel(this.ts, item?.repas);
+  }
+
+  get nextEvent() {
+    const event = this.summary?.nextEvent;
+    return event && !this.summary?.todayActivities.some((e) => e._id === event._id) ? event : null;
   }
 
   presencePillClass(): string {

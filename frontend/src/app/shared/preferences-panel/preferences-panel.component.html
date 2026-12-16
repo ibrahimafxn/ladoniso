@@ -53,15 +53,31 @@
               <button
                 type="button"
                 class="preferences-choice"
-                [class.preferences-choice--active]="
-                  preferences.preferences().palette === option.value
-                "
+                [class.preferences-choice--active]="preferences.effectivePalette() === option.value"
                 (click)="setPalette(option.value)"
               >
                 <span>{{ ts.t(option.labelKey) }}</span>
                 @if (option.descriptionKey) {
                   <small>{{ ts.t(option.descriptionKey) }}</small>
                 }
+              </button>
+            }
+            @for (style of preferences.schoolStyles(); track style.id) {
+              <button
+                type="button"
+                class="preferences-choice preferences-choice--school"
+                [class.preferences-choice--active]="preferences.effectivePalette() === style.id"
+                [attr.aria-pressed]="preferences.effectivePalette() === style.id"
+                (click)="setPalette(style.id)"
+              >
+                <span class="preferences-school-swatches" aria-hidden="true">
+                  <i [style.background]="style.palette.primary"></i>
+                  <i [style.background]="style.palette.secondary"></i>
+                  <i [style.background]="style.palette.accent"></i>
+                  <i [style.background]="style.palette.navActiveText"></i>
+                </span>
+                <span>{{ style.label }}</span>
+                <small>{{ style.detail }}</small>
               </button>
             }
           </div>

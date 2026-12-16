@@ -1,24 +1,20 @@
 :host {
-  /* Accents alignés sur le thème de l'école (teal = couleur primaire) —
-     mais le bulletin est un document « papier » (fond blanc forcé) : les
-     gris de texte et fonds clairs sont FIXES. Les mapper sur les tokens du
-     thème rendrait le texte illisible en thème sombre/contraste ou avec un
-     thème d'école à texte clair. */
+  /* À l’écran, la feuille suit le thème. Les valeurs de repli restent celles du papier. */
   --bl-teal: var(--color-primary);
   --bl-teal-d: var(--color-primary-dark);
-  --bl-teal-bg: color-mix(in srgb, var(--color-primary) 10%, #fff);
+  --bl-teal-bg: color-mix(in srgb, var(--color-primary) 10%, var(--dark-surface, #fff));
   --bl-indigo: #4f46e5;
   --bl-green: var(--color-success);
   --bl-amber: var(--color-warning);
   --bl-red: var(--color-danger);
   --bl-blue: #2563eb;
-  --bl-slate-50: #f8fafc;
-  --bl-slate-100: #f1f5f9;
-  --bl-slate-200: #e2e8f0;
+  --bl-slate-50: var(--dark-raised, #f8fafc);
+  --bl-slate-100: var(--dark-raised, #f1f5f9);
+  --bl-slate-200: var(--dark-border, #e2e8f0);
   --bl-slate-400: #94a3b8;
-  --bl-slate-500: #64748b;
-  --bl-slate-600: #475569;
-  --bl-slate-900: #1e293b;
+  --bl-slate-500: var(--dark-muted, #64748b);
+  --bl-slate-600: var(--dark-text, #475569);
+  --bl-slate-900: var(--dark-text, #1e293b);
   --bl-radius: 10px;
   --bl-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 20px rgba(15, 23, 42, 0.1);
 }
@@ -88,8 +84,8 @@
   text-align: center;
 }
 .error-message {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dark-danger-bg, #fee2e2);
+  color: var(--dark-danger, #991b1b);
   padding: 0.65rem 1rem;
   border-radius: 8px;
   font-size: 0.85rem;
@@ -98,7 +94,7 @@
 
 /* ── Page bulletin (racine imprimable) ──────────────────────────────────── */
 .bulletin-page {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   max-width: 780px;
   /* Marge latérale sur mobile : la carte (rayon + ombre) ne doit pas
      coller aux bords de l'écran ; recentrée en auto dès 720 px. */
@@ -117,7 +113,7 @@
   gap: 1rem;
   padding: 1.4rem 1.25rem 1.25rem;
   border-top: 5px solid var(--bl-teal);
-  background: linear-gradient(180deg, var(--bl-teal-bg) 0%, #fff 78%);
+  background: linear-gradient(180deg, var(--bl-teal-bg) 0%, var(--dark-surface, #fff) 78%);
   text-align: center;
 }
 
@@ -203,7 +199,7 @@
     margin-top: 0.35rem;
     font-size: 0.82rem;
     font-weight: 800;
-    color: var(--bl-teal);
+    color: var(--dark-primary, var(--bl-teal));
   }
   .blt-edit {
     font-size: 0.66rem;
@@ -225,7 +221,7 @@
   align-items: center;
   gap: 0.85rem;
   padding: 0.9rem 1rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--bl-slate-200);
   border-radius: 14px;
   box-shadow: var(--bl-shadow);
@@ -243,7 +239,7 @@
   color: #fff;
   background: linear-gradient(135deg, #60a5fa, #4f46e5);
   &--f {
-    background: linear-gradient(135deg, #f9a8d4, #c084fc);
+    background: linear-gradient(135deg, var(--dark-violet-bg, #f9a8d4), #c084fc);
   }
 }
 .blt-idinfo {
@@ -289,7 +285,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.9rem 1rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--bl-slate-200);
   border-radius: 14px;
   box-shadow: var(--bl-shadow);
@@ -312,7 +308,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -404,12 +400,12 @@
   border-radius: 999px;
   white-space: nowrap;
   &--a {
-    background: #e8f5e9;
-    color: #1b5e20;
+    background: var(--dark-success-bg, #e8f5e9);
+    color: var(--dark-success, #1b5e20);
   }
   &--ec {
-    background: #fff8e1;
-    color: #b45309;
+    background: var(--dark-warning-bg, #fff8e1);
+    color: var(--dark-warning, #b45309);
   }
   &--ne {
     background: var(--bl-slate-100);
@@ -449,12 +445,12 @@
   white-space: nowrap;
 }
 .niveau-acquis {
-  background: #e8f5e9;
-  color: #1b5e20;
+  background: var(--dark-success-bg, #e8f5e9);
+  color: var(--dark-success, #1b5e20);
 }
 .niveau-encours {
-  background: #fff8e1;
-  color: #b45309;
+  background: var(--dark-warning-bg, #fff8e1);
+  color: var(--dark-warning, #b45309);
 }
 .niveau-non {
   background: var(--bl-slate-100);
@@ -475,7 +471,7 @@
   border-radius: 12px;
   border: 1px solid var(--bl-slate-200);
   border-left-width: 4px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
 }
 .blt-attend__nb {
   font-size: 1.5rem;
@@ -576,7 +572,7 @@
   min-height: 40px;
   padding: 0.55rem 1.1rem;
   background: var(--bl-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   border: none;
   border-radius: 10px;
   font-size: 0.9rem;
@@ -647,6 +643,11 @@
 
 /* ── Impression A4 ──────────────────────────────────────────────────────── */
 @media print {
+  :host {
+    --bl-teal: #0f766e;
+    --bl-teal-d: #134e4a;
+    --bl-teal-bg: #f0fdfa;
+  }
   .no-print {
     display: none !important;
   }

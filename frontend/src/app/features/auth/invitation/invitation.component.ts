@@ -235,7 +235,9 @@ export class InvitationComponent implements OnInit {
             expires_in: expires_in ?? 0,
           });
         }
-        this.toast.success('Compte créé avec succès ! Vos informations seront reprises à l’inscription.');
+        this.toast.success(
+          'Compte créé avec succès ! Vos informations seront reprises à l’inscription.',
+        );
         const targetSlug = response?.schoolSlug || this.schoolSlug;
         setTimeout(() => {
           void this.router.navigate([`/${targetSlug}/logiciel/parent/dashboard`]);

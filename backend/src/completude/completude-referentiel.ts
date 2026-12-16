@@ -130,6 +130,7 @@ export interface ContexteCompletude {
    * où l'échéancier de l'année prend le relais.
    */
   financier?: {
+    gratuit?: boolean;
     premierVersement?: { montant?: number | null } | null;
   } | null;
   /** Niveau de la classe affectée — décide de l'applicabilité de la crèche. */
@@ -444,15 +445,7 @@ export const ITEMS_COMPLETUDE: ItemCompletude[] = [
      * le point ici ferait apparaître deux vérités concurrentes sur la même
      * question, et l'une des deux serait fausse.
      */
-    applicable: (c) => c.stade === 'DOSSIER',
-    /*
-     * BLOQUANT au sens du score — donc rouge, donc en tête de « À faire
-     * ensuite », donc visible de la famille — mais l'inscription en classe
-     * n'est PAS conditionnée à ce point : `inscrireDepuisDossier` ne le
-     * consulte pas. C'est un levier d'incitation, pas un verrou ; une école
-     * qui accueille un enfant dont la famille paie en retard doit pouvoir le
-     * faire.
-     */
+    applicable: (c) => c.stade === 'DOSSIER' && !c.financier?.gratuit,
     renseigne: (c) => (c.financier?.premierVersement?.montant ?? 0) > 0,
   },
 

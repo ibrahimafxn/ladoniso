@@ -1,4 +1,4 @@
-<main class="surv-page">
+<main data-school-surface="page" class="surv-page">
   <header class="np-appbar no-print">
     <div class="np-appbar__row">
       <button type="button" class="np-appbar__back" (click)="goBack()">
@@ -9,7 +9,7 @@
     </div>
   </header>
 
-  <section class="surv-hero">
+  <section data-school-surface="hero" class="surv-hero">
     <span class="surv-kicker">Poste entrée école</span>
     <h1>Pointage des entrées</h1>
     <p>
@@ -46,7 +46,7 @@
     </article>
   </section>
 
-  <section class="surv-panel">
+  <section data-school-surface="panel" class="surv-panel">
     <div class="surv-panel__head">
       <div>
         <span>Vue terrain</span>
@@ -83,7 +83,7 @@
     }
   </section>
 
-  <section class="surv-actions">
+  <section data-school-surface="panel" class="surv-actions">
     <a routerLink="/pointage">Pointer les arrivées et sorties</a>
     <span>{{ sectionsCount() }} classe(s) active(s) chargée(s)</span>
   </section>

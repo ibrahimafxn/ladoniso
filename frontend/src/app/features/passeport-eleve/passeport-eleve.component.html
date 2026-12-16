@@ -39,7 +39,7 @@
         <!-- ══════════════════════════════════════════════════════════
              PAGE 1 — Couverture
         ══════════════════════════════════════════════════════════════ -->
-        <div class="pe-page pe-page--cover">
+        <div data-school-surface="page" class="pe-page pe-page--cover">
           <!-- Étoiles décoratives -->
           <div class="pe-stars" aria-hidden="true">
             @for (s of [1, 2, 3, 4, 5, 6, 7, 8]; track s) {
@@ -78,7 +78,7 @@
         <!-- ══════════════════════════════════════════════════════════
              PAGE 2 — Mon année en chiffres + Parcours trimestriel
         ══════════════════════════════════════════════════════════════ -->
-        <div class="pe-page pe-page--timeline">
+        <div data-school-surface="page" class="pe-page pe-page--timeline">
           <h2 class="pe-section-title pe-section-title--primary">
             📊 {{ ts.t('passeportEleve.monAnnee') }} {{ anneeLabel }}
           </h2>
@@ -159,7 +159,7 @@
         <!-- ══════════════════════════════════════════════════════════
              PAGE 3 — Compétences acquises par domaine
         ══════════════════════════════════════════════════════════════ -->
-        <div class="pe-page pe-page--competences">
+        <div data-school-surface="page" class="pe-page pe-page--competences">
           <h2 class="pe-section-title pe-section-title--green">
             🎯 {{ ts.t('passeportEleve.ceQueJaiAppris') }}
           </h2>
@@ -191,7 +191,7 @@
         <!-- ══════════════════════════════════════════════════════════
              PAGE 4 — Appréciations des enseignants
         ══════════════════════════════════════════════════════════════ -->
-        <div class="pe-page pe-page--appreciations">
+        <div data-school-surface="page" class="pe-page pe-page--appreciations">
           <h2 class="pe-section-title pe-section-title--amber">
             💬 {{ ts.t('passeportEleve.ceQueMesEnseignants') }}
           </h2>

@@ -315,24 +315,54 @@ describe('DossiersComponent', () => {
 
   // ── Campagne ─────────────────────────────────────────────────────────
 
-  /**
-   * Une campagne prépare la RENTRÉE À VENIR. La caler sur l'année active
-   * créait une campagne pour une année déjà commencée, pendant que le
-   * portail public en demandait une autre : la direction ouvrait, voyait un
-   * message de succès, et le portail restait fermé.
-   */
-  it('vise la rentrée suivante, pas l’année en cours', () => {
+  it('sélectionne l’année active en l’absence de campagne', () => {
     const { comp } = creer();
-
-    expect(comp.anneeScol()).toBe('2026-2027');
-    expect(comp.anneeCampagne()).toBe('2027-2028');
+    expect(comp.anneeCampagne()).toBe('2026-2027');
     expect(comp.anneesCampagne()).toEqual(['2026-2027', '2027-2028', '2028-2029']);
+  });
+
+  it('répercute la bascule vers une année antérieure et conserve les réglages de la suivante', async () => {
+    api.campagnes.mockReturnValue(
+      of([
+        {
+          anneeScol: '2027-2028',
+          ouverte: true,
+          typesDemandeOuverts: ['REINSCRIPTION'],
+          fraisInscription: { REINSCRIPTION: 25000 },
+        },
+      ]),
+    );
+    api.definirCampagne.mockReturnValue(of({ anneeScol: '2026-2027', ouverte: true }));
+    const { comp } = creer();
+    comp.changerAnneeDossiers('2027-2028');
+    comp.changerAnneeCampagne('2026-2027');
+    comp.campagneOuverte.set(true);
+    await comp.enregistrerCampagne();
+    expect(comp.anneeScol()).toBe('2026-2027');
+    expect(comp.campagneActive()?.anneeScol).toBe('2026-2027');
+    comp.changerAnneeCampagne('2027-2028');
+    expect(comp.campagneOuverte()).toBe(false);
+    expect(comp.fraisReinscription()).toBe(25000);
+    expect(comp.campagneAccessible()).toBe(false);
+  });
+
+  it('affiche la dernière année explicitement ouverte en cas de doublon historique', () => {
+    api.campagnes.mockReturnValue(
+      of([
+        { anneeScol: '2027-2028', ouverte: true, updatedAt: '2026-12-11' },
+        { anneeScol: '2026-2027', ouverte: true, updatedAt: '2026-12-16' },
+      ]),
+    );
+    const { comp } = creer();
+    expect(comp.anneeCampagne()).toBe('2026-2027');
+    expect(comp.anneeScol()).toBe('2026-2027');
   });
 
   it('ouvre la campagne sur l’année choisie', async () => {
     api.definirCampagne.mockReturnValue(of({ anneeScol: '2027-2028', ouverte: true }));
     const { comp } = creer();
 
+    comp.changerAnneeCampagne('2027-2028');
     comp.campagneOuverte.set(true);
     await comp.enregistrerCampagne();
 

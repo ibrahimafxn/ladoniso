@@ -31,6 +31,26 @@ References produit : [US-INS-11](../04-backlog/user-stories/US-INS-11-grille-tar
 [EPIC-INS](../04-backlog/epics/EPIC-INS-inscription-reinscription.md) et
 [ADR-018](adr/ADR-018-dossier-scolarite.md).
 
+### Configuration par la direction
+
+L’éditeur est accessible dans **Finances → Grilles tarifaires**. Le [guide d’initialisation](../../Guide_Initialisation_Ecole.md) décrit le parcours de publication et le retour au dossier.
+
+| Méthode et route | Utilisation par les rôles DIRECTEUR et ADMIN |
+|---|---|
+| `GET /api/v1/sections/preparation` | Retourne l’année active, les cycles autorisés et les droits publiés par niveau pour l’école connectée. |
+| `GET /api/v1/frais/grilles/edition?anneeScol=2027-2028` | Charge le modèle, la dernière configuration et l’historique de l’école connectée. Le paramètre facultatif `version` ouvre une version précise. |
+| `POST /api/v1/frais/grilles` | Enregistre une nouvelle version. Les champs `publier` et `versionBase` sont obligatoires. La base vaut zéro à la création puis correspond à la dernière version connue, y compris les brouillons. |
+
+Le serveur dérive les catégories et les périodes du calendrier. Il valide les niveaux, les formules, les montants entiers et les échéances. Une publication concurrente périmée renvoie HTTP 409. Les anciennes grilles par cycle restent lisibles. Un dossier avec engagement financier sans droit publié pour son niveau est bloqué avant admission avec le code `GRILLE_TARIFAIRE_MANQUANTE`.
+
+La classe et la grille sont associées par établissement, année scolaire et niveau. Le nom de la classe est libre. Le niveau de classe `NIDO+` correspond au code tarifaire `NIDO_PLUS`. Les inscriptions et la création de classes sont limitées à l’année active. La campagne et la publication tarifaire peuvent être préparées à l’avance. Le code `ANNEE_SCOLAIRE_INACTIVE` signale une tentative d’inscription pour une autre année.
+
+Un premier versement positif confirmé par la direction autorise une admission, même si les droits ne sont réglés qu’en partie. Le solde est reporté sur l’échéancier. Seuls des droits explicitement gratuits dispensent de ce contrôle. Un dossier sans paiement confirmé renvoie `PREMIER_VERSEMENT_REQUIS`, y compris si la direction déroge aux pièces obligatoires.
+
+La famille connectée peut joindre un justificatif à chaque dossier lors du dépôt. La direction ouvre la pièce et vérifie le paiement. Elle associe l’index du justificatif au versement confirmé ou communique un motif de refus. Une preuve en attente suspend les relances et la saisie manuelle au guichet. La décision et l’encaissement sont protégés contre les validations simultanées.
+
+Les numéros de reçu sont uniques par école. Lors de la mise à niveau d’une base ancienne, vérifier l’absence de l’index unique global `numeroRecu_1` et la présence de l’index unique composé sur `ecoleId` et `numeroRecu`. Le script `backend/scripts/migrate-numerorecu-index.ts` permet le contrôle en mode `--dry-run` hors production.
+
 ## 2. Principes de conception
 
 ### 2.1 Multi-tenant strict

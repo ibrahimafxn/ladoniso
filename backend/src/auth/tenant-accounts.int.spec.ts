@@ -1,3 +1,4 @@
+import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
@@ -24,6 +25,7 @@ import { CryptoService } from '../crypto/crypto.service';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { LogsService } from '../logs/logs.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
+import { UploadService } from '../upload/upload.service';
 import { MailService } from '../mail/mail.service';
 import { Role } from '../common/enums/roles.enum';
 
@@ -73,6 +75,7 @@ describe('Comptes indépendants par école et plateforme (MongoDB réel)', () =>
     module = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: ResponsablesLiesService, useValue: { diffuser: jest.fn() } },
         InvitationsService,
         TenantAccountIndexService,
         SupervisionAccountService,
@@ -104,6 +107,7 @@ describe('Comptes indépendants par école et plateforme (MongoDB réel)', () =>
         },
         { provide: AdminAuditService, useValue: { log: jest.fn() } },
         { provide: MailService, useValue: {} },
+        { provide: UploadService, useValue: {} },
       ],
     }).compile();
     auth = module.get(AuthService);

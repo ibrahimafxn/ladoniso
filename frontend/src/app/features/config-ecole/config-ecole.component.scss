@@ -8,7 +8,7 @@
     font-size: 1.75rem;
   }
   .hint {
-    color: #666;
+    color: var(--dark-muted, #666);
     font-size: 0.92rem;
     margin: 0 0 1.25rem;
     line-height: 1.4;
@@ -19,19 +19,19 @@
     border-radius: 6px;
     margin-bottom: 1rem;
     &-error {
-      background: #ffebee;
-      color: #c62828;
+      background: var(--dark-danger-bg, #ffebee);
+      color: var(--dark-danger, #c62828);
       border-left: 4px solid #c62828;
     }
     &-success {
-      background: #e8f5e9;
-      color: #2e7d32;
+      background: var(--dark-success-bg, #e8f5e9);
+      color: var(--dark-success, #2e7d32);
       border-left: 4px solid #2e7d32;
     }
   }
 
   .card {
-    background: #fff;
+    background: var(--dark-surface, #fff);
     border-radius: 12px;
     padding: 1.5rem;
     margin-bottom: 1.25rem;
@@ -40,17 +40,17 @@
     h2 {
       margin: 0 0 0.5rem;
       font-size: 1.25rem;
-      color: #1565c0;
+      color: var(--dark-info, #1565c0);
     }
     h3.cycle-titre {
       margin: 1.25rem 0 0.5rem;
       font-size: 1rem;
-      color: #444;
+      color: var(--dark-text, #444);
     }
   }
 
   .muted {
-    color: #888;
+    color: var(--dark-muted, #888);
     font-style: italic;
   }
 
@@ -67,20 +67,20 @@
     align-items: center;
     gap: 0.6rem;
     padding: 0.85rem 1rem;
-    border: 2px solid #e0e0e0;
+    border: 2px solid var(--dark-border, #e0e0e0);
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.15s ease;
-    background: #fafafa;
+    background: var(--dark-raised, #fafafa);
 
     &:hover {
       border-color: #1565c0;
     }
     &.active {
       border-color: #1565c0;
-      background: #e3f2fd;
+      background: var(--dark-info-bg, #e3f2fd);
       .cycle-label {
-        color: #0d47a1;
+        color: var(--dark-info, #0d47a1);
         font-weight: 600;
       }
     }
@@ -90,15 +90,15 @@
     }
     .cycle-label {
       font-size: 0.95rem;
-      color: #333;
+      color: var(--dark-text, #333);
     }
   }
 
   // ── Boutons ────────────────────────────────────────────────────────
   .btn {
     padding: 0.55rem 1.1rem;
-    border: 1px solid #ddd;
-    background: #fff;
+    border: 1px solid var(--dark-border, #ddd);
+    background: var(--dark-surface, #fff);
     border-radius: 6px;
     cursor: pointer;
     font-size: 0.9rem;
@@ -115,9 +115,9 @@
       border-color: #455a64;
     }
     &.btn-danger {
-      background: #fff;
-      color: #c62828;
-      border-color: #ef9a9a;
+      background: var(--dark-surface, #fff);
+      color: var(--dark-danger, #c62828);
+      border-color: var(--dark-danger-border, #ef9a9a);
     }
     &.btn-sm {
       padding: 0.35rem 0.7rem;
@@ -143,15 +143,15 @@
     th,
     td {
       padding: 0.6rem 0.85rem;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--dark-border, #f0f0f0);
       text-align: left;
     }
     th {
-      background: #f5f5f5;
+      background: var(--dark-raised, #f5f5f5);
       font-weight: 600;
-      color: #444;
+      color: var(--dark-text, #444);
       font-size: 0.88rem;
-      border-bottom: 2px solid #ddd;
+      border-bottom: 2px solid var(--dark-border, #ddd);
     }
     .col-num {
       text-align: right;
@@ -171,7 +171,7 @@
     input[type='number'] {
       width: 100%;
       padding: 0.35rem 0.5rem;
-      border: 1px solid #ddd;
+      border: 1px solid var(--dark-border, #ddd);
       border-radius: 4px;
     }
   }
@@ -184,12 +184,12 @@
     font-weight: 600;
 
     &.badge-officiel {
-      background: #e3f2fd;
-      color: #0d47a1;
+      background: var(--dark-info-bg, #e3f2fd);
+      color: var(--dark-info, #0d47a1);
     }
     &.badge-custom {
-      background: #fff3e0;
-      color: #e65100;
+      background: var(--dark-warning-bg, #fff3e0);
+      color: var(--dark-warning, #e65100);
     }
   }
 
@@ -205,7 +205,7 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: #fff;
+    background: var(--dark-surface, #fff);
     border-radius: 12px;
     width: min(90vw, 900px);
     max-height: 85vh;
@@ -216,7 +216,7 @@
 
     .modal-header {
       padding: 1rem 1.5rem;
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid var(--dark-border, #eee);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -224,7 +224,7 @@
       h3 {
         margin: 0;
         font-size: 1.15rem;
-        color: #1565c0;
+        color: var(--dark-info, #1565c0);
       }
     }
     .modal-close {
@@ -232,7 +232,7 @@
       border: none;
       font-size: 1.8rem;
       cursor: pointer;
-      color: #888;
+      color: var(--dark-muted, #888);
       line-height: 1;
     }
     .modal-body {
@@ -242,7 +242,7 @@
     }
     .modal-footer {
       padding: 0.85rem 1.5rem;
-      border-top: 1px solid #eee;
+      border-top: 1px solid var(--dark-border, #eee);
       display: flex;
       justify-content: flex-end;
       gap: 0.5rem;

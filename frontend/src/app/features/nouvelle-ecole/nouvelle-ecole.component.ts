@@ -1,3 +1,4 @@
+import { SCHOOL_THEME_CATALOG } from '../../core/services/school-theme-catalog';
 import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
 import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,7 +11,7 @@ import {
   SchoolsApiService,
   SchoolProfile,
   UpdateSchoolDto,
-  SCHOOL_THEME_PRESETS,
+  PUBLIC_SCHOOL_THEME_PRESETS,
   SchoolThemePreset,
 } from '../../core/services/schools-api.service';
 import {
@@ -283,12 +284,12 @@ export class NouvelleEcoleComponent implements OnInit {
             anneeScolaire: school.anneeScolaireActive ?? this.defaultYear(),
             themePreset:
               school.theme?.preset ?? school.allowedThemePresets?.[0] ?? 'standard-doniso',
-            allowStandardTheme: (school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS]).includes(
-              'standard-doniso',
-            ),
-            allowPremiumTheme: (school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS]).includes(
-              'premium-noir-or',
-            ),
+            allowStandardTheme: (
+              school.allowedThemePresets ?? [...PUBLIC_SCHOOL_THEME_PRESETS]
+            ).includes('standard-doniso'),
+            allowPremiumTheme: (
+              school.allowedThemePresets ?? [...PUBLIC_SCHOOL_THEME_PRESETS]
+            ).includes('premium-noir-or'),
           });
           this.form.controls.cycles.setValue(
             school.cycles?.length ? school.cycles : this.availableCycles(),
@@ -361,11 +362,18 @@ export class NouvelleEcoleComponent implements OnInit {
     return !!id && !this.ieppsDisponibles().some((i) => i._id === id);
   }
 
+  get privateThemePresets() {
+    return SCHOOL_THEME_CATALOG.filter(
+      (entry) =>
+        !PUBLIC_SCHOOL_THEME_PRESETS.includes(entry.id) &&
+        this.loadedSchool?.allowedThemePresets?.includes(entry.id),
+    );
+  }
+
   chooseThemePreset(preset: SchoolThemePreset): void {
     this.form.controls.themePreset.setValue(preset);
-    this.form.controls[
-      preset === 'premium-noir-or' ? 'allowPremiumTheme' : 'allowStandardTheme'
-    ].setValue(true);
+    if (preset === 'standard-doniso') this.form.controls.allowStandardTheme.setValue(true);
+    if (preset === 'premium-noir-or') this.form.controls.allowPremiumTheme.setValue(true);
     this.error.set(null);
   }
 
@@ -641,6 +649,10 @@ export class NouvelleEcoleComponent implements OnInit {
     const allowed: SchoolThemePreset[] = [];
     if (this.form.controls.allowStandardTheme.value) allowed.push('standard-doniso');
     if (this.form.controls.allowPremiumTheme.value) allowed.push('premium-noir-or');
-    return allowed.filter((preset) => SCHOOL_THEME_PRESETS.includes(preset));
+    const privatePresets =
+      this.loadedSchool?.allowedThemePresets?.filter(
+        (preset) => !PUBLIC_SCHOOL_THEME_PRESETS.includes(preset),
+      ) ?? [];
+    return [...allowed, ...privatePresets];
   }
 }

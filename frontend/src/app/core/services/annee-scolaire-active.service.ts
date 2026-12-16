@@ -69,7 +69,10 @@ export class AnneeScolaireActiveService {
     // `untracked` : `resolve()` est appelé depuis des constructeurs de
     // composants, et rien n'interdit qu'un `effect()` l'appelle un jour.
     // L'identité connectée ne doit pas devenir une dépendance de l'appelant.
-    const identite = untracked(() => this.auth.currentUser()?.userId ?? '');
+    const identite = untracked(() => {
+      const user = this.auth.currentUser();
+      return `${user?.userId ?? ''}|${user?.ecoleId ?? ''}`;
+    });
     const memo = this.memo;
     if (memo && memo.identite === identite) return memo.annee$;
 

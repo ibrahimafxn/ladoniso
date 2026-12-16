@@ -40,7 +40,13 @@
     <p class="np-loading">{{ ts.t('common.loading') }}</p>
   }
 
-  @if (!loading() && rows().length === 0) {
+  @if (exportError()) {
+    <p role="alert">{{ ts.t('bulletin.erreurExportPdf') }}</p>
+  }
+  @if (failed()) {
+    <p role="alert">{{ ts.t('common.loadFailed') }}</p>
+    <button class="np-btn" (click)="load()">{{ ts.t('common.retry') }}</button>
+  } @else if (!loading() && rows().length === 0) {
     <div class="np-empty blp-empty">
       <div class="np-empty__icon">📄</div>
       <p>{{ ts.t('bulletins.aucunEnfant') }}</p>
@@ -88,48 +94,61 @@
               </div>
             </div>
 
-            <div class="blp-score-wrap">
-              @if (row.loading) {
-                <span class="blp-score-loading">{{ ts.t('common.loading') }}</span>
-              } @else if (row.acquis.length === 0 && row.appreciation) {
-                <p class="blp-appreciation">{{ row.appreciation }}</p>
-              } @else if (row.acquis.length === 0) {
-                <span class="blp-score-empty">{{ ts.t('bulletins.aucunAcquis') }}</span>
-              } @else {
-                <div class="blp-score">
-                  <span class="blp-score-nb">{{ pct(row) }}%</span>
-                  <span class="blp-score-label">
-                    {{ totalAcquis(row) }}/{{ row.acquis.length }} {{ ts.t('bulletins.acquises') }}
-                  </span>
-                </div>
-                <div class="blp-bar" aria-hidden="true">
-                  <div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div>
-                </div>
-              }
-            </div>
-
-            <div class="blp-actions">
+            @if (row.secondary) {
               <a
                 class="np-btn np-btn--primary"
-                data-button-action-ignore
-                [routerLink]="['../bulletin', row.enfant._id]"
-                [queryParams]="{ periode: periode() }"
+                routerLink="/parent/carnet"
+                [queryParams]="{ eleveId: row.enfant._id }"
               >
-                {{ ts.t('bulletins.voir') }}
+                {{ ts.t('parentDashboard.carnet') }} · {{ ts.t('menu.bulletinTrimestriel') }}
               </a>
-              <button
-                class="np-btn np-btn--ghost"
-                dnActionButton="export"
-                (click)="exportPdf(row.enfant)"
-                [disabled]="exportingId() === row.enfant._id"
-              >
-                @if (exportingId() === row.enfant._id) {
-                  {{ ts.t('common.generationEnCours') }}
+            } @else {
+              <div class="blp-score-wrap">
+                @if (row.loading) {
+                  <span class="blp-score-loading">{{ ts.t('common.loading') }}</span>
+                } @else if (row.failed) {
+                  <p role="alert">{{ ts.t('bulletin.erreurChargement') }}</p>
+                } @else if (row.acquis.length === 0 && row.appreciation) {
+                  <p class="blp-appreciation">{{ row.appreciation }}</p>
+                } @else if (row.acquis.length === 0) {
+                  <span class="blp-score-empty">{{ ts.t('bulletins.aucunAcquis') }}</span>
                 } @else {
-                  PDF
+                  <div class="blp-score">
+                    <span class="blp-score-nb">{{ pct(row) }}%</span>
+                    <span class="blp-score-label">
+                      {{ totalAcquis(row) }}/{{ row.acquis.length }}
+                      {{ ts.t('bulletins.acquises') }}
+                    </span>
+                  </div>
+                  <div class="blp-bar" aria-hidden="true">
+                    <div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div>
+                  </div>
                 }
-              </button>
-            </div>
+              </div>
+
+              <div class="blp-actions">
+                <a
+                  class="np-btn np-btn--primary"
+                  data-button-action-ignore
+                  [routerLink]="['../bulletin', row.enfant._id]"
+                  [queryParams]="{ periode: periode() }"
+                >
+                  {{ ts.t('bulletins.voir') }}
+                </a>
+                <button
+                  class="np-btn np-btn--ghost"
+                  dnActionButton="export"
+                  (click)="exportPdf(row.enfant)"
+                  [disabled]="!!exportingId() || row.loading || row.failed"
+                >
+                  @if (exportingId() === row.enfant._id) {
+                    {{ ts.t('common.generationEnCours') }}
+                  } @else {
+                    PDF
+                  }
+                </button>
+              </div>
+            }
           </article>
         }
       </div>

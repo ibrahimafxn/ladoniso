@@ -75,13 +75,13 @@
   padding: 0.35rem 0.7rem;
   border: 1.5px solid rgba(209, 48, 47, 0.25);
   border-radius: 12px;
-  background: #fff5f5;
+  background: var(--dark-raised, #fff5f5);
   color: var(--danger);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   &:hover {
-    background: #fff0f0;
+    background: var(--dark-raised, #fff0f0);
   }
 }
 
@@ -92,18 +92,18 @@
 
 /* ── Alertes ─────────────────────────────── */
 .error-message {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
+  background: var(--dark-danger-bg, #fef2f2);
+  border: 1px solid var(--dark-danger-border, #fca5a5);
+  color: var(--dark-danger, #991b1b);
   border-radius: 10px;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   margin-bottom: 1rem;
 }
 .success {
-  background: #f0fdf4;
-  border: 1px solid #86efac;
-  color: #166534;
+  background: var(--dark-success-bg, #f0fdf4);
+  border: 1px solid var(--dark-success-border, #86efac);
+  color: var(--dark-success, #166534);
   border-radius: 10px;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
@@ -112,7 +112,7 @@
 
 /* ── Formulaire création ─────────────────── */
 .form-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.25rem;
@@ -120,7 +120,7 @@
   h2 {
     font-size: 1rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--dark-text, #111827);
     margin: 0 0 1rem;
   }
 }
@@ -142,7 +142,7 @@
   label {
     font-size: 0.8rem;
     font-weight: 600;
-    color: #374151;
+    color: var(--dark-text, #374151);
   }
 
   input,
@@ -151,7 +151,7 @@
     border: 1.5px solid var(--border);
     border-radius: 8px;
     font-size: 0.875rem;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     &:focus {
       outline: 2px solid var(--brand);
       border-color: transparent;
@@ -217,7 +217,7 @@
   border-radius: 10px;
   font-size: 0.875rem;
   min-width: 220px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   &:focus {
     outline: 2px solid var(--brand);
     border-color: transparent;
@@ -239,7 +239,7 @@
 
 /* ── Card user ───────────────────────────── */
 .user-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -282,7 +282,7 @@
 .user-fullname {
   font-weight: 700;
   font-size: 0.9rem;
-  color: #111827;
+  color: var(--dark-text, #111827);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -331,12 +331,12 @@
 
 .mfa-badge--on {
   background: rgba(46, 125, 50, 0.14);
-  color: #2e7d32;
+  color: var(--dark-success, #2e7d32);
 }
 
 .mfa-badge--off {
   background: rgba(198, 40, 40, 0.14);
-  color: #c62828;
+  color: var(--dark-danger, #c62828);
 }
 
 .user-enfants {
@@ -370,7 +370,7 @@
   flex-wrap: wrap;
   padding: 0.6rem 1rem;
   border-top: 1px solid var(--border);
-  background: #fafafa;
+  background: var(--dark-raised, #fafafa);
 }
 
 /* ── Édition inline ──────────────────────── */

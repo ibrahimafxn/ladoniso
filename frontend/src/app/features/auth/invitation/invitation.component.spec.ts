@@ -95,6 +95,13 @@ describe('InvitationComponent', () => {
 
     const champ: HTMLInputElement = fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(false);
+    expect(comp.form.controls['qualite'].hasError('required')).toBe(true);
+    const choix: HTMLSelectElement = fixture.nativeElement.querySelector('#qualite');
+    expect(
+      Array.from(choix.options)
+        .slice(1)
+        .map((o) => o.value),
+    ).toEqual(['pere', 'mere', 'tuteur']);
   });
 
   it("verrouille l'adresse désignée par l'école sur une invitation individuelle", () => {
@@ -205,7 +212,10 @@ describe('InvitationComponent', () => {
     comp.onSubmit();
 
     expect(mockInvitationsApi.acceptInvitation).toHaveBeenCalledWith(
-      expect.objectContaining({ telephone: '+223 76 00 00 00' }),
+      expect.objectContaining({
+        telephone: '+223 76 00 00 00',
+        parentProfile: expect.objectContaining({ qualite: 'mere' }),
+      }),
     );
     expect(mockAuthService.setSession).toHaveBeenCalled();
 

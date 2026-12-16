@@ -329,12 +329,15 @@ describe('calculerCompletude', () => {
       );
     });
 
-    /*
-     * Le premier versement compte comme point BLOQUANT du dossier — c'est ce
-     * qui le rend visible en tête de « À faire ensuite », côté direction comme
-     * côté famille. Il n'empêche pour autant jamais l'inscription en classe :
-     * cette garantie-là se teste dans `dossiers.service.int.spec.ts`.
-     */
+    it('ne demande pas de versement pour une grille gratuite', () => {
+      const resultat = calculerCompletude(
+        contexteDossierComplet({ financier: { gratuit: true } }),
+      );
+      expect(resultat.manquants.map((m) => m.code)).not.toContain(
+        'FINANCES_PREMIER_VERSEMENT',
+      );
+    });
+
     it('compte le premier versement comme point bloquant du dossier', () => {
       const impaye = calculerCompletude(
         contexteDossierComplet({ financier: null }),

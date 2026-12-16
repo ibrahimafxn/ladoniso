@@ -29,7 +29,7 @@
     line-height: 1.2;
   }
   .hint {
-    color: #666;
+    color: var(--dark-muted, #666);
     font-size: 0.88rem;
     margin: 0 0 1rem;
     line-height: 1.45;
@@ -39,14 +39,14 @@
     padding: 0.75rem 0.95rem;
     border-radius: 8px;
     margin-bottom: 1rem;
-    background: #ffebee;
-    color: #c62828;
+    background: var(--dark-danger-bg, #ffebee);
+    color: var(--dark-danger, #c62828);
     border-left: 4px solid #c62828;
     font-size: 0.9rem;
   }
 
   .card {
-    background: #fff;
+    background: var(--dark-surface, #fff);
     border-radius: 16px;
     padding: 1rem;
     margin-bottom: 1rem;
@@ -64,7 +64,7 @@
       flex-direction: column;
       font-size: 0.85rem;
       font-weight: 600;
-      color: #555;
+      color: var(--dark-text, #555);
       min-width: 0;
       gap: 0.3rem;
 
@@ -72,7 +72,7 @@
       input {
         min-height: 44px;
         padding: 0.6rem 0.75rem;
-        border: 1.5px solid #ddd;
+        border: 1.5px solid var(--dark-border, #ddd);
         border-radius: 10px;
         /* 16 px = pas de zoom iOS */
         font-size: 1rem;
@@ -84,8 +84,8 @@
     width: 100%;
     min-height: 44px;
     padding: 0.65rem 1.1rem;
-    border: 1.5px solid #ddd;
-    background: #fff;
+    border: 1.5px solid var(--dark-border, #ddd);
+    background: var(--dark-surface, #fff);
     border-radius: 10px;
     cursor: pointer;
     font-size: 0.95rem;
@@ -109,13 +109,13 @@
   }
 
   .muted {
-    color: #888;
+    color: var(--dark-muted, #888);
     font-style: italic;
   }
 
   /* ─── Bulletin officiel ───────────────────────────── */
   .bulletin {
-    background: #fff;
+    background: var(--dark-surface, #fff);
     border-radius: 12px;
     padding: 1.1rem 0.95rem;
     margin-bottom: 1rem;
@@ -130,7 +130,7 @@
     flex-direction: column;
     align-items: stretch;
     padding-bottom: 0.85rem;
-    border-bottom: 2px solid #e0e0e0;
+    border-bottom: 2px solid var(--dark-border, #e0e0e0);
     margin-bottom: 1.25rem;
     gap: 0.85rem;
 
@@ -141,15 +141,15 @@
 
       strong {
         font-size: 0.92rem;
-        color: #0d47a1;
+        color: var(--dark-info, #0d47a1);
       }
       .devise {
         font-style: italic;
-        color: #555;
+        color: var(--dark-text, #555);
         margin: 0.15rem 0;
       }
       .ministere {
-        color: #555;
+        color: var(--dark-text, #555);
         font-size: 0.75rem;
       }
     }
@@ -160,13 +160,13 @@
       h2 {
         margin: 0;
         font-size: 1.2rem;
-        color: #1565c0;
+        color: var(--dark-info, #1565c0);
         letter-spacing: 0.3px;
         line-height: 1.2;
       }
 
       span {
-        color: #555;
+        color: var(--dark-text, #555);
         font-size: 0.85rem;
       }
     }
@@ -178,10 +178,10 @@
     gap: 0.5rem;
     padding: 0.85rem 0;
     margin-bottom: 1rem;
-    border-bottom: 1px dashed #e0e0e0;
+    border-bottom: 1px dashed var(--dark-border, #e0e0e0);
 
     .label {
-      color: #777;
+      color: var(--dark-muted, #777);
       font-size: 0.8rem;
       margin-right: 0.25rem;
     }
@@ -200,17 +200,17 @@
     th,
     td {
       padding: 0.55rem 0.7rem;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--dark-border, #f0f0f0);
       text-align: left;
       font-size: 0.85rem;
     }
 
     th {
-      background: #f5f5f5;
+      background: var(--dark-raised, #f5f5f5);
       font-weight: 700;
-      color: #444;
+      color: var(--dark-text, #444);
       font-size: 0.82rem;
-      border-bottom: 2px solid #ddd;
+      border-bottom: 2px solid var(--dark-border, #ddd);
     }
 
     .col-num {
@@ -219,7 +219,7 @@
     }
 
     tbody tr:nth-child(even) {
-      background: #fafafa;
+      background: var(--dark-raised, #fafafa);
     }
   }
 
@@ -234,13 +234,13 @@
     text-align: center;
 
     &.mention-bien {
-      background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+      background: linear-gradient(135deg, var(--dark-success-bg, #c8e6c9) 0%, #a5d6a7 100%);
     }
     &.mention-passable {
-      background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%);
+      background: linear-gradient(135deg, var(--dark-warning-bg, #fff9c4) 0%, var(--dark-warning-bg, #fff59d) 100%);
     }
     &.mention-insuffisant {
-      background: linear-gradient(135deg, #ffcdd2 0%, #ef9a9a 100%);
+      background: linear-gradient(135deg, var(--dark-danger-bg, #ffcdd2) 0%, #ef9a9a 100%);
     }
 
     > div {
@@ -255,7 +255,7 @@
     .label {
       display: block;
       font-size: 0.72rem;
-      color: #555;
+      color: var(--dark-text, #555);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       font-weight: 800;
@@ -265,21 +265,21 @@
       display: block;
       font-size: 1.85rem;
       font-weight: 800;
-      color: #1a1a1a;
+      color: var(--dark-text, #1a1a1a);
     }
 
     .mention-valeur {
       display: block;
       font-size: 1.25rem;
       font-weight: 700;
-      color: #1a1a1a;
+      color: var(--dark-text, #1a1a1a);
     }
 
     .rang-valeur {
       display: block;
       font-size: 1.5rem;
       font-weight: 800;
-      color: #1a1a1a;
+      color: var(--dark-text, #1a1a1a);
 
       sup {
         font-size: 0.6em;
@@ -291,7 +291,7 @@
   .bulletin-footer {
     margin-top: 1.5rem;
     padding-top: 1rem;
-    border-top: 1px solid #e0e0e0;
+    border-top: 1px solid var(--dark-border, #e0e0e0);
   }
 
   .signature {
@@ -306,7 +306,7 @@
 
     &-label {
       font-size: 0.82rem;
-      color: #555;
+      color: var(--dark-text, #555);
       font-style: italic;
       margin-bottom: 0.5rem;
     }

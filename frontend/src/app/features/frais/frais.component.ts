@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -28,7 +29,7 @@ type Tab = 'dashboard' | 'frais' | 'impayes';
 @Component({
   selector: 'app-frais',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './frais.component.html',
   styleUrl: './frais.component.scss',
 })

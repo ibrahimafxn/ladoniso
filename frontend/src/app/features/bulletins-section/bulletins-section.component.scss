@@ -83,7 +83,7 @@
   gap: 0.75rem;
   flex-wrap: wrap;
   padding: 0.85rem 1.1rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--bs-radius);
   box-shadow: var(--bs-shadow);
   select,
@@ -117,10 +117,10 @@
   padding: 0.45rem 1.05rem;
   border-radius: 999px;
   border: 1.5px solid var(--bs-slate-200);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   font-size: 0.82rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--dark-text, #475569);
   cursor: pointer;
   transition: all 0.15s;
   &:hover {
@@ -130,7 +130,7 @@
   &--active {
     background: var(--bs-teal);
     border-color: var(--bs-teal);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 }
 
@@ -158,8 +158,8 @@
 // (jamais héritées du thème — en sombre/contraste, --color-text est quasi
 // blanc et rendrait le document illisible).
 .bs-bulletin {
-  background: #fff;
-  color: #212121;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #212121);
   padding: 0 1.1rem 1.4rem;
   border-radius: var(--bs-radius);
   box-shadow: var(--bs-shadow);
@@ -192,7 +192,7 @@
   padding: 0.45rem 0.8rem;
   border: 1px solid var(--color-border, #e2e8f0);
   border-radius: 10px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   color: var(--color-text, #1e293b);
   font-size: 0.8rem;
   font-weight: 700;
@@ -212,7 +212,7 @@
   &--primary {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
     &:hover:not(:disabled) {
       background: var(--color-primary-dark);
     }
@@ -225,7 +225,7 @@
 
 // Bloc domaine encadré (même logique visuelle que le bulletin individuel).
 .bulletin-domaine {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--dark-border, #e2e8f0);
   border-radius: 10px;
   overflow: hidden;
   margin-bottom: 0.8rem;
@@ -233,18 +233,18 @@
 .bulletin-domaine-title {
   margin: 0;
   padding: 0.55rem 0.85rem;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  color: #1e293b;
+  background: var(--dark-raised, #f8fafc);
+  border-bottom: 1px solid var(--dark-border, #e2e8f0);
+  color: var(--dark-text, #1e293b);
   align-items: center;
   gap: 0.5rem;
 }
 .bulletin-domaine-stats {
-  color: #64748b;
+  color: var(--dark-muted, #64748b);
   white-space: nowrap;
 }
 .bulletin-table tr {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--dark-border, #f1f5f9);
 }
 // Redéclaré ici : cette règle scopée bat la globale équivalente, sinon le
 // filet de dernière ligne doublerait la bordure du cadre du domaine.
@@ -252,7 +252,7 @@
   border-bottom: none;
 }
 .bulletin-competence {
-  color: #374151;
+  color: var(--dark-text, #374151);
   padding: 0.45rem 0.85rem;
   line-height: 1.4;
 }
@@ -294,18 +294,18 @@
   font-weight: 800;
 }
 .niveau-acquis {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--dark-success-bg, #dcfce7);
+  color: var(--dark-success, #166534);
 }
 .niveau-en_cours,
 .niveau-encours {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--dark-warning-bg, #fef3c7);
+  color: var(--dark-warning, #92400e);
 }
 .niveau-non,
 .niveau-non_evalue {
   background: var(--bs-slate-100);
-  color: #475569;
+  color: var(--dark-text, #475569);
 }
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
@@ -320,7 +320,7 @@
 .bs-skeleton-card {
   height: 280px;
   border-radius: var(--bs-radius);
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--dark-raised, #f0f0f0) 25%, var(--dark-surface, #e8e8e8) 50%, var(--dark-raised, #f0f0f0) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
@@ -352,10 +352,10 @@
   max-width: var(--page-max-width);
   margin: 0.75rem auto;
   padding: 0.75rem 1rem;
-  background: #fee2e2;
-  border: 1px solid #fecaca;
+  background: var(--dark-danger-bg, #fee2e2);
+  border: 1px solid var(--dark-danger-border, #fecaca);
   border-radius: var(--bs-radius);
-  color: #991b1b;
+  color: var(--dark-danger, #991b1b);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -395,7 +395,7 @@
   padding: 0.2rem;
   border: 1px solid var(--color-border, #d7c8b2);
   border-radius: 10px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
 }
 .bs-trim-btn {
   min-width: 2.4rem;
@@ -426,23 +426,23 @@
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #33413a;
+  color: var(--dark-text, #33413a);
   margin-bottom: 0.6rem;
 
   .bulletin-devise {
     font-style: italic;
     font-weight: 500;
-    color: #6d7a70;
+    color: var(--dark-muted, #6d7a70);
   }
 }
 
 .bulletin-echelle {
   margin: 0.15rem 0 0.6rem;
   font-size: 0.74rem;
-  color: #6d7a70;
+  color: var(--dark-muted, #6d7a70);
 
   strong {
-    color: #33413a;
+    color: var(--dark-text, #33413a);
   }
 }
 
@@ -455,25 +455,25 @@
   border: 1px solid var(--color-border, #d7c8b2);
   border-left: 4px solid #94a3b8;
   border-radius: 8px;
-  background: #fafaf7;
+  background: var(--dark-raised, #fafaf7);
 
   &.bulletin-decision--ok {
     border-left-color: #1f8b5f;
-    background: #eef7f1;
+    background: var(--dark-raised, #eef7f1);
   }
   &.bulletin-decision--ko {
     border-left-color: #d1302f;
-    background: #fdf1f0;
+    background: var(--dark-raised, #fdf1f0);
   }
 
   .bulletin-decision-texte {
     font-weight: 800;
     font-size: 0.95rem;
-    color: #26332c;
+    color: var(--dark-text, #26332c);
   }
   .bulletin-decision-note {
     font-size: 0.72rem;
-    color: #6d7a70;
+    color: var(--dark-muted, #6d7a70);
     font-style: italic;
   }
 }

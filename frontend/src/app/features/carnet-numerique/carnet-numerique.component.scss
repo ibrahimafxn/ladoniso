@@ -27,7 +27,7 @@
 .cn-head__name {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
 }
 
 .cn-head__cycle {
@@ -47,7 +47,7 @@
   align-items: center;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--cn-vert) 12%, #fff);
+  background: color-mix(in srgb, var(--cn-vert) 12%, var(--dark-surface, #fff));
   color: var(--cn-vert);
   font-size: 0.72rem;
   font-weight: 700;
@@ -60,7 +60,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.35rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--dark-border, #f1f5f9);
 }
 .cn-parcours__row:last-child {
   border-bottom: none;
@@ -68,7 +68,7 @@
 
 .cn-parcours__annee {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
   min-width: 6rem;
 }
 .cn-parcours__niveau {
@@ -99,7 +99,7 @@
 .cn-domaine__titre {
   font-weight: 700;
   font-size: 0.86rem;
-  color: #334155;
+  color: var(--dark-text, #334155);
   margin-bottom: 0.25rem;
 }
 
@@ -115,7 +115,7 @@
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.4rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--dark-border, #f1f5f9);
 }
 .cn-comp:last-child {
   border-bottom: none;
@@ -123,7 +123,7 @@
 
 .cn-comp__lib {
   font-size: 0.9rem;
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
   min-width: 0;
 }
 
@@ -133,21 +133,21 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 800;
-  background: #f1f5f9;
+  background: var(--dark-raised, #f1f5f9);
   color: var(--cn-gris);
   white-space: nowrap;
 }
 .cn-comp__niveau.is-acquis {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--dark-success-bg, #dcfce7);
+  color: var(--dark-success, #15803d);
 }
 .cn-comp__niveau.is-encours {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--dark-warning-bg, #fef3c7);
+  color: var(--dark-warning, #b45309);
 }
 .cn-comp__niveau.is-nonevalue {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--dark-raised, #f1f5f9);
+  color: var(--dark-muted, #64748b);
 }
 
 /* Registre notes */
@@ -157,7 +157,7 @@
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.55rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--dark-border, #f1f5f9);
 }
 .cn-bulletin:last-child {
   border-bottom: none;
@@ -170,7 +170,7 @@
 }
 .cn-bulletin__annee {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
 }
 
 .cn-bulletin__stats {
@@ -213,7 +213,7 @@
 .cn-obs__texte {
   margin: 0;
   font-size: 0.92rem;
-  color: #0f172a;
+  color: var(--dark-text, #0f172a);
   line-height: 1.45;
 }
 

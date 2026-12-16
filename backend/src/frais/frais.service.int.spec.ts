@@ -53,6 +53,7 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
   let grilleModel: Model<GrilleTarifaireDocument>;
   let engagementModel: Model<EngagementFinancierDocument>;
   let eleveModel: Model<EleveDocument>;
+  let sectionModel: Model<SectionDocument>;
 
   const ECOLE_ID = new Types.ObjectId();
   const ELEVE_ID = new Types.ObjectId();
@@ -89,10 +90,7 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       School.name,
       SchoolSchema,
     );
-    const sectionModel = mongoose.model<SectionDocument>(
-      Section.name,
-      SectionSchema,
-    );
+    sectionModel = mongoose.model<SectionDocument>(Section.name, SectionSchema);
 
     service = new FraisService(
       fraisModel,
@@ -122,12 +120,136 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       fraisModel.deleteMany({}),
       paiementModel.deleteMany({}),
       eleveModel.deleteMany({}),
+      sectionModel.deleteMany({}),
       mongoose.connection.collection('counters').deleteMany({}),
       mongoose.connection.collection('grilles_tarifaires').deleteMany({}),
       mongoose.connection.collection('foyers').deleteMany({}),
       mongoose.connection.collection('engagements_financiers').deleteMany({}),
       mongoose.connection.collection('frais_integrite_cache').deleteMany({}),
     ]);
+  });
+
+  it('isole la grille TPS par école, version et année, y compris après publication', async () => {
+    const ecole = String(ECOLE_ID),
+      acteur = String(ACTEUR_ID),
+      annee = '2027-2028';
+    const initial = await service.editionGrille(ecole, annee);
+    expect(initial.niveaux).toEqual([]);
+    const tps = initial.modele.find((n) => n.niveau === 'TPS')!;
+    const nido = initial.modele.find((n) => n.niveau === 'NIDO')!;
+    tps.inscription = 135000;
+    tps.reinscription = 99000;
+    const formule = tps.formules.find(
+      (f) => f.formule === 'BEBE_12_MOIS_PLUS_AVEC_CANTINE',
+    )!;
+    formule.juinInscription = false;
+    const juin = formule.echeances.find((e) => e.code === 'MOIS_JUIN')!;
+    juin.dateLimite = '2028-06-05';
+    juin.montant = 71000;
+    const dto = {
+      anneeScol: annee,
+      versionBase: 0,
+      publier: false,
+      niveaux: [tps, nido],
+      remiseFratrie: initial.remiseFratrie,
+      penaliteRetard: initial.penaliteRetard,
+    };
+    await expect(
+      service.enregistrerGrille(ecole, acteur, dto),
+    ).resolves.toEqual({ version: 1, statut: 'BROUILLON' });
+    await expect(
+      service.getDroitEntreeAttendu(ecole, annee, 'TPS', 'INSCRIPTION'),
+    ).resolves.toBeNull();
+    await expect(
+      service.enregistrerGrille(ecole, acteur, { ...dto, publier: true }),
+    ).rejects.toThrow('nouvelle version');
+    await service.enregistrerGrille(ecole, acteur, {
+      ...dto,
+      versionBase: 1,
+      publier: true,
+    });
+    const autre = String(new Types.ObjectId());
+    expect((await service.editionGrille(autre, annee)).historique).toEqual([]);
+    await expect(service.editionGrille(autre, annee, '1')).rejects.toThrow(
+      'introuvable',
+    );
+    await expect(
+      service.getDroitEntreeAttendu(ecole, annee, 'TPS', 'INSCRIPTION'),
+    ).resolves.toMatchObject({ montant: 135000 });
+    await expect(
+      service.getDroitEntreeAttendu(ecole, annee, 'TPS', 'REINSCRIPTION'),
+    ).resolves.toMatchObject({ montant: 99000 });
+    await expect(
+      service.getDroitEntreeAttendu(ecole, annee, 'PS', 'INSCRIPTION'),
+    ).resolves.toBeNull();
+    await expect(
+      service.getDroitEntreeAttendu(ecole, '2026-2027', 'TPS', 'INSCRIPTION'),
+    ).resolves.toBeNull();
+    const classe = await sectionModel.create({
+      ecoleId: ECOLE_ID,
+      anneeScol: annee,
+      nom: 'TPS A',
+      niveau: 'TPS',
+      active: true,
+    });
+    await eleveModel.create({
+      sectionId: classe._id,
+      _id: ELEVE_ID,
+      ecoleId: ECOLE_ID,
+      prenom: 'Awa',
+      nom: 'Test',
+      dateNaissance: new Date('2025-01-01'),
+      genre: 'Fille',
+      parentIds: [],
+    });
+    await expect(
+      service.genererEngagementFinancier(ecole, acteur, {
+        anneeScol: annee,
+        eleveId: String(ELEVE_ID),
+        niveauCode: 'NIDO',
+        typeDemande: 'INSCRIPTION',
+        formule: formule.formule,
+        planPaiement: 'MENSUEL',
+      }),
+    ).rejects.toThrow('classe');
+    const engagement = await service.genererEngagementFinancier(ecole, acteur, {
+      anneeScol: annee,
+      eleveId: String(ELEVE_ID),
+      niveauCode: 'TPS',
+      typeDemande: 'INSCRIPTION',
+      formule: formule.formule,
+      planPaiement: 'MENSUEL',
+    });
+    expect(engagement?.grilleVersion).toBe(2);
+    expect(
+      engagement?.echeancier.find((e) => e.code === 'MOIS_JUIN'),
+    ).toMatchObject({
+      montantNet: 71000,
+      dateEcheance: new Date('2028-06-05'),
+    });
+    tps.inscription = 125000;
+    await service.enregistrerGrille(ecole, acteur, {
+      ...dto,
+      versionBase: 2,
+      publier: true,
+    });
+    const edition = await service.editionGrille(ecole, annee);
+    expect(edition.historique.map((h) => h.statut)).toEqual([
+      'PUBLIEE',
+      'ARCHIVEE',
+      'BROUILLON',
+    ]);
+    expect(edition.niveaux.find((n) => n.niveau === 'TPS')?.inscription).toBe(
+      125000,
+    );
+    expect(
+      (await service.editionGrille(ecole, annee, '2')).niveaux.find(
+        (n) => n.niveau === 'TPS',
+      )?.inscription,
+    ).toBe(135000);
+    expect(
+      (await engagementModel.findById(engagement?._id))?.grilleVersion,
+    ).toBe(2);
   });
 
   it("publie la grille Ladoniso et génère l'échéancier trimestriel sans doubler juin", async () => {

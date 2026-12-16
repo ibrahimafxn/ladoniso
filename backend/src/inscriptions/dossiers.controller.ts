@@ -30,7 +30,10 @@ import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { ChangerStatutDossierDto } from './dto/changer-statut-dossier.dto';
 import { InscrireDossierDto } from './dto/inscrire-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
-import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
+import {
+  EnregistrerVersementDto,
+  RefuserJustificatifDto,
+} from './dto/enregistrer-versement.dto';
 import { EnvoyerIdentifiantsDto } from './dto/envoyer-identifiants.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
 import { DefinirCampagneDto } from './dto/definir-campagne.dto';
@@ -195,8 +198,7 @@ export class DossiersController {
    * POST /:id/versement — encaissement du premier versement des frais.
    *
    * Réservé à la direction : la famille ne déclare pas son propre paiement.
-   * Le point de complétude qu'il satisfait est bloquant au score, mais
-   * n'empêche pas l'inscription — cf. `inscrireDepuisDossier`.
+   * Un premier versement validé, même partiel, autorise l’admission.
    */
   @Post(':id/versement')
   @Roles(Role.ADMIN, Role.DIRECTEUR)
@@ -209,6 +211,25 @@ export class DossiersController {
   ) {
     const acteur = req.user.email ?? req.user.userId;
     return this.dossiers.enregistrerVersement(ecoleId, id, dto, acteur);
+  }
+
+  @Post(':id/justificatifs/:index/refus')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  refuserJustificatif(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Param('index', ParseIntPipe) index: number,
+    @Body() dto: RefuserJustificatifDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.dossiers.refuserJustificatif(
+      ecoleId,
+      id,
+      index,
+      dto.motif,
+      req.user.email ?? req.user.userId,
+    );
   }
 
   /**

@@ -270,46 +270,54 @@ describe('PresencesService', () => {
       expect(result.total).toBe(3);
     });
 
-    it('notifie les parents quand un élève est marqué présent', async () => {
-      const notificationRules = makeNotificationRules();
-      const service = new PresencesService(
-        makePresenceModel() as never,
-        makeUserModel() as never,
-        makeEleveModel({
-          find: findReturning([
-            {
-              _id: ELEVE_ID,
-              ecoleId: ECOLE_ID,
-              sectionId: null,
-              prenom: 'Aya',
-              nom: 'Kouamé',
-              parentIds: [PARENT_ID],
-            },
-          ]),
-        }) as never,
-        makeSectionAccess() as never,
-        notificationRules as never,
-        makeSmsService() as never,
-      );
+    it.each([false, true])(
+      'envoie une seule alerte de présence ou de retard (enRetard=%s)',
+      async (enRetard) => {
+        const notificationRules = makeNotificationRules();
+        const service = new PresencesService(
+          makePresenceModel() as never,
+          makeUserModel() as never,
+          makeEleveModel({
+            find: findReturning([
+              {
+                _id: ELEVE_ID,
+                ecoleId: ECOLE_ID,
+                sectionId: null,
+                prenom: 'Aya',
+                nom: 'Kouamé',
+                parentIds: [PARENT_ID],
+              },
+            ]),
+          }) as never,
+          makeSectionAccess() as never,
+          notificationRules as never,
+          makeSmsService() as never,
+        );
 
-      await service.bulkUpsert(
-        {
-          ecoleId: ECOLE_ID,
-          date: '2026-03-21',
-          presences: [{ eleveId: ELEVE_ID, statut: StatutPresence.PRESENT }],
-        },
-        USER_ID,
-      );
+        await service.bulkUpsert(
+          {
+            ecoleId: ECOLE_ID,
+            date: '2026-03-21',
+            presences: [
+              { eleveId: ELEVE_ID, statut: StatutPresence.PRESENT, enRetard },
+            ],
+          },
+          USER_ID,
+        );
 
-      expect(notificationRules.dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventId: `presence:${ELEVE_ID}:2026-03-21:matin`,
-          type: NotificationBusinessEventType.PRESENCE_ENREGISTREE,
-          recipients: { parents: [PARENT_ID.toHexString()] },
-          ressourceId: ELEVE_ID,
-        }),
-      );
-    });
+        expect(notificationRules.dispatch).toHaveBeenCalledTimes(1);
+        expect(notificationRules.dispatch).toHaveBeenCalledWith(
+          expect.objectContaining({
+            eventId: `${enRetard ? 'retard' : 'presence'}:${ELEVE_ID}:2026-03-21:matin`,
+            type: enRetard
+              ? NotificationBusinessEventType.RETARD_ENREGISTRE
+              : NotificationBusinessEventType.PRESENCE_ENREGISTREE,
+            recipients: { parents: [PARENT_ID.toHexString()] },
+            ressourceId: ELEVE_ID,
+          }),
+        );
+      },
+    );
 
     it('passe saisiPar dans chaque opération', async () => {
       const presenceModel = makePresenceModel();

@@ -1,3 +1,4 @@
+import { ResponsablesLiesModule } from '../famille/responsables-lies.module';
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ElevesService } from './eleves.service';
@@ -12,6 +13,7 @@ import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
+    ResponsablesLiesModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },

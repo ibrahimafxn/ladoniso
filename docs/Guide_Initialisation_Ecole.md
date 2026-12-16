@@ -140,7 +140,9 @@ Pour chaque compte : **e-mail** (obligatoire), **mot de passe** (obligatoire), *
 
 > **Rubrique :** Sections
 
-Une **section** = une classe pour l'année scolaire en cours.
+Dans **Paramètres de l’école**, vérifiez l’année active et enregistrez tout changement. Ouvrir une campagne ou publier une grille pour la rentrée suivante laisse l’année active inchangée.
+
+Dans **Classes**, choisissez **Nouvelle classe**. DONISO affiche l’année active et les droits publiés pour le niveau choisi. Deux classes du même niveau, comme TPS A et TPS B, utilisent la même grille de l’école pour cette année. La classe peut être créée avant la publication des tarifs.
 
 **Pour chaque classe, renseigner :**
 
@@ -149,11 +151,11 @@ Une **section** = une classe pour l'année scolaire en cours.
 | Nom | « Petite Section A », « 6e B », « Tle D 1 » |
 | Niveau | `TPS/PS/MS/GS` · `CP1→CM2` · `6e→3e` · `2nde/1ère/Tle` |
 | Série (lycée uniquement) | A1, A2, C, D, E, séries techniques/professionnelles |
-| Année scolaire | Ex. `2025-2026` |
+| Année scolaire | Année active renseignée automatiquement |
 | Capacité | Effectif maximum (1 à 80, défaut 25) |
 | Enseignant(e) | Sélectionner un compte créé en Phase 5 |
 
-> ℹ️ Créer toutes les classes de l'année avant de passer aux inscriptions, pour pouvoir affecter directement les élèves.
+Depuis un dossier accepté, choisissez une classe du niveau retenu ou gardez l’affectation automatique à la première place disponible. Si la classe manque, utilisez **Créer une classe** puis **Revenir au dossier**. L’inscription reste à confirmer.
 
 ---
 
@@ -188,9 +190,12 @@ Depuis la fiche détaillée de l'élève :
 
 > **Rubrique :** Inscriptions
 
-1. La page liste les élèves **non affectés** et les sections avec leur taux de remplissage.
-2. Pour chaque élève : sélectionner l'élève, choisir la **section cible**, vérifier l'**année scolaire**, confirmer.
-3. Pour le préscolaire, appliquer ensuite le référentiel aux nouveaux élèves (rubrique **Acquis → Appliquer le référentiel**) afin d'initialiser leurs entrées de suivi.
+1. Dans **Inscriptions → Dossiers**, ouvrir le dossier de l’enfant. La fiche **Enfant et famille** regroupe les corrections. Le volet **Entretien** recueille les consentements et l’engagement financier.
+2. Vérifier que l’année du dossier est active et qu’une classe du niveau existe. Si la famille accepte l’engagement financier, publier la grille du niveau pour cette année (phase 10).
+3. Dans **Paiement**, ouvrir la preuve déposée par le parent. Vérifier la transaction auprès de l’école. Saisir le montant effectivement reçu, le moyen et la référence, puis confirmer. En cas de refus, indiquer un motif que la famille pourra consulter dans **Mon dossier**. Sans preuve en attente, la direction peut enregistrer un encaissement au guichet.
+4. Un premier versement confirmé, même partiel, suffit. Le solde reste dû. Une grille publiée avec des droits à zéro dispense du premier versement. Une dérogation documentaire ne dispense ni du paiement ni de l’entretien.
+5. Contrôler les pièces, valider l’entretien puis choisir la classe dans **Décision** et cliquer sur **Inscrire et affecter à une classe**. La validation du paiement seule ne déclenche aucune inscription.
+6. Si la finalisation reste en attente, vérifier le détail de l’erreur puis choisir **Reprendre la finalisation**. Ne pas saisir le versement une deuxième fois.
 
 > ℹ️ Les transferts de classe en cours d'année se font depuis cette même rubrique ou depuis le dossier de l'élève.
 
@@ -200,10 +205,11 @@ Depuis la fiche détaillée de l'élève :
 
 > **Rubrique :** Élèves → fiche élève → Compte parent
 
-Pour chaque famille à ouvrir à l'espace parents :
+Le parent qui crée son compte depuis le lien WhatsApp choisit **Père**, **Mère** ou **Tuteur ou tutrice**. Ce lien est repris à chaque dépôt connecté et peut être modifié pour un enfant. L’adresse de contact du dossier peut différer de l’adresse de connexion. Le parent garde ses identifiants.
 
-- **Créer un nouveau compte parent** : renseigner e-mail et mot de passe.
-- **ou Lier un compte existant** : saisir l'e-mail d'un parent déjà inscrit (utile pour les fratries).
+Le parent connecté peut joindre une preuve de paiement par enfant au dépôt ou la transmettre plus tard depuis **Mon dossier**. Une preuve reçue reste en attente de vérification par la direction.
+
+Pour un ancien dossier, si un compte affiche **Lien à préciser**, vérifier son identité puis le sélectionner dans **Ajouter un compte** pour l’associer au bon responsable. Seuls les comptes créés au moment de l’admission peuvent recevoir de nouveaux identifiants provisoires.
 
 Le parent accède alors à l'espace famille : présences, acquis, messages, agenda, galerie, bulletins de ses enfants.
 
@@ -213,9 +219,23 @@ Le parent accède alors à l'espace famille : présences, acquis, messages, agen
 
 ## Phase 10 — Configurer les frais scolaires
 
-> **Rubrique :** Frais
+### Préparer les tarifs de la rentrée
 
-Définir la grille tarifaire de l'établissement. Pour chaque frais :
+La direction ou un administrateur ouvre **Finances → Grilles tarifaires**. Depuis un dossier accepté avec engagement financier, **Configurer la grille tarifaire** ouvre directement l’année et le niveau du dossier.
+
+1. Sélectionner l’année scolaire. Depuis un dossier, l’année est verrouillée pour éviter une publication sur une autre rentrée.
+2. Ajouter le niveau voulu et vérifier les droits d’inscription et de réinscription. Les valeurs proposées proviennent du modèle Ladoniso de juin 2026.
+3. Vérifier les deux formules de scolarité et les trois plans de paiement. Chaque échéance comporte un montant en FCFA et une date. Pour le plan mensuel, choisir si juin doit être réglé à l’inscription.
+4. Vérifier **Remises et pénalités**. La remise fratrie concerne les engagements associés à un foyer. La pénalité de retard au départ est un paramètre enregistré, sans facturation automatique.
+5. Contrôler le récapitulatif et les niveaux couverts. **Enregistrer le brouillon** conserve le travail sans modifier les tarifs en vigueur.
+6. Choisir **Publier la grille** puis confirmer. La publication remplace la grille de cette année pour toute l’école. Un niveau omis ne pourra plus recevoir de nouvelles inscriptions avec engagement. Les engagements existants conservent leur version.
+7. Si la configuration vient d’une inscription, choisir **Revenir au dossier**, vérifier le montant et la classe puis **Inscrire et affecter à une classe**.
+
+L’historique permet de reprendre une version antérieure. Son enregistrement crée une nouvelle version. En cas de modification simultanée, recharger la dernière version et vérifier les montants avant de recommencer.
+
+### Enregistrer un frais ponctuel
+
+Dans **Finances → Frais scolaires**, saisir les champs suivants pour un frais individuel. Ce formulaire et le montant de la campagne ne publient aucune grille.
 
 | Champ | Détail |
 |-------|--------|

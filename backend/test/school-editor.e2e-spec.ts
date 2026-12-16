@@ -120,25 +120,58 @@ describe('Modification supervision — transactions école et direction', () => 
       );
     },
   );
-  it('refuse l’email d’un compte d’une autre école sans enregistrer une partie du formulaire', async () => {
+  it('refuse le courriel d’un parent de la même école sans mise à jour partielle', async () => {
+    const school = await fixture();
+    const parent = await users.create({
+      email: 'parent@cdl.invalid',
+      passwordHash: 'unmodified',
+      roles: [Role.PARENT],
+      ecoleId: String(school._id),
+    });
+    await expect(
+      service.updateById(String(school._id), {
+        nom: 'Do not save',
+        adminEmail: parent.email,
+      }),
+    ).rejects.toThrow('déjà utilisé');
+    expect(await schools.findById(school._id).lean()).toMatchObject({
+      nom: school.nom,
+      adminEmail: school.adminEmail,
+    });
+    expect(await users.findById(parent._id).lean()).toMatchObject({
+      roles: [Role.PARENT],
+      passwordHash: 'unmodified',
+    });
+  });
+  it('crée un compte indépendant sans modifier le compte de l’autre école (ADR-034)', async () => {
     const school = await fixture();
     const otherSchool = new Types.ObjectId().toString();
-    await users.create({
+    const other = await users.create({
       email: 'taken@other.invalid',
       passwordHash: 'unmodified',
       roles: [Role.ADMIN],
       ecoleId: otherSchool,
     });
-    await expect(
-      service.updateById(String(school._id), {
-        nom: 'Do not save',
-        adminEmail: 'taken@other.invalid',
-      }),
-    ).rejects.toThrow('déjà utilisé');
-    expect((await schools.findById(school._id))!.nom).toBe('Clair de Lune');
+    await service.updateById(String(school._id), {
+      adminEmail: other.email,
+      adminPassword: 'a-valid-temporary-password',
+    });
+    expect((await schools.findById(school._id))!.adminEmail).toBe(other.email);
+    const owner = await users.findOne({
+      email: other.email,
+      ecoleId: String(school._id),
+    });
+    expect(owner!.roles).toEqual([Role.ADMIN]);
+    expect(String(owner!._id)).not.toBe(String(other._id));
     expect(
-      (await users.findOne({ email: 'taken@other.invalid' }))!.ecoleId,
-    ).toBe(otherSchool);
+      await compare('a-valid-temporary-password', owner!.passwordHash),
+    ).toBe(true);
+    expect(await users.findById(other._id).lean()).toMatchObject({
+      email: other.email,
+      ecoleId: otherSchool,
+      roles: [Role.ADMIN],
+      passwordHash: 'unmodified',
+    });
   });
   it('n’écrase jamais le mot de passe d’un compte existant via le formulaire école', async () => {
     const school = await fixture();

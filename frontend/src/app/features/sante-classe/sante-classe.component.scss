@@ -79,7 +79,7 @@
   max-width: var(--page-max-width);
   margin: -1.5rem auto 1.25rem;
   padding: 0.85rem 1rem 1rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 18px;
   box-shadow: var(--op-shadow);
   position: relative;
@@ -146,11 +146,11 @@
   &--active {
     background: var(--op-teal);
     border-color: var(--op-teal);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
     box-shadow: 0 6px 16px rgba(13, 148, 136, 0.28);
   }
   &:not(.sc-tab--active):hover {
-    background: #fff;
+    background: var(--dark-surface, #fff);
     border-color: var(--op-teal);
     color: var(--op-teal);
   }
@@ -168,14 +168,14 @@
   border-radius: 10px;
   font-size: 0.85rem;
   font-weight: 600;
-  background: #ffedd5;
+  background: var(--dark-warning-bg, #ffedd5);
   border: 1.5px solid #f97316;
-  color: #9a3412;
+  color: var(--dark-warning, #9a3412);
 
   &--ok {
-    background: #d1fae5;
+    background: var(--dark-success-bg, #d1fae5);
     border-color: #10b981;
-    color: #065f46;
+    color: var(--dark-success, #065f46);
   }
 }
 
@@ -189,7 +189,7 @@
 }
 
 .sc-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--op-radius);
   box-shadow: var(--op-shadow);
   overflow: hidden;
@@ -229,7 +229,7 @@
   color: #fff;
   flex-shrink: 0;
   &--fille {
-    background: linear-gradient(135deg, #f9a8d4, #c084fc);
+    background: linear-gradient(135deg, var(--dark-violet-bg, #f9a8d4), #c084fc);
   }
 }
 
@@ -261,20 +261,20 @@
   white-space: nowrap;
 
   &--allergie {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--dark-danger-bg, #fee2e2);
+    color: var(--dark-danger, #991b1b);
   }
   &--traitement {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--dark-info-bg, #dbeafe);
+    color: var(--dark-info, #1e40af);
   }
   &--pathologie {
-    background: #f3e8ff;
-    color: #6b21a8;
+    background: var(--dark-violet-bg, #f3e8ff);
+    color: var(--dark-violet, #6b21a8);
   }
   &--ok {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--dark-success-bg, #d1fae5);
+    color: var(--dark-success, #065f46);
   }
 }
 
@@ -311,7 +311,7 @@
   gap: 0.75rem;
   padding: 0.65rem 0.85rem;
   border-radius: 10px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--op-slate-200);
 
   strong {
@@ -327,16 +327,16 @@
   }
 
   &--allergie {
-    border-color: #fca5a5;
-    background: #fff5f5;
+    border-color: var(--dark-danger-border, #fca5a5);
+    background: var(--dark-raised, #fff5f5);
   }
   &--traitement {
-    border-color: #93c5fd;
-    background: #eff6ff;
+    border-color: var(--dark-info-border, #93c5fd);
+    background: var(--dark-info-bg, #eff6ff);
   }
   &--pathologie {
-    border-color: #c4b5fd;
-    background: #f5f3ff;
+    border-color: var(--dark-violet-border, #c4b5fd);
+    background: var(--dark-raised, #f5f3ff);
   }
 }
 
@@ -377,7 +377,7 @@
 .sc-skeleton-row {
   height: 60px;
   border-radius: var(--op-radius);
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--dark-raised, #f0f0f0) 25%, var(--dark-surface, #e8e8e8) 50%, var(--dark-raised, #f0f0f0) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
@@ -404,10 +404,10 @@
   max-width: var(--page-max-width);
   margin: 0.75rem auto;
   padding: 0.75rem 1rem;
-  background: #fee2e2;
-  border: 1px solid #fecaca;
+  background: var(--dark-danger-bg, #fee2e2);
+  border: 1px solid var(--dark-danger-border, #fecaca);
   border-radius: var(--op-radius);
-  color: #991b1b;
+  color: var(--dark-danger, #991b1b);
   font-size: 0.85rem;
   font-weight: 600;
 }

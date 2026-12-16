@@ -1,4 +1,4 @@
-<div class="page-container np-page pe-page">
+<div data-school-surface="page" class="page-container np-page pe-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
       <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
@@ -7,15 +7,17 @@
     </div>
   </header>
 
-  <section class="pe-hero">
-    <span class="pe-hero__kicker">Activites</span>
+  <section data-school-surface="hero" class="pe-hero">
+    <span class="pe-hero__kicker">Activités</span>
     <h1>{{ selectedChild()?.prenom || 'Vos enfants' }}</h1>
     <p>Clubs et ateliers auxquels vos enfants sont inscrits.</p>
   </section>
 
   <main class="pe-content">
     @if (error()) {
-      <div class="pe-error">{{ error() }}</div>
+      <div class="pe-error" role="alert">
+        {{ error() }} <button class="np-btn" (click)="load()">Réessayer</button>
+      </div>
     }
 
     @if (enfants().length > 1) {
@@ -38,114 +40,123 @@
       </section>
     }
 
-    <section class="pe-stats" aria-label="Resume extra-scolaire">
-      <article>
-        <strong>{{ activeItems().length }}</strong>
-        <span>inscriptions actives</span>
-      </article>
-      <article>
-        <strong>{{ waitingItems().length }}</strong>
-        <span>en attente</span>
-      </article>
-      <article>
-        <strong>{{ nextSlots().length }}</strong>
-        <span>prochains creneaux</span>
-      </article>
-    </section>
-
-    @if (!loading() && nextSlots().length > 0) {
-      <section class="pe-upcoming" aria-label="Prochains creneaux">
-        @for (
-          slot of nextSlots();
-          track slot.item.inscription._id + slot.creneau.jour + slot.creneau.heureDebut
-        ) {
-          <article [style.--activity-color]="categorieMeta(slot.item.activite.categorie).color">
-            <strong>{{ slot.creneau.jour }}</strong>
-            <span>{{ slot.creneau.heureDebut }}-{{ slot.creneau.heureFin }}</span>
-            <em>{{ slot.item.activite.nom }}</em>
-          </article>
-        }
+    @if (!error()) {
+      <section class="pe-stats" aria-label="Résumé extra-scolaire">
+        <article>
+          <strong>{{ activeItems().length }}</strong>
+          <span>inscriptions actives</span>
+        </article>
+        <article>
+          <strong>{{ waitingItems().length }}</strong>
+          <span>en attente</span>
+        </article>
+        <article>
+          <strong>{{ nextSlots().length }}</strong>
+          <span>prochains créneaux</span>
+        </article>
       </section>
-    }
 
-    @if (loading()) {
-      <p class="pe-loading">Chargement des activites...</p>
-    } @else if (filteredItems().length === 0) {
-      <section class="pe-empty">
-        <strong>Aucune activite inscrite</strong>
-        <span>Les clubs et ateliers valides par l'ecole apparaitront ici.</span>
-      </section>
-    } @else {
-      <section class="pe-next">
-        <h2>Planning rapide</h2>
-        <div class="pe-days">
-          @for (day of planning(); track day.jour) {
-            <article class="pe-day" [class.pe-day--empty]="day.items.length === 0">
-              <strong>{{ day.jour }}</strong>
-              @if (day.items.length === 0) {
-                <span>Libre</span>
-              } @else {
-                @for (item of day.items; track item.inscription._id) {
-                  <span [style.--activity-color]="categorieMeta(item.activite.categorie).color">
-                    {{ categorieMeta(item.activite.categorie).icon }} {{ item.activite.nom }}
-                  </span>
+      @if (!loading() && nextSlots().length > 0) {
+        <section class="pe-upcoming" aria-label="Prochains créneaux">
+          @for (
+            slot of nextSlots();
+            track slot.item.inscription._id + slot.creneau.jour + slot.creneau.heureDebut
+          ) {
+            <article [style.--activity-color]="categorieMeta(slot.item.activite.categorie).color">
+              <strong>{{ slot.creneau.jour }}</strong>
+              <span>{{ slot.creneau.heureDebut }}-{{ slot.creneau.heureFin }}</span>
+              <em>{{ slot.item.activite.nom }}</em>
+            </article>
+          }
+        </section>
+      }
+
+      @if (loading()) {
+        <p class="pe-loading">Chargement des activités...</p>
+      } @else if (filteredItems().length === 0) {
+        <section class="pe-empty">
+          <strong>Aucune activité inscrite</strong>
+          <span>Les clubs et ateliers validés par l’école apparaîtront ici.</span>
+        </section>
+      } @else {
+        <section class="pe-next">
+          <h2>Planning rapide</h2>
+          <div class="pe-days">
+            @for (day of planning(); track day.jour) {
+              <article class="pe-day" [class.pe-day--empty]="day.items.length === 0">
+                <strong>{{ day.jour }}</strong>
+                @if (day.items.length === 0) {
+                  <span>Libre</span>
+                } @else {
+                  @for (item of day.items; track item.inscription._id) {
+                    <span [style.--activity-color]="categorieMeta(item.activite.categorie).color">
+                      {{ categorieMeta(item.activite.categorie).icon }} {{ item.activite.nom }}
+                    </span>
+                  }
                 }
+              </article>
+            }
+          </div>
+        </section>
+
+        <section class="pe-list">
+          @for (item of filteredItems(); track item.inscription._id) {
+            <article
+              class="pe-card"
+              [style.--activity-color]="categorieMeta(item.activite.categorie).color"
+            >
+              <div class="pe-card__top">
+                <div class="pe-card__icon">{{ categorieMeta(item.activite.categorie).icon }}</div>
+                <div>
+                  <span>{{ categorieMeta(item.activite.categorie).label }}</span>
+                  <h2>{{ item.activite.nom }}</h2>
+                </div>
+                <strong
+                  class="pe-status pe-status--{{ statusClass(item.inscription.statut) }}"
+                  [class.pe-status--suspended]="item.activite.statut === 'suspendue'"
+                >
+                  {{
+                    item.activite.statut === 'suspendue'
+                      ? 'Suspendue'
+                      : statusLabel(item.inscription.statut)
+                  }}
+                </strong>
+              </div>
+
+              @if (enfants().length > 1) {
+                <p class="pe-card__child">{{ childLabel(item) }}</p>
+              }
+
+              @if (item.activite.description) {
+                <p class="pe-card__desc">{{ item.activite.description }}</p>
+              }
+
+              <dl class="pe-details">
+                <div>
+                  <dt>Horaires</dt>
+                  <dd>{{ scheduleLabel(item.activite) }}</dd>
+                </div>
+                <div>
+                  <dt>Lieu</dt>
+                  <dd>{{ item.activite.lieu || 'À confirmer' }}</dd>
+                </div>
+                <div>
+                  <dt>Encadrant</dt>
+                  <dd>{{ item.activite.responsableNom || item.activite.encadrant || 'École' }}</dd>
+                </div>
+                <div>
+                  <dt>Participation</dt>
+                  <dd>{{ formatFCFA(item.activite.cout) }}</dd>
+                </div>
+              </dl>
+
+              @if (item.inscription.notes) {
+                <p class="pe-note">{{ item.inscription.notes }}</p>
               }
             </article>
           }
-        </div>
-      </section>
-
-      <section class="pe-list">
-        @for (item of filteredItems(); track item.inscription._id) {
-          <article
-            class="pe-card"
-            [style.--activity-color]="categorieMeta(item.activite.categorie).color"
-          >
-            <div class="pe-card__top">
-              <div class="pe-card__icon">{{ categorieMeta(item.activite.categorie).icon }}</div>
-              <div>
-                <span>{{ categorieMeta(item.activite.categorie).label }}</span>
-                <h2>{{ item.activite.nom }}</h2>
-              </div>
-              <strong class="pe-status pe-status--{{ statusClass(item.inscription.statut) }}">
-                {{ statusLabel(item.inscription.statut) }}
-              </strong>
-            </div>
-
-            @if (enfants().length > 1) {
-              <p class="pe-card__child">{{ childLabel(item) }}</p>
-            }
-
-            @if (item.activite.description) {
-              <p class="pe-card__desc">{{ item.activite.description }}</p>
-            }
-
-            <dl class="pe-details">
-              <div>
-                <dt>Horaires</dt>
-                <dd>{{ scheduleLabel(item.activite) }}</dd>
-              </div>
-              <div>
-                <dt>Lieu</dt>
-                <dd>{{ item.activite.lieu || 'A confirmer' }}</dd>
-              </div>
-              <div>
-                <dt>Encadrant</dt>
-                <dd>{{ item.activite.responsableNom || item.activite.encadrant || 'Ecole' }}</dd>
-              </div>
-              <div>
-                <dt>Participation</dt>
-                <dd>{{ formatFCFA(item.activite.cout) }}</dd>
-              </div>
-            </dl>
-
-            @if (item.inscription.notes) {
-              <p class="pe-note">{{ item.inscription.notes }}</p>
-            }
-          </article>
-        }
-      </section>
+        </section>
+      }
     }
   </main>
 </div>

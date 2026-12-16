@@ -1,8 +1,8 @@
 .mes-paiements {
   .pay-error {
-    background: #fef2f2;
-    color: #991b1b;
-    border: 1px solid #fee2e2;
+    background: var(--dark-danger-bg, #fef2f2);
+    color: var(--dark-danger, #991b1b);
+    border: 1px solid var(--dark-danger-bg, #fee2e2);
     padding: 12px 16px;
     margin-bottom: 16px;
     font-size: 14px;
@@ -23,15 +23,19 @@
   }
 
   .pay-chip {
+    min-height: 44px;
+    max-width: 76vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
     white-space: nowrap;
     padding: 8px 16px;
     border-radius: 20px;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--dark-raised, #f1f5f9);
+    color: var(--dark-text, #475569);
     font-size: 14px;
     font-weight: 600;
     border: 1px solid transparent;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease;
 
     &.is-active {
       background: #0d9488;
@@ -44,11 +48,11 @@
     transition: background 0.2s ease;
 
     &:active {
-      background: #f8fafc;
+      background: var(--dark-raised, #f8fafc);
     }
 
     &.is-selected {
-      background: #f0fdfa;
+      background: var(--dark-raised, #f0fdfa);
       border-left: 3px solid #0d9488;
     }
 
@@ -60,6 +64,15 @@
     }
   }
 
+  .pay-ref,
+  .np-row__title,
+  .np-section__header {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .pay-error .np-btn {
+    min-height: 44px;
+  }
   .pay-methods-card {
     padding: 0;
     overflow: hidden;
@@ -70,8 +83,8 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 12px 16px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--dark-raised, #f8fafc);
+    border-bottom: 1px solid var(--dark-border, #e2e8f0);
 
     .pay-method-tag {
       font-size: 10px;
@@ -79,24 +92,24 @@
       letter-spacing: 0.5px;
       font-weight: 700;
       padding: 3px 8px;
-      background: #fff;
-      border: 1px solid #cbd5e1;
+      background: var(--dark-surface, #fff);
+      border: 1px solid var(--dark-info-border, #cbd5e1);
       border-radius: 4px;
-      color: #64748b;
+      color: var(--dark-muted, #64748b);
     }
   }
 
   .pay-summary {
     padding: 16px;
-    background: #fdfdfd;
-    border-top: 1px solid #f1f5f9;
-    border-bottom: 1px solid #f1f5f9;
+    background: var(--dark-surface, #fdfdfd);
+    border-top: 1px solid var(--dark-border, #f1f5f9);
+    border-bottom: 1px solid var(--dark-border, #f1f5f9);
 
     .pay-summary-row {
       display: flex;
       justify-content: space-between;
       font-size: 14px;
-      color: #64748b;
+      color: var(--dark-muted, #64748b);
       margin-bottom: 8px;
 
       &:last-child {
@@ -106,10 +119,10 @@
       &.total {
         margin-top: 12px;
         padding-top: 12px;
-        border-top: 1px dashed #e2e8f0;
+        border-top: 1px dashed var(--dark-border, #e2e8f0);
         font-weight: 800;
         font-size: 18px;
-        color: #0f172a;
+        color: var(--dark-text, #0f172a);
       }
     }
   }
@@ -144,7 +157,6 @@
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 
     .pay-chip {
-      min-height: 44px;
       display: inline-flex;
       align-items: center;
       padding: 10px 18px;
@@ -155,10 +167,10 @@
       .pay-check {
         width: 22px;
         height: 22px;
-        min-width: 44px;
-        min-height: 44px;
-        padding: 11px;
-        box-sizing: content-box;
+        min-width: 22px;
+        min-height: 22px;
+        padding: 0;
+        margin: 0;
       }
     }
 

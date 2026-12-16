@@ -10,18 +10,18 @@
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: #6d28d9;
+    color: var(--dark-violet, #6d28d9);
   }
   h1 {
     margin: 0.2rem 0;
     font-size: 1.5rem;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
   }
   .sous-titre {
     margin: 0;
     max-width: 680px;
     font-size: 0.88rem;
-    color: #6d5b46;
+    color: var(--dark-muted, #6d5b46);
   }
 }
 
@@ -30,8 +30,8 @@
   border-radius: 8px;
   margin-bottom: 1rem;
   &.banner-error {
-    background: #fdecea;
-    color: #b71c1c;
+    background: var(--dark-danger-bg, #fdecea);
+    color: var(--dark-danger, #b71c1c);
   }
 }
 
@@ -44,21 +44,21 @@
   .pill-ok {
     padding: 0.35rem 0.7rem;
     border-radius: 999px;
-    background: #ede9fe;
-    color: #5b21b6;
+    background: var(--dark-violet-bg, #ede9fe);
+    color: var(--dark-violet, #5b21b6);
     font-size: 0.78rem;
     font-weight: 600;
   }
   .cadre-ref {
     font-size: 0.74rem;
-    color: #6d5b46;
+    color: var(--dark-muted, #6d5b46);
   }
 }
 
 .fiche {
-  border: 1px solid #e3dcc6;
+  border: 1px solid var(--dark-warning-border, #e3dcc6);
   border-radius: 12px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   padding: 1rem 1.2rem;
   margin-bottom: 0.8rem;
 
@@ -71,11 +71,11 @@
     h2 {
       margin: 0;
       font-size: 1.05rem;
-      color: #5d4037;
+      color: var(--dark-text, #5d4037);
     }
     .version {
       font-size: 0.72rem;
-      color: #9c8e76;
+      color: var(--dark-muted, #9c8e76);
     }
   }
 
@@ -92,12 +92,12 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #b45309;
+      color: var(--dark-warning, #b45309);
     }
     dd {
       margin: 0.15rem 0 0;
       font-size: 0.85rem;
-      color: #4b3f30;
+      color: var(--dark-text, #4b3f30);
     }
     .donnees {
       margin: 0.15rem 0 0;
@@ -117,11 +117,11 @@
       font-weight: 600;
       padding: 0.2rem 0.6rem;
       border-radius: 999px;
-      background: #f3f4f6;
-      color: #6b7280;
+      background: var(--dark-raised, #f3f4f6);
+      color: var(--dark-muted, #6b7280);
       &.ok {
-        background: #e8f5e9;
-        color: #1b5e20;
+        background: var(--dark-success-bg, #e8f5e9);
+        color: var(--dark-success, #1b5e20);
       }
     }
   }
@@ -129,7 +129,7 @@
   .optout {
     margin: 0.6rem 0 0;
     font-size: 0.8rem;
-    color: #6d5b46;
+    color: var(--dark-muted, #6d5b46);
     font-style: italic;
   }
 }
@@ -137,7 +137,7 @@
 .empty {
   padding: 2rem;
   text-align: center;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 10px;
-  color: #5d4037;
+  color: var(--dark-text, #5d4037);
 }

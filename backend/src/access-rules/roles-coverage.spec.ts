@@ -27,6 +27,7 @@ const ROUTES_DE_COMPTE_PERSONNEL = new Set<string>([
   'POST api/v1/auth/mfa/enroll',
   'POST api/v1/auth/mfa/activate',
   'POST api/v1/auth/mfa/disable',
+  'POST api/v1/auth/mfa/recovery-codes',
   'GET api/v1/auth/mfa/status',
   'GET api/v1/users/me',
   'GET api/v1/policies/required/me',

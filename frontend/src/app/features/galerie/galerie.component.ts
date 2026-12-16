@@ -1,3 +1,4 @@
+import { createRequestScope } from '../../shared/utils/request-scope';
 import {
   Component,
   inject,
@@ -503,11 +504,20 @@ export class GalerieComponent implements OnInit, OnDestroy {
     this.loadPhotos();
   }
 
+  private readonly photoReads = createRequestScope();
+
   private loadPhotos(eleveId?: string): void {
+    this.photoReads.cancel();
+    this.error.set(null);
+    if (this.isParent()) {
+      this.closeLightbox();
+      this.closeRewind();
+      this.photos.set([]);
+    }
     this.loading.set(true);
     this.galerieApi
       .getByEcole(this.ecoleId, undefined, eleveId)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(this.photoReads.untilCancelled(), finalize(() => this.loading.set(false)))
       .subscribe({
         next: (photos) => this.photos.set(photos),
         error: () => this.error.set('Impossible de charger la galerie.'),

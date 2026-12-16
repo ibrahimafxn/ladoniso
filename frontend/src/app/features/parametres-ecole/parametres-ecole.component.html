@@ -71,7 +71,7 @@
           </div>
           <span class="active-year">
             {{ ts.t('parametresEcole.annees.active') }}
-            <strong>{{ anneeScolaireActive() }}</strong>
+            <strong>{{ anneeEnregistree() }}</strong>
           </span>
         </div>
 
@@ -106,6 +106,7 @@
                 <span>{{ annee.dateDebut }} → {{ annee.dateFin }}</span>
               </div>
               <select
+                [disabled]="schoolYearsSaving()"
                 [value]="annee.statut"
                 (change)="setSchoolYearStatus(annee.code, $any($event.target).value)"
               >
@@ -119,7 +120,7 @@
                 class="btn btn-secondary"
                 dnActionButton="validate"
                 (click)="setActiveSchoolYear(annee.code)"
-                [disabled]="annee.code === anneeScolaireActive()"
+                [disabled]="schoolYearsSaving() || annee.code === anneeScolaireActive()"
               >
                 {{ ts.t('parametresEcole.annees.activer') }}
               </button>
@@ -127,6 +128,9 @@
           }
         </div>
 
+        @if (activationEnAttente()) {
+          <p role="status">Pour activer <strong>{{ anneeScolaireActive() }}</strong> pour toute l’école, cliquez sur « {{ ts.t('parametresEcole.annees.enregistrer') }} ». L’année {{ anneeEnregistree() }} reste active jusque-là.</p>
+        }
         <div class="form-actions">
           <button
             type="button"
@@ -197,54 +201,52 @@
             </div>
           </div>
 
-          <div class="theme-preset-grid" role="radiogroup" aria-label="Thème de l’établissement">
+          <div class="theme-preset-grid" role="group" aria-label="Thème de l’établissement">
             <button
               type="button"
               class="theme-preset"
+              data-button-action-ignore
               [class.is-selected]="themePreset() === 'auto'"
-              [attr.aria-checked]="themePreset() === 'auto'"
-              role="radio"
+              [attr.aria-pressed]="themePreset() === 'auto'"
               (click)="choisirThemePreset('auto')"
             >
               <span class="theme-preset__preview theme-preset__preview--auto"
                 ><i></i><i></i><i></i
               ></span>
-              <strong>Identité automatique</strong>
-              <small>Conserve le thème historique ou le thème DONISO par défaut.</small>
+              <span class="theme-preset__body">
+                <strong>Identité automatique</strong>
+                <small>Conserve le thème historique ou le thème DONISO par défaut.</small>
+              </span>
             </button>
 
-            <button
-              type="button"
-              class="theme-preset"
-              [class.is-selected]="themePreset() === 'standard-doniso'"
-              [attr.aria-checked]="themePreset() === 'standard-doniso'"
-              role="radio"
-              [disabled]="!allowedThemePresets().includes('standard-doniso')"
-              (click)="choisirThemePreset('standard-doniso')"
-            >
-              <span class="theme-preset__preview theme-preset__preview--standard"
-                ><i></i><i></i><i></i
-              ></span>
-              <strong>DONISO Standard</strong>
-              <small>Vert institutionnel, ivoire et orange.</small>
-            </button>
-
-            <button
-              type="button"
-              class="theme-preset theme-preset--premium"
-              [class.is-selected]="themePreset() === 'premium-noir-or'"
-              [attr.aria-checked]="themePreset() === 'premium-noir-or'"
-              role="radio"
-              [disabled]="!allowedThemePresets().includes('premium-noir-or')"
-              (click)="choisirThemePreset('premium-noir-or')"
-            >
-              <span class="theme-preset__preview theme-preset__preview--premium"
-                ><i></i><i></i><i></i
-              ></span>
-              <strong>Premium Noir &amp; Or</strong>
-              <small>Noir profond, jaune or, rouge d’accent et surfaces ivoire.</small>
-              <span class="theme-preset__badge">Premium</span>
-            </button>
+            @for (choice of themeChoices(); track choice.id) {
+              <button
+                type="button"
+                class="theme-preset"
+                data-button-action-ignore
+                [class.is-selected]="themePreset() === choice.id"
+                [attr.aria-pressed]="themePreset() === choice.id"
+                (click)="choisirThemePreset(choice.id)"
+              >
+                <span
+                  class="theme-preset__preview theme-preset__preview--catalog"
+                  aria-hidden="true"
+                  [style.background]="choice.palette.background"
+                  [style.--preview-primary]="choice.palette.primary"
+                  [style.--preview-accent]="choice.palette.accent"
+                  [style.--preview-secondary]="choice.palette.secondary"
+                >
+                  <i></i><i></i><i></i>
+                </span>
+                <span class="theme-preset__body">
+                  <strong>{{ choice.label }}</strong>
+                  <small>{{ choice.detail }}</small>
+                  @if (choice.id === 'clair-de-lune') {
+                    <span class="theme-preset__exclusive">Créé pour votre école</span>
+                  }
+                </span>
+              </button>
+            }
           </div>
 
           <p class="theme-card__note">

@@ -1,12 +1,14 @@
+import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import {
   Injectable,
   NotFoundException,
+  ConflictException,
   ForbiddenException,
   BadRequestException,
   Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from './eleve.schema';
 import { CompletudeService } from '../completude/completude.service';
 import { CreateEleveDto } from './dto/create-eleve.dto';
@@ -29,6 +31,7 @@ export class ElevesService {
     private uploadService: UploadService,
     private sectionAccessService: SectionAccessService,
     private eleveAccess: EleveAccessService,
+    private readonly liens: ResponsablesLiesService,
     /**
      * Optionnelle : plusieurs suites instancient ce service à la main pour
      * éprouver le cloisonnement, sans rien vouloir savoir du score.
@@ -158,12 +161,22 @@ export class ElevesService {
   }
 
   async findOne(id: string, user: RequestUser, ecoleId?: string) {
-    const eleve = await this.eleveModel.findById(id).lean().exec();
+    const eleve = await this.eleveModel
+      .findById(id, '+parentIdsRevoques')
+      .lean()
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     await this.assertScopedAccess(eleve, user, ecoleId);
 
-    const [withUrl] = await this.attachPhotoUrls([eleve]);
+    if (
+      user.roles.includes(Role.DIRECTEUR) ||
+      user.roles.includes(Role.ADMIN)
+    ) {
+      eleve.responsablesLegaux = await this.liens.lire(eleve, true);
+    }
+    const { parentIdsRevoques: _revoques, ...fiche } = eleve;
+    const [withUrl] = await this.attachPhotoUrls([fiche]);
     return this.isFieldStaffOnly(user) ? this.toLightFiche(withUrl) : withUrl;
   }
 
@@ -251,7 +264,7 @@ export class ElevesService {
     const existing = await this.eleveModel
       .findById(id)
       .select(
-        'ecoleId sectionId parentIds responsablesLegaux personnesAutorisees contactsUrgence creche autorisations',
+        'ecoleId sectionId parentIds parentIdsRevoques responsablesLegaux personnesAutorisees contactsUrgence creche autorisations __v',
       )
       .lean()
       .exec();
@@ -272,31 +285,10 @@ export class ElevesService {
       if (valeur !== undefined) patch[cle] = valeur;
     }
 
-    if (responsablesLegaux) {
-      const parId = new Map(
-        (existing.responsablesLegaux ?? []).map((r) => [
-          r._id?.toString() ?? '',
-          r,
-        ]),
-      );
-      patch.responsablesLegaux = responsablesLegaux.map((r) => {
-        const ancien = r._id ? parId.get(r._id) : undefined;
-        return {
-          ...(ancien?._id ? { _id: ancien._id } : {}),
-          type: r.type,
-          prenom: r.prenom,
-          nom: r.nom,
-          telephone: r.telephone ?? null,
-          email: r.email ?? null,
-          adresse: r.adresse ?? null,
-          situationFamiliale: r.situationFamiliale ?? null,
-          autoriteParentale: r.autoriteParentale ?? true,
-          // Le compte famille ne se ressaisit pas depuis un formulaire : il se
-          // conserve, sous peine de rompre le cloisonnement parent.
-          userId: ancien?.userId ?? null,
-        };
-      });
-    }
+    const lignes =
+      responsablesLegaux &&
+      this.liens.preparer(existing, responsablesLegaux, true);
+    if (lignes) patch.responsablesLegaux = lignes;
 
     if (contactsUrgence) {
       patch.contactsUrgence = contactsUrgence
@@ -354,22 +346,55 @@ export class ElevesService {
       return this.findOne(id, user, ecoleId);
     }
 
-    const eleve = await this.eleveModel
-      .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
-      .lean()
-      .exec();
-
-    // Archivé ou supprimé entre la lecture et l'écriture : rare, mais rendre
-    // `undefined` ferait échouer l'écran sur une erreur illisible, là où le
-    // 404 dit exactement ce qui s'est passé.
-    if (!eleve) throw new NotFoundException('Élève introuvable');
+    const enregistrer = async (session?: ClientSession) => {
+      if (session && lignes && responsablesLegaux) {
+        await this.liens.synchroniser(
+          existing,
+          lignes,
+          responsablesLegaux,
+          session,
+        );
+      }
+      const resultat = session
+        ? await this.eleveModel
+            .findOneAndUpdate(
+              { _id: id, ecoleId: existing.ecoleId, __v: existing.__v },
+              { $set: patch, $inc: { __v: 1 } },
+              {
+                returnDocument: 'after',
+                session,
+                projection: '+parentIdsRevoques',
+              },
+            )
+            .lean()
+            .exec()
+        : await this.eleveModel
+            .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
+            .lean()
+            .exec();
+      // Un échec ici doit également annuler les écritures sur la famille.
+      if (!resultat) {
+        if (session)
+          throw new ConflictException(
+            'La fiche a changé. Rechargez-la avant de réessayer.',
+          );
+        throw new NotFoundException('Élève introuvable');
+      }
+      return resultat;
+    };
+    const eleve =
+      lignes && existing.parentIds?.length
+        ? await this.eleveModel.db.transaction(enregistrer)
+        : await enregistrer();
 
     // Entourage, crèche, autorisations : presque tout ce qui s'édite ici pèse
     // sur le score. Le laisser figé, c'est afficher à la direction un dossier
     // incomplet qu'elle vient précisément de compléter.
     await this.completude?.rafraichir(ecoleId, id);
 
-    const [avecUrl] = await this.attachPhotoUrls([eleve]);
+    eleve.responsablesLegaux = await this.liens.lire(eleve, true);
+    const { parentIdsRevoques: _revoques, ...fiche } = eleve;
+    const [avecUrl] = await this.attachPhotoUrls([fiche]);
     return avecUrl;
   }
 

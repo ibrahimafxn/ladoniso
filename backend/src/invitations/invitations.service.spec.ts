@@ -1,3 +1,4 @@
+import { UploadService } from '../upload/upload.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
@@ -81,6 +82,14 @@ describe('InvitationsService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: UploadService,
+          useValue: {
+            getSignedUrl: jest.fn(
+              async (path: string) => `https://cdn.test/${path}`,
+            ),
+          },
+        },
         InvitationsService,
         {
           provide: getModelToken(ParentInvitation.name),
@@ -128,6 +137,7 @@ describe('InvitationsService', () => {
         _id: schoolId,
         slug: 'ecole-test',
         nom: 'École Test',
+        logoMinioPath: 'ecoles/test/logo.png',
       }),
     });
     mockInvitationModel.create.mockResolvedValue({
@@ -154,6 +164,7 @@ describe('InvitationsService', () => {
       expect.objectContaining({
         to: 'parent@example.com',
         nomEcole: 'École Test',
+        logoUrl: 'https://cdn.test/ecoles/test/logo.png',
         invitationUrl: res.invitationUrl,
       }),
     );
@@ -198,14 +209,12 @@ describe('InvitationsService', () => {
     };
     mockInvitationModel.findOne.mockResolvedValue(fakeInvitation);
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest
-        .fn()
-        .mockResolvedValue({
-          _id: schoolId,
-          slug: 'ecole-a',
-          nom: 'École A',
-          pays: 'ML',
-        }),
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ecole-a',
+        nom: 'École A',
+        pays: 'ML',
+      }),
     });
 
     const res = await service.validateToken('valid-tok');
@@ -301,14 +310,12 @@ describe('InvitationsService', () => {
       save: jest.fn(),
     });
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest
-        .fn()
-        .mockResolvedValue({
-          _id: schoolId,
-          slug: 'ladoniso',
-          nom: 'Ladoniso',
-          pays: 'ML',
-        }),
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ladoniso',
+        nom: 'Ladoniso',
+        pays: 'ML',
+      }),
     });
 
     await expect(
@@ -442,6 +449,12 @@ describe('InvitationsService', () => {
     );
 
     expect(res.success).toBe(true);
+    expect(mockUserModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profilParent: expect.objectContaining({ qualite: 'pere' }),
+        mustChangePassword: false,
+      }),
+    );
     expect(fakeGroupInvitation.status).toBe('PENDING'); // reste PENDING pour les autres parents
     expect(fakeGroupInvitation.save).not.toHaveBeenCalled();
   });
@@ -716,6 +729,7 @@ describe('InvitationsService', () => {
       _id: new Types.ObjectId(schoolId),
       slug: 'ecole-a',
       nom: 'École A',
+      logoMinioPath: 'ecoles/a/logo.png',
       statut: 'active',
     };
     function campagne(types: string[], extra = {}) {
@@ -793,6 +807,7 @@ describe('InvitationsService', () => {
       expect(mockMailService.sendCampaignInvitation).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'parent@example.invalid',
+          logoUrl: 'https://cdn.test/ecoles/a/logo.png',
           accessUrl: expect.stringContaining(
             'https://app.doniso.ci/login/ecole-a?audience=family',
           ),
@@ -854,5 +869,36 @@ describe('InvitationsService', () => {
       expect(mockMailService.sendCampaignInvitation).toHaveBeenCalledTimes(1);
       expect(mockMailService.sendParentInvitation).not.toHaveBeenCalled();
     });
+  });
+  it('réserve une invitation individuelle à son destinataire', async () => {
+    const verification = jest
+      .spyOn(service, 'validateToken')
+      .mockResolvedValueOnce({
+        invitation: {
+          email: 'destinataire@example.ml',
+          schoolId: new Types.ObjectId(),
+        },
+        schoolSlug: 'ecole-a',
+        schoolName: 'École A',
+        schoolCountry: 'Mali',
+        isGroupCode: false,
+      } as never);
+    try {
+      await expect(
+        service.acceptInvitation(
+          'token',
+          'ecole-a',
+          'Autre',
+          'Parent',
+          'autre@example.ml',
+          '+22376000000',
+          'Secret12345',
+          {} as never,
+        ),
+      ).rejects.toThrow('réservée');
+      expect(mockUserModel.create).not.toHaveBeenCalled();
+    } finally {
+      verification.mockRestore();
+    }
   });
 });

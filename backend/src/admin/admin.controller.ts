@@ -19,7 +19,6 @@ import {
   AdminService,
   SNPE_OPERATION_ACTIONS,
   SNPE_OPERATION_LABELS,
-  SnpeOperationCode,
 } from './admin.service';
 import { AdminAuditService } from './admin-audit.service';
 import { auditContext } from './audit-context';

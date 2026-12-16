@@ -107,6 +107,30 @@ describe('ParametresEcoleComponent', () => {
     fixture.detectChanges();
   });
 
+  it('affiche et sélectionne le style privé uniquement dans les choix autorisés', () => {
+    expect(component.themeChoices().some((choice) => choice.id === 'clair-de-lune')).toBe(false);
+    component.ecole.update((school) => ({
+      ...school!,
+      allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+    }));
+    fixture.detectChanges();
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('.theme-preset'),
+    ) as HTMLButtonElement[];
+    const choice = buttons.find((button) => button.textContent?.includes('Clair de lune'))!;
+    expect(choice).toBeDefined();
+    choice.click();
+    fixture.detectChanges();
+    expect(choice.getAttribute('aria-pressed')).toBe('true');
+    expect(component.form().theme).toEqual({ preset: 'clair-de-lune' });
+    component.ecole.update((school) => ({ ...school!, allowedThemePresets: ['standard-doniso'] }));
+    fixture.detectChanges();
+    component.choisirThemePreset('standard-doniso');
+    component.choisirThemePreset('clair-de-lune');
+    expect(component.form().theme).toEqual({ preset: 'standard-doniso' });
+    expect(fixture.nativeElement.querySelector('.theme-preset__exclusive')).toBeNull();
+  });
+
   it('pré-remplit le formulaire avec typeEtablissement et typeGestion', () => {
     expect(component.form().typeEtablissement).toBe('college');
     expect(component.form().typeGestion).toBe('public');
@@ -391,7 +415,10 @@ describe('ParametresEcoleComponent', () => {
     component.newSchoolYear.set('2026-2027');
     component.addSchoolYear();
     component.setActiveSchoolYear('2026-2027');
+    expect(component.activationEnAttente()).toBe(true);
+    expect(component.canCloseActiveSchoolYear()).toBe(false);
     component.saveSchoolYears();
+    expect(component.activationEnAttente()).toBe(false);
 
     expect(schoolsApi.updateAnneesScolaires).toHaveBeenCalledWith(
       expect.objectContaining({

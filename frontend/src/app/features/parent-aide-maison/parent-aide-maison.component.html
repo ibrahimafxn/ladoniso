@@ -1,5 +1,5 @@
-<main class="pam-page">
-  <header class="pam-hero">
+<main data-school-surface="page" class="pam-page">
+  <header data-school-surface="hero" class="pam-hero">
     <button
       type="button"
       class="pam-back"
@@ -20,7 +20,10 @@
 
   <section class="pam-content">
     @if (error()) {
-      <div class="pam-alert pam-alert--error">{{ error() }}</div>
+      <div role="alert" class="pam-alert pam-alert--error">
+        {{ error() }}
+        <button class="np-btn" (click)="retry()">{{ ts.t('common.retry') }}</button>
+      </div>
     }
     @if (success()) {
       <div class="pam-alert pam-alert--success">{{ success() }}</div>
@@ -37,24 +40,27 @@
       </label>
     }
 
-    <div class="pam-stats" [attr.aria-label]="ts.t('parentAideMaison.resume')">
-      <article>
-        <strong>{{ stats().total }}</strong>
-        <span>{{ ts.t('parentAideMaison.guides') }}</span>
-      </article>
-      <article>
-        <strong>{{ stats().done }}</strong>
-        <span>{{ ts.t('parentAideMaison.activitesFaites') }}</span>
-      </article>
-      <article>
-        <strong>{{ stats().minutes }}</strong>
-        <span>{{ ts.t('parentAideMaison.minutesProposees') }}</span>
-      </article>
-    </div>
-
+    @if (!loading() && recommandations().length) {
+      <div class="pam-stats" [attr.aria-label]="ts.t('parentAideMaison.resume')">
+        <article>
+          <strong>{{ stats().total }}</strong>
+          <span>{{ ts.t('parentAideMaison.guides') }}</span>
+        </article>
+        <article>
+          <strong>{{ stats().done }}</strong>
+          <span>{{ ts.t('parentAideMaison.activitesFaites') }}</span>
+        </article>
+        <article>
+          <strong>{{ stats().minutes }}</strong>
+          <span>{{ ts.t('parentAideMaison.minutesProposees') }}</span>
+        </article>
+      </div>
+    }
     @if (loading()) {
       <div class="pam-empty">{{ ts.t('parentAideMaison.chargementGuides') }}</div>
-    } @else if (recommandations().length === 0) {
+    } @else if (!error() && !enfants().length) {
+      <p class="pam-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
+    } @else if (!error() && recommandations().length === 0) {
       <div class="pam-empty">
         <strong>{{ ts.t('parentAideMaison.aucunGuide') }}</strong>
         <span>{{ ts.t('parentAideMaison.aucunGuideTexte') }}</span>
@@ -67,7 +73,12 @@
       <div class="pam-list">
         @for (reco of recommandations(); track reco._id) {
           <article class="pam-guide" [class.pam-guide--done]="reco.feedback?.statut === 'termine'">
-            <button type="button" class="pam-guide__head" (click)="toggle(reco._id)">
+            <button
+              type="button"
+              class="pam-guide__head"
+              [attr.aria-expanded]="expandedId() === reco._id"
+              (click)="toggle(reco._id)"
+            >
               <span>
                 <small>{{ reco.matiere || reco.domaine }}</small>
                 <strong>{{ reco.guide.titre }}</strong>
@@ -112,21 +123,21 @@
                     type="button"
                     class="pam-primary"
                     (click)="mark(reco, 'termine')"
-                    [disabled]="pendingFeedbackId() === reco._id"
+                    [disabled]="!!pendingFeedbackId() || syncLoading()"
                   >
                     {{ ts.t('parentAideMaison.feedbacks.termine') }}
                   </button>
                   <button
                     type="button"
                     (click)="mark(reco, 'utile')"
-                    [disabled]="pendingFeedbackId() === reco._id"
+                    [disabled]="!!pendingFeedbackId() || syncLoading()"
                   >
                     {{ ts.t('parentAideMaison.feedbacks.utile') }}
                   </button>
                   <button
                     type="button"
                     (click)="mark(reco, 'difficile')"
-                    [disabled]="pendingFeedbackId() === reco._id"
+                    [disabled]="!!pendingFeedbackId() || syncLoading()"
                   >
                     {{ ts.t('parentAideMaison.feedbacks.difficile') }}
                   </button>

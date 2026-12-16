@@ -72,7 +72,7 @@ export class ParentService {
       responsables,
       acquis,
       presences,
-      photos,
+      gallery,
       inbox,
       unreadMessages,
       events,
@@ -108,15 +108,8 @@ export class ParentService {
       ),
       this.optional(
         'galerie',
-        this.galerieService.findByEcole(
-          ecoleId,
-          undefined,
-          undefined,
-          eleveId,
-          parentId,
-          [Role.PARENT],
-        ),
-        [],
+        this.galerieService.getChildPreview(ecoleId, eleveId, parentId),
+        { photos: [], ids: [] },
       ),
       this.optional(
         'boîte de réception',
@@ -162,11 +155,7 @@ export class ParentService {
       this.notificationsService.countUnreadForResources(
         ecoleId,
         parentId,
-        photos
-          .map((photo) =>
-            String((photo as Record<string, unknown>)['_id'] ?? ''),
-          )
-          .filter(Boolean),
+        gallery.ids,
       ),
       { nonLues: 0 },
     );
@@ -225,9 +214,10 @@ export class ParentService {
       presenceStats,
       acquisSummary,
       todayPresence,
-      latestPhotos: photos.slice(0, 4),
+      latestPhotos: gallery.photos,
       latestMessages: inbox.items,
       nextEvent,
+      upcomingEvents: childEvents.slice(0, 5),
       todayActivities,
       cantineHistory: this.buildCantineHistory(vieQuotidienne as CantineLike[]),
       alerts,
@@ -251,54 +241,54 @@ export class ParentService {
     )) as EleveLike & { prenom: string; nom: string };
 
     const debut = new Date(dateDebut);
-    const fin = new Date(dateFin + 'T23:59:59');
+    const fin = new Date(dateFin + 'T23:59:59.999Z');
     const todayIso = new Date().toISOString().slice(0, 10);
     const in30 = new Date();
     in30.setDate(in30.getDate() + 30);
 
-    const [presencesSemaine, allAcquis, photos, events] = await Promise.all([
-      this.optional(
-        'présences semaine',
-        this.presencesService.findByEleveRange(
-          eleveId,
-          debut,
-          fin,
-          parentId,
-          ecoleId,
+    const [presencesSemaine, allAcquis, photosCount, events] =
+      await Promise.all([
+        this.optional(
+          'présences semaine',
+          this.presencesService.findByEleveRange(
+            eleveId,
+            debut,
+            fin,
+            parentId,
+            ecoleId,
+          ),
+          [],
         ),
-        [],
-      ),
-      this.optional(
-        'acquis semaine',
-        this.acquisService.findByEleve(eleveId, ecoleId, {
-          userId: parentId,
-          roles: [Role.PARENT],
-        }),
-        [],
-      ),
-      this.optional(
-        'galerie semaine',
-        this.galerieService.findByEcole(
-          ecoleId,
-          undefined,
-          undefined,
-          eleveId,
-          parentId,
-          [Role.PARENT],
+        this.optional(
+          'acquis semaine',
+          this.acquisService.findByEleve(eleveId, ecoleId, {
+            userId: parentId,
+            roles: [Role.PARENT],
+          }),
+          [],
         ),
-        [],
-      ),
-      this.optional(
-        'agenda semaine',
-        this.agendaService.findByEcole(
-          ecoleId,
-          todayIso,
-          in30.toISOString().slice(0, 10),
-          { userId: parentId, roles: [Role.PARENT] },
+        this.optional(
+          'galerie semaine',
+          this.galerieService.countForChild(
+            ecoleId,
+            eleveId,
+            parentId,
+            debut,
+            fin,
+          ),
+          0,
         ),
-        [],
-      ),
-    ]);
+        this.optional(
+          'agenda semaine',
+          this.agendaService.findByEcole(
+            ecoleId,
+            todayIso,
+            in30.toISOString().slice(0, 10),
+            { userId: parentId, roles: [Role.PARENT] },
+          ),
+          [],
+        ),
+      ]);
 
     const present = presencesSemaine.filter(
       (p) => p.statut === 'present' || p.statut === 'cantine',
@@ -319,15 +309,8 @@ export class ParentService {
       })
       .map((a) => ({ competence: a.competence, domaine: a.domaine ?? null }));
 
-    // Photos publiées cette semaine
-    const photosCount = photos.filter((p) => {
-      const cr = new Date(
-        (p as Record<string, unknown>)['createdAt'] as string,
-      );
-      return cr >= debut && cr <= fin;
-    }).length;
-
-    const nextEvent = events[0] ?? null;
+    const nextEvent =
+      this.filterEventsForChild(events as EventLike[], eleve)[0] ?? null;
 
     return {
       eleve: {
@@ -340,11 +323,9 @@ export class ParentService {
       photosCount,
       nextEvent: nextEvent
         ? {
-            titre: (nextEvent as EventLike & { titre?: string }).titre ?? '',
-            dateDebut:
-              (nextEvent as EventLike & { dateDebut?: Date | string })
-                .dateDebut ?? '',
-            type: (nextEvent as EventLike & { type?: string }).type ?? '',
+            titre: nextEvent.titre ?? '',
+            dateDebut: nextEvent.dateDebut ?? '',
+            type: nextEvent.type ?? '',
           }
         : null,
     };

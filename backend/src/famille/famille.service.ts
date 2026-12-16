@@ -5,16 +5,16 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
-  Eleve,
-  EleveDocument,
-  ResponsableLegalSubdoc,
-} from '../eleves/eleve.schema';
+  DossierScolarite,
+  DossierScolariteDocument,
+} from '../inscriptions/dossier-scolarite.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UpdateFamilleDto } from './dto/update-famille.dto';
-import { ResponsableLegalDto } from './dto/responsable-legal.dto';
+import { ResponsablesLiesService } from './responsables-lies.service';
 import { CreateParentDto } from './dto/create-parent.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { Role } from '../common/enums/roles.enum';
@@ -44,10 +44,17 @@ export class FamilleService {
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
-    private crypto: CryptoService,
+    crypto: CryptoService,
     private uploadService: UploadService,
     private eleveAccess: EleveAccessService,
     private blocklist: TokenBlocklistService,
+    @InjectModel(DossierScolarite.name)
+    private dossiers: Model<DossierScolariteDocument>,
+    private readonly liens: ResponsablesLiesService = new ResponsablesLiesService(
+      eleveModel,
+      userModel,
+      crypto,
+    ),
   ) {}
 
   async getFamille(eleveId: string, user: ScopedCaller, ecoleId?: string) {
@@ -55,10 +62,29 @@ export class FamilleService {
     // ne protège pas cette route (clé = `:id` élève, pas `ecoleId`).
     await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
 
-    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    const eleve = await this.eleveModel
+      .findById(eleveId, '+parentIdsRevoques')
+      .lean()
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    return eleve.responsablesLegaux.map((r) => this.decrypt(r));
+    return this.vueFamille(eleve, user);
+  }
+
+  private async vueFamille(
+    eleve: Eleve & { _id: Types.ObjectId },
+    user: ScopedCaller,
+  ) {
+    const direction =
+      user?.roles?.some(
+        (role) => role === Role.ADMIN || role === Role.DIRECTEUR,
+      ) ?? false;
+    const lignes = await this.liens.lire(eleve, direction);
+    return lignes.map(({ _id, userId, ...r }) => ({
+      ...r,
+      id: _id?.toString() ?? null,
+      userId: userId?.toString() ?? null,
+    }));
   }
 
   async updateFamille(
@@ -69,7 +95,9 @@ export class FamilleService {
   ) {
     await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
 
-    const eleve = await this.eleveModel.findById(eleveId).exec();
+    const eleve = await this.eleveModel
+      .findById(eleveId, '+parentIdsRevoques')
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     const previousUserIds = new Set(
@@ -77,34 +105,9 @@ export class FamilleService {
         .filter((r) => r.userId)
         .map((r) => r.userId!.toString()),
     );
-    // Les `_id` déjà attribués par Mongoose à ce document : un `id` envoyé
-    // par le client qui n'en fait pas partie est ignoré (nouveau responsable
-    // ou valeur forgée), pour laisser Mongoose lui attribuer un `_id` propre
-    // plutôt que d'imposer une valeur arbitraire.
-    const previousIds = new Set(
-      (eleve.responsablesLegaux ?? [])
-        .filter((r) => r._id)
-        .map((r) => r._id!.toString()),
-    );
-
-    // Le lien responsable↔compte ne peut être établi que par `createParent`
-    // (qui vérifie l'école et l'absence de doublon père/mère). Le client se
-    // contente de faire écho au `userId` reçu via GET ; un `userId` qui ne
-    // correspond à AUCUN lien déjà présent sur ce document est donc ignoré,
-    // pour empêcher un appelant de forger un lien vers un compte arbitraire.
-    eleve.responsablesLegaux = dto.responsablesLegaux.map((r) => {
-      if (r.id && !previousIds.has(r.id)) {
-        r = { ...r, id: undefined };
-      }
-      const encrypted = this.encrypt(r);
-      if (
-        encrypted.userId &&
-        !previousUserIds.has(encrypted.userId.toString())
-      ) {
-        encrypted.userId = null;
-      }
-      return encrypted;
-    });
+    const avant = eleve.toObject?.() ?? { ...eleve };
+    const lignes = this.liens.preparer(avant, dto.responsablesLegaux);
+    eleve.responsablesLegaux = lignes;
 
     // Un responsable supprimé (ou dont le lien est retiré) ne doit plus
     // laisser son compte accéder au dossier de l'élève : sans ce nettoyage,
@@ -124,19 +127,51 @@ export class FamilleService {
       );
     }
 
-    await eleve.save();
+    await this.sauvegarderEtRevoquer(
+      eleve,
+      [...dropped].map((id) => new Types.ObjectId(id)),
+      undefined,
+      lignes.some((r) => r.userId)
+        ? (session) =>
+            this.liens.synchroniser(
+              avant,
+              lignes,
+              dto.responsablesLegaux,
+              session,
+            )
+        : undefined,
+    );
 
-    return eleve.responsablesLegaux.map((r) => this.decrypt(r));
+    return this.vueFamille(eleve.toObject?.() ?? eleve, user);
   }
 
   async getParents(eleveId: string, user: ScopedCaller, ecoleId?: string) {
     await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
 
-    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    const eleve = await this.eleveModel
+      .findById(eleveId, '+parentIdsRevoques')
+      .lean()
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
+    const revoques = new Set((eleve.parentIdsRevoques ?? []).map(String));
+    const parentSeul =
+      user?.roles.includes(Role.PARENT) &&
+      !user.roles.some(
+        (role) => role === Role.ADMIN || role === Role.DIRECTEUR,
+      );
+    const actifs = (eleve.parentIds ?? []).filter(
+      (id) =>
+        !revoques.has(String(id)) &&
+        (!parentSeul || String(id) === user.userId),
+    );
+    if (!actifs.length) return [];
     const parents = await this.userModel
-      .find({ _id: { $in: eleve.parentIds ?? [] } })
+      .find({
+        _id: { $in: actifs },
+        ecoleId: String(eleve.ecoleId),
+        roles: Role.PARENT,
+      })
       .select('_id email nom prenom roles createdAt')
       .lean()
       .exec();
@@ -215,6 +250,15 @@ export class FamilleService {
         );
       }
 
+      if (!(existing.roles ?? []).includes(Role.PARENT)) {
+        await this.userModel
+          .updateOne(
+            { _id: uid, ecoleId },
+            { $addToSet: { roles: Role.PARENT } },
+          )
+          .exec();
+      }
+
       if (!eleve.parentIds.some((id) => id.equals(uid))) {
         eleve.parentIds.push(uid);
       }
@@ -233,7 +277,7 @@ export class FamilleService {
 
       const passwordHash = await hash(dto.password, 12);
       const createdParent = await this.userModel.create({
-        email: dto.email.toLowerCase(),
+        email: dto.email.trim().toLowerCase(),
         passwordHash,
         roles: [Role.PARENT],
         ecoleId,
@@ -266,7 +310,11 @@ export class FamilleService {
     }
     responsable.userId = uid;
     eleve.markModified('responsablesLegaux');
-    await eleve.save();
+    await this.sauvegarderEtRevoquer(
+      eleve,
+      previousUserId && !previousUserId.equals(uid) ? [previousUserId] : [],
+      uid,
+    );
 
     return result;
   }
@@ -501,17 +549,43 @@ export class FamilleService {
       update.roles = dto.roles;
     }
 
-    let updated;
-    try {
-      updated = await this.userModel
+    const modifier = async (session?: ClientSession) => {
+      const compte = await this.userModel
         .findByIdAndUpdate(
           userId,
           { $set: update },
-          { returnDocument: 'after' },
+          { returnDocument: 'after', ...(session ? { session } : {}) },
         )
         .select('_id email nom prenom roles createdAt')
         .lean()
         .exec();
+      if (
+        compte &&
+        session &&
+        targetUser.ecoleId &&
+        compte.roles.includes(Role.PARENT)
+      ) {
+        await this.liens.diffuser(
+          targetUser.ecoleId,
+          compte._id,
+          {
+            ...(dto.nom !== undefined ? { nom: dto.nom } : {}),
+            ...(dto.prenom !== undefined ? { prenom: dto.prenom } : {}),
+          },
+          session,
+        );
+      }
+      return compte;
+    };
+    let updated;
+    try {
+      const diffuser =
+        targetUser.roles.includes(Role.PARENT) &&
+        targetUser.ecoleId &&
+        (dto.nom !== undefined || dto.prenom !== undefined);
+      updated = diffuser
+        ? await this.userModel.db.transaction(modifier)
+        : await modifier();
     } catch (error) {
       if (this.isDuplicateEmailError(error)) {
         throw new ConflictException('Un compte existe déjà avec cet email.');
@@ -534,8 +608,27 @@ export class FamilleService {
       throw new ConflictException('Impossible de supprimer son propre compte.');
     }
     await this.assertCanAdministerUser(userId, caller);
-
-    await this.userModel.findByIdAndDelete(userId).exec();
+    const uid = new Types.ObjectId(userId);
+    await this.eleveModel.db.transaction(async (session) => {
+      await this.userModel.findByIdAndDelete(userId, { session }).exec();
+      await this.eleveModel
+        .updateMany(
+          { parentIds: uid },
+          {
+            $pull: { parentIds: uid },
+            $set: { 'responsablesLegaux.$[responsable].userId': null },
+          },
+          { session, arrayFilters: [{ 'responsable.userId': uid }] },
+        )
+        .exec();
+      await this.dossiers
+        .updateMany(
+          { comptesFamille: uid },
+          { $pull: { comptesFamille: uid } },
+          { session },
+        )
+        .exec();
+    });
     // Un compte supprimé dont les sessions survivent continue d'appeler l'API.
     await this.blocklist.revokeAllForUser(userId);
 
@@ -805,8 +898,54 @@ export class FamilleService {
       if (r.userId?.equals(uidObj)) r.userId = null;
     }
     eleve.markModified('responsablesLegaux');
-    await eleve.save();
+    await this.sauvegarderEtRevoquer(eleve, [uidObj]);
     return { message: 'Compte parent délié.' };
+  }
+
+  private async sauvegarderEtRevoquer(
+    eleve: EleveDocument,
+    comptes: Types.ObjectId[],
+    retabli?: Types.ObjectId,
+    synchroniser?: (session: ClientSession) => Promise<void>,
+  ) {
+    if (!comptes.length && !retabli && !synchroniser) {
+      await eleve.save();
+      return;
+    }
+    // Connection.transaction restaure le suivi des champs Mongoose si une
+    // transaction doit être rejouée après un conflit d'écriture.
+    await this.eleveModel.db.transaction(async (session) => {
+      await synchroniser?.(session);
+      await eleve.save({ session });
+      const filtre = { _id: eleve._id, ecoleId: eleve.ecoleId };
+      if (retabli) {
+        await this.eleveModel
+          .updateMany(
+            filtre,
+            { $pull: { parentIdsRevoques: retabli } },
+            { session },
+          )
+          .exec();
+      }
+      if (!comptes.length) return;
+      await this.eleveModel
+        .updateMany(
+          filtre,
+          { $addToSet: { parentIdsRevoques: { $each: comptes } } },
+          { session },
+        )
+        .exec();
+      await this.dossiers
+        .updateMany(
+          {
+            ecoleId: eleve.ecoleId,
+            $or: [{ eleveId: eleve._id }, { eleveReinscriptionId: eleve._id }],
+          },
+          { $pull: { comptesFamille: { $in: comptes } } },
+          { session },
+        )
+        .exec();
+    });
   }
 
   private isDuplicateEmailError(error: unknown): boolean {
@@ -821,46 +960,5 @@ export class FamilleService {
       (mongoError.keyPattern?.['email'] === 1 ||
         mongoError.keyValue?.['email'] !== undefined)
     );
-  }
-
-  private encrypt(r: ResponsableLegalDto): ResponsableLegalSubdoc {
-    return {
-      // Omis (undefined) si absent : Mongoose attribue alors un `_id` neuf
-      // au moment de l'assignation à `eleve.responsablesLegaux`.
-      _id: r.id ? new Types.ObjectId(r.id) : undefined,
-      type: r.type,
-      prenom: r.prenom,
-      nom: r.nom,
-      telephone: r.telephone ?? null,
-      email: r.email ?? null,
-      adresse: r.adresse ?? null,
-      situationFamiliale: this.crypto.encryptIfPresent(
-        r.situationFamiliale ?? null,
-      ),
-      autoriteParentale: r.autoriteParentale ?? false,
-      userId: r.userId ? new Types.ObjectId(r.userId) : null,
-    };
-  }
-
-  private decrypt(r: ResponsableLegalSubdoc): Omit<
-    ResponsableLegalSubdoc,
-    'situationFamiliale' | 'userId' | '_id'
-  > & {
-    id: string | null;
-    situationFamiliale: string | null;
-    userId: string | null;
-  } {
-    return {
-      id: r._id ? r._id.toString() : null,
-      type: r.type,
-      prenom: r.prenom,
-      nom: r.nom,
-      telephone: r.telephone,
-      email: r.email,
-      adresse: r.adresse,
-      situationFamiliale: this.crypto.decryptIfPresent(r.situationFamiliale),
-      autoriteParentale: r.autoriteParentale,
-      userId: r.userId ? r.userId.toString() : null,
-    };
   }
 }

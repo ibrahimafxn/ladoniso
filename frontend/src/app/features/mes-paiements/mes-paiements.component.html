@@ -16,10 +16,19 @@
 
   @if (error()) {
     <section class="np-section">
-      <div class="np-card pay-error">{{ error() }}</div>
+      <div role="alert" class="np-card pay-error">{{ error() }}</div>
     </section>
   }
 
+  @if (childrenLoading()) {
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
+  } @else if (!eleves().length) {
+    @if (error()) {
+      <button class="np-btn" (click)="loadChildren()">{{ ts.t('common.retry') }}</button>
+    } @else {
+      <p class="np-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
+    }
+  }
   <!-- Enfants -->
   @if (eleves().length > 1) {
     <section class="np-section">
@@ -29,10 +38,12 @@
           @for (e of eleves(); track e._id) {
             <button
               class="pay-chip"
+              [disabled]="busy()"
+              [attr.aria-pressed]="selectedEleve() === e._id"
               [class.is-active]="selectedEleve() === e._id"
               (click)="onSelectEleve(e._id)"
             >
-              {{ eleveLabel(e._id) }}
+              {{ e.prenom }} {{ e.nom }}
             </button>
           }
         </div>
@@ -48,6 +59,11 @@
 
       @if (loading()) {
         <p class="np-loading">{{ ts.t('common.loading') }}</p>
+      } @else if (feesFailed()) {
+        <div class="pay-error" role="alert">
+          {{ ts.t('mesPaiements.erreurChargement') }}
+          <button class="np-btn" (click)="loadFrais()">{{ ts.t('common.retry') }}</button>
+        </div>
       } @else if (fraisAPayer().length === 0) {
         <div class="np-empty">
           <div class="np-empty__icon">✓</div>
@@ -60,6 +76,7 @@
               <input
                 type="checkbox"
                 class="pay-check"
+                [disabled]="busy()"
                 [checked]="selectedFraisIds().has(f._id)"
                 (change)="toggleFrais(f._id)"
               />
@@ -83,7 +100,16 @@
       }
     </section>
 
-    @if (fraisAPayer().length > 0) {
+    @if (fraisAPayer().length > 0 && !tarification()) {
+      @if (tariffFailed()) {
+        <div class="pay-error" role="alert">
+          {{ ts.t('mesPaiements.tarifIndisponible') }}
+          <button class="np-btn" (click)="loadTariff()">{{ ts.t('common.retry') }}</button>
+        </div>
+      } @else {
+        <p class="np-loading">{{ ts.t('common.loading') }}</p>
+      }
+    } @else if (fraisAPayer().length > 0) {
       <section class="np-section">
         <div class="np-section__header">{{ ts.t('mesPaiements.paiementMobile') }}</div>
 
@@ -102,6 +128,9 @@
             >
             <input
               type="tel"
+              autocomplete="tel"
+              [disabled]="busy()"
+              [attr.aria-label]="ts.t('importEnseignants.colTelephone')"
               inputmode="tel"
               [placeholder]="placeholderTelephone()"
               [value]="telephone()"
@@ -128,7 +157,7 @@
             <button
               class="np-btn np-btn--success w-full"
               dnActionButton="validate"
-              [disabled]="initLoading() || totalSelectionne() === 0"
+              [disabled]="busy() || totalSelectionne() === 0"
               (click)="payerMobile()"
             >
               {{
@@ -149,7 +178,14 @@
   <!-- Historique -->
   <section class="np-section">
     <div class="np-section__header">{{ ts.t('mesPaiements.mesTransactions') }}</div>
-    @if (historique().length === 0) {
+    @if (historyLoading()) {
+      <p class="np-loading">{{ ts.t('common.loading') }}</p>
+    } @else if (historyFailed()) {
+      <div class="pay-error" role="alert">
+        {{ ts.t('mesPaiements.historiqueIndisponible') }}
+        <button class="np-btn" (click)="loadHistorique()">{{ ts.t('common.retry') }}</button>
+      </div>
+    } @else if (historique().length === 0) {
       <div class="np-empty">
         <div class="np-empty__icon">💸</div>
         <p>{{ ts.t('mesPaiements.aucuneTransaction') }}</p>

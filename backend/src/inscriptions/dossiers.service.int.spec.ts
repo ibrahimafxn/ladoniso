@@ -1,3 +1,5 @@
+import { DossierFamillePrefillService } from './dossier-famille-prefill.service';
+import { FinancesDossierService } from './finances-dossier.service';
 /**
  * Test d'intégration — dossiers de scolarité contre une VRAIE base MongoDB.
  *
@@ -29,6 +31,12 @@ import {
   CounterDocument,
   CounterSchema,
 } from '../frais/counter.schema';
+import { FraisService } from '../frais/frais.service';
+import {
+  Paiement,
+  PaiementDocument,
+  PaiementSchema,
+} from '../frais/paiement.schema';
 import { Frais, FraisDocument, FraisSchema } from '../frais/frais.schema';
 import { Eleve, EleveDocument, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserDocument, UserSchema } from '../auth/user.schema';
@@ -60,12 +68,14 @@ import {
 } from '../consentements/document-ecole.schema';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { CryptoService } from '../crypto/crypto.service';
+import { FamilleService } from '../famille/famille.service';
 
 describe('DossiersService — intégration MongoDB', () => {
   jest.setTimeout(90_000);
 
   let replSet: MongoMemoryReplSet;
   let service: DossiersService;
+  let crypto: CryptoService;
   let completudeService: CompletudeService;
   let dossierModel: Model<DossierScolariteDocument>;
   let campagneModel: Model<CampagneInscriptionDocument>;
@@ -79,6 +89,8 @@ describe('DossiersService — intégration MongoDB', () => {
   let consentements: RegistreConsentementsService;
   let userModel: Model<UserDocument>;
   let fraisModel: Model<FraisDocument>;
+  let paiementModel: Model<PaiementDocument>;
+  let registre: FraisService;
 
   /**
    * MinIO n'a rien à faire dans un test d'index : le stockage est remplacé
@@ -114,6 +126,9 @@ describe('DossiersService — intégration MongoDB', () => {
   const engagementVersFrais = new Map<string, Types.ObjectId>();
 
   const fraisService = {
+    enregistrerPaiementInterne: (
+      ...args: Parameters<FraisService['enregistrerPaiementInterne']>
+    ) => registre.enregistrerPaiementInterne(...args),
     getDroitEntreeAttendu: jest.fn(async () =>
       tarifFinancierActif == null
         ? null
@@ -240,6 +255,19 @@ describe('DossiersService — intégration MongoDB', () => {
         valide: true,
         ...overrides,
       } as never,
+    );
+  }
+
+  async function preparerAdmission(
+    id: string,
+    entretien: Record<string, unknown> = {},
+  ) {
+    await menerEntretien(id, entretien);
+    await service.enregistrerVersement(
+      String(ECOLE_A),
+      id,
+      { montant: 10000, moyen: 'especes' },
+      'direction',
     );
   }
 
@@ -372,7 +400,7 @@ describe('DossiersService — intégration MongoDB', () => {
       userModel.syncIndexes(),
     ]);
 
-    const crypto = new CryptoService({
+    crypto = new CryptoService({
       getOrThrow: () => 'a'.repeat(64),
     } as never);
 
@@ -403,6 +431,24 @@ describe('DossiersService — intégration MongoDB', () => {
       stockage as never,
     );
 
+    paiementModel = mongoose.model<PaiementDocument>(
+      Paiement.name,
+      PaiementSchema,
+    );
+    registre = new FraisService(
+      fraisModel,
+      paiementModel,
+      counterModel,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      eleveModel,
+      schoolModel,
+      sectionModel,
+      mongoose.connection,
+      {} as never,
+    );
     service = new DossiersService(
       dossierModel,
       campagneModel,
@@ -413,7 +459,6 @@ describe('DossiersService — intégration MongoDB', () => {
       sectionModel,
       schoolModel,
       counterModel,
-      fraisModel,
       crypto,
       pieces,
       consentements,
@@ -427,9 +472,14 @@ describe('DossiersService — intégration MongoDB', () => {
         sectionModel,
         pieceModel,
         dossierModel,
+        fraisService as never,
       )),
       stockage as never,
-      fraisService as never,
+      new FinancesDossierService(
+        fraisModel,
+        campagneModel,
+        fraisService as never,
+      ),
     );
   });
 
@@ -449,6 +499,8 @@ describe('DossiersService — intégration MongoDB', () => {
       consentementModel.deleteMany({}),
       documentEcoleModel.deleteMany({}),
       userModel.deleteMany({}),
+      paiementModel.deleteMany({}),
+      fraisModel.deleteMany({}),
       mongoose.connection.collection('counters').deleteMany({}),
     ]);
     stockage.objets.clear();
@@ -463,6 +515,7 @@ describe('DossiersService — intégration MongoDB', () => {
         slug: 'ladoniso',
         ville: 'Bamako',
         adminEmail: 'a@ladoniso.ml',
+        anneeScolaireActive: '2026-2027',
       },
       {
         _id: ECOLE_B,
@@ -476,6 +529,29 @@ describe('DossiersService — intégration MongoDB', () => {
       { ecoleId: ECOLE_A, anneeScol: '2026-2027', ouverte: true },
       { ecoleId: ECOLE_B, anneeScol: '2026-2027', ouverte: true },
     ]);
+  });
+
+  it('bascule les dépôts vers une année antérieure sans toucher aux autres écoles ni aux réglages', async () => {
+    const ecole = String(ECOLE_A);
+    await service.definirCampagne(ecole, '2027-2028', {ouverte:true,typesDemandeOuverts:['REINSCRIPTION'],fraisInscription:{REINSCRIPTION:25000}});
+    expect((await service.campagnePublique('ladoniso')).anneeScol).toBe('2027-2028');
+    await service.definirCampagne(ecole, '2026-2027', {ouverte:true});
+    expect((await service.campagnePublique('ladoniso')).anneeScol).toBe('2026-2027');
+    expect((await service.campagnes(ecole)).find(c=>c.anneeScol==='2027-2028')).toMatchObject({
+      ouverte:false, typesDemandeOuverts:['REINSCRIPTION'], fraisInscription:{REINSCRIPTION:25000},
+    });
+    await service.definirCampagne(ecole,'2027-2028',{ouverte:false});
+    expect((await service.deposer('ladoniso',dossierPS())).anneeScol).toBe('2026-2027');
+    expect((await service.campagnePublique('autre-ecole')).anneeScol).toBe('2026-2027');
+  });
+
+  it('annule une bascule invalide et sérialise deux ouvertures concurrentes', async () => {
+    const ecole = String(ECOLE_A);
+    await expect(service.definirCampagne(ecole,'2027-2028',{ouverte:true,typesDemandeOuverts:['INVALIDE' as never]})).rejects.toThrow();
+    expect((await service.campagnePublique('ladoniso')).anneeScol).toBe('2026-2027');
+    await service.definirCampagne(ecole,'2026-2027',{ouverte:false});
+    await Promise.all(['2027-2028','2026-2027'].map(annee=>service.definirCampagne(ecole,annee,{ouverte:true})));
+    expect((await service.campagnes(ecole)).filter(c=>c.ouverte)).toHaveLength(1);
   });
 
   // ── Numérotation ───────────────────────────────────────────────────────
@@ -676,6 +752,38 @@ describe('DossiersService — intégration MongoDB', () => {
 
   // ── Inscription effective ──────────────────────────────────────────────
 
+  it('refuse une admission hors année active avant toute affectation, même avec dérogation', async () => {
+    const depot = await service.deposer('ladoniso', dossierPS());
+    const ecole = String(ECOLE_A);
+    await service.changerStatut(ecole, depot.id, 'EN_INSTRUCTION', 'dir@l.ml');
+    await service.changerStatut(
+      ecole,
+      depot.id,
+      'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+      'dir@l.ml',
+    );
+    await schoolModel.updateOne(
+      { _id: ECOLE_A },
+      { anneeScolaireActive: '2027-2028' },
+    );
+    expect((await service.detail(ecole, depot.id)).anneeScolaireActive).toBe(
+      '2027-2028',
+    );
+    await expect(
+      service.inscrireDepuisDossier(
+        ecole,
+        depot.id,
+        'dir@l.ml',
+        undefined,
+        undefined,
+        true,
+      ),
+    ).rejects.toMatchObject({ response: { code: 'ANNEE_SCOLAIRE_INACTIVE' } });
+    expect((await dossierModel.findById(depot.id))?.statut).toBe(
+      'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+    );
+  });
+
   it('crée la fiche élève, l’affecte et reporte les consentements', async () => {
     const section = await sectionModel.create({
       ecoleId: ECOLE_A,
@@ -707,7 +815,7 @@ describe('DossiersService — intégration MongoDB', () => {
     );
 
     await validerToutesLesPieces(depot.id);
-    await menerEntretien(depot.id);
+    await preparerAdmission(depot.id);
     const res = await service.inscrireDepuisDossier(
       ecole,
       depot.id,
@@ -783,7 +891,7 @@ describe('DossiersService — intégration MongoDB', () => {
       'dir@l.ml',
     );
     await validerToutesLesPieces(depot.id);
-    await menerEntretien(depot.id);
+    await preparerAdmission(depot.id);
     await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
 
     const apres = await eleveModel.findById(eleve._id).lean();
@@ -845,7 +953,7 @@ describe('DossiersService — intégration MongoDB', () => {
       active: true,
     });
     await validerToutesLesPieces(depot.id);
-    await menerEntretien(depot.id);
+    await preparerAdmission(depot.id);
     const res = await service.inscrireDepuisDossier(
       ecole,
       depot.id,
@@ -890,7 +998,7 @@ describe('DossiersService — intégration MongoDB', () => {
     );
 
     await validerToutesLesPieces(depot.id);
-    await menerEntretien(depot.id);
+    await preparerAdmission(depot.id);
     await expect(
       service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
     ).rejects.toThrow(/complètes/);
@@ -1290,7 +1398,7 @@ describe('DossiersService — intégration MongoDB', () => {
       'dir@l.ml',
     );
     await validerToutesLesPieces(depot.id);
-    await menerEntretien(depot.id, {
+    await preparerAdmission(depot.id, {
       droitImage: true,
       initiationIslamique: false,
       activitesSorties: true,
@@ -1484,7 +1592,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'dir@l.ml',
       );
       await validerToutesLesPieces(depot.id);
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       return service.inscrireDepuisDossier(
         ECOLE_A.toString(),
         depot.id,
@@ -2305,7 +2413,7 @@ describe('DossiersService — intégration MongoDB', () => {
       notificationRules.dispatch.mockClear();
 
       await validerToutesLesPieces(depot.id);
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       await service.inscrireDepuisDossier(
         ECOLE_A.toString(),
         depot.id,
@@ -2389,7 +2497,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'ACCEPTE_SOUS_RESERVE_PAIEMENT',
         'dir@l.ml',
       );
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       await validerToutesLesPieces(depot.id);
       return depot;
     }
@@ -2462,7 +2570,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'ACCEPTE_SOUS_RESERVE_PAIEMENT',
         'dir@l.ml',
       );
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       await validerToutesLesPieces(depot.id);
       await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
       const enBase = await dossierModel.findById(depot.id).lean();
@@ -2563,23 +2671,31 @@ describe('DossiersService — intégration MongoDB', () => {
         'ACCEPTE_SOUS_RESERVE_PAIEMENT',
         'dir@l.ml',
       );
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       await validerToutesLesPieces(depot.id);
-      await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
-      return depot;
+      const res = await service.inscrireDepuisDossier(
+        ecole,
+        depot.id,
+        'dir@l.ml',
+      );
+      return {
+        ...depot,
+        acces: res.comptesParents.find((c) => c.statut === 'CREE')!,
+      };
     }
 
-    it('envoie les identifiants au parent rattaché à l’enfant', async () => {
+    it('ne transmet que le premier accès du compte créé pour ce dossier', async () => {
       const depot = await inscrit();
-
-      const bilan = await service.envoyerIdentifiantsParents(
-        ECOLE_A.toString(),
-        depot.id,
-        [{ email: 'adama@example.ml', motDePasseTemporaire: 'Prov1234' }],
-      );
-
-      expect(bilan.envoyes).toBe(1);
-      expect(bilan.echecs).toEqual([]);
+      const email = depot.acces.email!;
+      const envoyer = (motDePasseTemporaire?: string) =>
+        service.envoyerIdentifiantsParents(String(ECOLE_A), depot.id, [
+          { email, motDePasseTemporaire },
+        ]);
+      expect((await envoyer()).envoyes).toBe(0);
+      expect((await envoyer('invalide')).envoyes).toBe(0);
+      expect((await envoyer(depot.acces.motDePasseTemporaire)).envoyes).toBe(1);
+      await userModel.updateOne({ email }, { mustChangePassword: false });
+      expect((await envoyer(depot.acces.motDePasseTemporaire)).envoyes).toBe(0);
     });
 
     it('refuse une adresse étrangère à l’enfant', async () => {
@@ -2634,7 +2750,7 @@ describe('DossiersService — intégration MongoDB', () => {
       );
       // L'entretien est un prérequis DISTINCT : ces tests portent sur les
       // pièces, il est donc tenu pour fait.
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       return depot;
     }
 
@@ -2693,7 +2809,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'ACCEPTE_SOUS_RESERVE_PAIEMENT',
         'dir@l.ml',
       );
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
 
       const liste = await pieces.listerPourDossier(ecole, depot.id);
       const acte = liste.pieces.find((p) => p.code === 'EXTRAIT_NAISSANCE')!;
@@ -2794,22 +2910,17 @@ describe('DossiersService — intégration MongoDB', () => {
      * Les dossiers antérieurs au suivi documentaire n'ont aucune pièce. Les
      * bloquer les rendrait ininscriptibles pour toujours.
      */
-    it('laisse passer un dossier sans aucune pièce attendue', async () => {
+    it('régénère les pièces absentes et refuse l’inscription sans dérogation', async () => {
       const depot = await accepte();
-      await pieceModel.deleteMany({
-        dossierId: new Types.ObjectId(depot.id),
-      });
-
-      const res = await service.inscrireDepuisDossier(
-        ECOLE_A.toString(),
-        depot.id,
-        'dir@l.ml',
-      );
-
-      expect(res.sectionNom).toBe('PS A');
-      const relu = await dossierModel.findById(depot.id).lean();
-      const inscription = relu!.historique.find((h) => h.vers === 'INSCRIT')!;
-      expect(inscription.motif).toBeNull();
+      await pieceModel.deleteMany({ dossierId: new Types.ObjectId(depot.id) });
+      await expect(
+        service.inscrireDepuisDossier(ECOLE_A.toString(), depot.id, 'dir@l.ml'),
+      ).rejects.toMatchObject({ response: { code: 'DOSSIER_INCOMPLET' } });
+      expect(
+        await pieceModel.countDocuments({
+          dossierId: new Types.ObjectId(depot.id),
+        }),
+      ).toBeGreaterThan(0);
     });
   });
 
@@ -2986,7 +3097,7 @@ describe('DossiersService — intégration MongoDB', () => {
         ).rejects.toMatchObject({ response: { code: 'ENTRETIEN_REQUIS' } });
       });
 
-      it('conserve l’attestation quand un brouillon suit une validation', async () => {
+      it('invalide l’attestation quand un brouillon suit une validation', async () => {
         const depot = await accepte();
         await menerEntretien(depot.id);
 
@@ -2998,9 +3109,8 @@ describe('DossiersService — intégration MongoDB', () => {
         );
 
         const relu = await dossierModel.findById(depot.id).lean();
-        // Corriger une réponse après coup ne doit pas effacer la preuve que
-        // l'entretien a eu lieu — sinon l'inscription se refermerait seule.
-        expect(relu!.entretien).not.toBeNull();
+        // Les nouvelles réponses doivent être validées avant l’admission.
+        expect(relu!.entretien).toBeNull();
         expect(relu!.autorisations!.vaccinationsAJour).toBe(true);
       });
     });
@@ -3080,7 +3190,7 @@ describe('DossiersService — intégration MongoDB', () => {
     /** L'entretien précède la décision, il ne la corrige pas après coup. */
     it('refuse de modifier l’entretien d’un dossier tranché', async () => {
       const depot = await accepte();
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       await service.inscrireDepuisDossier(
         ECOLE_A.toString(),
         depot.id,
@@ -3096,7 +3206,7 @@ describe('DossiersService — intégration MongoDB', () => {
      */
     it('porte le signataire de l’entretien dans le registre', async () => {
       const depot = await accepte();
-      await menerEntretien(depot.id, { signataireNom: 'Adama Coulibaly' });
+      await preparerAdmission(depot.id, { signataireNom: 'Adama Coulibaly' });
 
       await service.inscrireDepuisDossier(
         ECOLE_A.toString(),
@@ -3142,7 +3252,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'ACCEPTE_SOUS_RESERVE_PAIEMENT',
         'dir@l.ml',
       );
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       return service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
     }
 
@@ -3210,6 +3320,15 @@ describe('DossiersService — intégration MongoDB', () => {
     const COMPTE_PARENT = new Types.ObjectId();
     const AUTRE_PARENT = new Types.ObjectId();
 
+    beforeEach(async () => {
+      await userModel.create({
+        _id: COMPTE_PARENT,
+        email: 'adama.audit@example.ml',
+        passwordHash: 'hash',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_A),
+      });
+    });
     async function classePS() {
       await sectionModel.create({
         ecoleId: ECOLE_A,
@@ -3236,7 +3355,9 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     it('rattache un dossier déjà déposé sur numéro + date de naissance', async () => {
-      const depot = await service.deposer('ladoniso', dossierPS());
+      const payload = dossierPS() as any;
+      payload.parents.pere.email = 'adama.audit@example.ml';
+      const depot = await service.deposer('ladoniso', payload);
 
       const vu = await service.rattacherAMonCompte(
         COMPTE_PARENT.toString(),
@@ -3254,7 +3375,9 @@ describe('DossiersService — intégration MongoDB', () => {
     it('laisse une trace du rattachement dans l’historique du dossier', async () => {
       // Le rattachement ouvre le dossier — coordonnées comprises — au compte
       // qui réussit le couple. La direction doit pouvoir constater qui.
-      const depot = await service.deposer('ladoniso', dossierPS());
+      const payload = dossierPS() as any;
+      payload.parents.pere.email = 'adama.audit@example.ml';
+      const depot = await service.deposer('ladoniso', payload);
 
       await service.rattacherAMonCompte(
         COMPTE_PARENT.toString(),
@@ -3336,7 +3459,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'ACCEPTE_SOUS_RESERVE_PAIEMENT',
         'dir@l.ml',
       );
-      await menerEntretien(depot.id);
+      await preparerAdmission(depot.id);
       await validerToutesLesPieces(depot.id);
 
       const res = await service.inscrireDepuisDossier(
@@ -3630,14 +3753,6 @@ describe('DossiersService — intégration MongoDB', () => {
     });
   });
 
-  /*
-   * Premier versement des frais.
-   *
-   * Arbitrage explicite : le versement pèse sur le score de complétude — donc
-   * sur ce que la famille voit — mais n'interdit JAMAIS l'inscription en
-   * classe. Une école qui accueille un enfant dont la famille paie en retard
-   * doit pouvoir le faire.
-   */
   describe('premier versement des frais', () => {
     async function pretAInscrire() {
       await sectionModel.create({
@@ -3667,16 +3782,112 @@ describe('DossiersService — intégration MongoDB', () => {
       return depot;
     }
 
-    it('n’empêche pas l’inscription quand rien n’a été versé', async () => {
+    it('exige un versement validé même en cas de dérogation documentaire', async () => {
       const depot = await pretAInscrire();
+      await expect(
+        service.inscrireDepuisDossier(
+          String(ECOLE_A),
+          depot.id,
+          'dir',
+          undefined,
+          undefined,
+          true,
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PREMIER_VERSEMENT_REQUIS' },
+      });
+      expect(await eleveModel.countDocuments({ actif: true })).toBe(0);
+    });
 
+    it('accepte la gratuité explicite de la grille publiée sans inventer de versement', async () => {
+      const depot = await pretAInscrire();
+      tarifFinancierActif = 0;
       const res = await service.inscrireDepuisDossier(
-        ECOLE_A.toString(),
+        String(ECOLE_A),
         depot.id,
-        'dir@l.ml',
+        'dir',
       );
-
       expect(res.eleveId).toBeDefined();
+    });
+
+    it('traite une preuve dès le dépôt, refuse un justificatif et impute une seule fois un versement partiel', async () => {
+      const ecole = String(ECOLE_A),
+        parent = String(new Types.ObjectId());
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: parent,
+        ecoleId: ecole,
+      });
+      const fichier = {
+        buffer: Buffer.from('%PDF-1.7'),
+        mimetype: 'application/pdf',
+        originalname: 'recu.pdf',
+      } as Express.Multer.File;
+      const envoyer = (user = parent) =>
+        service.ajouterJustificatifVersement(user, depot.id, fichier);
+      await expect(envoyer(String(new Types.ObjectId()))).rejects.toThrow(
+        'introuvable',
+      );
+      await envoyer();
+      expect((await service.lister(ecole, {})).items[0].preuveEnAttente).toBe(
+        true,
+      );
+      await service.refuserJustificatif(
+        ecole,
+        depot.id,
+        0,
+        'Reçu illisible',
+        'dir',
+      );
+      expect(
+        (await service.detailFamille(parent, depot.id)).financier
+          .justificatifs[0].motifRefus,
+      ).toBe('Reçu illisible');
+      await envoyer();
+      await service.changerStatut(ecole, depot.id, 'EN_INSTRUCTION', 'dir');
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        anneeScol: '2026-2027',
+      });
+      await expect(
+        service.inscrireDepuisDossier(ecole, depot.id, 'dir'),
+      ).rejects.toThrow('premier versement');
+      const verifier = (justificatifIndex?: number, montant = 20000) =>
+        service.enregistrerVersement(
+          ecole,
+          depot.id,
+          { montant, moyen: 'mobile_money', justificatifIndex },
+          'dir',
+        );
+      await expect(verifier()).rejects.toThrow('preuve');
+      await expect(verifier(0)).rejects.toThrow('refusée');
+      await expect(verifier(3)).rejects.toThrow('introuvable');
+      await expect(verifier(1, 150000)).rejects.toThrow('dépasse');
+      const concurrence = await Promise.allSettled([verifier(1), verifier(1)]);
+      expect(concurrence.filter((r) => r.status === 'fulfilled')).toHaveLength(
+        1,
+      );
+      const suivi = await service.detailFamille(parent, depot.id);
+      expect(suivi.financier.premierVersement).toMatchObject({
+        montant: 20000,
+        justificatifIndex: 1,
+      });
+      expect(suivi.financier.resteAPayer).toBe(100000);
+      expect(JSON.stringify(suivi)).not.toContain('cheminObjet');
+      const res = await service.inscrireDepuisDossier(ecole, depot.id, 'dir');
+      expect(
+        await fraisModel.findOne({ eleveId: new Types.ObjectId(res.eleveId) }),
+      ).toMatchObject({ statut: 'PARTIEL', montantPaye: 20000 });
+      await expect(envoyer()).rejects.toThrow('fermé');
     });
 
     it('compte comme point bloquant tant que rien n’est encaissé', async () => {
@@ -3925,6 +4136,15 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(await dossierModel.countDocuments({})).toBe(0);
     });
     it('une seule demande est créée si les deux parents soumettent en même temps', async () => {
+      await userModel.create(
+        [parent, autre].map((_id) => ({
+          _id,
+          email: String(_id) + '@example.test',
+          passwordHash: 'hash',
+          roles: ['PARENT'],
+          ecoleId: String(ECOLE_A),
+        })),
+      );
       const eleve = await enfant([parent, autre]);
       const results = await Promise.all([
         service.deposer(
@@ -4025,7 +4245,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'direction@test.invalid',
       );
       await validerToutesLesPieces(response.id);
-      await menerEntretien(response.id);
+      await preparerAdmission(response.id);
       await service.inscrireDepuisDossier(
         String(ECOLE_A),
         response.id,
@@ -4035,6 +4255,1143 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(String(dossier!.eleveId)).toBe(eleve.id);
       expect(dossier!.statut).toBe('INSCRIT');
       expect(await eleveModel.countDocuments({})).toBe(1);
+    });
+  });
+  describe('Régressions du parcours — règles métier et cohérence', () => {
+    async function dossierAccepte(
+      capacite = 25,
+      payload = dossierPS(),
+      compte?: { userId: string; ecoleId: string },
+    ) {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS audit',
+        niveau: 'PS',
+        capacite,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', payload, compte);
+      await service.changerStatut(
+        String(ECOLE_A),
+        depot.id,
+        'EN_INSTRUCTION',
+        'audit',
+      );
+      await service.changerStatut(
+        String(ECOLE_A),
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'audit',
+      );
+      return depot;
+    }
+
+    it('autorise une correction après acceptation tant que l’enfant n’est pas inscrit', async () => {
+      const depot = await dossierAccepte();
+      const dossier = await dossierModel.findById(depot.id).lean();
+      const eleve = await eleveModel.findById(dossier!.eleveId).lean();
+      expect(dossier!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
+      expect(eleve!.actif).toBe(false);
+      await expect(
+        service.mettreAJourFiche(String(ECOLE_A), depot.id, 'audit', {
+          enfant: { villeNaissance: 'Sikasso' },
+        } as never),
+      ).resolves.toMatchObject({ enfant: { villeNaissance: 'Sikasso' } });
+    });
+
+    it('libère la classe lors de l’annulation d’une admission gratuite', async () => {
+      const depot = await dossierAccepte();
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      tarifFinancierActif = 0;
+      await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
+      const inscrit = await dossierModel.findById(depot.id).lean();
+      expect(inscrit!.statut).toBe('INSCRIT');
+      expect(inscrit!.financier?.premierVersement).toBeFalsy();
+      await service.changerStatut(String(ECOLE_A), depot.id, 'ANNULE', 'audit');
+      const eleve = await eleveModel.findById(inscrit!.eleveId).lean();
+      expect(eleve!.actif).toBe(false);
+      expect(eleve!.sectionId).toBeFalsy();
+    });
+
+    it('invalide l’attestation d’entretien après un brouillon incomplet', async () => {
+      const depot = await dossierAccepte();
+      await menerEntretien(depot.id);
+      await service.enregistrerEntretien(String(ECOLE_A), depot.id, 'audit', {
+        valide: false,
+      });
+      const avant = await dossierModel.findById(depot.id).lean();
+      expect(avant!.entretien).toBeNull();
+      expect(avant!.autorisations?.droitImage).toBeNull();
+      await validerToutesLesPieces(depot.id);
+      await expect(
+        service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit'),
+      ).rejects.toMatchObject({ response: { code: 'ENTRETIEN_REQUIS' } });
+    });
+
+    it('oriente les paiements après inscription vers l’échéancier', async () => {
+      const depot = await dossierAccepte();
+      await preparerAdmission(depot.id);
+      await validerToutesLesPieces(depot.id);
+      await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
+      await expect(
+        service.enregistrerVersement(
+          String(ECOLE_A),
+          depot.id,
+          {
+            montant: 10000,
+            moyen: 'especes',
+          },
+          'audit',
+        ),
+      ).rejects.toThrow('échéancier');
+      const dossier = await dossierModel.findById(depot.id).lean();
+      expect(dossier!.financier!.premierVersement?.montant).toBe(10000);
+      const frais = await fraisModel.find({ eleveId: dossier!.eleveId }).lean();
+      expect(frais.length).toBeGreaterThan(0);
+      expect(frais.reduce((sum, f) => sum + f.montantPaye, 0)).toBe(10000);
+    });
+    it('ne permet qu’une admission sur la dernière place malgré deux lectures simultanées', async () => {
+      const premier = await dossierAccepte(1);
+      const second = await service.deposer(
+        'ladoniso',
+        dossierPS({
+          enfant: {
+            prenom: 'Aminata',
+            nom: 'Traoré',
+            dateNaissance: '2023-04-12',
+            genre: 'Fille',
+          },
+        }),
+      );
+      await service.changerStatut(
+        String(ECOLE_A),
+        second.id,
+        'EN_INSTRUCTION',
+        'audit',
+      );
+      await service.changerStatut(
+        String(ECOLE_A),
+        second.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'audit',
+      );
+      for (const depot of [premier, second]) {
+        await preparerAdmission(depot.id);
+        await validerToutesLesPieces(depot.id);
+      }
+      // Imposer l'ordonnancement valide où les deux comptages précèdent les écritures.
+      const compter = eleveModel.countDocuments.bind(eleveModel);
+      let lectures = 0;
+      let liberer!: () => void;
+      const barriere = new Promise<void>((resolve) => {
+        liberer = resolve;
+      });
+      const espion = jest
+        .spyOn(eleveModel, 'countDocuments')
+        .mockImplementation(((filtre: Record<string, unknown>) => {
+          const query = compter(filtre);
+          if (filtre.sectionId && filtre.actif === true && lectures < 2) {
+            const executer = query.exec.bind(query);
+            query.exec = (async () => {
+              const resultat = await executer();
+              lectures += 1;
+              if (lectures === 2) liberer();
+              await barriere;
+              return resultat;
+            }) as typeof query.exec;
+          }
+          return query;
+        }) as typeof eleveModel.countDocuments);
+      try {
+        const resultats = await Promise.allSettled([
+          service.inscrireDepuisDossier(String(ECOLE_A), premier.id, 'audit'),
+          service.inscrireDepuisDossier(String(ECOLE_A), second.id, 'audit'),
+        ]);
+        expect(resultats.filter((r) => r.status === 'fulfilled')).toHaveLength(
+          1,
+        );
+        expect(await compter({ ecoleId: ECOLE_A, actif: true })).toBe(1);
+        expect(await dossierModel.countDocuments({ statut: 'INSCRIT' })).toBe(
+          1,
+        );
+      } finally {
+        espion.mockRestore();
+      }
+    });
+    async function inscrireAudit(
+      payload = dossierPS(),
+      compte?: { userId: string; ecoleId: string },
+    ) {
+      const depot = await dossierAccepte(25, payload, compte);
+      await preparerAdmission(depot.id);
+      await validerToutesLesPieces(depot.id);
+      const inscription = await service.inscrireDepuisDossier(
+        String(ECOLE_A),
+        depot.id,
+        String(new Types.ObjectId()),
+      );
+      return { depot, inscription };
+    }
+
+    it.each(['pere', 'mere', 'tuteur'] as const)(
+      'reprend le rôle %s du profil WhatsApp et rattache uniquement son compte malgré une autre adresse de contact',
+      async (qualite) => {
+        const parent = await userModel.create({
+          email: 'compte.parent@example.ml',
+          passwordHash: 'hash-conserve',
+          prenom: 'Adama',
+          nom: 'Coulibaly',
+          roles: ['PARENT'],
+          ecoleId: String(ECOLE_A),
+          profilParent: { qualite },
+        });
+        const payload = dossierPS() as any;
+        payload.parents[qualite] = {
+          prenom: 'Adama',
+          nom: 'Coulibaly',
+          telephone: '+22370000001',
+          email: 'contact@example.ml',
+        };
+        const portail = new DossierFamillePrefillService(
+          userModel,
+          crypto,
+          service,
+        );
+        const compte = { userId: String(parent._id), ecoleId: String(ECOLE_A) };
+        const depot = await portail.deposer('ladoniso', payload, compte);
+        await sectionModel.create({
+          ecoleId: ECOLE_A,
+          nom: 'PS A',
+          niveau: 'PS',
+          anneeScol: '2026-2027',
+          capacite: 25,
+          active: true,
+        });
+        await service.changerStatut(
+          compte.ecoleId,
+          depot.id,
+          'EN_INSTRUCTION',
+          'audit',
+        );
+        await service.changerStatut(
+          compte.ecoleId,
+          depot.id,
+          'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          'audit',
+        );
+        await preparerAdmission(depot.id);
+        await validerToutesLesPieces(depot.id);
+        const inscription = await service.inscrireDepuisDossier(
+          compte.ecoleId,
+          depot.id,
+          'audit',
+        );
+        const eleve = await eleveModel.findById(inscription.eleveId).lean();
+        expect(eleve!.parentIds.map(String)).toEqual([compte.userId]);
+        expect(
+          String(
+            eleve!.responsablesLegaux.find((r) => r.type === qualite)?.userId,
+          ),
+        ).toBe(compte.userId);
+        expect(
+          inscription.comptesParents.some((c) => c.motDePasseTemporaire),
+        ).toBe(false);
+        expect(await userModel.countDocuments({})).toBe(1);
+      },
+    );
+
+    it('ne crée pas un deuxième accès pour un ancien dossier dont le déposant homonyme n’a pas de rôle confirmé', async () => {
+      const parent = await userModel.create({
+        email: 'parent@example.ml',
+        prenom: 'Adama',
+        nom: 'COULIBALY',
+        passwordHash: 'hash',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_A),
+      });
+      const payload = dossierPS() as any;
+      payload.parents.pere.email = 'contact@example.ml';
+      const compte = { userId: String(parent._id), ecoleId: String(ECOLE_A) };
+      const portail = new DossierFamillePrefillService(
+        userModel,
+        crypto,
+        service,
+      );
+      await expect(
+        portail.deposer('ladoniso', payload, compte),
+      ).rejects.toThrow('votre lien');
+      const { inscription } = await inscrireAudit(payload, compte);
+      expect(await userModel.countDocuments({})).toBe(1);
+      expect(
+        inscription.comptesParents.some((c) => c.motif?.includes('même nom')),
+      ).toBe(true);
+      const eleve = await eleveModel.findById(inscription.eleveId).lean();
+      expect(eleve!.parentIds.map(String)).toEqual([compte.userId]);
+      expect(
+        eleve!.responsablesLegaux.find((r) => r.type === 'pere')?.userId,
+      ).toBeFalsy();
+    });
+
+    it('relie le compte du déclarant sans doublon lorsque son adresse de contact diffère', async () => {
+      const parent = await userModel.create({
+        email: 'compte.parent@example.ml',
+        passwordHash: 'hash-conserve',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_A),
+      });
+      const payload = dossierPS() as any;
+      payload.qualiteDeclarant = 'pere';
+      payload.parents.pere.email = 'ancien.contact@example.ml';
+      const { inscription } = await inscrireAudit(payload, {
+        userId: String(parent._id),
+        ecoleId: String(ECOLE_A),
+      });
+      const eleve = await eleveModel.findById(inscription.eleveId).lean();
+      expect(await userModel.countDocuments({})).toBe(1);
+      expect(eleve!.parentIds.map(String)).toEqual([String(parent._id)]);
+      expect(
+        String(
+          eleve!.responsablesLegaux.find((r) => r.type === 'pere')!.userId,
+        ),
+      ).toBe(String(parent._id));
+      expect((await userModel.findById(parent._id).lean())!.passwordHash).toBe(
+        'hash-conserve',
+      );
+      expect(
+        inscription.comptesParents.find((c) => c.statut === 'RATTACHE')!.email,
+      ).toBe(parent.email);
+    });
+
+    it('donne priorité au compte de la mère quand les deux parents partagent son adresse de contact', async () => {
+      const parent = await userModel.create({
+        email: 'compte.mere@example.ml',
+        passwordHash: 'hash',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_A),
+      });
+      const payload = dossierPS() as any;
+      payload.qualiteDeclarant = 'mere';
+      payload.parents.pere.email = 'foyer@example.ml';
+      payload.parents.mere.email = 'foyer@example.ml';
+      const { inscription } = await inscrireAudit(payload, {
+        userId: String(parent._id),
+        ecoleId: String(ECOLE_A),
+      });
+      const eleve = await eleveModel.findById(inscription.eleveId).lean();
+      expect(eleve!.parentIds.map(String)).toEqual([String(parent._id)]);
+      expect(
+        eleve!.responsablesLegaux.find((r) => r.type === 'pere')?.userId,
+      ).toBeFalsy();
+      expect(
+        String(
+          eleve!.responsablesLegaux.find((r) => r.type === 'mere')?.userId,
+        ),
+      ).toBe(String(parent._id));
+      expect(await userModel.countDocuments({})).toBe(1);
+    });
+
+    it('renseigne le compte sur le responsable et ne duplique pas une adresse partagée', async () => {
+      const payload = dossierPS() as any;
+      payload.parents.pere.email = 'foyer@example.ml';
+      payload.parents.mere.email = 'foyer@example.ml';
+      const { inscription } = await inscrireAudit(payload);
+      const eleve = await eleveModel.findById(inscription.eleveId).lean();
+      expect(await userModel.countDocuments({})).toBe(1);
+      expect(eleve!.parentIds).toHaveLength(1);
+      expect(eleve!.responsablesLegaux.filter((r) => r.userId)).toHaveLength(1);
+      expect(String(eleve!.responsablesLegaux[0].userId)).toBe(
+        String(eleve!.parentIds[0]),
+      );
+    });
+
+    it('refuse qu’un compte sans lien familial réclame le dossier avec numéro et naissance', async () => {
+      const inconnu = await userModel.create({
+        email: 'inconnu@example.ml',
+        passwordHash: 'hash',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_A),
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      await expect(
+        service.rattacherAMonCompte(
+          String(inconnu._id),
+          String(ECOLE_A),
+          depot.numeroDossier,
+          '2023-04-12',
+        ),
+      ).rejects.toThrow('pas associé');
+      expect(
+        (await dossierModel.findById(depot.id).lean())!.comptesFamille,
+      ).toHaveLength(0);
+    });
+
+    it('ignore les comptes suiveurs d’une autre école sans leur ouvrir l’enfant', async () => {
+      const autre = await userModel.create({
+        email: 'autre@example.ml',
+        passwordHash: 'hash',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_B),
+      });
+      const depot = await dossierAccepte();
+      await dossierModel.updateOne(
+        { _id: depot.id },
+        { $addToSet: { comptesFamille: autre._id } },
+      );
+      await preparerAdmission(depot.id);
+      await validerToutesLesPieces(depot.id);
+      const res = await service.inscrireDepuisDossier(
+        String(ECOLE_A),
+        depot.id,
+        'audit',
+      );
+      expect(res.synchronisationAdmissionRequise).toBe(true);
+      expect(
+        (await eleveModel.findById(res.eleveId).lean())!.parentIds.map(String),
+      ).not.toContain(String(autre._id));
+    });
+
+    it('reprend une finalisation échouée sans réaffecter l’enfant ni dupliquer les consentements', async () => {
+      const depot = await dossierAccepte(1);
+      await preparerAdmission(depot.id);
+      await validerToutesLesPieces(depot.id);
+      const rafraichir = jest
+        .spyOn(completudeService, 'rafraichir')
+        .mockRejectedValueOnce(new Error('incident temporaire'));
+      try {
+        const premier = await service.inscrireDepuisDossier(
+          String(ECOLE_A),
+          depot.id,
+          'audit',
+        );
+        expect(premier.synchronisationAdmissionRequise).toBe(true);
+        expect((await dossierModel.findById(depot.id).lean())!.statut).toBe(
+          'INSCRIT',
+        );
+        const consentementsAvant = await consentementModel
+          .find({ eleveId: premier.eleveId })
+          .lean();
+        const reprise = await service.inscrireDepuisDossier(
+          String(ECOLE_A),
+          depot.id,
+          'audit',
+        );
+        expect(reprise.eleveId).toBe(premier.eleveId);
+        expect(reprise.synchronisationAdmissionRequise).toBe(false);
+        expect(await eleveModel.countDocuments({ actif: true })).toBe(1);
+        const consentementsApres = await consentementModel
+          .find({ eleveId: premier.eleveId })
+          .lean();
+        expect(consentementsApres.map((c) => c.historique.length)).toEqual(
+          consentementsAvant.map((c) => c.historique.length),
+        );
+      } finally {
+        rafraichir.mockRestore();
+      }
+    });
+
+    it('retire aussi l’accès aux dossiers et empêche un ancien responsable de se rattacher à nouveau', async () => {
+      const payload = dossierPS() as any;
+      payload.parents.pere.email = 'ancien.parent@example.ml';
+      const { depot, inscription } = await inscrireAudit(payload);
+      const parent = await userModel
+        .findOne({ email: 'ancien.parent@example.ml' })
+        .lean();
+      await dossierModel.updateOne(
+        { _id: depot.id },
+        { $addToSet: { comptesFamille: parent!._id } },
+      );
+      const eleve = await eleveModel.findById(inscription.eleveId).lean();
+      const famille = new FamilleService(
+        eleveModel,
+        userModel,
+        {
+          encryptIfPresent: (v: string) => v ?? null,
+          decryptIfPresent: (v: string) => v ?? null,
+        } as never,
+        {} as never,
+        { assertCanAccessEleve: async () => undefined } as never,
+        {} as never,
+        dossierModel,
+      );
+      const gardes = eleve!.responsablesLegaux
+        .filter((r) => r.type !== 'pere')
+        .map((r) => ({
+          id: String(r._id),
+          type: r.type,
+          prenom: r.prenom,
+          nom: r.nom,
+          telephone: r.telephone,
+          email: r.email,
+          adresse: r.adresse,
+          situationFamiliale: null,
+          autoriteParentale: r.autoriteParentale,
+        }));
+      await famille.updateFamille(
+        inscription.eleveId,
+        { responsablesLegaux: gardes } as never,
+        { userId: 'direction', roles: ['DIRECTEUR'] },
+        String(ECOLE_A),
+      );
+      expect(
+        (await eleveModel.findById(inscription.eleveId).lean())!.parentIds.map(
+          String,
+        ),
+      ).not.toContain(String(parent!._id));
+      expect(
+        (await dossierModel.findById(depot.id).lean())!.comptesFamille.map(
+          String,
+        ),
+      ).not.toContain(String(parent!._id));
+      await expect(
+        service.rattacherAMonCompte(
+          String(parent!._id),
+          String(ECOLE_A),
+          depot.numeroDossier,
+          '2023-04-12',
+        ),
+      ).rejects.toThrow('plus rattaché');
+    });
+
+    it('reporte l’extrait déjà validé lors du dépôt d’une réinscription', async () => {
+      const parent = await userModel.create({
+        email: 'parent.reinscription@example.ml',
+        passwordHash: 'hash',
+        roles: ['PARENT'],
+        ecoleId: String(ECOLE_A),
+      });
+      const enfant = await eleveModel.create({
+        ecoleId: ECOLE_A,
+        prenom: 'Awa',
+        nom: 'Coulibaly',
+        dateNaissance: new Date('2023-04-12'),
+        genre: 'Fille',
+        actif: false,
+        parentIds: [parent._id],
+      });
+      const ancienne = await pieceModel.create({
+        ecoleId: ECOLE_A,
+        dossierId: new Types.ObjectId(),
+        eleveId: enfant._id,
+        anneeScol: '2025-2026',
+        code: 'EXTRAIT_NAISSANCE',
+        libelle: 'Extrait',
+        obligatoire: true,
+        quantiteAttendue: 1,
+        statut: 'VALIDEE',
+        reportableAnneeSuivante: true,
+        rattacheA: { type: 'DOSSIER', index: null, libelle: null },
+        fichiers: [
+          {
+            minioPath: 'ecole/extrait.pdf',
+            nomOriginal: 'extrait.pdf',
+            mimeType: 'application/pdf',
+            tailleOctets: 10,
+          },
+        ],
+      });
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        { userId: String(parent._id), ecoleId: String(ECOLE_A) },
+        String(enfant._id),
+      );
+      const piece = await pieceModel
+        .findOne({
+          dossierId: new Types.ObjectId(depot.id),
+          code: 'EXTRAIT_NAISSANCE',
+        })
+        .lean();
+      expect(piece!.statut).toBe('REPORTEE');
+      expect(String(piece!.reporteeDe)).toBe(String(ancienne._id));
+    });
+    it('annule toutes les écritures d’admission si la fiche élève ne peut pas être mise à jour', async () => {
+      const depot = await dossierAccepte();
+      await preparerAdmission(depot.id);
+      await validerToutesLesPieces(depot.id);
+      const ecriture = jest
+        .spyOn(eleveModel, 'updateOne')
+        .mockImplementationOnce(
+          () =>
+            ({
+              exec: async () => {
+                throw new Error('écriture élève indisponible');
+              },
+            }) as never,
+        );
+      try {
+        await expect(
+          service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit'),
+        ).rejects.toThrow('écriture élève indisponible');
+        const dossier = await dossierModel.findById(depot.id).lean();
+        expect(dossier!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
+        const eleve = await eleveModel.findById(dossier!.eleveId).lean();
+        expect(eleve!.actif).toBe(false);
+        expect(eleve!.sectionId).toBeFalsy();
+        expect(
+          dossier!.historique.filter((h) => h.vers === 'INSCRIT'),
+        ).toHaveLength(0);
+      } finally {
+        ecriture.mockRestore();
+      }
+    });
+
+    it('ne crée qu’un élève provisoire lors de deux acceptations simultanées', async () => {
+      const depot = await service.deposer('ladoniso', dossierPS());
+      await service.changerStatut(
+        String(ECOLE_A),
+        depot.id,
+        'EN_INSTRUCTION',
+        'audit',
+      );
+      const resultats = await Promise.allSettled([
+        service.changerStatut(
+          String(ECOLE_A),
+          depot.id,
+          'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          'audit',
+        ),
+        service.changerStatut(
+          String(ECOLE_A),
+          depot.id,
+          'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          'audit',
+        ),
+      ]);
+      expect(resultats.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      expect(await eleveModel.countDocuments({})).toBe(1);
+    });
+
+    it('protège le premier versement contre deux enregistrements simultanés', async () => {
+      const depot = await dossierAccepte();
+      const resultats = await Promise.allSettled([
+        service.enregistrerVersement(
+          String(ECOLE_A),
+          depot.id,
+          { montant: 7000, moyen: 'especes' },
+          'audit',
+        ),
+        service.enregistrerVersement(
+          String(ECOLE_A),
+          depot.id,
+          { montant: 8000, moyen: 'especes' },
+          'audit',
+        ),
+      ]);
+      expect(resultats.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const dossier = await dossierModel.findById(depot.id).lean();
+      expect([7000, 8000]).toContain(
+        dossier!.financier!.premierVersement!.montant,
+      );
+      expect(
+        dossier!.historique.filter((h) =>
+          h.motif?.includes('Premier versement encaissé'),
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('ajoute le rôle parent à un enseignant sans remplacer son rôle ni son mot de passe', async () => {
+      const enseignant = await userModel.create({
+        email: 'enseignant.parent@example.ml',
+        passwordHash: 'secret-conserve',
+        roles: ['ENSEIGNANT'],
+        ecoleId: String(ECOLE_A),
+      });
+      const payload = dossierPS() as any;
+      payload.parents.pere.email = enseignant.email;
+      const { inscription } = await inscrireAudit(payload);
+      const compte = await userModel.findById(enseignant._id).lean();
+      expect(compte!.roles).toEqual(
+        expect.arrayContaining(['ENSEIGNANT', 'PARENT']),
+      );
+      expect(compte!.passwordHash).toBe('secret-conserve');
+      expect(
+        (await eleveModel.findById(inscription.eleveId).lean())!.parentIds.map(
+          String,
+        ),
+      ).toContain(String(enseignant._id));
+      expect(await userModel.countDocuments({})).toBe(1);
+    });
+
+    it('ne réactive pas un consentement retiré lors du rejeu du même dossier', async () => {
+      const { depot, inscription } = await inscrireAudit();
+      await consentements.retirer(
+        String(ECOLE_A),
+        inscription.eleveId,
+        'DROIT_IMAGE',
+        { par: 'parent' },
+      );
+      const avant = await consentementModel
+        .findOne({
+          eleveId: new Types.ObjectId(inscription.eleveId),
+          type: 'DROIT_IMAGE',
+        })
+        .lean();
+      await consentements.enregistrerDepuisDossier(
+        {
+          _id: new Types.ObjectId(depot.id),
+          ecoleId: ECOLE_A,
+          autorisations: { droitImage: true },
+        },
+        new Types.ObjectId(inscription.eleveId),
+        'audit',
+      );
+      const apres = await consentementModel
+        .findOne({
+          eleveId: new Types.ObjectId(inscription.eleveId),
+          type: 'DROIT_IMAGE',
+        })
+        .lean();
+      expect(apres!.dateRetrait).toEqual(avant!.dateRetrait);
+      expect(apres!.historique).toHaveLength(avant!.historique.length);
+    });
+
+    it('réaligne catégorie et pièces lors d’une correction de niveau à l’admission', async () => {
+      const payload = dossierPS({ formuleHoraire: 'journee_complete_cantine' });
+      const depot = await dossierAccepte(25, payload);
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'CP audit',
+        niveau: 'CP',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      await preparerAdmission(depot.id);
+      await validerToutesLesPieces(depot.id);
+      const res = await service.inscrireDepuisDossier(
+        String(ECOLE_A),
+        depot.id,
+        'audit',
+        undefined,
+        'CP',
+        true,
+      );
+      expect(res.sectionNom).toBe('CP audit');
+      const dossier = await dossierModel.findById(depot.id).lean();
+      expect(dossier!.categorie).toBe('ELEMENTAIRE');
+      expect(dossier!.niveauDemande).toBe('CP');
+      const scolaire = await pieceModel
+        .findOne({
+          dossierId: new Types.ObjectId(depot.id),
+          code: 'DOSSIER_SCOLAIRE',
+        })
+        .lean();
+      expect(scolaire!.obligatoire).toBe(true);
+      expect(
+        dossier!.historique.find((h) => h.vers === 'INSCRIT')!.motif,
+      ).toContain('Niveau corrigé');
+    });
+
+    it('préserve les informations familiales et leur chiffrement lors de la projection vers l’enfant', async () => {
+      const payload = dossierPS() as any;
+      payload.parents.pere.situationFamiliale = 'Mariés';
+      payload.parents.pere.adresse = 'Bamako';
+      const { inscription } = await inscrireAudit(payload);
+      const eleve = await eleveModel.findById(inscription.eleveId).lean();
+      const pere = eleve!.responsablesLegaux.find((r) => r.type === 'pere')!;
+      expect(pere.situationFamiliale).not.toBe('Mariés');
+      expect(pere.adresse).toBe('Bamako');
+      const crypto = new CryptoService({
+        getOrThrow: () => 'a'.repeat(64),
+      } as never);
+      const famille = new FamilleService(
+        eleveModel,
+        userModel,
+        crypto,
+        {} as never,
+        { assertCanAccessEleve: async () => undefined } as never,
+        {} as never,
+        dossierModel,
+      );
+      const responsables = await famille.getFamille(
+        inscription.eleveId,
+        { userId: 'direction', roles: ['DIRECTEUR'] },
+        String(ECOLE_A),
+      );
+      expect(
+        responsables.find((r) => r.type === 'pere')!.situationFamiliale,
+      ).toBe('Mariés');
+    });
+    describe('Relecture contradictoire', () => {
+      function famillePourReview() {
+        return new FamilleService(
+          eleveModel,
+          userModel,
+          {
+            encryptIfPresent: (v: string) => v ?? null,
+            decryptIfPresent: (v: string) => v ?? null,
+          } as never,
+          {} as never,
+          { assertCanAccessEleve: async () => undefined } as never,
+          {} as never,
+          dossierModel,
+        );
+      }
+      async function parentDeclarant() {
+        const parent = await userModel.create({
+          email: 'parent.review@example.ml',
+          passwordHash: 'hash',
+          roles: ['PARENT'],
+          ecoleId: String(ECOLE_A),
+        });
+        const payload = dossierPS() as any;
+        payload.qualiteDeclarant = 'pere';
+        payload.parents.pere.email = parent.email;
+        payload.idempotencyKey = 'relecture-parent';
+        const compte = { userId: String(parent._id), ecoleId: String(ECOLE_A) };
+        return { parent, payload, compte };
+      }
+
+      it('R01 interdit de récupérer un dossier par rejeu après révocation', async () => {
+        const { parent, payload, compte } = await parentDeclarant();
+        const { depot, inscription } = await inscrireAudit(payload, compte);
+        await famillePourReview().unlinkParent(
+          inscription.eleveId,
+          String(parent._id),
+          { userId: 'direction', roles: ['DIRECTEUR'] },
+          String(ECOLE_A),
+        );
+        expect(
+          (await dossierModel.findById(depot.id).lean())!.comptesFamille.map(
+            String,
+          ),
+        ).not.toContain(String(parent._id));
+        await expect(
+          service.deposer('ladoniso', payload, compte),
+        ).rejects.toThrow('plus rattaché');
+        const dossier = await dossierModel.findById(depot.id).lean();
+        expect(dossier!.comptesFamille.map(String)).not.toContain(
+          String(parent._id),
+        );
+      });
+
+      it('R02 ne rétablit pas un parent délié lorsqu’une finalisation est reprise', async () => {
+        const { parent, payload, compte } = await parentDeclarant();
+        const comptes = (service as any)
+          .comptesParents as ComptesParentsService;
+        const provisionnement = jest
+          .spyOn(comptes, 'provisionnerPourEleve')
+          .mockRejectedValueOnce(new Error('panne comptes'));
+        try {
+          const { depot, inscription } = await inscrireAudit(payload, compte);
+          expect(inscription.synchronisationAdmissionRequise).toBe(true);
+          await famillePourReview().unlinkParent(
+            inscription.eleveId,
+            String(parent._id),
+            { userId: 'direction', roles: ['DIRECTEUR'] },
+            String(ECOLE_A),
+          );
+          expect(
+            (await eleveModel
+              .findById(inscription.eleveId)
+              .lean())!.parentIds.map(String),
+          ).not.toContain(String(parent._id));
+          await service.inscrireDepuisDossier(
+            String(ECOLE_A),
+            depot.id,
+            'audit',
+          );
+          expect(
+            (await eleveModel
+              .findById(inscription.eleveId)
+              .lean())!.parentIds.map(String),
+          ).not.toContain(String(parent._id));
+        } finally {
+          provisionnement.mockRestore();
+        }
+      });
+
+      it('R03 préserve le responsable lié omis à la réinscription tant que la direction ne le retire pas', async () => {
+        const pere = await userModel.create({
+          email: 'pere.review@example.ml',
+          passwordHash: 'hash',
+          roles: ['PARENT'],
+          ecoleId: String(ECOLE_A),
+        });
+        const mere = await userModel.create({
+          email: 'mere.review@example.ml',
+          passwordHash: 'hash',
+          roles: ['PARENT'],
+          ecoleId: String(ECOLE_A),
+        });
+        const enfant = await eleveModel.create({
+          ecoleId: ECOLE_A,
+          prenom: 'Awa',
+          nom: 'Coulibaly',
+          dateNaissance: new Date('2023-04-12'),
+          genre: 'Fille',
+          actif: false,
+          parentIds: [pere._id, mere._id],
+          responsablesLegaux: [
+            {
+              type: 'pere',
+              prenom: 'Adama',
+              nom: 'Coulibaly',
+              email: pere.email,
+              userId: pere._id,
+            },
+            {
+              type: 'mere',
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              email: mere.email,
+              userId: mere._id,
+            },
+          ],
+        });
+        await sectionModel.create({
+          ecoleId: ECOLE_A,
+          nom: 'PS Review',
+          niveau: 'PS',
+          capacite: 25,
+          anneeScol: '2026-2027',
+          active: true,
+        });
+        const payload = dossierPS() as any;
+        payload.pereNonRenseigne = true;
+        payload.parents.pere = {};
+        payload.parents.mere.email = mere.email;
+        payload.qualiteDeclarant = 'mere';
+        const depot = await service.deposer(
+          'ladoniso',
+          payload,
+          { userId: String(mere._id), ecoleId: String(ECOLE_A) },
+          String(enfant._id),
+        );
+        await service.changerStatut(
+          String(ECOLE_A),
+          depot.id,
+          'EN_INSTRUCTION',
+          'audit',
+        );
+        await service.changerStatut(
+          String(ECOLE_A),
+          depot.id,
+          'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          'audit',
+        );
+        await preparerAdmission(depot.id);
+        await validerToutesLesPieces(depot.id);
+        await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
+        const relu = await eleveModel.findById(enfant._id).lean();
+        expect(relu!.responsablesLegaux.map((r) => r.type).sort()).toEqual([
+          'mere',
+          'pere',
+        ]);
+        expect(relu!.parentIds.map(String).sort()).toEqual(
+          relu!.responsablesLegaux.map((r) => String(r.userId)).sort(),
+        );
+      });
+
+      it('signale la grille manquante sans admettre l’enfant puis permet la reprise', async () => {
+        const depot = await dossierAccepte();
+        await preparerAdmission(depot.id);
+        await validerToutesLesPieces(depot.id);
+        tarifFinancierActif = null;
+        const ecole = String(ECOLE_A);
+        expect((await service.detail(ecole, depot.id)).grillePubliee).toBe(
+          false,
+        );
+        await expect(
+          service.inscrireDepuisDossier(ecole, depot.id, 'audit'),
+        ).rejects.toMatchObject({
+          response: { code: 'GRILLE_TARIFAIRE_MANQUANTE' },
+        });
+        expect((await dossierModel.findById(depot.id))!.statut).toBe(
+          'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        );
+        tarifFinancierActif = 120000;
+        expect((await service.detail(ecole, depot.id)).grillePubliee).toBe(
+          true,
+        );
+        await expect(
+          service.inscrireDepuisDossier(ecole, depot.id, 'audit'),
+        ).resolves.toMatchObject({
+          synchronisationAdmissionRequise: false,
+        });
+      });
+
+      it('R04 ne répète pas les étapes d’une reprise qui attendait une autre reprise', async () => {
+        const depot = await dossierAccepte();
+        await preparerAdmission(depot.id);
+        await validerToutesLesPieces(depot.id);
+        const refresh = jest
+          .spyOn(completudeService, 'rafraichir')
+          .mockRejectedValueOnce(new Error('panne initiale'));
+        await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
+        refresh.mockClear();
+        const chercher = sectionModel.findOne.bind(sectionModel);
+        let numero = 0;
+        // Garantir que la première requête arrivée dans le mock est bien a.
+        // Sinon b attend a et a attend sa propre fin.
+        let premiereVue!: () => void;
+        const premiere = new Promise<void>((resolve) => {
+          premiereVue = resolve;
+        });
+        let deuxiemeVue!: () => void;
+        let premiereFinie!: () => void;
+        const deuxieme = new Promise<void>((resolve) => {
+          deuxiemeVue = resolve;
+        });
+        const finPremiere = new Promise<void>((resolve) => {
+          premiereFinie = resolve;
+        });
+        const attente = jest
+          .spyOn(sectionModel, 'findOne')
+          .mockImplementation(((filtre: any) => {
+            const query = chercher(filtre);
+            const exec = query.exec.bind(query);
+            query.exec = (async () => {
+              const ordre = ++numero;
+              if (ordre === 1) {
+                premiereVue();
+                await deuxieme;
+              }
+              if (ordre === 2) {
+                deuxiemeVue();
+                await finPremiere;
+              }
+              return exec();
+            }) as typeof query.exec;
+            return query;
+          }) as typeof sectionModel.findOne);
+        try {
+          const a = service
+            .inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit')
+            .finally(premiereFinie);
+          await Promise.race([premiere, a]);
+          const b = service.inscrireDepuisDossier(
+            String(ECOLE_A),
+            depot.id,
+            'audit',
+          );
+          await Promise.all([a, b]);
+          expect(refresh).toHaveBeenCalledTimes(1);
+        } finally {
+          attente.mockRestore();
+          refresh.mockRestore();
+        }
+      });
+
+      it('R05 reprend un reçu absent même si la ligne de frais existe déjà', async () => {
+        const depot = await dossierAccepte();
+        await menerEntretien(depot.id, { engagementAccepte: false });
+        await validerToutesLesPieces(depot.id);
+        await service.enregistrerVersement(
+          String(ECOLE_A),
+          depot.id,
+          { montant: 4000, moyen: 'especes' },
+          'audit',
+        );
+        const panne = jest
+          .spyOn(registre, 'enregistrerPaiementInterne')
+          .mockRejectedValueOnce(new Error('registre indisponible'));
+        try {
+          const premier = await service.inscrireDepuisDossier(
+            String(ECOLE_A),
+            depot.id,
+            'audit',
+          );
+          expect(premier.synchronisationAdmissionRequise).toBe(true);
+          const eleveId = new Types.ObjectId(premier.eleveId);
+          expect(
+            await fraisModel.countDocuments({ eleveId, montantPaye: 4000 }),
+          ).toBe(0);
+          expect(await paiementModel.countDocuments({ eleveId })).toBe(0);
+          const reprise = await service.inscrireDepuisDossier(
+            String(ECOLE_A),
+            depot.id,
+            'audit',
+          );
+          expect(reprise.synchronisationAdmissionRequise).toBe(false);
+          expect(
+            await fraisModel.countDocuments({ eleveId, montantPaye: 4000 }),
+          ).toBe(1);
+          const recu = await paiementModel.findOne({ eleveId }).lean();
+          expect(recu).toMatchObject({
+            montant: 4000,
+            statut: 'CONFIRME',
+            reference: 'PV-DOSSIER-' + depot.id,
+          });
+          // Simule une ancienne ligne sans reçu, puis un marqueur de finalisation perdu.
+          await paiementModel.deleteOne({ _id: recu!._id });
+          for (let i = 0; i < 2; i++) {
+            await dossierModel.updateOne(
+              { _id: depot.id },
+              {
+                $set: { synchronisationAdmissionRequise: true },
+                $pull: { etapesAdmissionFinalisees: 'FINANCES' },
+              },
+            );
+            const res = await service.inscrireDepuisDossier(
+              String(ECOLE_A),
+              depot.id,
+              'audit',
+            );
+            expect(res.synchronisationAdmissionRequise).toBe(false);
+            expect(await paiementModel.countDocuments({ eleveId })).toBe(1);
+          }
+        } finally {
+          panne.mockRestore();
+        }
+      });
+
+      it('R06 signale un nettoyage de frais provisoires échoué', async () => {
+        tarifFinancierActif = 120000;
+        const depot = await dossierAccepte();
+        await menerEntretien(depot.id, { engagementAccepte: false });
+        await validerToutesLesPieces(depot.id);
+        await service.enregistrerVersement(
+          String(ECOLE_A),
+          depot.id,
+          { montant: 4000, moyen: 'especes' },
+          'audit',
+        );
+        const supprimer = jest
+          .spyOn(fraisModel, 'deleteMany')
+          .mockReturnValueOnce({
+            exec: async () => {
+              throw new Error('nettoyage indisponible');
+            },
+          } as never);
+        try {
+          const res = await service.inscrireDepuisDossier(
+            String(ECOLE_A),
+            depot.id,
+            'audit',
+          );
+          const frais = await fraisModel
+            .findOne({ eleveId: new Types.ObjectId(res.eleveId) })
+            .lean();
+          expect(frais!.montantPaye).toBe(0);
+          expect(res.synchronisationAdmissionRequise).toBe(true);
+        } finally {
+          supprimer.mockRestore();
+        }
+      });
+
+      it('R07 conserve le compte du déclarant lorsqu’une faute de nom est corrigée', async () => {
+        const { parent, payload, compte } = await parentDeclarant();
+        payload.parents.pere.email = 'contact.different@example.ml';
+        const depot = await dossierAccepte(25, payload, compte);
+        await service.mettreAJourFiche(String(ECOLE_A), depot.id, 'audit', {
+          responsables: [
+            {
+              type: 'pere',
+              prenom: 'Adama',
+              nom: 'Coulibali',
+              email: payload.parents.pere.email,
+            },
+            { type: 'mere', prenom: 'Mariam', nom: 'Traoré' },
+          ],
+        } as never);
+        await preparerAdmission(depot.id);
+        await validerToutesLesPieces(depot.id);
+        await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
+        expect(await userModel.countDocuments({})).toBe(1);
+      });
     });
   });
 });

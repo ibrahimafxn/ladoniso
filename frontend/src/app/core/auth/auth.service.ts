@@ -85,8 +85,13 @@ export class AuthService {
   }
 
   constructor() {
+    // Restaurer la présentation connue avant le premier rendu, sans attendre HTTP.
+    const user = this._currentUser();
+    if (user?.ecoleId) {
+      this.pwaBranding.hydrateSchoolBranding(user.ecoleId, user.ecoleSlug);
+    }
     // Reconnexion WebSocket si déjà authentifié (refresh page)
-    if (this._currentUser()) {
+    if (user) {
       this.connectChatSocketSafely();
       this.connectNotificationsSocketSafely();
     }

@@ -34,6 +34,12 @@
     >
       {{ printingPdf() ? '⏳ Préparation…' : '🖨 ' + ts.t('bulletin.imprimer') }}
     </button>
+    @if (canAnnounce()) {
+      <app-school-alert
+        [request]="{ kind: 'bulletin', payload: { eleveId: eleveId(), periode: periode() } }"
+        [subject]="eleve()?.prenom + ' ' + eleve()?.nom + ' · ' + periode()"
+      />
+    }
   </div>
 </section>
 

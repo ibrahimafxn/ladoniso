@@ -20,7 +20,8 @@
         class="btn-primary"
         [class.btn-action--new]="!showForm()"
         [dnActionButton]="showForm() ? 'cancel' : 'new'"
-        (click)="showForm.set(!showForm())"
+        [disabled]="!contexte() || enregistrement()"
+        (click)="showForm.set(!showForm()); erreurForm.set('')"
       >
         {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
       </button>
@@ -28,6 +29,30 @@
   </div>
 
   <div class="sections">
+    @if (dossierId) {
+      <a
+        class="class-link"
+        [routerLink]="['../inscriptions', dossierId]"
+        [queryParams]="{ niveau: niveauDemande, section: classeCreee() }"
+        >← Revenir au dossier</a
+      >
+      @if (contexte() && !lienDossier()) {
+        <div class="alert alert--warning">
+          Ce dossier concerne une autre année. Les créations concernent uniquement
+          {{ anneeScol() }}.
+        </div>
+      }
+    }
+    @if (contexte()) {
+      <p class="class-year">
+        Année active <strong>{{ anneeScol() }}</strong>
+      </p>
+    } @else if (erreurForm()) {
+      <div class="alert alert--error" role="alert">
+        {{ erreurForm() }}
+        <button type="button" class="btn-primary" (click)="chargerContexte()">Réessayer</button>
+      </div>
+    }
     @if (error()) {
       <div class="alert alert--error">{{ error() }}</div>
     }
@@ -63,14 +88,14 @@
       qu'au moment où une classe manque à l'appel. Le bouton n'apparaît que
       lorsqu'il a un sens — aucune classe pour l'année active.
     -->
-    @if (!loading() && filteredSections().length === 0) {
+    @if (contexte() && !loading() && !error() && !showForm() && sections().length === 0) {
       <div class="sections-reconduction">
-        <p>
-          Aucune classe pour {{ anneeScol() }}. La clôture de l’année précédente les a archivées :
-          vous pouvez reconduire la même structure, puis l’ajuster.
-        </p>
+        <p>Aucune classe pour {{ anneeScol() }}.</p>
+        <button type="button" class="btn-primary" dnActionButton="new" (click)="showForm.set(true)">
+          Créer une classe
+        </button>
         <p class="sections-reconduction-note">
-          Les élèves ne sont pas repris : chacun retrouve une classe par sa réinscription.
+          Vous pouvez aussi reprendre les classes de l’an dernier sans leurs élèves.
         </p>
         <button
           class="btn-primary"
@@ -84,12 +109,13 @@
 
     <!-- ── Formulaire de création ── -->
     @if (showForm()) {
-      <div class="sform-panel">
+      <form class="sform-panel" (submit)="$event.preventDefault(); createSection()" novalidate>
         <h2>{{ ts.t('sections.creerSection') }}</h2>
         <div class="sform-grid">
           <div class="form-group">
-            <label>{{ ts.t('sections.nom') }}</label>
+            <label for="nomClasse">{{ ts.t('sections.nom') }}</label>
             <input
+              id="nomClasse"
               type="text"
               [value]="nom()"
               (input)="nom.set($any($event.target).value)"
@@ -97,15 +123,16 @@
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('sections.niveau') }}</label>
+            <label for="niveauClasse">{{ ts.t('sections.niveau') }}</label>
             <select
+              id="niveauClasse"
               [value]="niveau()"
               (change)="niveau.set($any($event.target).value); serie.set('')"
             >
               @for (group of visibleNiveauFilterGroups(); track group.cycle) {
                 <optgroup [label]="groupLabel(group.cycle)">
                   @for (n of group.niveaux; track n) {
-                    <option [value]="n">{{ n }}</option>
+                    <option [selected]="niveau() === n" [value]="n">{{ n }}</option>
                   }
                 </optgroup>
               }
@@ -123,33 +150,45 @@
             </div>
           }
           <div class="form-group">
-            <label>{{ ts.t('sections.anneeScol') }}</label>
+            <label for="capaciteClasse">{{ ts.t('sections.capacite') }}</label>
             <input
-              type="text"
-              [value]="anneeScol()"
-              (input)="anneeScol.set($any($event.target).value)"
-              [placeholder]="ts.t('sections.placeholderAnnee')"
-            />
-          </div>
-          <div class="form-group">
-            <label>{{ ts.t('sections.capacite') }}</label>
-            <input
+              id="capaciteClasse"
               type="number"
               [value]="capacite()"
               (input)="capacite.set(+$any($event.target).value)"
               min="1"
+              max="80"
+              step="1"
             />
           </div>
         </div>
+        @if (niveauTarifable(niveau())) {
+          <div class="class-tarif" aria-live="polite">
+            @if (tarif(); as t) {
+              <strong
+                >Grille publiée · {{ niveau() }} · {{ anneeScol() }} · v{{ t.version }}</strong
+              >
+              <span>Inscription {{ t.inscription | number }} FCFA</span>
+              <span>Réinscription {{ t.reinscription | number }} FCFA</span>
+              <small>Ces droits s’appliquent à toutes les classes de ce niveau.</small>
+            } @else {
+              <strong>Aucun tarif publié pour {{ niveau() }} en {{ anneeScol() }}</strong>
+              <span>Vous pouvez créer la classe et publier la grille avant l’inscription.</span>
+            }
+          </div>
+        }
+        @if (erreurForm()) {
+          <div class="alert alert--error" role="alert">{{ erreurForm() }}</div>
+        }
         <button
+          type="submit"
           class="btn-primary"
           dnActionButton="save"
-          (click)="createSection()"
-          [disabled]="loading()"
+          [disabled]="loading() || !contexte() || enregistrement()"
         >
-          {{ ts.t('sections.creer') }}
+          {{ enregistrement() ? 'Création…' : ts.t('sections.creer') }}
         </button>
-      </div>
+      </form>
     }
 
     @if (loading()) {
@@ -179,6 +218,7 @@
         <button
           class="niveau-pill"
           [class.active]="filterNiveau() === ''"
+          [attr.aria-pressed]="filterNiveau() === ''"
           (click)="onFilterNiveau('')"
         >
           {{ ts.t('sections.toutes') }}
@@ -189,6 +229,7 @@
             <button
               class="niveau-pill niveau-pill--{{ n | lowercase }}"
               [class.active]="filterNiveau() === n"
+              [attr.aria-pressed]="filterNiveau() === n"
               (click)="onFilterNiveau(n)"
             >
               {{ n }}
@@ -263,6 +304,19 @@
             </svg>
           </button>
 
+          @if (niveauTarifable(section.niveau) && section.anneeScol === anneeScol()) {
+            <a
+              class="class-link"
+              routerLink="../grilles-tarifaires"
+              [queryParams]="{ anneeScol: section.anneeScol, niveau: codeTarif(section.niveau) }"
+            >
+              @if (tarifs().get(codeTarif(section.niveau)); as t) {
+                Grille {{ section.niveau }} publiée · v{{ t.version }} →
+              } @else {
+                Configurer la grille {{ section.niveau }} →
+              }
+            </a>
+          }
           <!-- Zone actions (toujours visible) -->
           <div class="scard-actions">
             <div class="scard-assign">
@@ -550,7 +604,7 @@
           }
         </div>
       } @empty {
-        @if (!loading()) {
+        @if (!loading() && sections().length > 0) {
           <div class="empty-state-full">
             <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect

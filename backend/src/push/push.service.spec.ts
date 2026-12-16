@@ -485,7 +485,7 @@ describe('PushService', () => {
     it.each([
       [TypeNotification.PHOTO_AJOUTEE, '/journal-de-vie'],
       [TypeNotification.DEVOIR_AJOUTE, '/parent/aide-maison'],
-      [TypeNotification.NOUVEAU_ACQUIS, '/parent/aide-maison'],
+      [TypeNotification.NOUVEAU_ACQUIS, '/parent/dashboard'],
       [TypeNotification.BULLETIN_PUBLIE, '/bulletins'],
       [TypeNotification.PAIEMENT_ECHEANCE, '/mes-paiements'],
       [TypeNotification.PAIEMENT_CONFIRME, '/mes-paiements'],

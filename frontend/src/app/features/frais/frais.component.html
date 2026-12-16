@@ -38,6 +38,13 @@
   </header>
 
   <div class="frais-page">
+    <a
+      class="no-print grille-link"
+      routerLink="../grilles-tarifaires"
+      [queryParams]="{ anneeScol: anneeScol() }"
+    >
+      {{ ts.t('menu.grillesTarifaires') }} · {{ anneeScol() }} →
+    </a>
     <!-- ── En-tête ── -->
     @if (errorMsg()) {
       <div class="page-feedback page-feedback--error" role="alert">

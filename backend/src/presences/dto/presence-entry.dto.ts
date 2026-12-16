@@ -1,4 +1,10 @@
-import { IsEnum, IsMongoId, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsMongoId,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { StatutPresence, SessionPresence } from '../presence.schema';
 
 export class PresenceEntryDto {
@@ -11,6 +17,10 @@ export class PresenceEntryDto {
   @IsOptional()
   @IsEnum(SessionPresence)
   session?: SessionPresence;
+
+  @IsOptional()
+  @IsBoolean()
+  enRetard?: boolean;
 
   @IsOptional()
   @IsString()

@@ -22,10 +22,31 @@
     <script>
       (function () {
         try {
-          var rawPreferences = localStorage.getItem('doniso.uiPreferences');
+          // Même clé que PreferencesService : école ET compte, avant le premier rendu.
+          // Le JWT ne sert ici qu'à choisir la présentation locale, jamais à autoriser une action.
+          var identity = {};
+          try {
+            var token = localStorage.getItem('ent_access_token');
+            if (token) {
+              var payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+              identity = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+            }
+          } catch (_) {}
+          var tenantId =
+            identity.ecole_id || localStorage.getItem('doniso-pwa-school-id') || 'global';
+          var userId = identity.sub || 'anonymous';
+          var storageKey = 'doniso.uiPreferences.' + tenantId + '.' + userId;
+          var rawPreferences =
+            localStorage.getItem(storageKey) || localStorage.getItem('doniso.uiPreferences');
           var preferences = rawPreferences ? JSON.parse(rawPreferences) : {};
-          var legacyDarkMode = localStorage.getItem('darkMode') === '1';
-          var theme = preferences.theme || (legacyDarkMode ? 'dark' : 'system');
+          var legacyDarkMode = !identity.sub && localStorage.getItem('darkMode') === '1';
+          var theme = preferences.theme || (legacyDarkMode ? 'dark' : 'light');
+          if (
+            theme === 'system' &&
+            localStorage.getItem(storageKey + '.default-light-v1') !== '1'
+          ) {
+            theme = 'light';
+          }
           var systemDark =
             typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
           var effectiveTheme =

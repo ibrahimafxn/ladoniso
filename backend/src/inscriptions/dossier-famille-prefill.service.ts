@@ -1,20 +1,13 @@
 import {
   BadRequestException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User, UserDocument } from '../auth/user.schema';
 import { CryptoService } from '../crypto/crypto.service';
-import {
-  DossierScolarite,
-  DossierScolariteDocument,
-} from './dossier-scolarite.schema';
-import { chiffrerDossier } from './dossier-chiffrement';
 import { DossiersService } from './dossiers.service';
-import { PiecesService } from './pieces.service';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { DeposerFratrieDto } from './dto/deposer-fratrie.dto';
 
@@ -44,23 +37,17 @@ interface ProfilSource {
  *  - charger une seule fois le profil courant du parent ;
  *  - compléter uniquement les champs absents du dossier (les corrections
  *    propres à un enfant gardent toujours la priorité) ;
- *  - laisser `DossiersService` appliquer toutes les règles métier du dépôt ;
- *  - figer ensuite le snapshot complet et chiffré des responsables.
+ *  - laisser `DossiersService` enregistrer le dossier et ses responsables chiffrés.
  *
  * Le profil reste donc la source courante, tandis que chaque dossier conserve
  * exactement ce qui a été déclaré au moment de son dépôt.
  */
 @Injectable()
 export class DossierFamillePrefillService {
-  private readonly logger = new Logger(DossierFamillePrefillService.name);
-
   constructor(
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
-    @InjectModel(DossierScolarite.name)
-    private readonly dossiersModel: Model<DossierScolariteDocument>,
     private readonly crypto: CryptoService,
     private readonly dossiers: DossiersService,
-    private readonly pieces: PiecesService,
   ) {}
 
   async deposer(
@@ -71,15 +58,7 @@ export class DossierFamillePrefillService {
   ) {
     const profil = await this.chargerProfil(compte);
     const enrichi = this.completer(dto, profil);
-    const reponse = await this.dossiers.deposer(
-      slug,
-      enrichi,
-      compte,
-      reinscriptionEleveId,
-    );
-    if (!reponse.rejoue)
-      await this.figerResponsables(reponse.id, compte, enrichi);
-    return reponse;
+    return this.dossiers.deposer(slug, enrichi, compte, reinscriptionEleveId);
   }
 
   async deposerFratrie(
@@ -94,17 +73,7 @@ export class DossierFamillePrefillService {
       this.completer(dossier, profil),
     );
     const enrichi: DeposerFratrieDto = { ...dto, dossiers };
-    const reponse = await this.dossiers.deposerFratrie(slug, enrichi, compte);
-
-    for (let index = 0; index < reponse.dossiers.length; index += 1) {
-      if (!reponse.dossiers[index].rejoue)
-        await this.figerResponsables(
-          reponse.dossiers[index].id,
-          compte,
-          dossiers[index],
-        );
-    }
-    return reponse;
+    return this.dossiers.deposerFratrie(slug, enrichi, compte);
   }
 
   private async chargerProfil(compte: CompteFamille): Promise<ProfilSource> {
@@ -146,7 +115,11 @@ export class DossierFamillePrefillService {
     // La relation choisie pour cet enfant prime sur la relation habituelle du
     // profil. C'est indispensable dans une famille recomposée ou une tutelle.
     const relation = dto.qualiteDeclarant ?? profil.qualite;
-    if (!relation) return dto;
+    if (!relation) {
+      throw new BadRequestException(
+        'Précisez votre lien avec cet enfant pour rattacher votre compte au dossier.',
+      );
+    }
 
     const parents = {
       pere: { ...(dto.parents?.pere ?? {}) },
@@ -188,91 +161,6 @@ export class DossierFamillePrefillService {
       (typeof actuel === 'string' && actuel.trim() === '');
     if (vide && source !== null && source !== undefined && source !== '') {
       cible[cle] = source;
-    }
-  }
-
-  /**
-   * `DossiersService` accepte historiquement père + mère. Cette étape garde la
-   * compatibilité de ce cœur métier tout en enrichissant le snapshot connecté
-   * avec adresse, situation familiale, autorité parentale et tuteur éventuel.
-   * Elle est idempotente : un rejeu du dépôt réécrit exactement le même état.
-   */
-  private async figerResponsables(
-    dossierId: string,
-    compte: CompteFamille,
-    dto: DeposerDossierDto,
-  ): Promise<void> {
-    if (!Types.ObjectId.isValid(dossierId)) {
-      throw new NotFoundException('Dossier créé introuvable');
-    }
-    if (!compte.ecoleId || !Types.ObjectId.isValid(compte.ecoleId)) {
-      throw new BadRequestException('Établissement du compte parent invalide');
-    }
-
-    const responsables = (['pere', 'mere', 'tuteur'] as const)
-      .map((type) => {
-        const personne = dto.parents?.[type];
-        const prenom = personne?.prenom?.trim();
-        const nom = personne?.nom?.trim();
-        if (!prenom && !nom) return null;
-        return {
-          type,
-          prenom: prenom || 'Non renseigné',
-          nom: nom || 'Non renseigné',
-          telephone: personne?.telephone?.trim() || null,
-          email: personne?.email?.trim() || null,
-          adresse: personne?.adresse?.trim() || null,
-          situationFamiliale: personne?.situationFamiliale?.trim() || null,
-          autoriteParentale: personne?.autoriteParentale ?? true,
-        };
-      })
-      .filter((responsable): responsable is NonNullable<typeof responsable> =>
-        Boolean(responsable),
-      );
-
-    const chiffre = chiffrerDossier({ responsables }, this.crypto);
-    const id = new Types.ObjectId(dossierId);
-    const ecoleId = new Types.ObjectId(compte.ecoleId);
-    const resultat = await this.dossiersModel
-      .updateOne(
-        { _id: id, ecoleId, comptesFamille: new Types.ObjectId(compte.userId) },
-        { $set: { responsables: chiffre.responsables } },
-      )
-      .exec();
-
-    if (resultat.matchedCount !== 1) {
-      throw new NotFoundException('Dossier créé introuvable');
-    }
-
-    // Un tuteur ajouté par le profil peut créer une nouvelle pièce d'identité
-    // obligatoire. On réutilise le synchroniseur canonique plutôt que de
-    // dupliquer les règles de pièces ici.
-    try {
-      const dossier = await this.dossiersModel
-        .findOne({ _id: id, ecoleId })
-        .select(
-          '_id ecoleId anneeScol campagneId typeDemande categorie eleveId responsables personnesAutorisees',
-        )
-        .lean()
-        .exec();
-      if (dossier) {
-        await this.pieces.synchroniserPieces({
-          _id: dossier._id,
-          ecoleId: dossier.ecoleId,
-          anneeScol: dossier.anneeScol,
-          campagneId: dossier.campagneId,
-          typeDemande: dossier.typeDemande,
-          categorie: dossier.categorie,
-          eleveId: dossier.eleveId,
-          responsables: dossier.responsables,
-          personnesAutorisees: dossier.personnesAutorisees,
-        });
-      }
-    } catch (erreur) {
-      const message = erreur instanceof Error ? erreur.message : String(erreur);
-      this.logger.warn(
-        `Dossier ${dossierId} : snapshot parent enregistré mais pièces non resynchronisées — ${message}`,
-      );
     }
   }
 

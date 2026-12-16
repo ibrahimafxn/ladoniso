@@ -61,6 +61,17 @@
       </div>
     </header>
 
+    <nav class="dd-raccourcis" aria-label="Accès rapide au dossier">
+      <button type="button" (click)="allerAuBloc('FINANCES_PREMIER_VERSEMENT')">
+        {{ preuveEnAttente() && paiementOuvert() ? 'Preuve à vérifier' : 'Paiement' }}
+      </button>
+      <button type="button" (click)="allerAuBloc('ENTRETIEN')">Entretien</button>
+      @if (pieces()) {
+        <button type="button" (click)="allerAuBloc('PIECES')">Pièces</button>
+      }
+      <button type="button" (click)="allerAuBloc('DECISION')">Décision</button>
+    </nav>
+
     <!-- ── Ce qu'il reste à faire ─────────────────────────────────── -->
     @if (completude(); as c) {
       @if (c.manquants.length) {
@@ -74,10 +85,7 @@
             ></span>
             À faire ensuite
           </h2>
-          <p class="dd-help">
-            Classé du plus lourd au plus léger. Le gain annoncé est celui que vous verrez sur
-            l’anneau.
-          </p>
+          <p class="dd-help">Sélectionnez un point pour accéder à la rubrique concernée.</p>
 
           <ul class="dd-actions">
             @for (point of prioritaires(); track point.code) {
@@ -150,13 +158,8 @@
       }
 
       <!-- ── Domaines ─────────────────────────────────────────────── -->
-      <section class="dd-card" data-categorie="progression">
-        <h2 class="dd-section-title">
-          <span class="dd-title-icon" aria-hidden="true"
-            ><svg class="dd-svg" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6" /></svg
-          ></span>
-          Où en est le dossier
-        </h2>
+      <details class="dd-card dd-volet" data-categorie="progression">
+        <summary>Progression par rubrique</summary>
         <div class="dd-domaines">
           @for (dom of domaines(); track dom.domaine) {
             <div
@@ -187,13 +190,105 @@
             Ces points ne sont pas comptés — ils ne pénalisent pas le score.
           </p>
         }
-      </section>
+      </details>
     }
 
     <!-- ── Saisie : là où l'on comble ce qui manque ─────────────────
          Placée juste après la liste des manques, et avant l'instruction :
          on lit ce qui manque, on le remplit, puis on décide. -->
-    <app-fiche-edition [dossier]="d" (enregistre)="apresEnregistrementFiche()" />
+    <app-fiche-edition [dossier]="d" (enregistre)="apresEnregistrementFiche()">
+      <details class="dd-volet">
+        <summary>
+          {{
+            d.eleveId ? 'Consulter la demande initiale' : 'Consulter les informations du dossier'
+          }}
+        </summary>
+        <dl class="dos-dl">
+          <dt>Classe demandée</dt>
+          <dd>{{ d.niveauDemande }}</dd>
+          <!-- La formule engage l'école sur la journée de l'enfant et sur la
+                 facture : elle se lit en clair, jamais sous son code. -->
+          <dt>Formule horaire</dt>
+          <dd>{{ libelleFormule(d.formuleHoraire) }}</dd>
+          <dt>Naissance</dt>
+          <dd>
+            {{ d.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
+            @if (d.enfant.villeNaissance) {
+              à {{ d.enfant.villeNaissance }}
+            }
+            @if (d.enfant.paysNaissance) {
+              ({{ d.enfant.paysNaissance }})
+            }
+          </dd>
+          @for (responsable of d.responsables; track $index) {
+            <dt>
+              {{
+                responsable.type === 'pere'
+                  ? 'Père'
+                  : responsable.type === 'mere'
+                    ? 'Mère'
+                    : 'Responsable'
+              }}
+            </dt>
+            <dd>
+              {{ nomResponsable(responsable) }}
+              @if (responsable.telephone) {
+                · {{ responsable.telephone }}
+              }
+              <!-- Le courriel est la seule voie écrite vers la famille :
+                     l'omettre obligeait à rouvrir la base pour la joindre. -->
+              @if (responsable.email) {
+                · {{ responsable.email }}
+              }
+            </dd>
+          }
+          @for (contact of d.contactsUrgence; track $index) {
+            <dt>Contact d’urgence</dt>
+            <dd>
+              {{ contact.nomComplet }}
+              @if (contact.lien) {
+                ({{ contact.lien }})
+              }
+              @if (contact.telephone) {
+                · {{ contact.telephone }}
+              }
+            </dd>
+          }
+          <!-- Qui peut repartir avec l'enfant. La liste est opposable : elle
+                 doit être lue avant la décision, pas découverte à la sortie. -->
+          @for (personne of d.personnesAutorisees; track $index) {
+            <dt>Personne autorisée</dt>
+            <dd>
+              {{ personne.nomComplet }}
+              @if (personne.lien) {
+                ({{ personne.lien }})
+              }
+              @if (personne.telephone) {
+                · {{ personne.telephone }}
+              }
+            </dd>
+          }
+        </dl>
+
+        <!-- ── Habitudes de crèche / petite enfance ───────────── -->
+        @if (estDossierCreche(d)) {
+          <section class="dos-lecture" data-categorie="petite-enfance">
+            <h3>
+              <span class="dos-heading-icon" aria-hidden="true"
+                ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('PE')" /></svg
+              ></span>
+              Habitudes de vie & petite enfance
+            </h3>
+            <dl class="dos-dl">
+              @for (habitude of habitudesCreche(d.creche); track habitude.libelle) {
+                <dt>{{ habitude.libelle }}</dt>
+                <dd [attr.data-reponse]="habitude.reponse">{{ habitude.reponse }}</dd>
+              }
+            </dl>
+          </section>
+        }
+      </details>
+    </app-fiche-edition>
 
     <!-- ── Instruction (repris de l'ancienne modale) ──────────────── -->
     <section class="dd-card dd-instruction" data-categorie="instruction">
@@ -206,92 +301,6 @@
         ></span>
         Instruction
       </h2>
-      <dl class="dos-dl">
-        <dt>Demande</dt>
-        <dd>
-          {{ dossier()!.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
-          · {{ dossier()!.categorie }}
-        </dd>
-        <dt>Classe demandée</dt>
-        <dd>{{ dossier()!.niveauDemande }}</dd>
-        <!-- La formule engage l'école sur la journée de l'enfant et sur la
-                 facture : elle se lit en clair, jamais sous son code. -->
-        <dt>Formule horaire</dt>
-        <dd>{{ libelleFormule(dossier()!.formuleHoraire) }}</dd>
-        <dt>Naissance</dt>
-        <dd>
-          {{ dossier()!.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
-          @if (dossier()!.enfant.villeNaissance) {
-            à {{ dossier()!.enfant.villeNaissance }}
-          }
-          @if (dossier()!.enfant.paysNaissance) {
-            ({{ dossier()!.enfant.paysNaissance }})
-          }
-        </dd>
-        @for (responsable of dossier()!.responsables; track $index) {
-          <dt>{{ responsable.type === 'pere' ? 'Père' : 'Mère' }}</dt>
-          <dd>
-            {{ nomResponsable(responsable) }}
-            @if (responsable.telephone) {
-              · {{ responsable.telephone }}
-            }
-            <!-- Le courriel est la seule voie écrite vers la famille :
-                     l'omettre obligeait à rouvrir la base pour la joindre. -->
-            @if (responsable.email) {
-              · {{ responsable.email }}
-            }
-          </dd>
-        }
-        @for (contact of dossier()!.contactsUrgence; track $index) {
-          <dt>Contact d’urgence</dt>
-          <dd>
-            {{ contact.nomComplet }}
-            @if (contact.lien) {
-              ({{ contact.lien }})
-            }
-            @if (contact.telephone) {
-              · {{ contact.telephone }}
-            }
-          </dd>
-        }
-        <!-- Qui peut repartir avec l'enfant. La liste est opposable : elle
-                 doit être lue avant la décision, pas découverte à la sortie. -->
-        @for (personne of dossier()!.personnesAutorisees; track $index) {
-          <dt>Personne autorisée</dt>
-          <dd>
-            {{ personne.nomComplet }}
-            @if (personne.lien) {
-              ({{ personne.lien }})
-            }
-            @if (personne.telephone) {
-              · {{ personne.telephone }}
-            }
-          </dd>
-        }
-      </dl>
-
-      <!-- ── Consentements ────────────────────────────────────── -->
-      <section class="dos-lecture" data-categorie="consentement">
-        <h3>
-          <span class="dos-heading-icon" aria-hidden="true"
-            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('RG')" /></svg></span
-          >Consentements
-        </h3>
-        <dl class="dos-dl">
-          @for (
-            consentement of consentements(dossier()!.autorisations);
-            track consentement.libelle
-          ) {
-            <dt>{{ consentement.libelle }}</dt>
-            <dd [attr.data-reponse]="consentement.reponse">{{ consentement.reponse }}</dd>
-          }
-          <dt>Seuil Doliprane</dt>
-          <dd [attr.data-reponse]="valeur(dossier()!.autorisations?.['seuilTemperatureDoliprane'])">
-            {{ valeur(dossier()!.autorisations?.['seuilTemperatureDoliprane']) }}
-          </dd>
-        </dl>
-      </section>
-
       <!-- ── Paiement ─────────────────────────────────────────── -->
       <section class="dos-lecture" data-categorie="finance" data-ancre="FINANCES_PREMIER_VERSEMENT">
         <h3>
@@ -300,16 +309,10 @@
           >Paiement
         </h3>
         <dl class="dos-dl">
-          <dt>Mode de paiement</dt>
-          <dd>{{ libellePaiement(dossier()!.financier?.['modePaiement']) }}</dd>
-          <dt>Engagement signé</dt>
-          <dd [attr.data-reponse]="ouiNon($any(dossier()!.financier?.['engagementAccepte']))">
-            {{ ouiNon($any(dossier()!.financier?.['engagementAccepte'])) }}
-          </dd>
           <dt>Frais attendus</dt>
           <dd>
-            @if (montantAttendu(); as attendu) {
-              {{ attendu }} FCFA
+            @if (montantAttendu() !== null) {
+              {{ montantAttendu() }} FCFA
             } @else {
               <span class="dos-muet">Aucun barème pour cette campagne</span>
             }
@@ -325,7 +328,7 @@
                 <span class="dos-reste">Reste à payer : {{ reste }} FCFA</span>
               }
             } @else {
-              Non encaissé
+              {{ montantAttendu() === 0 ? 'Aucun versement requis' : 'Non encaissé' }}
             }
           </dd>
         </dl>
@@ -347,8 +350,17 @@
                     dnActionButton="view"
                     (click)="ouvrirJustificatif($index)"
                   >
-                    {{ j.nomOriginal || 'Justificatif' }}
+                    Preuve n° {{ $index + 1 }} · {{ j.nomOriginal || 'Ouvrir' }}
                   </button>
+                  @if (j.motifRefus) {
+                    <span>Refusée · {{ j.motifRefus }}</span>
+                  } @else if (premierVersement()?.justificatifIndex === $index) {
+                    <strong>Validée</strong>
+                  } @else if (paiementOuvert()) {
+                    <span>{{
+                      preuveChoisie() === $index ? 'En cours de contrôle' : 'À vérifier'
+                    }}</span>
+                  }
                   <span class="dos-muet">{{ j.deposeLe | date: 'dd-MM-yyyy' }}</span>
                 </li>
               }
@@ -356,282 +368,428 @@
           </div>
         }
 
-        @if (!premierVersement()) {
-          <!--
-            Saisi par la direction, jamais déclaré par la famille. Le point de
-            complétude qu'il satisfait est bloquant au score — donc visible du
-            parent — mais n'empêche pas le bouton « Inscrire » d'aboutir.
-          -->
-          <div class="dos-versement">
-            <label class="dos-versement-champ">
-              <span>Montant reçu (FCFA)</span>
-              <input
-                type="number"
-                min="1"
-                inputmode="numeric"
-                [ngModel]="versementMontant()"
-                (ngModelChange)="versementMontant.set($event)"
-              />
-            </label>
-            <label class="dos-versement-champ">
-              <span>Moyen</span>
-              <select [ngModel]="versementMoyen()" (ngModelChange)="versementMoyen.set($event)">
-                <option value="especes">Espèces</option>
-                <option value="mobile_money">Mobile Money</option>
-                <option value="virement">Virement</option>
-                <option value="cheque">Chèque</option>
-              </select>
-            </label>
-            <label class="dos-versement-champ dos-versement-champ--reference">
-              <span>Référence</span>
-              <input
-                type="text"
-                aria-label="Référence facultative"
-                placeholder="N° reçu, OM…"
-                [ngModel]="versementReference()"
-                (ngModelChange)="versementReference.set($event)"
-              />
-            </label>
-            <button
-              type="button"
-              class="dos-btn dos-btn--primaire"
-              dnActionButton="save"
-              [disabled]="!versementValide() || versementEnCours()"
-              (click)="enregistrerVersement()"
-            >
-              {{ versementEnCours() ? 'Enregistrement…' : 'Enregistrer le versement' }}
-            </button>
-          </div>
+        @if (paiementOuvert()) {
+          @if (preuveEnAttente() && preuveChoisie() === null) {
+            <p class="dos-help">
+              Ouvrez une preuve pour vérifier le paiement ou indiquer un refus à la famille.
+            </p>
+          } @else {
+            @if (preuveChoisie() !== null) {
+              <h4>Contrôle de la preuve n° {{ preuveChoisie()! + 1 }}</h4>
+              <p class="dos-help">
+                Vérifiez la transaction auprès de l’école et saisissez le montant réellement reçu.
+                Un versement partiel suffit.
+              </p>
+              <details class="dos-refus-preuve">
+                <summary>Refuser cette preuve</summary>
+                <label class="dos-versement-champ">
+                  Motif visible par la famille
+                  <textarea
+                    rows="2"
+                    maxlength="300"
+                    [ngModel]="motifRefusPreuve()"
+                    (ngModelChange)="motifRefusPreuve.set($event)"
+                  ></textarea>
+                </label>
+                <button
+                  type="button"
+                  class="dos-btn"
+                  [disabled]="!motifRefusPreuve().trim() || versementEnCours()"
+                  (click)="refuserPreuve()"
+                >
+                  Confirmer le refus
+                </button>
+              </details>
+            } @else {
+              <p class="dos-help">
+                Enregistrez le premier versement reçu au guichet, même partiel.
+              </p>
+            }
+            <div class="dos-versement">
+              <label class="dos-versement-champ">
+                <span>Montant reçu (FCFA)</span>
+                <input
+                  type="number"
+                  min="1"
+                  inputmode="numeric"
+                  [ngModel]="versementMontant()"
+                  (ngModelChange)="versementMontant.set($event)"
+                />
+              </label>
+              <label class="dos-versement-champ">
+                <span>Moyen</span>
+                <select [ngModel]="versementMoyen()" (ngModelChange)="versementMoyen.set($event)">
+                  <option value="especes">Espèces</option>
+                  <option value="mobile_money">Mobile Money</option>
+                  <option value="virement">Virement</option>
+                  <option value="cheque">Chèque</option>
+                </select>
+              </label>
+              <label class="dos-versement-champ dos-versement-champ--reference">
+                <span>Référence</span>
+                <input
+                  type="text"
+                  aria-label="Référence facultative"
+                  placeholder="N° reçu, OM…"
+                  [ngModel]="versementReference()"
+                  (ngModelChange)="versementReference.set($event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="dos-btn dos-btn--primaire"
+                dnActionButton="save"
+                [disabled]="!versementValide() || versementEnCours()"
+                (click)="enregistrerVersement()"
+              >
+                {{
+                  versementEnCours()
+                    ? 'Enregistrement…'
+                    : preuveChoisie() !== null
+                      ? 'Valider le versement'
+                      : 'Enregistrer le versement'
+                }}
+              </button>
+            </div>
+            @if (
+              preuveChoisie() !== null &&
+              montantAttendu() !== null &&
+              (versementMontant() ?? 0) > montantAttendu()!
+            ) {
+              <p role="alert">Le montant dépasse les frais d’inscription attendus.</p>
+            }
+          }
         }
       </section>
 
-      <!-- ── Habitudes de crèche / petite enfance ───────────── -->
-      @if (estDossierCreche(dossier()!)) {
-        <section class="dos-lecture" data-categorie="petite-enfance">
-          <h3>
-            <span class="dos-heading-icon" aria-hidden="true"
-              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('PE')" /></svg
-            ></span>
-            Habitudes de vie & petite enfance
-          </h3>
-          <dl class="dos-dl">
-            @for (habitude of habitudesCreche(dossier()!.creche); track habitude.libelle) {
-              <dt>{{ habitude.libelle }}</dt>
-              <dd [attr.data-reponse]="habitude.reponse">{{ habitude.reponse }}</dd>
-            }
-          </dl>
-        </section>
-      }
-
       <!-- ── Entretien de présentation ────────────────────────── -->
-      <section class="dos-lecture dos-entretien" data-categorie="entretien">
-        <h3>
-          <span class="dos-heading-icon" aria-hidden="true"
-            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('EN')" /></svg></span
-          >Entretien de présentation
-        </h3>
-
-        @if (dossier()!.entretien; as fait) {
+      <details
+        class="dos-lecture dos-entretien dd-volet"
+        data-categorie="entretien"
+        data-ancre="ENTRETIEN"
+        [open]="!d.entretien && !dossierClos()"
+      >
+        <summary>
+          Entretien de présentation ·
+          {{ d.entretien ? 'Validé' : dossierClos() ? 'Clôturé' : 'À valider' }}
+        </summary>
+        @if (d.entretien; as fait) {
           <p class="dos-help">
             Mené le {{ fait.faitLe | date: 'dd-MM-yyyy à HH:mm' }} par {{ fait.faitPar }}
             @if (fait.signataireNom) {
-              , devant {{ fait.signataireNom }}
+              avec {{ fait.signataireNom }}
             }
-            . Vous pouvez corriger : c’est le dernier enregistrement qui fait foi.
-          </p>
-        } @else {
-          <p class="dos-avertissement">
-            À mener avant d’inscrire. Consentements, santé et engagement financier ne sont plus
-            recueillis en ligne : ils se valident ici, avec la famille.
           </p>
         }
+        @if (dossierClos()) {
+          <dl class="dos-dl">
+            @for (item of questionsEntretien; track item.cle) {
+              <dt>{{ item.libelle }}</dt>
+              <dd>{{ ouiNon($any(d.autorisations?.[item.cle])) }}</dd>
+            }
+            <dt>Mode de paiement</dt>
+            <dd>{{ libellePaiement(d.financier?.['modePaiement']) }}</dd>
+            <dt>Engagement accepté</dt>
+            <dd>{{ ouiNon($any(d.financier?.['engagementAccepte'])) }}</dd>
+          </dl>
+        } @else {
+          <p class="dos-help">
+            Recueillez les consentements et l’engagement financier avec le parent. Laissez les
+            questions en attente sur « Sans réponse ».
+          </p>
+          <div class="dos-questions">
+            @for (item of questionsEntretien; track item.cle) {
+              <label class="dos-question" [attr.data-ancre]="item.code">
+                <span class="dos-question-icon" aria-hidden="true"
+                  ><svg class="dd-svg" viewBox="0 0 24 24">
+                    <path [attr.d]="svgPath(iconeQuestionEntretien(item.cle))" /></svg
+                ></span>
+                <span class="dos-question-txt">{{ item.libelle }}</span>
+                <select
+                  [ngModel]="reponseEntretien(item.cle)"
+                  (ngModelChange)="changerReponseEntretien(item.cle, $event)"
+                  [attr.data-repondu]="reponseEntretien(item.cle) ? 'oui' : 'non'"
+                  [attr.aria-label]="item.libelle"
+                  [name]="'entretien-' + item.cle"
+                >
+                  <option value="">Sans réponse</option>
+                  <option value="oui">Oui</option>
+                  <option value="non">Non</option>
+                </select>
+              </label>
+            }
 
-        <p class="dos-help">
-          « Sans réponse » n’est pas un refus : tant que la question n’a pas été posée, elle reste
-          comptée dans l’état du dossier.
-        </p>
-
-        <div class="dos-questions">
-          @for (item of questionsEntretien; track item.cle) {
-            <label class="dos-question" [attr.data-ancre]="item.code">
+            <label class="dos-question">
               <span class="dos-question-icon" aria-hidden="true"
-                ><svg class="dd-svg" viewBox="0 0 24 24">
-                  <path [attr.d]="svgPath(iconeQuestionEntretien(item.cle))" /></svg
+                ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('FC')" /></svg
               ></span>
-              <span class="dos-question-txt">{{ item.libelle }}</span>
+              <span class="dos-question-txt">Mode de paiement</span>
               <select
-                [ngModel]="reponseEntretien(item.cle)"
-                (ngModelChange)="changerReponseEntretien(item.cle, $event)"
-                [attr.data-repondu]="reponseEntretien(item.cle) ? 'oui' : 'non'"
-                [attr.aria-label]="item.libelle"
-                [name]="'entretien-' + item.cle"
+                [ngModel]="entretien().modePaiement ?? ''"
+                (ngModelChange)="changerModePaiement($event)"
+                [attr.data-repondu]="entretien().modePaiement ? 'oui' : 'non'"
+                name="modePaiementEntretien"
+                aria-label="Mode de paiement"
+              >
+                <option value="">Sans réponse</option>
+                <option value="mensuel">Mensuel (avant le 05)</option>
+                <option value="trimestriel">Trimestriel</option>
+                <option value="annuel">Annuel</option>
+              </select>
+            </label>
+
+            <label class="dos-question">
+              <span class="dos-question-icon" aria-hidden="true"
+                ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('OK')" /></svg
+              ></span>
+              <span class="dos-question-txt">Engagement de paiement accepté</span>
+              <select
+                [ngModel]="reponseEntretien('engagementAccepte')"
+                (ngModelChange)="changerReponseEntretien('engagementAccepte', $event)"
+                [attr.data-repondu]="reponseEntretien('engagementAccepte') ? 'oui' : 'non'"
+                name="engagementAccepteEntretien"
+                aria-label="Engagement de paiement accepté"
               >
                 <option value="">Sans réponse</option>
                 <option value="oui">Oui</option>
                 <option value="non">Non</option>
               </select>
             </label>
+          </div>
+
+          <label class="dos-label">
+            Parent présent à l’entretien
+            <input
+              type="text"
+              [ngModel]="signataire()"
+              (ngModelChange)="signataire.set($event)"
+              name="signataireEntretien"
+              placeholder="À défaut, le premier responsable du dossier"
+            />
+          </label>
+
+          @if (reponsesManquantes().length) {
+            <p class="dos-avertissement dos-manquants">
+              Encore sans réponse :
+              @for (m of reponsesManquantes(); track m; let dernier = $last) {
+                {{ m }}{{ dernier ? '.' : ', ' }}
+              }
+              L’entretien peut être enregistré en brouillon, mais pas validé.
+            </p>
           }
 
-          <label class="dos-question">
-            <span class="dos-question-icon" aria-hidden="true"
-              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('FC')" /></svg
-            ></span>
-            <span class="dos-question-txt">Mode de paiement</span>
-            <select
-              [ngModel]="entretien().modePaiement ?? ''"
-              (ngModelChange)="changerModePaiement($event)"
-              [attr.data-repondu]="entretien().modePaiement ? 'oui' : 'non'"
-              name="modePaiementEntretien"
-              aria-label="Mode de paiement"
+          <div class="dos-actions">
+            <button
+              type="button"
+              class="dos-btn dos-btn--secondaire dos-btn--brouillon"
+              dnActionButton="save"
+              [disabled]="entretienEnCours()"
+              (click)="enregistrerEntretien(false)"
             >
-              <option value="">Sans réponse</option>
-              <option value="mensuel">Mensuel (avant le 05)</option>
-              <option value="trimestriel">Trimestriel</option>
-              <option value="annuel">Annuel</option>
-            </select>
-          </label>
-
-          <label class="dos-question">
-            <span class="dos-question-icon" aria-hidden="true"
-              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('OK')" /></svg
-            ></span>
-            <span class="dos-question-txt">Engagement de paiement accepté</span>
-            <select
-              [ngModel]="reponseEntretien('engagementAccepte')"
-              (ngModelChange)="changerReponseEntretien('engagementAccepte', $event)"
-              [attr.data-repondu]="reponseEntretien('engagementAccepte') ? 'oui' : 'non'"
-              name="engagementAccepteEntretien"
-              aria-label="Engagement de paiement accepté"
+              {{ entretienEnCours() ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
+            </button>
+            <button
+              type="button"
+              class="dos-btn"
+              dnActionButton="validate"
+              [disabled]="entretienEnCours() || !entretienValidable()"
+              (click)="enregistrerEntretien(true)"
+              [attr.title]="
+                entretienValidable() ? null : 'Toutes les questions doivent avoir une réponse.'
+              "
             >
-              <option value="">Sans réponse</option>
-              <option value="oui">Oui</option>
-              <option value="non">Non</option>
-            </select>
-          </label>
-        </div>
-
-        <label class="dos-label">
-          Parent présent à l’entretien
-          <input
-            type="text"
-            [ngModel]="signataire()"
-            (ngModelChange)="signataire.set($event)"
-            name="signataireEntretien"
-            placeholder="À défaut, le premier responsable du dossier"
-          />
-        </label>
-
-        @if (reponsesManquantes().length) {
-          <p class="dos-avertissement dos-manquants">
-            Encore sans réponse :
-            @for (m of reponsesManquantes(); track m; let dernier = $last) {
-              {{ m }}{{ dernier ? '.' : ', ' }}
-            }
-            L’entretien peut être enregistré en brouillon, mais pas validé.
-          </p>
+              Valider l’entretien
+            </button>
+          </div>
         }
-
-        <div class="dos-actions">
-          <button
-            type="button"
-            class="dos-btn dos-btn--secondaire dos-btn--brouillon"
-            dnActionButton="save"
-            [disabled]="entretienEnCours()"
-            (click)="enregistrerEntretien(false)"
-          >
-            {{ entretienEnCours() ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
-          </button>
-          <button
-            type="button"
-            class="dos-btn"
-            dnActionButton="validate"
-            [disabled]="entretienEnCours() || !entretienValidable()"
-            (click)="enregistrerEntretien(true)"
-            [attr.title]="
-              entretienValidable() ? null : 'Toutes les questions doivent avoir une réponse.'
-            "
-          >
-            Valider l’entretien
-          </button>
-        </div>
-      </section>
+      </details>
 
       <section class="dos-decision" data-categorie="decision" data-ancre="DECISION">
         <h3>
           <span class="dos-heading-icon" aria-hidden="true"
             ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('GO')" /></svg></span
-          >Décision
+          >Décision · {{ libelleStatut(d.statut) }}
         </h3>
-
-        <!-- Le geste fait au tableau est rappelé ici : la direction sait
+        @if (transitionsPossibles(d.statut).length) {
+          <!-- Le geste fait au tableau est rappelé ici : la direction sait
                  quel bouton elle visait, et pourquoi on l'a interrompue. -->
-        @if (cibleProposee(); as cible) {
-          <p class="dos-cible">
-            Vous avez fait glisser ce dossier vers « {{ libelleStatut(cible) }} ». Indiquez le motif
-            ci-dessous : la famille le lira.
-          </p>
-        }
-
-        <label class="dos-label">
-          Motif (transmis à la famille en cas de refus ou de pièce manquante)
-          <textarea
-            rows="2"
-            [ngModel]="motif()"
-            (ngModelChange)="motif.set($event)"
-            name="motif"
-          ></textarea>
-        </label>
-
-        <div class="dos-actions">
-          @for (cible of transitionsPossibles(dossier()!.statut); track cible) {
-            <button
-              type="button"
-              class="dos-btn dos-btn--sm"
-              [dnActionButton]="cible === 'REFUSE' || cible === 'ANNULE' ? 'reject' : 'validate'"
-              [class.dos-btn--pieces-manquantes]="cible === 'PIECES_MANQUANTES'"
-              [class.dos-btn--vise]="cibleProposee() === cible"
-              (click)="changerStatut(dossier()!, cible)"
-            >
-              {{ libelleStatut(cible) }}
-            </button>
+          @if (cibleProposee(); as cible) {
+            <p class="dos-cible">
+              Vous avez fait glisser ce dossier vers « {{ libelleStatut(cible) }} ». Indiquez le
+              motif ci-dessous : la famille le lira.
+            </p>
           }
-        </div>
 
+          <label class="dos-label">
+            Motif (transmis à la famille en cas de refus ou de pièce manquante)
+            <textarea
+              rows="2"
+              [ngModel]="motif()"
+              (ngModelChange)="motif.set($event)"
+              name="motif"
+            ></textarea>
+          </label>
+
+          <div class="dos-actions">
+            @for (cible of transitionsPossibles(d.statut); track cible) {
+              <button
+                type="button"
+                class="dos-btn dos-btn--sm"
+                [dnActionButton]="cible === 'REFUSE' || cible === 'ANNULE' ? 'reject' : 'validate'"
+                [class.dos-btn--pieces-manquantes]="cible === 'PIECES_MANQUANTES'"
+                [class.dos-btn--vise]="cibleProposee() === cible"
+                (click)="changerStatut(d, cible)"
+              >
+                {{ libelleStatut(cible) }}
+              </button>
+            }
+          </div>
+        }
         <!-- La classe demandée est celle que la FAMILLE a saisie. Elle
                  n'est rectifiée que si l'école en décide autrement
                  (redoublement, dérogation, classe complète). -->
-        @if (peutInscrire(dossier()!)) {
+        @if (peutInscrire(d)) {
           <div class="dos-inscription">
-            <label class="dos-label">
-              Classe d’affectation
-              <select
-                [ngModel]="niveauInscription()"
-                (ngModelChange)="niveauInscription.set($event)"
-                name="niveauInscription"
+            @if (anneeIncompatible(); as active) {
+              <div class="dos-tarif" role="alert">
+                <strong
+                  >Le dossier concerne {{ d.anneeScol }}. L’année active est {{ active }}.</strong
+                >
+                <span
+                  >La campagne peut être ouverte avant la rentrée. L’inscription nécessite que
+                  l’année du dossier soit active.</span
+                >
+                <a class="dos-btn" routerLink="../../parametres-ecole">Vérifier l’année active</a>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="dd-btn"
+                [attr.aria-expanded]="autreNiveau()"
+                (click)="basculerNiveau()"
               >
-                @for (niveau of niveaux; track niveau.code) {
-                  <option [value]="niveau.code">{{ niveau.libelle }}</option>
+                {{ autreNiveau() ? 'Revenir au niveau demandé' : 'Affecter à un autre niveau' }}
+              </button>
+              @if (autreNiveau()) {
+                <label class="dos-label">
+                  Niveau d’affectation
+                  <select
+                    [ngModel]="niveauInscription()"
+                    (ngModelChange)="niveauInscription.set($event); sectionId.set('')"
+                    name="niveauInscription"
+                  >
+                    @for (niveau of niveaux; track niveau.code) {
+                      <option [value]="niveau.code">{{ niveau.libelle }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (niveauInscription() !== d.niveauDemande) {
+                <p class="dos-help">
+                  La famille a demandé <strong>{{ d.niveauDemande }}</strong
+                  >. La correction sera tracée dans l’historique du dossier.
+                </p>
+              }
+              @if (grilleManquante()) {
+                <div role="alert" class="dos-tarif">
+                  <strong>Tarif manquant · {{ niveauInscription() }} · {{ d.anneeScol }}</strong>
+                  <span>Publiez la grille de ce niveau avant de valider l’inscription.</span>
+                  <a
+                    class="dos-btn"
+                    routerLink="../../grilles-tarifaires"
+                    [queryParams]="{
+                      anneeScol: d.anneeScol,
+                      dossier: dossierId,
+                      niveau: niveauInscription(),
+                      formule: d.formuleHoraire,
+                    }"
+                  >
+                    Configurer la grille tarifaire
+                  </a>
+                </div>
+              } @else if (erreurClasses()) {
+                <div class="dos-tarif" role="alert">
+                  Impossible de vérifier les classes.
+                  <button class="dos-btn" type="button" (click)="chargerClasses()">
+                    Réessayer
+                  </button>
+                </div>
+              } @else if (!classes()) {
+                <p role="status">Vérification des classes…</p>
+              } @else {
+                @if (d.grillePubliee && niveauInscription() === d.niveauDemande) {
+                  <p class="dos-help">
+                    Grille publiée · {{ niveauInscription() }} · {{ d.anneeScol }}
+                  </p>
                 }
-              </select>
-            </label>
-            @if (niveauInscription() !== dossier()!.niveauDemande) {
-              <p class="dos-help">
-                La famille a demandé <strong>{{ dossier()!.niveauDemande }}</strong
-                >. La correction sera tracée dans l’historique du dossier.
-              </p>
+                @if (!classesDuNiveau().length) {
+                  <p class="dos-help">
+                    Aucune classe active pour {{ niveauInscription() }} en {{ d.anneeScol }}.
+                  </p>
+                } @else {
+                  <label class="dos-label"
+                    >Classe d’affectation
+                    <select
+                      name="sectionId"
+                      [ngModel]="classeChoisie()?._id ?? ''"
+                      (ngModelChange)="sectionId.set($event)"
+                    >
+                      <option value="">Automatique · première place disponible</option>
+                      @for (c of classesDuNiveau(); track c._id) {
+                        <option [value]="c._id">{{ c.nom }} · capacité {{ c.capacite }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+                <a
+                  class="dos-btn dos-btn--sm class-create"
+                  routerLink="../../sections"
+                  [queryParams]="{
+                    dossier: dossierId,
+                    anneeScol: d.anneeScol,
+                    niveau: niveauInscription(),
+                  }"
+                >
+                  Créer une classe {{ niveauInscription() }}
+                </a>
+                @if (classesDuNiveau().length && !paiementSuffisant()) {
+                  <button
+                    type="button"
+                    class="dos-btn"
+                    (click)="allerAuBloc('FINANCES_PREMIER_VERSEMENT')"
+                  >
+                    {{
+                      preuveEnAttente()
+                        ? 'Vérifier la preuve de paiement'
+                        : 'Confirmer un premier versement'
+                    }}
+                  </button>
+                } @else if (classesDuNiveau().length) {
+                  <button
+                    type="button"
+                    class="dos-btn dos-btn--sm"
+                    dnActionButton="validate"
+                    (click)="inscrire(d)"
+                  >
+                    Inscrire et affecter à une classe
+                  </button>
+                }
+              }
             }
-            <button
-              type="button"
-              class="dos-btn dos-btn--sm"
-              dnActionButton="validate"
-              (click)="inscrire(dossier()!)"
-            >
-              Inscrire et affecter à une classe
+          </div>
+        }
+        @if (d.statut === 'INSCRIT' && d.synchronisationAdmissionRequise) {
+          <div class="dos-inscription" role="status">
+            <p class="dos-help">
+              L’enfant est inscrit. Certains accès famille, documents ou éléments de paiement
+              restent à finaliser.
+            </p>
+            <button type="button" class="dos-btn" dnActionButton="validate" (click)="inscrire(d)">
+              Reprendre la finalisation
             </button>
           </div>
         }
-        @if (transitionsPossibles(dossier()!.statut).length === 0 && !peutInscrire(dossier()!)) {
+        @if (transitionsPossibles(d.statut).length === 0 && !peutInscrire(d)) {
           <p class="dos-help">
             Ce dossier est dans un état définitif : aucune décision n'est plus possible.
           </p>
@@ -758,106 +916,55 @@
         </section>
       }
 
-      <!-- ── Ce que la famille a reçu ─────────────────────────── -->
-      <section class="dos-historique" data-categorie="communication">
-        <h3>
-          <span class="dos-heading-icon" aria-hidden="true"
-            ><svg class="dd-svg" viewBox="0 0 24 24">
-              <path [attr.d]="svgPath('NOTIF')" /></svg></span
-          >Information de la famille
-        </h3>
-        @if (notifications().length) {
-          <ul class="dos-notifs">
-            @for (notif of notifications(); track notif.moment + notif.le) {
-              <li class="dos-notif" [attr.data-succes]="notif.succes ? 'oui' : 'non'">
-                <span class="dos-mono">{{ notif.le | date: 'dd-MM-yyyy HH:mm' }}</span>
-                — {{ libelleMomentNotifie(notif.moment) }}
-                @if (notif.succes) {
-                  <span class="dos-meta">
-                    ·
-                    {{ notif.canal === 'interne' ? 'dans l’application' : notif.destinataire }}
-                  </span>
-                } @else {
-                  <span class="dos-notif-echec">· non transmis — {{ notif.erreur }}</span>
+      <details class="dd-volet">
+        <summary>Messages à la famille ({{ notifications().length }}) et historique</summary>
+        <section class="dos-historique" data-categorie="communication">
+          <h3>Messages à la famille</h3>
+          @if (notifications().length) {
+            <ul class="dos-notifs">
+              @for (notif of notifications(); track notif.moment + notif.le) {
+                <li class="dos-notif" [attr.data-succes]="notif.succes ? 'oui' : 'non'">
+                  <span class="dos-mono">{{ notif.le | date: 'dd-MM-yyyy HH:mm' }}</span>
+                  — {{ libelleMomentNotifie(notif.moment) }}
+                  @if (notif.succes) {
+                    <span class="dos-meta">
+                      ·
+                      {{ notif.canal === 'interne' ? 'dans l’application' : notif.destinataire }}
+                    </span>
+                  } @else {
+                    <span class="dos-notif-echec">· non transmis — {{ notif.erreur }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="dos-help">
+              La famille n'a encore été informée de rien. Les décisions qui la concernent lui sont
+              adressées automatiquement.
+            </p>
+          }
+        </section>
+
+        <section class="dos-historique" data-categorie="historique">
+          <h3>
+            <span class="dos-heading-icon" aria-hidden="true"
+              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('HT')" /></svg></span
+            >Historique
+          </h3>
+          <ol>
+            @for (etape of d.historique; track etape.le) {
+              <li>
+                <span class="dos-mono">{{ etape.le | date: 'dd-MM-yyyy HH:mm' }}</span>
+                — {{ libelleStatut($any(etape.vers)) }}
+                <span class="dos-meta">par {{ etape.par }}</span>
+                @if (etape.motif) {
+                  <span class="dos-meta">· {{ etape.motif }}</span>
                 }
               </li>
             }
-          </ul>
-        } @else {
-          <p class="dos-help">
-            La famille n'a encore été informée de rien. Les décisions qui la concernent lui sont
-            adressées automatiquement.
-          </p>
-        }
-      </section>
-
-      <section class="dos-historique" data-categorie="historique">
-        <h3>
-          <span class="dos-heading-icon" aria-hidden="true"
-            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('HT')" /></svg></span
-          >Historique
-        </h3>
-        <ol>
-          @for (etape of dossier()!.historique; track etape.le) {
-            <li>
-              <span class="dos-mono">{{ etape.le | date: 'dd-MM-yyyy HH:mm' }}</span>
-              — {{ libelleStatut($any(etape.vers)) }}
-              <span class="dos-meta">par {{ etape.par }}</span>
-              @if (etape.motif) {
-                <span class="dos-meta">· {{ etape.motif }}</span>
-              }
-            </li>
-          }
-        </ol>
-      </section>
-    </section>
-
-    <!-- ── Ce que la famille a rempli ─────────────────────────────── -->
-    <section class="dd-card" data-categorie="famille">
-      <h2 class="dd-section-title">
-        <span class="dd-title-icon" aria-hidden="true"
-          ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('FM')" /></svg
-        ></span>
-        Ce que la famille a rempli
-      </h2>
-      <dl class="dd-dl">
-        <dt>Classe demandée</dt>
-        <dd>{{ d.niveauDemande }}</dd>
-        <dt>Naissance</dt>
-        <dd>
-          {{ d.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
-          @if (d.enfant.villeNaissance) {
-            à {{ d.enfant.villeNaissance }}
-          }
-          @if (d.enfant.paysNaissance) {
-            ({{ d.enfant.paysNaissance }})
-          }
-        </dd>
-        @for (r of d.responsables; track $index) {
-          <dt>{{ r.type === 'pere' ? 'Père' : 'Mère' }}</dt>
-          <dd>
-            {{ r.prenom }} {{ r.nom }}
-            @if (r.telephone) {
-              · {{ r.telephone }}
-            }
-            @if (r.email) {
-              · {{ r.email }}
-            }
-          </dd>
-        }
-        @for (u of d.contactsUrgence; track $index) {
-          <dt>Retrait autorisé</dt>
-          <dd>
-            {{ u.nomComplet }}
-            @if (u.lien) {
-              ({{ u.lien }})
-            }
-            @if (u.telephone) {
-              · {{ u.telephone }}
-            }
-          </dd>
-        }
-      </dl>
+          </ol>
+        </section>
+      </details>
     </section>
 
     <!-- ── Dossier incomplet : dérogation ───────────────────────────────
@@ -970,7 +1077,7 @@
                   </p>
                 }
 
-                @if (compte.motDePasseTemporaire) {
+                @if (compte.statut === 'CREE' && compte.motDePasseTemporaire) {
                   <p class="dos-compte-ligne">
                     Mot de passe provisoire
                     <span class="dos-mono dos-secret">{{ compte.motDePasseTemporaire }}</span>
@@ -1000,7 +1107,7 @@
                 [disabled]="envoiIdentifiants()"
                 (click)="envoyerIdentifiants()"
               >
-                {{ envoiIdentifiants() ? 'Envoi…' : 'Envoyer les identifiants' }}
+                {{ envoiIdentifiants() ? 'Envoi…' : 'Envoyer les accès aux nouveaux comptes' }}
               </button>
             }
             <button

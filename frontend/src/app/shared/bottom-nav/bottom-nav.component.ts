@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,24 +14,40 @@ import { RoleUiService } from '../../core/services/role-ui.service';
   template: `
     <nav class="bottom-nav" [attr.data-role-ui]="roleUi.audience()">
       @if (isParent()) {
-        <a routerLink="/mon-dossier" routerLinkActive="bn-active" class="bn-item">
+        <a
+          [routerLink]="prefix() + '/parent/dashboard'"
+          routerLinkActive="bn-active"
+          class="bn-item"
+        >
           <span class="bn-icon">🏡</span
           ><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
-        <a routerLink="/bulletins" routerLinkActive="bn-active" class="bn-item">
+        <a [routerLink]="prefix() + '/bulletins'" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">📄</span><span class="bn-label">{{ ts.t('nav.bulletin') }}</span>
         </a>
-        <a routerLink="/parent/aide-maison" routerLinkActive="bn-active" class="bn-item">
+        <a
+          [routerLink]="prefix() + '/parent/aide-maison'"
+          routerLinkActive="bn-active"
+          class="bn-item"
+        >
           <span class="bn-icon">🎯</span><span class="bn-label">{{ ts.t('bottomNav.aide') }}</span>
         </a>
-        <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
+        <a
+          [routerLink]="prefix() + '/messages'"
+          routerLinkActive="bn-active"
+          class="bn-item bn-item--badge"
+        >
           <span class="bn-icon">✉️</span>
           @if (unreadCount() > 0) {
             <span class="bn-badge">{{ unreadCount() }}</span>
           }
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
-        <a routerLink="/notifications" routerLinkActive="bn-active" class="bn-item bn-item--badge">
+        <a
+          [routerLink]="prefix() + '/notifications'"
+          routerLinkActive="bn-active"
+          class="bn-item bn-item--badge"
+        >
           <span class="bn-icon">🔔</span>
           @if (notifCount() > 0) {
             <span class="bn-badge">{{ notifCount() }}</span>
@@ -115,6 +131,10 @@ import { RoleUiService } from '../../core/services/role-ui.service';
 })
 export class BottomNavComponent {
   private auth = inject(AuthService);
+  readonly prefix = computed(() => {
+    const slug = this.auth.currentUser()?.ecoleSlug;
+    return slug ? '/' + slug + '/logiciel' : '';
+  });
   readonly roleUi = inject(RoleUiService);
   readonly ts = inject(TranslationService);
   readonly unreadCount = inject(UnreadMessagesService).count;

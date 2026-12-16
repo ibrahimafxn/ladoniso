@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { createRequestScope } from '../../shared/utils/request-scope';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+
+import { finalize } from 'rxjs';
 import { FraisApiService, Frais } from '../../core/services/frais-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { Section, SectionsApiService } from '../../core/services/sections-api.service';
@@ -14,18 +16,28 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
-import { formatDateNumerique } from '../../shared/utils/date-format';
 import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-mes-paiements',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './mes-paiements.component.html',
   styleUrls: ['./mes-paiements.component.scss'],
 })
 export class MesPaiementsComponent implements OnInit {
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly page = createRequestScope();
+  readonly childrenLoading = signal(true);
+  readonly feesFailed = signal(false);
+  readonly historyFailed = signal(false);
+  readonly historyLoading = signal(true);
+  readonly tariffFailed = signal(false);
+  readonly confirming = signal(false);
+  readonly busy = computed(() => this.initLoading() || this.confirming());
   readonly ts = inject(TranslationService);
   private fraisApi = inject(FraisApiService);
   private elevesApi = inject(ElevesApiService);
@@ -74,18 +86,20 @@ export class MesPaiementsComponent implements OnInit {
   );
 
   historique = signal<PaiementMobileHistorique[]>([]);
-  tarification = signal<PaiementMobileTarification>({
-    fraisSupportesParParents: true,
-    tauxCommission: 1.5,
-    arrondiMultiple: 5,
-  });
+  tarification = signal<PaiementMobileTarification | null>(
+    environment.paiementMobileTarificationEndpoint
+      ? null
+      : { fraisSupportesParParents: true, tauxCommission: 1.5, arrondiMultiple: 5 },
+  );
 
   loading = signal(false);
   initLoading = signal(false);
   error = signal<string | null>(null);
 
   /** Frais payables = IMPAYE ou PARTIEL. */
-  fraisAPayer = computed(() => this.fraisList().filter((f) => f.statut !== 'SOLDE'));
+  fraisAPayer = computed(() =>
+    this.fraisList().filter((f) => f.statut !== 'SOLDE' && f.montantDu > f.montantPaye),
+  );
 
   /** Montant total des frais cochés. */
   totalSelectionne = computed(() => {
@@ -105,7 +119,7 @@ export class MesPaiementsComponent implements OnInit {
       return {
         montantEcole,
         fraisPaiement: 0,
-        totalParent: this.roundUpToMultiple(montantEcole, tarification.arrondiMultiple),
+        totalParent: montantEcole,
       };
     }
     const totalBrut = montantEcole / (1 - tarification.tauxCommission / 100);
@@ -114,58 +128,109 @@ export class MesPaiementsComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (list) => {
-        // Le backend filtre déjà au parent connecté
-        this.eleves.set(list);
-        if (list.length === 1) {
-          this.selectedEleve.set(list[0]._id);
-          this.loadFrais();
-        }
-      },
-    });
+    this.loadChildren();
     this.sectionsApi
       .getByEcole(this.ecoleId)
-      .subscribe({ next: (sections) => this.sections.set(sections) });
-    this.loadHistorique();
-    if (environment.paiementMobileTarificationEndpoint) {
-      this.paiementsMobile.getTarification().subscribe({
-        next: (tarification) => this.tarification.set(tarification),
-        error: () => {},
+      .pipe(this.page.untilCancelled())
+      .subscribe({
+        next: (sections) => this.sections.set(sections),
+        error: () => this.sections.set([]),
       });
-    }
+    this.loadHistorique();
+    if (environment.paiementMobileTarificationEndpoint) this.loadTariff();
+  }
+
+  loadChildren(): void {
+    this.childrenLoading.set(true);
+    this.error.set(null);
+    this.elevesApi
+      .getEleves(this.ecoleId)
+      .pipe(
+        this.page.untilCancelled(),
+        finalize(() => this.childrenLoading.set(false)),
+      )
+      .subscribe({
+        next: (list) => {
+          this.eleves.set(list);
+          if (list.length) this.onSelectEleve(this.selection.initial(list));
+        },
+        error: () => this.error.set(this.ts.t('parentAideMaison.erreurEnfants')),
+      });
+  }
+
+  loadTariff(): void {
+    this.tariffFailed.set(false);
+    this.paiementsMobile
+      .getTarification()
+      .pipe(this.page.untilCancelled())
+      .subscribe({
+        next: (tariff) => {
+          if (
+            typeof tariff?.fraisSupportesParParents !== 'boolean' ||
+            !Number.isFinite(tariff.tauxCommission) ||
+            tariff.tauxCommission < 0 ||
+            tariff.tauxCommission >= 100 ||
+            tariff.arrondiMultiple !== 5
+          ) {
+            this.tariffFailed.set(true);
+            return;
+          }
+          this.tarification.set(tariff);
+        },
+        error: () => this.tariffFailed.set(true),
+      });
   }
 
   onSelectEleve(eleveId: string): void {
+    if (
+      this.busy() ||
+      this.selectedEleve() === eleveId ||
+      !this.eleves().some((e) => e._id === eleveId)
+    )
+      return;
     this.selectedEleve.set(eleveId);
-    this.fraisList.set([]);
-    this.selectedFraisIds.set(new Set());
+    this.selection.remember(eleveId);
     this.loadFrais();
   }
 
-  private loadFrais(): void {
+  loadFrais(): void {
     const eid = this.selectedEleve();
-    if (!eid) return;
+    if (!eid || this.busy()) return;
+    this.childReads.cancel();
+    this.fraisList.set([]);
+    this.selectedFraisIds.set(new Set());
     this.loading.set(true);
+    this.feesFailed.set(false);
     this.error.set(null);
-    forkJoin({
-      frais: this.fraisApi.listEleve(eid),
-    })
-      .pipe(finalize(() => this.loading.set(false)))
+    this.fraisApi
+      .listEleve(eid)
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
-        next: ({ frais }) => this.fraisList.set(frais),
-        error: () => this.error.set(this.ts.t('mesPaiements.erreurChargement')),
+        next: (frais) => this.fraisList.set(frais),
+        error: () => this.feesFailed.set(true),
       });
   }
 
-  private loadHistorique(): void {
-    this.paiementsMobile.listForParent(this.userId).subscribe({
-      next: (h) => this.historique.set(h),
-      error: () => {},
-    });
+  loadHistorique(): void {
+    this.historyFailed.set(false);
+    this.historyLoading.set(true);
+    this.paiementsMobile
+      .listForParent(this.userId)
+      .pipe(
+        this.page.untilCancelled(),
+        finalize(() => this.historyLoading.set(false)),
+      )
+      .subscribe({
+        next: (h) => this.historique.set(h),
+        error: () => this.historyFailed.set(true),
+      });
   }
 
   toggleFrais(id: string): void {
+    if (this.busy()) return;
     this.selectedFraisIds.update((set) => {
       const next = new Set(set);
       if (next.has(id)) next.delete(id);
@@ -175,8 +240,15 @@ export class MesPaiementsComponent implements OnInit {
   }
 
   async payerMobile(): Promise<void> {
+    if (this.busy() || !this.tarification() || this.loading()) return;
+    const eleveId = this.selectedEleve();
     const set = this.selectedFraisIds();
-    if (set.size === 0) {
+    if (
+      !eleveId ||
+      !set.size ||
+      this.totalSelectionne() <= 0 ||
+      this.fraisAPayer().filter((f) => set.has(f._id) && f.eleveId === eleveId).length !== set.size
+    ) {
       this.error.set(this.ts.t('mesPaiements.errSelection'));
       return;
     }
@@ -186,25 +258,42 @@ export class MesPaiementsComponent implements OnInit {
       return;
     }
 
-    const ok = await this.confirm.confirm({
-      title: this.ts.t('mesPaiements.confirmTitre'),
-      message:
-        `${this.ts.t('mesPaiements.confirmMsg1')} ${this.devisPaiement().totalParent.toLocaleString(this.locale())} FCFA. ` +
-        `${this.ts.t('mesPaiements.confirmMsg2')} ${tel}. ` +
-        this.ts.t('mesPaiements.confirmSecurite'),
-      confirmLabel: this.ts.t('mesPaiements.payer'),
-    });
-    if (!ok) return;
+    this.confirming.set(true);
+    const total = this.devisPaiement().totalParent;
+    let ok: boolean;
+    try {
+      ok = await this.confirm.confirm({
+        title: this.ts.t('mesPaiements.confirmTitre'),
+        message:
+          `${this.ts.t('mesPaiements.confirmMsg1')} ${this.devisPaiement().totalParent.toLocaleString(this.locale())} FCFA. ` +
+          `${this.ts.t('mesPaiements.confirmMsg2')} ${tel}. ` +
+          this.ts.t('mesPaiements.confirmSecurite'),
+        confirmLabel: this.ts.t('mesPaiements.payer'),
+      });
+    } finally {
+      this.confirming.set(false);
+    }
+    if (
+      !ok ||
+      this.destroyRef.destroyed ||
+      eleveId !== this.selectedEleve() ||
+      this.selectedFraisIds() !== set ||
+      this.devisPaiement().totalParent !== total
+    )
+      return;
 
     this.initLoading.set(true);
     this.error.set(null);
     this.paiementsMobile
       .initier({
-        eleveId: this.selectedEleve(),
+        eleveId,
         fraisIds: Array.from(set),
         telephone: tel,
       })
-      .pipe(finalize(() => this.initLoading.set(false)))
+      .pipe(
+        this.page.untilCancelled(),
+        finalize(() => this.initLoading.set(false)),
+      )
       .subscribe({
         next: (res) => {
           // Redirection vers le fournisseur (Paystack, CinetPay ou PayDunya)
@@ -230,8 +319,7 @@ export class MesPaiementsComponent implements OnInit {
     const e = this.eleves().find((x) => x._id === eleveId);
     if (!e) return '—';
     const section = e.sectionId ? this.sections().find((s) => s._id === e.sectionId) : undefined;
-    const naissance = formatDateNumerique(e.dateNaissance);
-    const nom = `${naissance} - ${e.prenom} ${e.nom}`;
+    const nom = `${e.prenom} ${e.nom}`;
     return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
   }
 

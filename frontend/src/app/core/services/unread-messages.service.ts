@@ -1,3 +1,4 @@
+import type { Subscription } from 'rxjs';
 import { Injectable, inject, signal } from '@angular/core';
 import { MessagesApiService } from './messages-api.service';
 
@@ -8,8 +9,16 @@ export class UnreadMessagesService {
   readonly count = signal(0);
   readonly voiceCount = signal(0);
 
+  private pendingCount?: Subscription;
+
   refresh(ecoleId: string): void {
-    this.messagesApi.countUnread(ecoleId).subscribe({
+    this.pendingCount?.unsubscribe();
+    if (!ecoleId) {
+      this.count.set(0);
+      this.voiceCount.set(0);
+      return;
+    }
+    this.pendingCount = this.messagesApi.countUnread(ecoleId).subscribe({
       next: ({ nonLus, nonLusVocaux }) => {
         this.count.set(nonLus);
         this.voiceCount.set(nonLusVocaux);

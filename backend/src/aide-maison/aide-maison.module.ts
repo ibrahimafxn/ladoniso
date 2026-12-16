@@ -1,3 +1,4 @@
+import { NotificationsModule } from '../notifications/notifications.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
@@ -21,6 +22,7 @@ import { IaGatewayService } from './ia-gateway.service';
 
 @Module({
   imports: [
+    NotificationsModule,
     MongooseModule.forFeature([
       { name: GuidePedagogique.name, schema: GuidePedagogiqueSchema },
       {

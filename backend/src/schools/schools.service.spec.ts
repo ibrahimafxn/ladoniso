@@ -621,6 +621,75 @@ describe('SchoolsService', () => {
       });
     });
 
+    it('réserve Clair de lune à son identifiant même si un autre établissement copie son nom et son slug', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest
+            .fn()
+            .mockResolvedValue(
+              mockSchoolDoc({
+                nom: 'Clair De Lune',
+                slug: 'groupe-scolaire-clair-de-lune',
+              }),
+            ),
+        }),
+      });
+      await expect(
+        service.updateById('school-id-1', {
+          allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+          theme: { preset: 'clair-de-lune' },
+        }),
+      ).rejects.toThrow('Ce style est réservé à un autre établissement.');
+      expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('permet à Clair de lune de choisir son style privé sans migration des droits existants', async () => {
+      const ownerId = '6b19e6a83e4bb8ed148fda2f';
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest
+            .fn()
+            .mockResolvedValue(
+              mockSchoolDoc({
+                _id: ownerId,
+                allowedThemePresets: ['standard-doniso'],
+              }),
+            ),
+        }),
+      });
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest
+            .fn()
+            .mockResolvedValue(
+              mockSchoolDoc({
+                _id: ownerId,
+                theme: { preset: 'clair-de-lune' },
+                allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+              }),
+            ),
+        }),
+      });
+      await service.updateMonEcole(ownerId, {
+        theme: { preset: 'clair-de-lune' },
+      });
+      expect(schoolModel.findByIdAndUpdate.mock.calls[0][1].$set).toMatchObject(
+        {
+          theme: { preset: 'clair-de-lune' },
+          allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+        },
+      );
+    });
+
+    it('empêche la direction de modifier ses propres droits de styles', async () => {
+      await expect(
+        service.updateMonEcole('school-id-1', {
+          allowedThemePresets: ['premium-noir-or'],
+        }),
+      ).rejects.toThrow('Les styles activés sont gérés par la supervision.');
+      expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
     it('rejette un style par défaut désactivé par supervision', async () => {
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({

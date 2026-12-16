@@ -84,6 +84,7 @@ function makeSchoolModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       exec: jest.fn().mockResolvedValue({
         _id: ECOLE_ID,
         typeEtablissement: 'maternelle_primaire',
+        anneeScolaireActive: '2026-2027',
       }),
     }),
     ...overrides,
@@ -121,6 +122,7 @@ function makeService(
   sectionAccess = makeSectionAccess(),
   schoolModel = makeSchoolModel(),
   userModel = makeUserModel(),
+  grilles = makeSchoolModel(),
 ) {
   return new SectionsService(
     sectionModel as never,
@@ -128,6 +130,7 @@ function makeService(
     schoolModel as never,
     userModel as never,
     sectionAccess as never,
+    grilles as never,
   );
 }
 

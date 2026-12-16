@@ -1,4 +1,8 @@
 import {
+  PRIVATE_SCHOOL_THEMES,
+  privateThemesForSchool,
+} from './school-theme-catalog';
+import {
   Injectable,
   NotFoundException,
   ConflictException,
@@ -594,6 +598,7 @@ export class SchoolsService {
       theme: enriched.theme ?? null,
       allowedThemePresets: this.normalizeAllowedThemePresets(
         enriched.allowedThemePresets,
+        String(enriched._id),
       ),
     };
   }
@@ -718,9 +723,10 @@ export class SchoolsService {
       typeEtablissement: enriched.typeEtablissement,
       logoUrl: enriched.logoUrl ?? null,
       loginMarketingUrl: enriched.loginMarketingUrl ?? null,
-      theme: (school.theme as Record<string, string> | null) ?? null,
+      theme: enriched.theme ?? null,
       allowedThemePresets: this.normalizeAllowedThemePresets(
         school.allowedThemePresets,
+        String(school._id),
       ),
     };
   }
@@ -1175,6 +1181,11 @@ export class SchoolsService {
       }
     }
 
+    if (dto.allowedThemePresets !== undefined && !canValidateGeolocation) {
+      throw new BadRequestException(
+        'Les styles activés sont gérés par la supervision.',
+      );
+    }
     if (dto.theme !== undefined || dto.allowedThemePresets !== undefined) {
       const current = await (
         session
@@ -1192,6 +1203,7 @@ export class SchoolsService {
             : dto.theme,
           dto.allowedThemePresets ??
             (current.allowedThemePresets as SchoolThemePreset[] | undefined),
+          ecoleId,
         ),
       );
     }
@@ -1266,11 +1278,15 @@ export class SchoolsService {
   private normalizeThemeConfiguration(
     theme: SchoolThemeConfig | null | undefined,
     allowedThemePresets: SchoolThemePreset[] | undefined,
+    schoolId?: string,
   ): {
     theme: SchoolThemeConfig;
     allowedThemePresets: SchoolThemePreset[];
   } {
-    const allowed = this.normalizeAllowedThemePresets(allowedThemePresets);
+    const allowed = this.normalizeAllowedThemePresets(
+      allowedThemePresets,
+      schoolId,
+    );
     const requestedTheme = theme ?? { preset: 'standard-doniso' as const };
     const preset = requestedTheme.preset ?? 'standard-doniso';
     if (!allowed.includes(preset)) {
@@ -1295,12 +1311,25 @@ export class SchoolsService {
     };
   }
 
-  private normalizeAllowedThemePresets(value: unknown): SchoolThemePreset[] {
+  private normalizeAllowedThemePresets(
+    value: unknown,
+    schoolId?: string,
+  ): SchoolThemePreset[] {
     const input = Array.isArray(value) ? value : DEFAULT_ALLOWED_THEME_PRESETS;
     const allowed = input.filter((preset): preset is SchoolThemePreset =>
       SCHOOL_THEME_PRESETS.includes(preset as SchoolThemePreset),
     );
-    const unique = [...new Set(allowed)];
+    const owned = privateThemesForSchool(schoolId);
+    if (
+      allowed.some(
+        (preset) => PRIVATE_SCHOOL_THEMES[preset] && !owned.includes(preset),
+      )
+    ) {
+      throw new BadRequestException(
+        'Ce style est réservé à un autre établissement.',
+      );
+    }
+    const unique = [...new Set([...allowed, ...owned])];
     if (unique.length === 0) {
       throw new BadRequestException('Au moins un style doit rester activé.');
     }
@@ -1711,11 +1740,13 @@ export class SchoolsService {
         ? this.normalizeThemeConfiguration(
             school.theme,
             school.allowedThemePresets,
+            String(school._id),
           ).theme
         : null,
       ...this.resolveAnneesScolaires(school),
       allowedThemePresets: this.normalizeAllowedThemePresets(
         school.allowedThemePresets,
+        String(school._id),
       ),
       logoUrl,
       loginMarketingUrl,

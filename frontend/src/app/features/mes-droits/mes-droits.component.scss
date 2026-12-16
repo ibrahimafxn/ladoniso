@@ -10,17 +10,17 @@
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: #6d28d9;
+    color: var(--dark-violet, #6d28d9);
   }
   h1 {
     margin: 0.2rem 0;
     font-size: 1.5rem;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
   }
   .sous-titre {
     margin: 0;
     font-size: 0.88rem;
-    color: #6d5b46;
+    color: var(--dark-muted, #6d5b46);
   }
 }
 
@@ -29,12 +29,12 @@
   border-radius: 8px;
   margin-bottom: 1rem;
   &.banner-error {
-    background: #fdecea;
-    color: #b71c1c;
+    background: var(--dark-danger-bg, #fdecea);
+    color: var(--dark-danger, #b71c1c);
   }
   &.banner-success {
-    background: #e8f5e9;
-    color: #1b5e20;
+    background: var(--dark-success-bg, #e8f5e9);
+    color: var(--dark-success, #1b5e20);
   }
 }
 
@@ -44,7 +44,7 @@
     display: flex;
     flex-direction: column;
     font-size: 0.74rem;
-    color: #6d5b46;
+    color: var(--dark-muted, #6d5b46);
     gap: 0.25rem;
   }
 }
@@ -52,28 +52,28 @@
 select,
 input {
   padding: 0.5rem 0.6rem;
-  border: 1px solid #d8cdb0;
+  border: 1px solid var(--dark-warning-border, #d8cdb0);
   border-radius: 8px;
   font-size: 0.9rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
 }
 
 .carte {
-  border: 1px solid #e3dcc6;
+  border: 1px solid var(--dark-warning-border, #e3dcc6);
   border-radius: 12px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   padding: 1rem 1.2rem;
   margin-bottom: 0.8rem;
 
   h2 {
     margin: 0 0 0.3rem;
     font-size: 1.05rem;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
   }
   p {
     margin: 0 0 0.7rem;
     font-size: 0.85rem;
-    color: #6d5b46;
+    color: var(--dark-muted, #6d5b46);
   }
 
   .form {
@@ -84,7 +84,7 @@ input {
       display: flex;
       flex-direction: column;
       font-size: 0.74rem;
-      color: #6d5b46;
+      color: var(--dark-muted, #6d5b46);
       gap: 0.25rem;
     }
   }
@@ -112,7 +112,7 @@ input {
   .echeance {
     margin: 0.6rem 0 0;
     font-size: 0.83rem;
-    color: #1b5e20;
+    color: var(--dark-success, #1b5e20);
   }
 }
 
@@ -120,15 +120,15 @@ input {
   margin-top: 1rem;
   padding: 0.7rem 1rem;
   font-size: 0.78rem;
-  color: #6d5b46;
-  background: #ede9fe;
+  color: var(--dark-muted, #6d5b46);
+  background: var(--dark-violet-bg, #ede9fe);
   border-radius: 8px;
 }
 
 .empty {
   padding: 2rem;
   text-align: center;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 10px;
-  color: #5d4037;
+  color: var(--dark-text, #5d4037);
 }

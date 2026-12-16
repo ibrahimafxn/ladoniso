@@ -417,9 +417,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-11._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-16._
 
-**Synthèse** : 118 endpoints répartis sur 26 controllers.
+**Synthèse** : 122 endpoints répartis sur 27 controllers.
 
 ### AdminController
 
@@ -637,6 +637,15 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `DELETE` | `/api/v2/push/subscriptions` | `unregister` | — | — |
 | `GET` | `/api/v2/push/subscriptions/me` | `listMine` | — | — |
 | `GET` | `/api/v2/push/vapid-public-key` | `publicKey` | — | — |
+
+### SchoolAlertsController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `POST` | `/api/v1/notifications/appel` | `remindAttendance` | — | — |
+| `POST` | `/api/v1/notifications/bulletin` | `announceReport` | — | — |
+| `POST` | `/api/v2/notifications/appel` | `remindAttendance` | — | — |
+| `POST` | `/api/v2/notifications/bulletin` | `announceReport` | — | — |
 
 ### SchoolsPublicController
 

@@ -113,137 +113,157 @@
 
     @if (configurationCampagneVisible()) {
       <div id="configuration-campagne" class="dos-campagne-contenu">
-        @if (campagnesChargees()) {
-          <p class="dos-portail" [attr.data-ouvert]="campagneAccessible() ? 'oui' : 'non'">
+        @if (campagnesErreur()) {
+          <button type="button" class="dos-btn" (click)="chargerCampagnes()">
+            Recharger les campagnes
+          </button>
+        } @else if (campagnesChargees()) {
+          <p
+            class="dos-portail"
+            role="status"
+            [attr.data-ouvert]="campagneAccessible() ? 'oui' : 'non'"
+          >
             @if (campagneAccessible()) {
-              Campagne accessible : les familles peuvent déposer les demandes sélectionnées pour
-              {{ anneeCampagne() }}.
-            } @else if (!campagne()) {
-              Aucune campagne n'existe pour {{ anneeCampagne() }} — le portail public refuse tout
-              dépôt. Ouvrez-la ci-dessous pour que les familles puissent s'inscrire.
+              Les familles peuvent déposer pour {{ anneeCampagne() }}.
+            } @else if (campagneSelectionnee()?.anneeScol === anneeCampagne()) {
+              Les dates de la campagne {{ anneeCampagne() }} ne permettent pas de dépôt
+              actuellement.
             } @else {
-              Campagne inaccessible pour {{ anneeCampagne() }} : vérifiez son ouverture et ses
-              dates.
+              {{ anneeCampagne() }} en préparation. Aucun dépôt pour cette année.
             }
           </p>
         }
-
-        <label class="dos-label">
-          Année de la campagne
-          <select
-            [ngModel]="anneeCampagne()"
-            (ngModelChange)="changerAnneeCampagne($event)"
-            name="anneeCampagne"
-          >
-            @for (annee of anneesCampagne(); track annee) {
-              <option [value]="annee">{{ annee }}</option>
-            }
-          </select>
-          <small class="dos-help">
-            Une campagne prépare la rentrée à venir. L'année en cours est
-            {{ anneeActiveEcole() || '—' }}.
-          </small>
-        </label>
-
-        <label class="dos-check">
-          <input
-            type="checkbox"
-            [ngModel]="campagneOuverte()"
-            (ngModelChange)="campagneOuverte.set($event)"
-            name="campagneOuverte"
-          />
-          Accepter des demandes pour {{ anneeCampagne() || '—' }}
-        </label>
-
-        <fieldset class="dos-fieldset">
-          <legend>Demandes acceptées</legend>
-          @for (
-            mode of [
-              { value: 'INSCRIPTION', label: 'Premières inscriptions seulement' },
-              { value: 'REINSCRIPTION', label: 'Réinscriptions seulement' },
-              { value: 'TOUTES', label: 'Inscriptions et réinscriptions' },
-            ];
-            track mode.value
-          ) {
-            <label class="dos-check"
-              ><input
-                type="radio"
-                name="modeCampagne"
-                [value]="mode.value"
-                [ngModel]="campagneMode()"
-                (ngModelChange)="changerModeCampagne($event)"
-              />
-              {{ mode.label }}</label
+        <fieldset
+          class="dos-campagne-form"
+          [disabled]="!campagnesChargees() || campagnesErreur() || enregistrementCampagne()"
+        >
+          <label class="dos-label">
+            Année de la campagne
+            <select
+              [ngModel]="anneeCampagne()"
+              (ngModelChange)="changerAnneeCampagne($event)"
+              name="anneeCampagne"
             >
+              @for (annee of anneesCampagne(); track annee) {
+                <option [value]="annee">{{ annee }}</option>
+              }
+            </select>
+            <small class="dos-help">
+              Année scolaire active — {{ anneeActiveEcole() || '—' }}. La validation définitive
+              exige cette année.
+            </small>
+          </label>
+
+          <label class="dos-check">
+            <input
+              type="checkbox"
+              [ngModel]="campagneOuverte()"
+              (ngModelChange)="campagneOuverte.set($event)"
+              name="campagneOuverte"
+            />
+            Ouvrir les dépôts pour {{ anneeCampagne() || '—' }}
+          </label>
+          @if (campagneOuverte() && autresOuvertes().length) {
+            <p class="dos-help">
+              Enregistrer fermera immédiatement les dépôts pour {{ autresOuvertes().join(', ') }}.
+              Les réglages seront conservés.
+            </p>
+          } @else if (!campagneOuverte()) {
+            <p class="dos-help">
+              Vous pouvez enregistrer cette campagne en préparation sans ouvrir les dépôts.
+            </p>
           }
-        </fieldset>
-        <details>
-          <summary>Dates d’ouverture et de fermeture (facultatif)</summary>
-          <p class="dos-help">
-            Heures UTC, identiques à l’heure d’Abidjan. Sans date, l’interrupteur d’ouverture fait
-            foi.
-          </p>
-          <div class="dos-frais">
-            <label
-              >Ouverture<input
-                type="datetime-local"
-                [ngModel]="campagneDatesOuverture()"
-                (ngModelChange)="campagneDatesOuverture.set($event)"
-                name="dateOuverture"
-            /></label>
-            <label
-              >Fermeture<input
-                type="datetime-local"
-                [ngModel]="campagneDatesFermeture()"
-                (ngModelChange)="campagneDatesFermeture.set($event)"
-                name="dateFermeture"
-            /></label>
-          </div>
-        </details>
 
-        <fieldset class="dos-fieldset">
-          <legend>Frais d’inscription (FCFA)</legend>
-          <p class="dos-help">
-            Annoncés aux familles avant la saisie du dossier, et repris dans les relances. Laissés
-            vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la
-            direction.
-          </p>
-          <div class="dos-frais">
-            <label>
-              Première inscription
-              <input
-                type="number"
-                min="0"
-                inputmode="numeric"
-                [ngModel]="fraisInscription()"
-                (ngModelChange)="fraisInscription.set($event)"
-                name="fraisInscription"
-              />
-            </label>
-            <label>
-              Réinscription
-              <input
-                type="number"
-                min="0"
-                inputmode="numeric"
-                [ngModel]="fraisReinscription()"
-                (ngModelChange)="fraisReinscription.set($event)"
-                name="fraisReinscription"
-              />
-            </label>
+          <fieldset class="dos-fieldset">
+            <legend>Demandes acceptées</legend>
+            @for (
+              mode of [
+                { value: 'INSCRIPTION', label: 'Premières inscriptions seulement' },
+                { value: 'REINSCRIPTION', label: 'Réinscriptions seulement' },
+                { value: 'TOUTES', label: 'Inscriptions et réinscriptions' },
+              ];
+              track mode.value
+            ) {
+              <label class="dos-check"
+                ><input
+                  type="radio"
+                  name="modeCampagne"
+                  [value]="mode.value"
+                  [ngModel]="campagneMode()"
+                  (ngModelChange)="changerModeCampagne($event)"
+                />
+                {{ mode.label }}</label
+              >
+            }
+          </fieldset>
+          <details>
+            <summary>Dates d’ouverture et de fermeture (facultatif)</summary>
+            <p class="dos-help">
+              Heures UTC, identiques à l’heure d’Abidjan. Sans date, l’interrupteur d’ouverture fait
+              foi.
+            </p>
+            <div class="dos-frais">
+              <label
+                >Ouverture<input
+                  type="datetime-local"
+                  [ngModel]="campagneDatesOuverture()"
+                  (ngModelChange)="campagneDatesOuverture.set($event)"
+                  name="dateOuverture"
+              /></label>
+              <label
+                >Fermeture<input
+                  type="datetime-local"
+                  [ngModel]="campagneDatesFermeture()"
+                  (ngModelChange)="campagneDatesFermeture.set($event)"
+                  name="dateFermeture"
+              /></label>
+            </div>
+          </details>
+
+          <fieldset class="dos-fieldset">
+            <legend>Frais d’inscription (FCFA)</legend>
+            <p class="dos-help">
+              Annoncés aux familles avant la saisie du dossier, et repris dans les relances. Laissés
+              vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la
+              direction.
+            </p>
+            <div class="dos-frais">
+              <label>
+                Première inscription
+                <input
+                  type="number"
+                  min="0"
+                  inputmode="numeric"
+                  [ngModel]="fraisInscription()"
+                  (ngModelChange)="fraisInscription.set($event)"
+                  name="fraisInscription"
+                />
+              </label>
+              <label>
+                Réinscription
+                <input
+                  type="number"
+                  min="0"
+                  inputmode="numeric"
+                  [ngModel]="fraisReinscription()"
+                  (ngModelChange)="fraisReinscription.set($event)"
+                  name="fraisReinscription"
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="dos-campagne-actions">
+            <button
+              type="button"
+              class="dos-btn"
+              dnActionButton="save"
+              (click)="enregistrerCampagne()"
+            >
+              {{ enregistrementCampagne() ? 'Enregistrement…' : 'Enregistrer la campagne' }}
+            </button>
           </div>
         </fieldset>
-
-        <div class="dos-campagne-actions">
-          <button
-            type="button"
-            class="dos-btn"
-            dnActionButton="save"
-            (click)="enregistrerCampagne()"
-          >
-            Enregistrer la campagne
-          </button>
-        </div>
       </div>
     }
   </section>
@@ -380,6 +400,14 @@
                         dossier.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription'
                       }}
                     </span>
+                    @if (
+                      dossier.preuveEnAttente &&
+                      !['REFUSE', 'ANNULE', 'INSCRIT'].includes(dossier.statut)
+                    ) {
+                      <span class="dos-badge">Preuve à vérifier</span>
+                    } @else if (dossier.versementConfirme) {
+                      <span class="dos-badge" data-ton="succes">Versement confirmé</span>
+                    }
                     <span class="dos-meta"
                       >Reçu le {{ dossier.createdAt | date: 'dd-MM-yyyy' }}</span
                     >
@@ -432,6 +460,14 @@
                   <span class="dos-badge" [attr.data-ton]="tonStatut(dossier.statut)">
                     {{ libelleStatut(dossier.statut) }}
                   </span>
+                  @if (
+                    dossier.preuveEnAttente &&
+                    !['REFUSE', 'ANNULE', 'INSCRIT'].includes(dossier.statut)
+                  ) {
+                    <span class="dos-badge">Preuve à vérifier</span>
+                  } @else if (dossier.versementConfirme) {
+                    <span class="dos-badge" data-ton="succes">Versement confirmé</span>
+                  }
                 </td>
                 <td data-label="Reçu le">{{ dossier.createdAt | date: 'dd-MM-yyyy' }}</td>
                 <td class="dos-cell-actions" data-label="Actions">

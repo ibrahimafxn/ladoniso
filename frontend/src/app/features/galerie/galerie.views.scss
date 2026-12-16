@@ -57,7 +57,7 @@
 .blog-hero-btn {
   display: inline-flex;
   padding: 0.45rem 1.1rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   color: var(--gl-slate-900);
   border-radius: 999px;
   font-size: 0.8rem;
@@ -66,7 +66,7 @@
   transition: all 0.15s;
   &:hover {
     background: var(--gl-teal);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 }
 
@@ -103,7 +103,7 @@
   border-radius: var(--gl-radius);
   overflow: hidden;
   cursor: pointer;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   box-shadow: var(--gl-shadow);
   transition: box-shadow 0.15s;
   animation: fadeUp 0.3s both;
@@ -160,7 +160,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.9));
   border: none;
   color: var(--gl-slate-900);
   font-size: 0.9rem;
@@ -169,7 +169,7 @@
   align-items: center;
   justify-content: center;
   &:hover {
-    background: #fff;
+    background: var(--dark-surface, #fff);
   }
 }
 .blog-album-delete-btn {
@@ -238,7 +238,7 @@
   padding: 0.42rem 1rem;
   border-radius: 999px;
   background: var(--gl-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   border: none;
   font-size: 0.8rem;
   font-weight: 700;
@@ -381,7 +381,7 @@
   transition: background 0.15s;
   padding: 0;
   &.active {
-    background: #fff;
+    background: var(--dark-surface, #fff);
   }
 }
 
@@ -449,7 +449,7 @@
 }
 
 .polaroid-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   padding: 0.6rem 0.6rem 0.25rem;
   box-shadow:
     0 4px 16px rgba(15, 23, 42, 0.12),
@@ -490,7 +490,7 @@
   position: absolute;
   top: 0.3rem;
   right: 0.3rem;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.85));
   border: none;
   border-radius: 50%;
   width: 24px;
@@ -649,7 +649,7 @@
   justify-content: center;
 }
 .partage-modal {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--gl-radius);
   padding: 1.5rem;
   width: min(420px, 92vw);
@@ -712,7 +712,7 @@
 .partage-copy-btn {
   padding: 0.5rem 0.9rem;
   background: var(--gl-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   border: none;
   font-size: 0.78rem;
   font-weight: 700;
@@ -1005,7 +1005,7 @@
   min-height: 44px;
   padding: 0.65rem 1.1rem;
   background: var(--gl-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   border: none;
   border-radius: 10px;
   font-size: 0.9rem;
@@ -1029,7 +1029,7 @@
 .btn-secondary {
   padding: 0.5rem 1rem;
   background: var(--gl-slate-50);
-  color: #475569;
+  color: var(--dark-text, #475569);
   border: 1.5px solid var(--gl-slate-200);
   border-radius: 8px;
   font-size: 0.85rem;

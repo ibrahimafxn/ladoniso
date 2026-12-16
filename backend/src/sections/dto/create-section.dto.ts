@@ -2,7 +2,7 @@ import {
   IsEnum,
   IsMongoId,
   IsNotEmpty,
-  IsNumber,
+  IsInt,
   IsOptional,
   IsString,
   Max,
@@ -31,7 +31,7 @@ export class CreateSectionDto {
   enseignantId?: string;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(80)
   capacite?: number;

@@ -23,6 +23,58 @@ function chain<T>(value: T) {
 }
 
 describe('AideMaisonService', () => {
+  it.each([
+    { publish: false, alreadyPublished: false, expected: 0 },
+    { publish: true, alreadyPublished: false, expected: 1 },
+    { publish: true, alreadyPublished: true, expected: 0 },
+  ])(
+    'alerte uniquement à la première publication de l’activité %o',
+    async ({ publish, alreadyPublished, expected }) => {
+      const id = new Types.ObjectId();
+      const eleveId = new Types.ObjectId();
+      const ecoleId = new Types.ObjectId().toString();
+      const guideId = new Types.ObjectId();
+      const publications = { notify: jest.fn() };
+      const service = new AideMaisonService(
+        {
+          findOne: () =>
+            chain({ _id: guideId, statut: StatutGuidePedagogique.VALIDE }),
+        } as never,
+        {
+          findOne: () =>
+            chain({
+              eleveId,
+              guideId,
+              publieLe: alreadyPublished ? new Date() : null,
+            }),
+          findByIdAndUpdate: () => chain({ _id: id }),
+        } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        publications as never,
+      );
+      await service.validateRecommendation(
+        String(id),
+        ecoleId,
+        String(new Types.ObjectId()),
+        publish,
+      );
+      expect(publications.notify).toHaveBeenCalledTimes(expected);
+      if (expected)
+        expect(publications.notify).toHaveBeenCalledWith(ecoleId, String(id), {
+          type: 'DEVOIR_AJOUTE',
+          eleveId: String(eleveId),
+        });
+    },
+  );
+
   const ecoleId = new Types.ObjectId();
   const eleveId = new Types.ObjectId();
   const userId = new Types.ObjectId();
@@ -147,6 +199,7 @@ describe('AideMaisonService', () => {
       sectionAccess as never,
       aiPrompt as never,
       iaGateway as never,
+      { notify: jest.fn() } as never,
     );
 
     const result = await service.runDiagnosticsForEleve(
@@ -384,6 +437,7 @@ describe('AideMaisonService', () => {
       { getSectionIdsForUser: jest.fn().mockResolvedValue(null) } as never,
       aiPrompt as never,
       iaGateway as never,
+      { notify: jest.fn() } as never,
     );
 
     const profil = await service.buildProfilEleveIa(

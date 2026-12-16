@@ -37,6 +37,13 @@ export class TokenStorageService {
     // de session super-admin orpheline en stockage.
     localStorage.removeItem(IMPERSONATION_ORIGIN_KEY);
     localStorage.removeItem(IMPERSONATION_CONTEXT_KEY);
+    // Supprimer les données familiales sur les appareils partagés.
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && /^(parent-summary|aide-maison|parent-selected-child):/.test(key)) {
+        localStorage.removeItem(key);
+      }
+    }
   }
 
   hasAccessToken(): boolean {

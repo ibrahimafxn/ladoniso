@@ -49,6 +49,12 @@ describe('NotificationsApiService', () => {
       message: true,
       evenement: true,
       devoir: true,
+      acquis: true,
+      bulletin: true,
+      paiement: true,
+      securite: true,
+      administratif: true,
+      institutionnel: true,
     } satisfies NotificationSettings);
 
     service.updateSettings('ecole-1', { photo: true }).subscribe((settings) => {
@@ -67,6 +73,12 @@ describe('NotificationsApiService', () => {
       message: true,
       evenement: true,
       devoir: true,
+      acquis: true,
+      bulletin: true,
+      paiement: true,
+      securite: true,
+      administratif: true,
+      institutionnel: true,
     } satisfies NotificationSettings);
   });
 

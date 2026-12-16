@@ -1,3 +1,4 @@
+import { createRequestScope } from '../../shared/utils/request-scope';
 import {
   Component,
   EventEmitter,
@@ -12,8 +13,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AppendToBodyDirective } from '../../shared/append-to-body/append-to-body.directive';
 import { Eleve } from '../../core/services/eleves-api.service';
-import { ParentApiService } from '../../core/services/parent-api.service';
-import { ResponsableLegal } from '../../core/services/famille-api.service';
+import { FamilleApiService, ResponsableLegal } from '../../core/services/famille-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { TranslationService } from '../../core/services/translation.service';
 
@@ -48,39 +48,36 @@ export class AuroreProfileSheetComponent implements OnChanges {
   @Input() ecoleNom = '';
   @Output() closed = new EventEmitter<void>();
 
-  private parentApi = inject(ParentApiService);
+  private famille = inject(FamilleApiService);
+  private readonly reads = createRequestScope();
+  readonly failed = signal(false);
   readonly preferences = inject(PreferencesService);
   readonly ts = inject(TranslationService);
 
   readonly responsables = signal<ResponsableLegal[]>([]);
   readonly loading = signal(false);
   readonly plusServices = PLUS_SERVICES;
-  private lastLoadedFor: string | null = null;
-
   ngOnChanges(changes: SimpleChanges): void {
-    // `eleve` peut arriver après `open` (ouverture rapide, avant la fin du
-    // chargement des enfants côté topbar) : on réagit aux deux entrées.
-    if (
-      (changes['open'] || changes['eleve']) &&
-      this.open &&
-      this.eleve &&
-      this.lastLoadedFor !== this.eleve._id
-    ) {
-      this.loadResponsables(this.eleve._id);
-    }
-  }
-
-  private loadResponsables(eleveId: string): void {
+    if (!changes['open'] && !changes['eleve']) return;
+    this.reads.cancel();
+    this.responsables.set([]);
+    this.failed.set(false);
+    this.loading.set(false);
+    if (!this.open || !this.eleve) return;
     this.loading.set(true);
-    const now = new Date();
-    this.parentApi.getSummary(eleveId, now.getFullYear(), now.getMonth() + 1).subscribe({
-      next: (summary) => {
-        this.responsables.set(summary.responsables ?? []);
-        this.lastLoadedFor = eleveId;
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+    this.famille
+      .getResponsables(this.eleve._id)
+      .pipe(this.reads.untilCancelled())
+      .subscribe({
+        next: (responsables) => {
+          this.responsables.set(responsables);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
   close(): void {

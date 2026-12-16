@@ -132,6 +132,9 @@ const SERVICE_SCOPED = new Set<string>([
    * Le dépôt connecté, lui, résout l'école par le slug comme la route
    * publique dont il est le doublon.
    */
+  // École et parentIds contrôlés dans enfantsReinscription et deposer.
+  'GET portail-famille/reinscription/:slug/enfants',
+  'POST portail-famille/reinscription/:slug/:eleveId',
   'GET portail-famille/dossiers/:id',
   'GET portail-famille/dossiers/:id/autorisations',
   'GET portail-famille/dossiers/:id/completude',

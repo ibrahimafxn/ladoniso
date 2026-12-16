@@ -1,3 +1,4 @@
+import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -65,6 +66,7 @@ export interface ParentSummary {
   latestPhotos: GaleriePhoto[];
   latestMessages: Message[];
   nextEvent: Evenement | null;
+  upcomingEvents?: Evenement[];
   todayActivities: Evenement[];
   cantineHistory: CantineHistoryItem[];
   alerts: ParentAlert[];
@@ -139,9 +141,12 @@ export class ParentApiService {
     return this.http.get<BilanSemaineData>(`${this.base}/bilan-semaine/${eleveId}`, { params });
   }
 
-  getSummary(eleveId: string, annee: number, mois: number) {
+  getSummary(eleveId: string, annee: number, mois: number, background = false) {
     const params = new HttpParams().set('annee', annee).set('mois', mois);
-    return this.http.get<ParentSummary>(`${this.base}/summary/${eleveId}`, { params });
+    return this.http.get<ParentSummary>(`${this.base}/summary/${eleveId}`, {
+      params,
+      context: sharedRead(background),
+    });
   }
 
   assistantIa(eleveId: string, payload: { objectif: AssistantIaObjectif; question?: string }) {

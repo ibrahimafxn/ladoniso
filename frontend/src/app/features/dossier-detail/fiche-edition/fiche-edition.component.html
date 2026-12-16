@@ -1,26 +1,27 @@
 <section class="fe-card">
   <header class="fe-tete">
     <div>
-      <h2>Fiche de l’enfant</h2>
+      <h2>Enfant et famille</h2>
       <p class="fe-help">
-        @if (cible() === 'DOSSIER') {
-          Corrigez ce que la famille a saisi en ligne. Tant que l’enfant n’est pas inscrit, c’est le
-          dossier qui fait foi.
+        @if (cible() === 'ELEVE') {
+          Les modifications s’appliquent à la fiche élève.
         } @else {
-          L’enfant est inscrit : sa fiche élève est désormais la source de vérité, et c’est elle que
-          le score de complétude lit.
+          Identité, scolarité demandée, responsables et contacts.
         }
       </p>
     </div>
-    <button
-      type="button"
-      class="fe-btn-secondaire"
-      [dnActionButton]="ouvert() ? 'cancel' : 'edit'"
-      (click)="basculer()"
-    >
-      {{ ouvert() ? 'Fermer' : 'Modifier la fiche' }}
-    </button>
+    @if (dossier().statut !== 'REFUSE' && dossier().statut !== 'ANNULE') {
+      <button
+        type="button"
+        class="fe-btn-secondaire"
+        [dnActionButton]="ouvert() ? 'cancel' : 'edit'"
+        (click)="basculer()"
+      >
+        {{ ouvert() ? 'Fermer' : 'Modifier la fiche' }}
+      </button>
+    }
   </header>
+  <div [hidden]="ouvert()"><ng-content /></div>
 
   @if (ouvert()) {
     <div class="fe-corps">
@@ -148,6 +149,12 @@
 
         @for (responsable of responsables(); track $index) {
           <div class="fe-ligne">
+            @if (responsable.emailConnexion) {
+              <p class="fe-help">
+                Le nom, le prénom, le téléphone, l’adresse postale et la situation familiale sont
+                partagés avec le compte parent et ses autres fiches dans cette école.
+              </p>
+            }
             <div class="fe-grille">
               <label class="fe-champ">
                 Lien
@@ -189,8 +196,14 @@
                   placeholder="+223 XX XX XX XX"
                 />
               </label>
+              @if (responsable.emailConnexion; as connexion) {
+                <label class="fe-champ">
+                  E-mail de connexion (lecture seule)
+                  <input type="email" readonly [value]="connexion" />
+                </label>
+              }
               <label class="fe-champ">
-                Courriel
+                E-mail de contact
                 <input
                   type="email"
                   [ngModel]="responsable.email"
@@ -228,14 +241,18 @@
                 />
                 Autorité parentale
               </label>
-              <button
-                type="button"
-                class="fe-btn-retrait"
-                dnActionButton="delete"
-                (click)="retirerResponsable($index)"
-              >
-                Retirer
-              </button>
+              @if (responsable.emailConnexion) {
+                <small>Pour retirer ce responsable, utilisez la fiche élève.</small>
+              } @else {
+                <button
+                  type="button"
+                  class="fe-btn-retrait"
+                  dnActionButton="delete"
+                  (click)="retirerResponsable($index)"
+                >
+                  Retirer
+                </button>
+              }
             </div>
           </div>
         } @empty {

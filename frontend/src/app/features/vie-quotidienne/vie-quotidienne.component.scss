@@ -18,7 +18,7 @@
 
 /* ─ Mobile-first ─ */
 .vq-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 16px;
   box-shadow: var(--op-shadow);
   overflow: hidden;
@@ -160,7 +160,7 @@
   margin: 0.85rem 1rem;
   padding: 0.8rem 1rem;
   background: var(--op-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   border: none;
   border-radius: 12px;
   font-size: 1rem;

@@ -32,7 +32,9 @@
             <span class="me-gauge__emoji me-gauge__emoji--seul">{{ m.emoji }}</span>
           } @else {
             <span class="me-gauge__emoji">{{ m.emoji }}</span>
-            <span class="me-gauge__score" [style.color]="m.couleur">{{ m.score }}</span>
+            <span class="me-gauge__score" [style.color]="'var(--dark-text, ' + m.couleur + ')'">{{
+              m.score
+            }}</span>
             <span class="me-gauge__max">/ 100</span>
           }
         </div>

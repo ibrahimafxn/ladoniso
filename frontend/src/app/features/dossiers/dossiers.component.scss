@@ -18,7 +18,7 @@
   --dos-border: var(--color-border, #d7c8b2);
   --dos-muted: var(--color-text-light, #5d6a5f);
   --dos-brand: var(--color-primary, #16603f);
-  --dos-on-brand: #ffffff;
+  --dos-on-brand: var(--dark-on-primary, #ffffff);
   --dos-focus-ring: color-mix(in srgb, var(--dos-brand) 28%, transparent);
   --dos-open-bg: color-mix(in srgb, #38bdf8 10%, var(--dos-surface));
   --dos-open-text: #135c96;
@@ -355,7 +355,7 @@
   border: 1px solid color-mix(in srgb, var(--dos-brand) 18%, var(--border, var(--color-border)));
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--dos-surface) 94%, white),
+    color-mix(in srgb, var(--dos-surface) 94%, var(--dark-surface, white)),
     color-mix(in srgb, var(--dos-surface-muted) 92%, var(--dos-surface))
   );
   color: color-mix(in srgb, var(--color-text) 86%, var(--dos-brand));
@@ -387,8 +387,8 @@
 
   &[data-statut='LISTE_ATTENTE'] {
     border-color: color-mix(in srgb, #f59e0b 38%, var(--border, var(--color-border)));
-    background: linear-gradient(180deg, #fff7ed, #fffbeb);
-    color: #92400e;
+    background: linear-gradient(180deg, var(--dark-warning-bg, #fff7ed), var(--dark-warning-bg, #fffbeb));
+    color: var(--dark-warning, #92400e);
   }
 
   &[data-statut='LISTE_ATTENTE'].dos-chip--actif {
@@ -1338,89 +1338,6 @@ td .dos-meta,
   }
 }
 
-.dos-invitation-individuelle-toggle {
-  margin-top: 0.5rem;
-  display: flex;
-  justify-content: center;
-}
-
-/* ── Bannière Haute WhatsApp ── */
-.dos-whatsapp-top-banner {
-  background: linear-gradient(
-    135deg,
-    var(--dos-whatsapp-bg) 0%,
-    color-mix(in srgb, var(--dos-whatsapp-bg) 72%, var(--dos-surface)) 100%
-  );
-  border: 1.5px solid var(--dos-whatsapp-border);
-  border-radius: 16px;
-  padding: 1.15rem 1.35rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  box-shadow: 0 4px 6px -1px rgba(22, 101, 52, 0.08);
-
-  @media (min-width: 768px) {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.dos-whatsapp-top-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-}
-
-.dos-whatsapp-top-icon {
-  font-size: 1.8rem;
-  line-height: 1;
-  flex-shrink: 0;
-  margin-top: 0.15rem;
-}
-
-.dos-whatsapp-top-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-
-  h2 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--dos-whatsapp-title);
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--dos-whatsapp-text);
-    line-height: 1.35;
-  }
-}
-
-.dos-btn--whatsapp-banner {
-  background: var(--dos-whatsapp-action);
-  color: var(--dos-whatsapp-on-action);
-  font-weight: 700;
-  font-size: 0.88rem;
-  padding: 0.65rem 1.15rem;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 4px 6px -1px rgba(21, 128, 61, 0.25);
-  transition:
-    transform 0.15s ease,
-    background 0.15s ease;
-  flex-shrink: 0;
-
-  &:hover {
-    background: var(--dos-whatsapp-action-hover);
-    transform: translateY(-1px);
-  }
-}
-
 /* ── Barème des frais d'inscription ────────────────────────────────── */
 
 .dos-frais {
@@ -1540,6 +1457,15 @@ td .dos-meta,
   align-self: stretch;
   justify-content: center;
   min-height: 44px;
+}
+
+.dos-campagne-form {
+  display: grid;
+  min-inline-size: 0;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  margin: 0;
 }
 
 .dos-campagne-contenu {

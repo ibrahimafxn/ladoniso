@@ -1,4 +1,4 @@
-<div class="page-container np-page j-page">
+<div data-school-surface="page" class="page-container np-page j-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
       <button type="button" class="np-appbar__back" (click)="goBack()">
@@ -26,20 +26,20 @@
     <section class="np-section">
       <div class="j-stats">
         <div class="j-stat">
-          <span class="j-stat__val">{{ countByType('acquis') }}</span>
+          <span class="j-stat__val">{{ counts().acquis }}</span>
           <span class="j-stat__lbl">{{ ts.t('bulletin.competences') | lowercase }}</span>
         </div>
         <div class="j-stat">
-          <span class="j-stat__val">{{ countByType('vie') }}</span>
+          <span class="j-stat__val">{{ counts().vie }}</span>
           <span class="j-stat__lbl">{{ ts.t('parentTimeline.journees') }}</span>
         </div>
         <div class="j-stat">
-          <span class="j-stat__val">{{ countByType('post') }}</span>
+          <span class="j-stat__val">{{ counts().post }}</span>
           <span class="j-stat__lbl">{{ ts.t('parentTimeline.photos') }}</span>
         </div>
-        @if (countByType('appreciation') > 0) {
+        @if (counts().appreciation > 0) {
           <div class="j-stat">
-            <span class="j-stat__val">{{ countByType('appreciation') }}</span>
+            <span class="j-stat__val">{{ counts().appreciation }}</span>
             <span class="j-stat__lbl">{{ ts.t('parentTimeline.appreciations') }}</span>
           </div>
         }
@@ -49,7 +49,12 @@
 
   <div class="j-body">
     @if (error()) {
-      <div class="j-error">{{ error() }}</div>
+      <div class="j-error" role="alert">
+        {{ error() }}
+        @if (!loading()) {
+          <button class="np-btn" (click)="load()">{{ ts.t('common.retry') }}</button>
+        }
+      </div>
     }
 
     @if (loading()) {
@@ -66,7 +71,7 @@
               class="j-pill"
               data-button-action-ignore
               [class.j-pill--active]="filterEnfant() === 'all'"
-              (click)="filterEnfant.set('all')"
+              (click)="setFilter('child', 'all')"
             >
               {{ ts.t('frais.filtreTous') }}
             </button>
@@ -75,7 +80,7 @@
                 class="j-pill"
                 data-button-action-ignore
                 [class.j-pill--active]="filterEnfant() === e._id"
-                (click)="filterEnfant.set(e._id)"
+                (click)="setFilter('child', e._id)"
               >
                 {{ e.prenom }}
               </button>
@@ -89,7 +94,7 @@
             class="j-pill"
             data-button-action-ignore
             [class.j-pill--active]="filterType() === 'all'"
-            (click)="filterType.set('all')"
+            (click)="setFilter('type', 'all')"
           >
             {{ ts.t('parentTimeline.tout') }}
           </button>
@@ -97,7 +102,7 @@
             class="j-pill j-pill--vie"
             data-button-action-ignore
             [class.j-pill--active]="filterType() === 'vie'"
-            (click)="filterType.set('vie')"
+            (click)="setFilter('type', 'vie')"
           >
             😊 {{ ts.t('parentTimeline.maJournee') }}
           </button>
@@ -105,7 +110,7 @@
             class="j-pill j-pill--acquis"
             data-button-action-ignore
             [class.j-pill--active]="filterType() === 'acquis'"
-            (click)="filterType.set('acquis')"
+            (click)="setFilter('type', 'acquis')"
           >
             🎯 {{ ts.t('bulletin.competences') }}
           </button>
@@ -113,7 +118,7 @@
             class="j-pill j-pill--appreciation"
             data-button-action-ignore
             [class.j-pill--active]="filterType() === 'appreciation'"
-            (click)="filterType.set('appreciation')"
+            (click)="setFilter('type', 'appreciation')"
           >
             📝 {{ ts.t('parentTimeline.appreciationsMaj') }}
           </button>
@@ -121,7 +126,7 @@
             class="j-pill j-pill--post"
             data-button-action-ignore
             [class.j-pill--active]="filterType() === 'post'"
-            (click)="filterType.set('post')"
+            (click)="setFilter('type', 'post')"
           >
             📸 {{ ts.t('parentTimeline.photosMaj') }}
           </button>
@@ -130,7 +135,7 @@
     }
 
     <!-- ══ VIDE ═════════════════════════════════════════════════════════════════ -->
-    @if (!loading() && filteredItems().length === 0) {
+    @if (!loading() && !error() && filteredItems().length === 0) {
       <div class="j-empty">
         <div class="j-empty__icon">📭</div>
         <p class="j-empty__text">
@@ -240,15 +245,17 @@
                     @if ((item.photos?.length ?? 0) > 0) {
                       <div class="j-photos">
                         @for (p of item.photos!; track p) {
-                          @if (photoUrlsMap()[p]) {
-                            <img
-                              [src]="photoUrlsMap()[p]"
-                              class="j-photo-thumb"
-                              [alt]="ts.t('parentTimeline.photoActivite')"
-                              loading="lazy"
-                              (click)="lightboxUrl.set(photoUrlsMap()[p])"
-                            />
-                          } @else {
+                          @defer (on viewport) {
+                            @if (photoUrl(item.refId!, p) | async; as url) {
+                              <img
+                                [src]="url"
+                                class="j-photo-thumb"
+                                [alt]="ts.t('parentTimeline.photoActivite')"
+                                loading="lazy"
+                                (click)="lightboxUrl.set(url)"
+                              />
+                            }
+                          } @placeholder {
                             <div class="j-photo-skeleton"></div>
                           }
                         }
@@ -268,6 +275,11 @@
           }
         </div>
       </div>
+    }
+    @if (filteredItems().length > visibleCount()) {
+      <button class="np-btn" (click)="visibleCount.set(visibleCount() + 20)">
+        {{ ts.t('common.showMore') }}
+      </button>
     }
   </div>
 </div>

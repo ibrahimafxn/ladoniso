@@ -1,3 +1,5 @@
+import { enregistrerCampagne } from '../src/inscriptions/configuration-campagne';
+import { estAnneeScolaire } from '../src/common/validators/annee-scolaire.validator';
 /**
  * Ouvre (ou ferme) la campagne d'inscription d'une école.
  *
@@ -22,15 +24,18 @@ import mongoose from 'mongoose';
 import {
   CampagneInscription,
   CampagneInscriptionSchema,
+  CampagneInscriptionDocument,
 } from '../src/inscriptions/campagne-inscription.schema';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 
-const [slug, anneeScol] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const [slug, anneeScol] = process.argv
+  .slice(2)
+  .filter((a) => !a.startsWith('--'));
 const dryRun = process.argv.includes('--dry-run');
 const fermer = process.argv.includes('--fermer');
 
-if (!slug || !/^\d{4}-\d{4}$/.test(anneeScol ?? '')) {
+if (!slug || !estAnneeScolaire(anneeScol)) {
   console.error(
     'Usage : ouvrir-campagne.ts <slug> <AAAA-AAAA> [--fermer] [--dry-run]',
   );
@@ -43,7 +48,7 @@ const SchoolSchema = new mongoose.Schema(
 );
 
 async function main() {
-  await mongoose.connect(MONGO_URI);
+  await mongoose.connect(MONGO_URI, { autoCreate: false, autoIndex: false });
   const db = mongoose.connection;
   console.log(`base   : ${db.name}`);
   console.log(`mode   : ${dryRun ? 'DRY-RUN (aucune écriture)' : 'ÉCRITURE'}`);
@@ -58,7 +63,7 @@ async function main() {
   }
   console.log(`école  : ${school.nom ?? '—'} (${school._id.toString()})`);
 
-  const Campagne = mongoose.model(
+  const Campagne = mongoose.model<CampagneInscriptionDocument>(
     CampagneInscription.name,
     CampagneInscriptionSchema,
   );
@@ -73,14 +78,20 @@ async function main() {
     `avant  : ${avant ? JSON.stringify({ ouverte: avant.ouverte, typesDemandeOuverts: avant.typesDemandeOuverts, niveauxOuverts: avant.niveauxOuverts }) : 'aucune campagne'}`,
   );
 
-  // Exactement le patch que produit l'écran Dossiers : le portail public ne
-  // dépose que des premières inscriptions, et une liste de niveaux vide vaut
-  // « tous les niveaux de l'école ».
+  // Un changement de statut ne réinitialise ni les niveaux ni les types de demande.
   const patch = {
     ouverte: !fermer,
-    typesDemandeOuverts: ['INSCRIPTION'],
-    niveauxOuverts: [],
+    ...(!avant ? { typesDemandeOuverts: ['INSCRIPTION' as const] } : {}),
   };
+  if (!fermer) {
+    const autres = await Campagne.find({
+      ecoleId: school._id,
+      anneeScol: { $ne: anneeScol },
+      ouverte: true,
+    }).distinct('anneeScol');
+    if (autres.length)
+      console.log('Campagnes qui seront mises en préparation', autres);
+  }
   console.log(`patch  : ${JSON.stringify(patch)}`);
 
   if (dryRun) {
@@ -89,21 +100,20 @@ async function main() {
     return;
   }
 
-  const apres = await Campagne.findOneAndUpdate(
-    { ecoleId: school._id, anneeScol },
-    { $set: { ...patch, ecoleId: school._id, anneeScol } },
-    { returnDocument: 'after', upsert: true },
-  )
-    .lean()
-    .exec();
+  const apres = await enregistrerCampagne(
+    Campagne,
+    school._id,
+    anneeScol,
+    patch,
+  );
 
   console.log(
     `après  : ${JSON.stringify({ _id: apres?._id?.toString(), anneeScol: apres?.anneeScol, ouverte: apres?.ouverte, typesDemandeOuverts: apres?.typesDemandeOuverts, niveauxOuverts: apres?.niveauxOuverts })}`,
   );
   console.log(
     fermer
-      ? '🔒 Campagne fermée : le portail public refuse tout dépôt.'
-      : '🔓 Campagne ouverte : le formulaire d’inscription est PUBLIC.',
+      ? 'Campagne fermée pour cette année.'
+      : 'Campagne activée sous réserve de ses dates d’ouverture.',
   );
   await mongoose.disconnect();
 }

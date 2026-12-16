@@ -86,6 +86,12 @@ export class EleveDetailComponent implements OnInit {
   // Responsables légaux
   responsables = signal<ResponsableLegal[]>([]);
   showResponsableForm = signal(false);
+  readonly responsableEdite = signal<ResponsableLegal | null>(null);
+  readonly respErreur = signal<string | null>(null);
+  readonly respConnexion = computed(() => {
+    const r = this.responsableEdite();
+    return r?.emailConnexion ?? this.parents().find((p) => p._id === r?.userId)?.email;
+  });
   respType = signal<TypeResponsable>('pere');
   respPrenom = signal('');
   respNom = signal('');
@@ -105,6 +111,7 @@ export class EleveDetailComponent implements OnInit {
     'Union libre',
   ];
   respLoading = signal(false);
+  readonly respIndisponibles = signal(false);
   respSuccess = signal<string | null>(null);
 
   readonly typeResponsableOptions: TypeResponsable[] = ['pere', 'mere', 'tuteur'];
@@ -123,28 +130,27 @@ export class EleveDetailComponent implements OnInit {
   parentLoading = signal(false);
   parentSuccess = signal<string | null>(null);
 
-  // Responsables père/mère éligibles à la liaison d'un compte. Identifiés
+  // Responsables éligibles à la liaison d'un compte. Identifiés
   // par leur `id` stable (et non leur position dans le tableau) : un ajout
   // ou une suppression concurrente d'un autre responsable ne doit pas
   // risquer de faire pointer la sélection vers le mauvais responsable.
-  responsablesLiables = computed(() =>
-    this.responsables().filter((r) => r.type === 'pere' || r.type === 'mere'),
-  );
+  responsablesLiables = computed(() => this.responsables().filter((r) => !!r.id));
 
   aucunResponsableLiable = computed(() => this.responsablesLiables().length === 0);
 
   filteredParents = computed(() => {
     const q = this.parentSearch().toLowerCase();
     const linked = new Set(this.parents().map((p) => p._id));
-    return this.allParents()
-      .filter((p) => !linked.has(p._id))
-      .filter(
-        (p) =>
-          !q ||
-          p.email.toLowerCase().includes(q) ||
-          (p.nom ?? '').toLowerCase().includes(q) ||
-          (p.prenom ?? '').toLowerCase().includes(q),
-      );
+    return [
+      ...this.parents().filter((p) => !p.responsableType),
+      ...this.allParents().filter((p) => !linked.has(p._id)),
+    ].filter(
+      (p) =>
+        !q ||
+        p.email.toLowerCase().includes(q) ||
+        (p.nom ?? '').toLowerCase().includes(q) ||
+        (p.prenom ?? '').toLowerCase().includes(q),
+    );
   });
 
   isNewParent = computed(() => this.selectedParentId() === 'new');
@@ -636,7 +642,16 @@ export class EleveDetailComponent implements OnInit {
         // des informations de sécurité utiles à la sortie des classes.
         if (!this.isFieldStaffOnly()) {
           this.loadParents();
-          this.loadResponsables();
+          // La direction reçoit déjà les coordonnées déchiffrées dans la fiche.
+          if (
+            (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')) &&
+            data.responsablesLegaux
+          ) {
+            this.responsables.set(
+              data.responsablesLegaux.map(({ _id, ...r }) => ({ ...r, id: _id })),
+            );
+            this.respIndisponibles.set(false);
+          } else this.loadResponsables();
         }
         this.loadPersonnesAutorisees();
         this.loadConsentement();
@@ -689,9 +704,15 @@ export class EleveDetailComponent implements OnInit {
   }
 
   loadResponsables() {
+    this.respIndisponibles.set(true);
+    this.respErreur.set(null);
     this.familleApi.getResponsables(this.id).subscribe({
-      next: (data) => this.responsables.set(data),
-      error: () => {},
+      next: (data) => {
+        this.responsables.set(data);
+        this.respIndisponibles.set(false);
+        this.respErreur.set(null);
+      },
+      error: () => this.respErreur.set('Impossible de charger les responsables légaux.'),
     });
   }
 
@@ -711,45 +732,84 @@ export class EleveDetailComponent implements OnInit {
     return this.typeResponsableLabel(type);
   }
 
-  async addResponsable(): Promise<void> {
-    if (!this.respPrenom() || !this.respNom()) return;
+  ouvrirResponsable(r?: ResponsableLegal): void {
+    this.showParentForm.set(false);
+    this.respSuccess.set(null);
+    this.respErreur.set(null);
+    this.responsableEdite.set(r ?? null);
+    this.respType.set(r?.type ?? 'pere');
+    this.respPrenom.set(r?.prenom ?? '');
+    this.respNom.set(r?.nom ?? '');
+    this.respTelephone.set(r?.telephone ?? '');
+    this.respEmail.set(r?.email ?? '');
+    this.respAdresse.set(r?.adresse ?? '');
+    this.respSituation.set(r?.situationFamiliale ?? '');
+    this.respAutorite.set(r?.autoriteParentale ?? true);
+    this.showResponsableForm.set(true);
+    document
+      .getElementById('ed-section-responsables')
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }
+
+  fermerResponsable(): void {
+    this.showResponsableForm.set(false);
+    this.responsableEdite.set(null);
+    this.respErreur.set(null);
+  }
+
+  async enregistrerResponsable(): Promise<void> {
+    const original = this.responsableEdite();
+    const valeur: ResponsableLegal = {
+      ...original,
+      type: this.respType(),
+      prenom: this.respPrenom().trim(),
+      nom: this.respNom().trim(),
+      telephone: this.respTelephone().trim() || null,
+      email: this.respEmail().trim() || null,
+      adresse: this.respAdresse().trim() || null,
+      situationFamiliale: this.respSituation().trim() || null,
+      autoriteParentale: this.respAutorite(),
+    };
+    if (this.respIndisponibles() || this.respLoading() || !valeur.prenom || !valeur.nom) return;
     const ok = await this.confirmSvc.confirm({
-      title: 'Ajouter un responsable',
-      message: `Ajouter ${this.typeLabel(this.respType())} ${this.respPrenom()} ${this.respNom()} ?`,
+      title: original ? 'Modifier le responsable' : 'Ajouter un responsable',
+      message: `${original ? 'Enregistrer les modifications pour' : 'Ajouter'} ${valeur.prenom} ${valeur.nom} (${this.typeLabel(valeur.type)}) ?`,
     });
     if (!ok) return;
+    const liste = [...this.responsables()];
+    if (original) {
+      const index = liste.findIndex((r) => (original.id ? r.id === original.id : r === original));
+      if (index < 0 || liste[index].userId !== original.userId) {
+        this.respErreur.set('Le lien avec ce responsable a changé. Rechargez la fiche.');
+        return;
+      }
+      liste[index] = valeur;
+    } else liste.push(valeur);
+    this.sauverResponsables(
+      liste,
+      original ? 'Responsable modifié.' : this.ts.t('eleveDetail.succesResponsable'),
+    );
+  }
 
-    const liste = [
-      ...this.responsables(),
-      {
-        type: this.respType(),
-        prenom: this.respPrenom(),
-        nom: this.respNom(),
-        telephone: this.respTelephone() || null,
-        email: this.respEmail() || null,
-        adresse: this.respAdresse() || null,
-        situationFamiliale: this.respSituation() || null,
-        autoriteParentale: this.respAutorite(),
-      } as ResponsableLegal,
-    ];
-
+  private sauverResponsables(liste: ResponsableLegal[], message: string): void {
+    this.respErreur.set(null);
+    this.respSuccess.set(null);
     this.respLoading.set(true);
     this.familleApi.updateResponsables(this.id, liste).subscribe({
       next: (data) => {
         this.responsables.set(data);
-        this.respSuccess.set(this.ts.t('eleveDetail.succesResponsable'));
-        this.showResponsableForm.set(false);
-        this.respPrenom.set('');
-        this.respNom.set('');
-        this.respTelephone.set('');
-        this.respEmail.set('');
-        this.respAdresse.set('');
-        this.respSituation.set('');
-        this.respAutorite.set(true);
+        this.fermerResponsable();
+        this.respSuccess.set(message);
         this.respLoading.set(false);
+        this.allParents.set([]);
+        this.loadParents();
       },
-      error: () => {
-        this.error.set("Impossible d'ajouter le responsable.");
+      error: (err: HttpErrorResponse) => {
+        const raison = err.error?.message;
+        this.respErreur.set(
+          (Array.isArray(raison) ? raison.join(' ') : raison) ||
+            'Impossible d’enregistrer les responsables.',
+        );
         this.respLoading.set(false);
       },
     });
@@ -757,36 +817,29 @@ export class EleveDetailComponent implements OnInit {
 
   async removeResponsable(index: number): Promise<void> {
     const r = this.responsables()[index];
+    if (!r || this.respIndisponibles() || this.respLoading()) return;
     const ok = await this.confirmSvc.confirm({
       title: 'Supprimer le responsable',
-      message: `Supprimer ${this.typeLabel(r.type)} ${r.prenom} ${r.nom} ?`,
+      message: `Supprimer ${this.typeLabel(r.type)} ${r.prenom} ${r.nom} ?${r.userId ? ' Son compte perdra l’accès à cet enfant.' : ''}`,
       confirmLabel: 'Supprimer',
       type: 'danger',
     });
-    if (!ok) return;
-    const liste = this.responsables().filter((_, i) => i !== index);
-    this.familleApi.updateResponsables(this.id, liste).subscribe({
-      next: (data) => this.responsables.set(data),
-      error: () => this.error.set('Impossible de supprimer le responsable.'),
-    });
+    if (!ok || !this.responsables().includes(r)) return;
+    this.sauverResponsables(
+      this.responsables().filter((v) => v !== r),
+      'Responsable supprimé.',
+    );
   }
 
   loadParents() {
     this.familleApi.getParents(this.id).subscribe({
       next: (data) => this.parents.set(data),
-      error: () => {},
+      error: () => this.error.set('Impossible d’actualiser la liste des comptes parents.'),
     });
   }
 
-  allerAjouterResponsable(): void {
-    this.showParentForm.set(false);
-    this.showResponsableForm.set(true);
-    document
-      .getElementById('ed-section-responsables')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   openParentForm() {
+    this.fermerResponsable();
     this.showParentForm.set(!this.showParentForm());
     if (this.showParentForm() && this.allParents().length === 0) {
       this.familleApi
@@ -828,7 +881,7 @@ export class EleveDetailComponent implements OnInit {
       email = this.parentEmail();
       label = email;
     } else {
-      const p = this.allParents().find((p) => p._id === sel);
+      const p = this.filteredParents().find((p) => p._id === sel);
       if (!p) return;
       email = p.email;
       label = `${p.prenom ?? ''} ${p.nom ?? ''} (${p.email})`.trim();
@@ -838,6 +891,7 @@ export class EleveDetailComponent implements OnInit {
     if (!responsable) return;
     const responsableLabel = `${this.typeLabel(responsable.type)} (${responsable.prenom} ${responsable.nom})`;
     const remplace = !!responsable.userId;
+    const precedent = this.parents().find((p) => p._id === responsable.userId);
 
     const ok = await this.confirmSvc.confirm({
       title:
@@ -851,6 +905,7 @@ export class EleveDetailComponent implements OnInit {
       } ${label} ${this.ts.t('eleves.pourResponsable')} ${responsableLabel}.${
         remplace ? ' ' + this.ts.t('eleves.remplaceCompteExistant') : ''
       }`,
+      details: precedent ? [`Le compte ${precedent.email} perdra l’accès à cet enfant.`] : [],
       type: remplace ? 'danger' : undefined,
     });
     if (!ok) return;
@@ -913,6 +968,8 @@ export class EleveDetailComponent implements OnInit {
     if (!ok) return;
     this.familleApi.unlinkParent(this.id, userId).subscribe({
       next: () => {
+        this.fermerResponsable();
+        this.allParents.set([]);
         this.loadParents();
         this.loadResponsables();
       },

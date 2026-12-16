@@ -72,8 +72,9 @@ export class DashboardApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/dashboard`;
 
-  getVueEnsemble(ecoleId: string, periode: string) {
-    const params = new HttpParams().set('ecoleId', ecoleId).set('periode', periode);
+  getVueEnsemble(ecoleId: string, periode?: string) {
+    let params = new HttpParams().set('ecoleId', ecoleId);
+    if (periode) params = params.set('periode', periode);
     return this.http.get<VueEnsemble>(`${this.base}/vue-ensemble`, { params });
   }
 }

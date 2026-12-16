@@ -378,6 +378,10 @@ export class Eleve {
   @Prop({ type: [Types.ObjectId], default: [] })
   parentIds: Types.ObjectId[];
 
+  // Une reprise automatique ne peut pas annuler une décision de la direction.
+  @Prop({ type: [Types.ObjectId], default: [], select: false })
+  parentIdsRevoques: Types.ObjectId[];
+
   @Prop({ type: [ResponsableLegalSubdoc], default: [] })
   responsablesLegaux: ResponsableLegalSubdoc[];
 

@@ -132,6 +132,13 @@ function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeSchoolModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest
+        .fn()
+        .mockResolvedValue({ ...baseSchool, anneeScolaireActive: '2026-2027' }),
+    }),
     findOne: jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue(baseSchool),
     }),
@@ -358,7 +365,7 @@ describe('InscriptionsService', () => {
       const sectionModel = makeSectionModel({
         findOne: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue(baseSection),
+          exec: jest.fn().mockResolvedValue({ ...baseSection, anneeScol: '2026-2027' }),
         }),
       });
       return { service: makeService({ eleveModel, sectionModel }), eleveModel };

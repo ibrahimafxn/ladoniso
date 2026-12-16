@@ -76,6 +76,9 @@ function makeDossierModel(overrides: Record<string, unknown> = {}) {
     findOne: jest.fn().mockReturnValue(chainOf(null)),
     findById: jest.fn().mockReturnValue(execOf(null)),
     find: jest.fn().mockReturnValue(chainOf([])),
+    updateOne: jest
+      .fn()
+      .mockReturnValue(execOf({ matchedCount: 1, modifiedCount: 1 })),
     updateMany: jest.fn().mockReturnValue(execOf({ modifiedCount: 0 })),
     ...overrides,
   };
@@ -778,14 +781,15 @@ describe('PiecesService', () => {
         historique: [] as unknown[],
       };
       dossier.save = jest.fn().mockResolvedValue(dossier);
+      const dossierModel = makeDossierModel({
+        findById: jest.fn().mockReturnValue(execOf(dossier)),
+      });
       const service = makeService({
         pieceModel: makePieceModel({
           findOne: jest.fn().mockReturnValue(execOf(piece)),
           find: jest.fn().mockReturnValue(chainOf([piece])),
         }),
-        dossierModel: makeDossierModel({
-          findById: jest.fn().mockReturnValue(execOf(dossier)),
-        }),
+        dossierModel,
       });
 
       await service.refuser(
@@ -796,7 +800,14 @@ describe('PiecesService', () => {
       );
 
       expect(dossier.statut).toBe('PIECES_MANQUANTES');
-      expect((dossier.historique as unknown[]).length).toBe(1);
+      expect(dossierModel.updateOne).toHaveBeenCalledWith(
+        expect.objectContaining({ statut: 'EN_INSTRUCTION' }),
+        expect.objectContaining({
+          $push: {
+            historique: expect.objectContaining({ vers: 'PIECES_MANQUANTES' }),
+          },
+        }),
+      );
     });
 
     it('ne touche pas à un dossier déjà REFUSE', async () => {

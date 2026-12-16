@@ -38,19 +38,11 @@
   </button>
 </header>
 
-@if (enfants().length > 0) {
-  <div class="aurore-childrow">
-    <app-child-switcher
-      [enfants]="enfants()"
-      [selectedChildId]="selectedChildId()"
-      (selectedChildIdChange)="onChildChange($event)"
-    />
-  </div>
+@defer (when profileOpen()) {
+  <app-aurore-profile-sheet
+    [open]="profileOpen()"
+    [eleve]="selectedChild"
+    [ecoleNom]="branding()?.nom ?? ''"
+    (closed)="closeProfile()"
+  />
 }
-
-<app-aurore-profile-sheet
-  [open]="profileOpen()"
-  [eleve]="selectedChild"
-  [ecoleNom]="branding()?.nom ?? ''"
-  (closed)="closeProfile()"
-/>

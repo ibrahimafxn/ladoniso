@@ -9,6 +9,7 @@ export interface PresenceEntry {
   eleveId: string;
   statut: 'present' | 'absent' | 'justifie' | 'cantine';
   session?: SessionPresence;
+  enRetard?: boolean;
   note?: string;
 }
 
@@ -26,6 +27,7 @@ export interface PresenceRecord {
   date: string;
   session: SessionPresence;
   statut: 'present' | 'absent' | 'justifie' | 'cantine';
+  enRetard?: boolean;
   note?: string;
   saisiPar: string;
 }

@@ -55,6 +55,8 @@ describe('EleveDetailComponent', () => {
           provide: FamilleApiService,
           useValue: {
             getResponsables: jest.fn().mockReturnValue(of([])),
+            getParents: jest.fn().mockReturnValue(of([])),
+            updateResponsables: jest.fn().mockImplementation((_id, liste) => of(liste)),
             listUsers: jest.fn().mockReturnValue(of([])),
           },
         },
@@ -72,6 +74,105 @@ describe('EleveDetailComponent', () => {
         { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
+  });
+
+  it('propose le compte déjà rattaché sans rôle pour associer un tuteur sans doublon', () => {
+    const comp = TestBed.createComponent(EleveDetailComponent).componentInstance;
+    const parent = {
+      _id: 'u1',
+      nom: 'Koné',
+      prenom: 'Awa',
+      email: 'a@example.org',
+      roles: ['PARENT'],
+      createdAt: '2026-01-01',
+    };
+    comp.responsables.set([
+      { id: 'r1', nom: 'Koné', prenom: 'Awa', type: 'tuteur', autoriteParentale: true },
+    ]);
+    comp.parents.set([parent, { ...parent, _id: 'u2', responsableType: 'pere' }]);
+    comp.allParents.set([parent, { ...parent, _id: 'u2' }]);
+    expect(comp.responsablesLiables().map((r) => r.type)).toEqual(['tuteur']);
+    expect(comp.filteredParents().map((p) => p._id)).toEqual(['u1']);
+  });
+
+  const responsable = {
+    id: 'r1',
+    userId: 'u1',
+    nom: 'Koné',
+    prenom: 'Awa',
+    type: 'mere' as const,
+    autoriteParentale: false,
+    telephone: '+22370000099',
+    email: 'contact@example.org',
+    emailConnexion: 'connexion@example.org',
+    adresse: 'Rue 1',
+    situationFamiliale: 'Mariée',
+    versionCompte: 'version1',
+  };
+
+  it('ouvre le formulaire prérempli et modifie uniquement le responsable lié, sans doublon', async () => {
+    authService.hasRole.mockImplementation((role) => role === 'DIRECTEUR');
+    const api = TestBed.inject(FamilleApiService);
+    const fixture = TestBed.createComponent(EleveDetailComponent);
+    const comp = fixture.componentInstance;
+    comp.eleve.set(MOCK_ELEVE);
+    comp.responsables.set([responsable]);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.ed-resp-card .ed-resp-actions button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#resp-connexion').readOnly).toBe(true);
+    expect(fixture.nativeElement.querySelector('#resp-connexion').value).toBe(
+      responsable.emailConnexion,
+    );
+    expect(fixture.nativeElement.querySelector('#resp-contact').value).toBe(responsable.email);
+    expect(fixture.nativeElement.querySelector('#resp-lien').value).toBe('mere');
+    expect(fixture.nativeElement.querySelector('#resp-situationFamiliale').value).toBe('Mariée');
+    expect(comp.respAutorite()).toBe(false);
+    expect(comp.respAdresse()).toBe('Rue 1');
+    expect(comp.respSituation()).toBe('Mariée');
+    comp.id = 'id1';
+    comp.respEmail.set('autre@example.org');
+    comp.respPrenom.set('Aya');
+    await comp.enregistrerResponsable();
+    expect(comp.responsables()).toEqual([
+      { ...responsable, prenom: 'Aya', email: 'autre@example.org' },
+    ]);
+    expect(api.getParents).toHaveBeenCalledWith('id1');
+    expect(comp.showResponsableForm()).toBe(false);
+    comp.ouvrirResponsable();
+    expect(comp.respConnexion()).toBeUndefined();
+    expect(comp.respEmail()).toBe('');
+    expect(comp.respAutorite()).toBe(true);
+  });
+
+  it('garde la saisie après un conflit de modification, puis permet d’annuler', async () => {
+    const comp = TestBed.createComponent(EleveDetailComponent).componentInstance;
+    const api = TestBed.inject(FamilleApiService);
+    jest
+      .mocked(api.updateResponsables)
+      .mockReturnValue(throwError(() => ({ error: { message: 'Rechargez la fiche.' } })));
+    comp.responsables.set([responsable]);
+    comp.ouvrirResponsable(responsable);
+    comp.respNom.set('Diallo');
+    await comp.enregistrerResponsable();
+    expect(comp.respErreur()).toBe('Rechargez la fiche.');
+    expect(comp.showResponsableForm()).toBe(true);
+    expect(comp.respNom()).toBe('Diallo');
+    comp.fermerResponsable();
+    expect(comp.responsables()).toEqual([responsable]);
+  });
+
+  it('réutilise les coordonnées de la fiche direction et conserve l’identifiant stable', () => {
+    authService.hasRole.mockImplementation((role) => role === 'DIRECTEUR');
+    const { id, ...r } = responsable;
+    elevesApi.getEleve.mockReturnValue(
+      of({ ...MOCK_ELEVE, responsablesLegaux: [{ ...r, _id: id }] }),
+    );
+    const comp = TestBed.createComponent(EleveDetailComponent).componentInstance;
+    comp.id = 'id1';
+    comp.loadEleve();
+    expect(comp.responsables()).toEqual([responsable]);
+    expect(TestBed.inject(FamilleApiService).getResponsables).not.toHaveBeenCalled();
   });
 
   it('crée le composant', () => {

@@ -4,9 +4,9 @@
 }
 .branding-panel {
   padding: 1rem;
-  border: 1px solid #d5dfdc;
+  border: 1px solid var(--dark-border, #d5dfdc);
   border-radius: 16px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   margin-block: 1rem;
   overflow-wrap: anywhere;
 }
@@ -26,7 +26,7 @@ article {
   align-items: flex-start;
   gap: 0.65rem;
   padding: 0.8rem;
-  border: 1px solid #e0e6e3;
+  border: 1px solid var(--dark-border, #e0e6e3);
   border-radius: 12px;
 }
 img {
@@ -37,14 +37,14 @@ img {
   width: 120px;
   height: 120px;
   object-fit: contain;
-  background: #f4f6f5;
+  background: var(--dark-raised, #f4f6f5);
 }
 .visual-preview,
 .empty-preview {
   width: 100%;
   height: 150px;
   object-fit: cover;
-  background: #f4f6f5;
+  background: var(--dark-raised, #f4f6f5);
 }
 .empty-preview {
   display: grid;
@@ -66,8 +66,8 @@ button,
   box-sizing: border-box;
 }
 .secondary {
-  background: white;
-  color: #164c40;
+  background: var(--dark-surface, white);
+  color: var(--dark-text, #164c40);
 }
 .upload-button {
   position: relative;
@@ -90,15 +90,15 @@ button:disabled,
 .message {
   padding: 0.7rem;
   border-radius: 8px;
-  background: #fff4d8;
+  background: var(--dark-warning-bg, #fff4d8);
 }
 .error {
-  background: #fff0ef;
-  color: #9c2921;
+  background: var(--dark-raised, #fff0ef);
+  color: var(--dark-danger, #9c2921);
 }
 .success {
-  background: #eaf5ee;
-  color: #175c35;
+  background: var(--dark-raised, #eaf5ee);
+  color: var(--dark-success, #175c35);
 }
 .pending-actions {
   margin-block: 1rem;

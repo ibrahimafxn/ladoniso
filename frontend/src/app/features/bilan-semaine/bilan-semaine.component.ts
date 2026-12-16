@@ -1,3 +1,4 @@
+import { createRequestScope } from '../../shared/utils/request-scope';
 import {
   Component,
   Input,
@@ -91,18 +92,25 @@ export class BilanSemaineComponent implements OnChanges {
     if (changes['eleveId'] && this.eleveId) this.load();
   }
 
+  private readonly reads = createRequestScope();
+
   load(): void {
+    this.reads.cancel();
+    this.data.set(null);
     this.loading.set(true);
     this.error.set(false);
-    this.parentApi.getBilanSemaine(this.eleveId, this.week.dateDebut, this.week.dateFin).subscribe({
-      next: (d) => {
-        this.data.set(d);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(true);
-        this.loading.set(false);
-      },
-    });
+    this.parentApi
+      .getBilanSemaine(this.eleveId, this.week.dateDebut, this.week.dateFin)
+      .pipe(this.reads.untilCancelled())
+      .subscribe({
+        next: (d) => {
+          this.data.set(d);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 }

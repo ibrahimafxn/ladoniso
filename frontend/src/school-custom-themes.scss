@@ -1,0 +1,68 @@
+@use './school-theme-surfaces';
+
+/* Identité Clair de lune. Tous les sélecteurs restent dans le tenant actif. */
+.app-body[data-school-theme='clair-de-lune'] {
+  .school-login-page {
+    --parent-install-accent: var(--color-primary);
+    --parent-install-accent-dark: var(--color-primary-dark);
+    --parent-install-border: var(--color-border);
+    --parent-install-soft: var(--color-primary-light);
+    background:
+      radial-gradient(
+        ellipse at 0% 5%,
+        color-mix(in srgb, var(--color-secondary) 12%, transparent),
+        transparent 50%
+      ),
+      radial-gradient(
+        ellipse at 100% 80%,
+        color-mix(in srgb, var(--color-accent) 8%, transparent),
+        transparent 45%
+      ),
+      var(--color-bg);
+    color: var(--color-text);
+  }
+  .school-login-card {
+    border: 1px solid var(--color-border);
+    border-radius: 1.5rem;
+    background: var(--color-surface);
+    box-shadow: 0 1.5rem 4rem color-mix(in srgb, var(--color-primary) 10%, transparent);
+  }
+  .school-login-card::before {
+    background: linear-gradient(120deg, var(--color-primary-light), transparent 60%);
+  }
+  .school-login-nav a,
+  .school-login-kicker,
+  .school-login-footer a {
+    color: var(--color-primary);
+  }
+  .school-login-audience button {
+    min-height: 48px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border-color: var(--color-border);
+  }
+  .school-login-audience button.active {
+    color: var(--color-primary);
+    background: var(--color-primary-light);
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+  }
+  .auth-submit {
+    min-height: 48px;
+    border-radius: 0.9rem;
+    background: var(--color-primary);
+    color: var(--color-bg);
+    &:hover:not(:disabled) {
+      background: var(--color-primary-dark);
+    }
+  }
+  :is(button, a, input, select):focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+  @media (min-width: 760px) {
+    .school-login-card {
+      border-radius: 2rem;
+    }
+  }
+}

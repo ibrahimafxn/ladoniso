@@ -155,6 +155,8 @@ export class MonDossierComponent {
     this.erreurChargement.set(false);
     this.api.detailFamille(id).subscribe({
       next: (d) => {
+        this.uploadSucces.set(false);
+        this.uploadErreur.set(null);
         this.dossier.set(d);
         this.brouillon.set(null);
         this.edition.set(false);
@@ -432,9 +434,7 @@ export class MonDossierComponent {
       },
       error: (e: { error?: { message?: string } }) => {
         this.enregistrementAutorisations.set(false);
-        this.toast.error(
-          messageErreurApi(e, 'Vos autorisations n’ont pas pu être enregistrées.'),
-        );
+        this.toast.error(messageErreurApi(e, 'Vos autorisations n’ont pas pu être enregistrées.'));
       },
     });
   }
@@ -522,7 +522,16 @@ export class MonDossierComponent {
   });
 
   /** Le versement attendu, mis en avant : c'est le geste le plus utile. */
-  readonly versementAttendu = computed(() => !this.dossier()?.financier.premierVersement);
+  readonly versementAttendu = computed(() => {
+    const d = this.dossier();
+    return (
+      !!d &&
+      !d.inscrit &&
+      !['REFUSE', 'ANNULE'].includes(d.statut) &&
+      d.financier.montantAttendu !== 0 &&
+      !d.financier.premierVersement
+    );
+  });
 
   /** Pièces non terminées : affichées pour informer la famille. */
   readonly piecesAFournir = computed(() =>
@@ -604,7 +613,7 @@ export class MonDossierComponent {
         this.uploadErreur.set(
           messageErreurApi(
             e,
-            'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 10 Mo) et réessayez.',
+            'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 8 Mo) et réessayez.',
           ),
         );
         input.value = '';

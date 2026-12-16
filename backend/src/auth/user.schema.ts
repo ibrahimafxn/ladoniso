@@ -140,6 +140,10 @@ export class User {
   @Prop({ type: Boolean, default: false })
   mustChangePassword: boolean;
 
+  /** Seul ce dossier peut transmettre le premier accès créé à l’admission. */
+  @Prop({ type: String, select: false })
+  dossierCreationParentId?: string;
+
   /**
    * Horodatage de la dernière connexion réussie. Dupliqué depuis le journal
    * d'audit pour répondre en une requête à « qui utilise l'application ? »

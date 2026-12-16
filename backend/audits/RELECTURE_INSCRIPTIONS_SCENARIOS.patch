@@ -1,0 +1,153 @@
+--- a/backend/src/inscriptions/dossiers.service.int.spec.ts
++++ b/backend/src/inscriptions/dossiers.service.int.spec.ts
+@@ -4674,5 +4674,150 @@
+         responsables.find((r) => r.type === 'pere')!.situationFamiliale,
+       ).toBe('Mariés');
+     });
++    describe('Relecture contradictoire', () => {
++      function famillePourReview() {
++        return new FamilleService(eleveModel, userModel,
++          { encryptIfPresent: (v: string) => v ?? null, decryptIfPresent: (v: string) => v ?? null } as never,
++          {} as never, { assertCanAccessEleve: async () => undefined } as never, {} as never, dossierModel);
++      }
++      async function parentDeclarant() {
++        const parent = await userModel.create({ email: 'parent.review@example.ml', passwordHash: 'hash', roles: ['PARENT'], ecoleId: String(ECOLE_A) });
++        const payload = dossierPS() as any;
++        payload.qualiteDeclarant = 'pere';
++        payload.parents.pere.email = parent.email;
++        payload.idempotencyKey = 'relecture-parent';
++        const compte = { userId: String(parent._id), ecoleId: String(ECOLE_A) };
++        return { parent, payload, compte };
++      }
++
++      it('R01 interdit de récupérer un dossier par rejeu après révocation', async () => {
++        const { parent, payload, compte } = await parentDeclarant();
++        const { depot, inscription } = await inscrireAudit(payload, compte);
++        await famillePourReview().unlinkParent(inscription.eleveId, String(parent._id), { userId: 'direction', roles: ['DIRECTEUR'] }, String(ECOLE_A));
++        expect((await dossierModel.findById(depot.id).lean())!.comptesFamille.map(String)).not.toContain(String(parent._id));
++        await service.deposer('ladoniso', payload, compte);
++        const dossier = await dossierModel.findById(depot.id).lean();
++        expect(dossier!.comptesFamille.map(String)).not.toContain(String(parent._id));
++      });
++
++      it('R02 ne rétablit pas un parent délié lorsqu’une finalisation est reprise', async () => {
++        const { parent, payload, compte } = await parentDeclarant();
++        const comptes = (service as any).comptesParents as ComptesParentsService;
++        const provisionnement = jest.spyOn(comptes, 'provisionnerPourEleve').mockRejectedValueOnce(new Error('panne comptes'));
++        try {
++          const { depot, inscription } = await inscrireAudit(payload, compte);
++          expect(inscription.synchronisationAdmissionRequise).toBe(true);
++          await famillePourReview().unlinkParent(inscription.eleveId, String(parent._id), { userId: 'direction', roles: ['DIRECTEUR'] }, String(ECOLE_A));
++          expect((await eleveModel.findById(inscription.eleveId).lean())!.parentIds.map(String)).not.toContain(String(parent._id));
++          await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++          expect((await eleveModel.findById(inscription.eleveId).lean())!.parentIds.map(String)).not.toContain(String(parent._id));
++        } finally { provisionnement.mockRestore(); }
++      });
++
++      it('R03 révoque le parent absent du dossier validé à la réinscription', async () => {
++        const pere = await userModel.create({ email: 'pere.review@example.ml', passwordHash: 'hash', roles: ['PARENT'], ecoleId: String(ECOLE_A) });
++        const mere = await userModel.create({ email: 'mere.review@example.ml', passwordHash: 'hash', roles: ['PARENT'], ecoleId: String(ECOLE_A) });
++        const enfant = await eleveModel.create({ ecoleId: ECOLE_A, prenom: 'Awa', nom: 'Coulibaly', dateNaissance: new Date('2023-04-12'), genre: 'Fille', actif: false, parentIds: [pere._id, mere._id], responsablesLegaux: [
++          { type: 'pere', prenom: 'Adama', nom: 'Coulibaly', email: pere.email, userId: pere._id },
++          { type: 'mere', prenom: 'Mariam', nom: 'Traoré', email: mere.email, userId: mere._id },
++        ] });
++        await sectionModel.create({ ecoleId: ECOLE_A, nom: 'PS Review', niveau: 'PS', capacite: 25, anneeScol: '2026-2027', active: true });
++        const payload = dossierPS() as any;
++        payload.pereNonRenseigne = true;
++        payload.parents.pere = {};
++        payload.parents.mere.email = mere.email;
++        payload.qualiteDeclarant = 'mere';
++        const depot = await service.deposer('ladoniso', payload, { userId: String(mere._id), ecoleId: String(ECOLE_A) }, String(enfant._id));
++        await service.changerStatut(String(ECOLE_A), depot.id, 'EN_INSTRUCTION', 'audit');
++        await service.changerStatut(String(ECOLE_A), depot.id, 'ACCEPTE_SOUS_RESERVE_PAIEMENT', 'audit');
++        await menerEntretien(depot.id);
++        await validerToutesLesPieces(depot.id);
++        await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++        const relu = await eleveModel.findById(enfant._id).lean();
++        expect(relu!.responsablesLegaux.map((r) => r.type)).toEqual(['mere']);
++        expect(relu!.parentIds.map(String)).not.toContain(String(pere._id));
++      });
++
++      it('R04 ne répète pas les étapes d’une reprise qui attendait une autre reprise', async () => {
++        const depot = await dossierAccepte();
++        await menerEntretien(depot.id);
++        await validerToutesLesPieces(depot.id);
++        const refresh = jest.spyOn(completudeService, 'rafraichir').mockRejectedValueOnce(new Error('panne initiale'));
++        await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++        refresh.mockClear();
++        const chercher = sectionModel.findOne.bind(sectionModel);
++        let numero = 0;
++        let deuxiemeVue!: () => void;
++        let premiereFinie!: () => void;
++        const deuxieme = new Promise<void>((resolve) => { deuxiemeVue = resolve; });
++        const finPremiere = new Promise<void>((resolve) => { premiereFinie = resolve; });
++        const attente = jest.spyOn(sectionModel, 'findOne').mockImplementation(((filtre: any) => {
++          const query = chercher(filtre);
++          const exec = query.exec.bind(query);
++          query.exec = (async () => {
++            const ordre = ++numero;
++            if (ordre === 1) await deuxieme;
++            if (ordre === 2) { deuxiemeVue(); await finPremiere; }
++            return exec();
++          }) as typeof query.exec;
++          return query;
++        }) as typeof sectionModel.findOne);
++        try {
++          const a = service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit').finally(premiereFinie);
++          const b = service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++          await Promise.all([a, b]);
++          expect(refresh).toHaveBeenCalledTimes(1);
++        } finally { attente.mockRestore(); refresh.mockRestore(); }
++      });
++
++      it('R05 reprend un reçu absent même si la ligne de frais existe déjà', async () => {
++        const depot = await dossierAccepte();
++        await menerEntretien(depot.id, { engagementAccepte: false });
++        await validerToutesLesPieces(depot.id);
++        await service.enregistrerVersement(String(ECOLE_A), depot.id, { montant: 4000, moyen: 'especes' }, 'audit');
++        const paiements: unknown[] = [];
++        const enregistrer = jest.fn(async () => { paiements.push({ montant: 4000 }); }).mockRejectedValueOnce(new Error('registre des paiements indisponible'));
++        (fraisService as any).enregistrerPaiementInterne = enregistrer;
++        try {
++          const premier = await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++          expect(premier.synchronisationAdmissionRequise).toBe(true);
++          const frais = await fraisModel.findOne({ eleveId: new Types.ObjectId(premier.eleveId) }).lean();
++          expect(frais!.montantPaye).toBe(4000);
++          const reprise = await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++          expect(reprise.synchronisationAdmissionRequise).toBe(false);
++          expect(paiements).toHaveLength(1);
++        } finally { delete (fraisService as any).enregistrerPaiementInterne; }
++      });
++
++      it('R06 signale un nettoyage de frais provisoires échoué', async () => {
++        tarifFinancierActif = 120000;
++        const depot = await dossierAccepte();
++        await menerEntretien(depot.id, { engagementAccepte: false });
++        await validerToutesLesPieces(depot.id);
++        await service.enregistrerVersement(String(ECOLE_A), depot.id, { montant: 4000, moyen: 'especes' }, 'audit');
++        const supprimer = jest.spyOn(fraisModel, 'deleteMany').mockReturnValueOnce({ exec: async () => { throw new Error('nettoyage indisponible'); } } as never);
++        try {
++          const res = await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++          const frais = await fraisModel.findOne({ eleveId: new Types.ObjectId(res.eleveId) }).lean();
++          expect(frais!.montantPaye).toBe(0);
++          expect(res.synchronisationAdmissionRequise).toBe(true);
++        } finally { supprimer.mockRestore(); }
++      });
++
++      it('R07 conserve le compte du déclarant lorsqu’une faute de nom est corrigée', async () => {
++        const { parent, payload, compte } = await parentDeclarant();
++        payload.parents.pere.email = 'contact.different@example.ml';
++        const depot = await dossierAccepte(25, payload, compte);
++        await service.mettreAJourFiche(String(ECOLE_A), depot.id, 'audit', { responsables: [
++          { type: 'pere', prenom: 'Adama', nom: 'Coulibali', email: payload.parents.pere.email },
++          { type: 'mere', prenom: 'Mariam', nom: 'Traoré' },
++        ] } as never);
++        await menerEntretien(depot.id);
++        await validerToutesLesPieces(depot.id);
++        await service.inscrireDepuisDossier(String(ECOLE_A), depot.id, 'audit');
++        expect(await userModel.countDocuments({})).toBe(1);
++      });
++    });
++
+   });
+ });

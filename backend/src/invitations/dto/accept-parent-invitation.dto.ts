@@ -1,4 +1,5 @@
 import {
+  IsDefined,
   IsEmail,
   IsNotEmpty,
   IsOptional,
@@ -60,6 +61,7 @@ export class AcceptParentInvitationDto {
   @MaxLength(128)
   password: string;
 
+  @IsDefined()
   @ValidateNested()
   @Type(() => ParentProfileDto)
   parentProfile: ParentProfileDto;

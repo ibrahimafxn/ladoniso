@@ -116,10 +116,6 @@ export class SubscriptionExpiryService {
   private async handleSuspension(sub: SubscriptionDocument): Promise<void> {
     try {
       const school = await this.schools.findById(sub.ecoleId);
-      const subId = (
-        sub as SubscriptionDocument & { _id: { toString(): string } }
-      )._id.toString();
-
       if (!(await this.subscriptionsService.expireCoverage(sub))) return;
 
       await this.mail.sendAbonnementSuspendu({

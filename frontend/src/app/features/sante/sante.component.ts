@@ -94,6 +94,7 @@ export class SanteComponent implements OnInit {
   saving = signal(false);
   deciding = signal(false);
   error = signal<string | null>(null);
+  readonly unavailable = signal<string[]>([]);
   success = signal<string | null>(null);
 
   // ── Vue dérivée ────────────────────────────────────────
@@ -176,6 +177,8 @@ export class SanteComponent implements OnInit {
   }
 
   loadAll(): void {
+    this.unavailable.set([]);
+    this.rows.set([]);
     this.loading.set(true);
     this.error.set(null);
 
@@ -195,31 +198,26 @@ export class SanteComponent implements OnInit {
 
         forkJoin(
           eleves.map((e) =>
-            this.santeApi.getSante(e._id).pipe(catchError(() => of<SanteDto | null>(null))),
+            this.santeApi
+              .getSante(e._id)
+              .pipe(catchError(() => of(this.canProposeSante() ? undefined : null))),
           ),
         )
           .pipe(finalize(() => this.loading.set(false)))
           .subscribe({
             next: (santes) => {
-              const rows: SanteRow[] = eleves.map((eleve, i) => {
+              // null est une fiche vierge. Une lecture en échec ne permet aucune correction.
+              const unavailable: string[] = [];
+              const rows = eleves.flatMap((eleve, i): SanteRow[] => {
+                if (santes[i] === undefined) {
+                  unavailable.push(eleve.prenom + ' ' + eleve.nom);
+                  return [];
+                }
                 const sante = this.normalizeSante(santes[i]);
                 const section = eleve.sectionId ? (sectionMap.get(eleve.sectionId) ?? null) : null;
-                const hasA = !!sante.allergies?.trim();
-                const hasP = !!sante.pathologies?.trim();
-                const hasT = !!sante.traitements?.trim();
-                const hasM = !!sante.medecinContact?.trim();
-                return {
-                  eleve,
-                  section,
-                  sante,
-                  hasAllergies: hasA,
-                  hasPathologies: hasP,
-                  hasTraitements: hasT,
-                  hasMedecin: hasM,
-                  risques: [hasA, hasP, hasT].filter(Boolean).length,
-                  searchBlob: this.buildSearchBlob(eleve, section, sante),
-                };
+                return [this.buildRow(eleve, section, sante)];
               });
+              this.unavailable.set(unavailable);
               this.rows.set(rows);
               this.openDeepLinkedFicheIfAny();
             },
@@ -235,7 +233,8 @@ export class SanteComponent implements OnInit {
 
   /** Ouvre directement la fiche d'un élève ciblé par `?eleve=<id>` (deep link notification). */
   private openDeepLinkedFicheIfAny(): void {
-    const eleveId = this.route.snapshot.queryParamMap.get('eleve');
+    const params = this.route.snapshot.queryParamMap;
+    const eleveId = params.get('eleve') ?? params.get('eleveId');
     if (!eleveId) return;
     if (this.rows().some((r) => r.eleve._id === eleveId)) {
       this.openFiche(eleveId);
@@ -281,15 +280,19 @@ export class SanteComponent implements OnInit {
 
   // ── Navigation liste ⇄ fiche ───────────────────────────
   openFiche(eleveId: string): void {
+    const row = this.rows().find((r) => r.eleve._id === eleveId);
+    if (!row) return;
     this.selectedEleveId.set(eleveId);
     this.editMode.set(false);
-    const row = this.rows().find((r) => r.eleve._id === eleveId);
-    if (row) this.populateForm(row.sante);
+    this.error.set(null);
+    this.success.set(null);
+    this.populateForm(row.sante);
     this.view.set('fiche');
   }
 
   backToList(): void {
     this.view.set('liste');
+    this.error.set(null);
     this.selectedEleveId.set('');
     this.editMode.set(false);
     this.success.set(null);
@@ -356,7 +359,7 @@ export class SanteComponent implements OnInit {
         officialUpdate ? 'sante.confirmMessage' : 'sante.confirmDemandeParentMessage',
       ),
     });
-    if (!ok) return;
+    if (!ok || this.selectedEleveId() !== eleveId || this.saving()) return;
 
     this.saving.set(true);
     this.error.set(null);
@@ -376,10 +379,14 @@ export class SanteComponent implements OnInit {
         .subscribe({
           next: (data) => {
             this.applySanteToRow(eleveId, this.normalizeSante(data));
+            if (this.selectedEleveId() !== eleveId) return;
             this.success.set(this.ts.t('sante.succesSauvegarde'));
             this.editMode.set(false);
           },
-          error: () => this.error.set(this.ts.t('sante.erreurSauvegarde')),
+          error: () => {
+            if (this.selectedEleveId() === eleveId)
+              this.error.set(this.ts.t('sante.erreurSauvegarde'));
+          },
         });
       return;
     }
@@ -390,10 +397,14 @@ export class SanteComponent implements OnInit {
       .subscribe({
         next: (demandeParent) => {
           this.applyDemandeParentToRow(eleveId, demandeParent);
+          if (this.selectedEleveId() !== eleveId) return;
           this.success.set(this.ts.t('sante.succesDemandeParent'));
           this.editMode.set(false);
         },
-        error: () => this.error.set(this.ts.t('sante.erreurDemandeParent')),
+        error: () => {
+          if (this.selectedEleveId() === eleveId)
+            this.error.set(this.ts.t('sante.erreurDemandeParent'));
+        },
       });
   }
 
@@ -451,7 +462,9 @@ export class SanteComponent implements OnInit {
 
   private applySanteToRow(eleveId: string, sante: SanteDto): void {
     this.rows.update((list) =>
-      list.map((row) => (row.eleve._id === eleveId ? this.rebuildRow(row, sante) : row)),
+      list.map((row) =>
+        row.eleve._id === eleveId ? this.buildRow(row.eleve, row.section, sante) : row,
+      ),
     );
   }
 
@@ -466,25 +479,26 @@ export class SanteComponent implements OnInit {
           ...row.sante,
           demandeParent,
         });
-        return this.rebuildRow(row, sante);
+        return this.buildRow(row.eleve, row.section, sante);
       }),
     );
   }
 
-  private rebuildRow(row: SanteRow, sante: SanteDto): SanteRow {
+  private buildRow(eleve: Eleve, section: Section | null, sante: SanteDto): SanteRow {
     const hasA = !!sante.allergies?.trim();
     const hasP = !!sante.pathologies?.trim();
     const hasT = !!sante.traitements?.trim();
     const hasM = !!sante.medecinContact?.trim();
     return {
-      ...row,
+      eleve,
+      section,
       sante,
       hasAllergies: hasA,
       hasPathologies: hasP,
       hasTraitements: hasT,
       hasMedecin: hasM,
       risques: [hasA, hasP, hasT].filter(Boolean).length,
-      searchBlob: this.buildSearchBlob(row.eleve, row.section, sante),
+      searchBlob: this.buildSearchBlob(eleve, section, sante),
     };
   }
 

@@ -135,6 +135,28 @@ describe('PresencesComponent', () => {
     expect(fixture.componentInstance.notes()['el1']).toBe('RAS');
   });
 
+  it('conserve le retard parmi les présents et le retire en cas de changement de statut', async () => {
+    presencesApi.getByDate.mockReturnValue(
+      of([{ eleveId: 'el1', statut: 'present', enRetard: true }]),
+    );
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    expect(component.retards()['el1']).toBe(true);
+    expect(component.draftStats().present).toBe(1);
+    await component.submitPresences();
+    expect(presencesApi.saveBulk.mock.calls[0][0].presences).toEqual([
+      { eleveId: 'el1', statut: 'present', enRetard: true },
+    ]);
+    component.setStatut('el1', 'absent');
+    expect(component.retards()['el1']).toBeFalsy();
+    component.setStatut('el1', 'present');
+    component.setRetard('el1', true);
+    presencesApi.getByDate.mockReturnValue(of([]));
+    component.onDateChange('2026-02-02');
+    expect(component.retards()['el1']).toBeFalsy();
+  });
+
   it('recharge les statuts quand la date change', () => {
     const fixture = TestBed.createComponent(PresencesComponent);
     fixture.detectChanges();

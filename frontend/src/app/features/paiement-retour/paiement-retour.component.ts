@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -7,12 +8,28 @@ import {
 } from '../../core/services/paiements-mobile-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 
-const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: string }> = {
-  success: { titre: 'Paiement confirmé !', icone: '✅', couleur: '#2e7d32' },
-  pending: { titre: 'Paiement en attente de validation…', icone: '⏳', couleur: '#f57f17' },
-  failed: { titre: 'Paiement refusé', icone: '❌', couleur: '#c62828' },
-  cancelled: { titre: 'Paiement annulé', icone: '🚫', couleur: '#777' },
-  expired: { titre: 'Transaction expirée', icone: '⌛', couleur: '#777' },
+type EtatRetour = StatutCinetpay | 'missing' | 'unavailable' | 'checking';
+const LABELS: Record<EtatRetour, { titre: string; icone: string; couleur: string }> = {
+  missing: {
+    titre: 'Référence de paiement manquante',
+    icone: '⚠️',
+    couleur: 'var(--dark-muted, #555)',
+  },
+  unavailable: {
+    titre: 'Vérification indisponible',
+    icone: '⚠️',
+    couleur: 'var(--dark-muted, #555)',
+  },
+  checking: { titre: 'Vérification du paiement…', icone: '⏳', couleur: 'var(--dark-muted, #555)' },
+  success: { titre: 'Paiement confirmé !', icone: '✅', couleur: 'var(--dark-success, #2e7d32)' },
+  pending: {
+    titre: 'Paiement en attente de validation…',
+    icone: '⏳',
+    couleur: 'var(--dark-warning, #f57f17)',
+  },
+  failed: { titre: 'Paiement refusé', icone: '❌', couleur: 'var(--dark-danger, #c62828)' },
+  cancelled: { titre: 'Paiement annulé', icone: '🚫', couleur: 'var(--dark-muted, #777)' },
+  expired: { titre: 'Transaction expirée', icone: '⌛', couleur: 'var(--dark-muted, #777)' },
 };
 
 @Component({
@@ -31,7 +48,7 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
 
       <div class="card" [style.border-color]="couleur()">
         <div class="icone">{{ icone() }}</div>
-        <h1 [style.color]="couleur()">{{ titre() }}</h1>
+        <h1 aria-live="polite" [style.color]="couleur()">{{ titre() }}</h1>
         @if (transactionId()) {
           <p class="ref">
             Référence : <code>{{ transactionId() }}</code>
@@ -42,9 +59,12 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
             Votre opérateur Mobile Money confirme le paiement sous quelques instants. Vous pouvez
             fermer cette page, votre compte sera mis à jour automatiquement.
           </p>
-          <button class="btn" (click)="reverifier()" [disabled]="verification()">
-            {{ verification() ? 'Vérification…' : 'Rafraîchir le statut' }}
-          </button>
+        } @else if (statut() === 'unavailable' || statut() === 'missing') {
+          <p class="hint">Consultez votre historique avant de lancer un autre paiement.</p>
+          <a class="btn" [routerLink]="retourPaiementsLink()">Mes paiements</a>
+        }
+        @if (statut() === 'pending' || statut() === 'unavailable') {
+          <button type="button" class="btn" (click)="reverifier()">Rafraîchir le statut</button>
         }
       </div>
     </div>
@@ -60,11 +80,11 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
         margin: 0 -1.5rem 1.5rem;
       }
       .card {
-        background: #fff;
+        background: var(--dark-surface, #fff);
         border-radius: 16px;
         padding: 2.5rem 2rem;
         text-align: center;
-        border-top: 6px solid #ddd;
+        border-top: 6px solid var(--dark-border, #ddd);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
       }
       .icone {
@@ -76,40 +96,34 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
         margin: 0 0 1rem;
       }
       .ref {
-        color: #666;
+        color: var(--dark-muted, #666);
         font-size: 0.9rem;
         margin-bottom: 1rem;
       }
       code {
-        background: #f5f5f5;
+        overflow-wrap: anywhere;
+        background: var(--dark-raised, #f5f5f5);
         padding: 0.2rem 0.4rem;
         border-radius: 4px;
       }
       .hint {
-        color: #555;
+        color: var(--dark-text, #555);
         line-height: 1.5;
         margin-bottom: 1.5rem;
       }
       .btn {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
         margin: 0.4rem;
         padding: 0.7rem 1.4rem;
         border-radius: 8px;
-        border: 1px solid #ddd;
-        background: #fff;
+        border: 1px solid var(--dark-border, #ddd);
+        background: var(--dark-surface, #fff);
         cursor: pointer;
         text-decoration: none;
-        color: #333;
+        color: var(--dark-text, #333);
         font-weight: 500;
-        &.btn-primary {
-          background: #1565c0;
-          color: #fff;
-          border-color: #1565c0;
-        }
-        &:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
       }
     `,
   ],
@@ -120,8 +134,8 @@ export class PaiementRetourComponent implements OnInit {
   private auth = inject(AuthService);
 
   transactionId = signal<string>('');
-  statut = signal<StatutCinetpay>('pending');
-  verification = signal(false);
+  statut = signal<EtatRetour>('missing');
+  private readonly reads = createRequestScope();
 
   titre = () => LABELS[this.statut()].titre;
   icone = () => LABELS[this.statut()].icone;
@@ -132,21 +146,27 @@ export class PaiementRetourComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    const tid = this.route.snapshot.queryParamMap.get('transaction_id') ?? '';
-    this.transactionId.set(tid);
-    if (tid) this.reverifier();
+    this.transactionId.set(this.route.snapshot.queryParamMap.get('transaction_id')?.trim() ?? '');
+    this.reverifier();
   }
 
   reverifier(): void {
     const tid = this.transactionId();
-    if (!tid) return;
-    this.verification.set(true);
-    this.api.verifierRetour(tid).subscribe({
-      next: (res) => {
-        this.statut.set(res.statut);
-        this.verification.set(false);
-      },
-      error: () => this.verification.set(false),
-    });
+    if (!tid || this.statut() === 'checking') return;
+    this.statut.set('checking');
+    this.api
+      .verifierRetour(tid)
+      .pipe(this.reads.untilCancelled())
+      .subscribe({
+        next: (res) => {
+          const status = res?.statut;
+          this.statut.set(
+            ['pending', 'success', 'failed', 'cancelled', 'expired'].includes(status)
+              ? status
+              : 'unavailable',
+          );
+        },
+        error: () => this.statut.set('unavailable'),
+      });
   }
 }

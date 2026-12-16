@@ -1,3 +1,5 @@
+import { FamilyPublicationsService } from '../notifications/family-publications.service';
+import { NotificationBusinessEventType } from '../notifications/notification-rules.service';
 import {
   Injectable,
   NotFoundException,
@@ -23,6 +25,7 @@ export class PostsDuJourService {
     private readonly model: Model<PostDuJourDocument>,
     private readonly uploadService: UploadService,
     private readonly sectionAccess: SectionAccessService,
+    private readonly publications: FamilyPublicationsService,
   ) {}
 
   async upsert(opts: {
@@ -49,6 +52,7 @@ export class PostsDuJourService {
 
     const existing = await this.model
       .findOne({
+        ecoleId: new Types.ObjectId(opts.ecoleId),
         sectionId: new Types.ObjectId(opts.sectionId),
         date: opts.date,
       })
@@ -71,7 +75,11 @@ export class PostsDuJourService {
 
     const doc = (await this.model
       .findOneAndUpdate(
-        { sectionId: new Types.ObjectId(opts.sectionId), date: opts.date },
+        {
+          ecoleId: new Types.ObjectId(opts.ecoleId),
+          sectionId: new Types.ObjectId(opts.sectionId),
+          date: opts.date,
+        },
         {
           $set: {
             ecoleId: new Types.ObjectId(opts.ecoleId),
@@ -87,6 +95,12 @@ export class PostsDuJourService {
       .lean()
       .exec()) as unknown as Record<string, unknown>;
 
+    if (!existing) {
+      await this.publications.notify(opts.ecoleId, String(doc._id), {
+        type: NotificationBusinessEventType.JOURNAL_VIE_PUBLIE,
+        sectionId: opts.sectionId,
+      });
+    }
     const url = await this.uploadService.getSignedUrl(objectPath);
     return { ...doc, url };
   }

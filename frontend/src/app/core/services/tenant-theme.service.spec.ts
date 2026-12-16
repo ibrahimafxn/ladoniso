@@ -1,5 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { TenantThemeService } from './tenant-theme.service';
+import { SCHOOL_THEME_PRESETS } from './schools-api.service';
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 describe('TenantThemeService', () => {
   let service: TenantThemeService;
@@ -7,6 +16,79 @@ describe('TenantThemeService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({});
     service = TestBed.inject(TenantThemeService);
+  });
+
+  it.each([...SCHOOL_THEME_PRESETS, 'personnalisé' as const])(
+    'garde les surfaces sombres et les libellés lisibles avec le style %s',
+    (preset) => {
+      const school = {
+        _id: 'owner',
+        nom: 'École test',
+        ville: 'Abidjan',
+        allowedThemePresets: [...SCHOOL_THEME_PRESETS],
+        theme:
+          preset === 'personnalisé'
+            ? {
+                primary: '#000000',
+                accent: '#080808',
+                navText: '#000000',
+                navBackground: '#ffffff',
+                navBackgroundStrong: '#fafafa',
+                surface: '#ffffff',
+                accentLight: '#ffffff',
+              }
+            : { preset },
+      };
+      const light = service.cssVariables(school);
+      const dark = service.cssVariables(school, 'dark');
+      for (const surface of [
+        'bg',
+        'surface',
+        'surface-alt',
+        'primary-light',
+        'accent-light',
+        'nav-bg',
+        'nav-bg-strong',
+      ]) {
+        const bg = luminance(dark['--color-' + surface]);
+        expect(bg).toBeLessThan(0.08);
+        const labels = surface.startsWith('nav-')
+          ? ['nav-text', 'nav-active-text']
+          : ['text', 'text-light', 'primary', 'accent'];
+        for (const label of labels) {
+          expect((luminance(dark['--color-' + label]) + 0.05) / (bg + 0.05)).toBeGreaterThanOrEqual(
+            4.5,
+          );
+        }
+      }
+      expect(service.cssVariables(school, 'light')).toEqual(light);
+    },
+  );
+
+  it('applique la palette privée autorisée, y compris les modes sombre et contrasté', () => {
+    const branding = {
+      _id: 'owner',
+      nom: 'Clair de lune',
+      ville: 'Abidjan',
+      allowedThemePresets: ['standard-doniso', 'clair-de-lune'] as const,
+      theme: { preset: 'clair-de-lune' as const },
+    };
+    const school = { ...branding, allowedThemePresets: [...branding.allowedThemePresets] };
+    expect(service.resolve(school).primary).toBe('#075f89');
+    expect(service.cssVariables(school, 'dark')['--color-bg']).toBe('#09151e');
+    expect(service.cssVariables(school, 'contrast')['--color-bg']).toBe('#000000');
+    expect(service.chromeColor(school)).toBe('#073f5c');
+  });
+
+  it('ne propose aucun thème privé sans droits explicites et ignore sa palette', () => {
+    const branding = {
+      _id: 'other',
+      nom: 'Clair de lune',
+      ville: 'Abidjan',
+      theme: { preset: 'clair-de-lune' as const, primary: '#123456' },
+    };
+    expect(service.presetId(branding)).toBeNull();
+    expect(service.resolve(branding).primary).toBe('#16603f');
   });
 
   it('priorise le thème stocké sur le tenant', () => {

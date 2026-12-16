@@ -123,4 +123,32 @@ describe('SanteComponent', () => {
     expect(fixture.componentInstance.error()).toBe('Impossible de charger la liste des élèves.');
     expect(fixture.componentInstance.loading()).toBe(false);
   });
+
+  it('isole la fiche indisponible côté parent et permet de réessayer', () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role) => role === 'PARENT');
+    santeApi.getSante.mockReturnValueOnce(throwError(() => new Error('offline')));
+    const fixture = TestBed.createComponent(SanteComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(page.eleves()).toEqual([ELEVES[1]]);
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Awa');
+    page.openFiche('el1');
+    expect(page.view()).toBe('liste');
+    fixture.nativeElement.querySelector('[role=alert] button').click();
+    expect(page.unavailable()).toEqual([]);
+    expect(page.eleves()).toEqual(ELEVES);
+  });
+
+  it('annule une confirmation si le parent change de fiche', async () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role) => role === 'PARENT');
+    const fixture = TestBed.createComponent(SanteComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.openFiche('el1');
+    page.enableEdit();
+    const pending = page.saveSante();
+    page.openFiche('el2');
+    await pending;
+    expect(santeApi.proposerCorrectionParent).not.toHaveBeenCalled();
+  });
 });

@@ -1,7 +1,8 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DashboardApiService, VueEnsemble } from '../../core/services/dashboard-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
@@ -25,6 +26,8 @@ import { MeteoEcoleComponent } from '../meteo-ecole/meteo-ecole.component';
 })
 export class DashboardComponent implements OnInit {
   private dashboardApi = inject(DashboardApiService);
+  private destroyRef = inject(DestroyRef);
+  private overviewRequest: Subscription | null = null;
   private presencesApi = inject(PresencesApiService);
   private elevesApi = inject(ElevesApiService);
   private schoolsApi = inject(SchoolsApiService);
@@ -165,61 +168,76 @@ export class DashboardComponent implements OnInit {
   elevesMap = new Map<string, Eleve>();
 
   ngOnInit(): void {
+    // Le serveur connaît l'année active : inutile de retarder les compteurs derrière sa configuration.
+    this.loadVueEnsemble(true);
     if (this.canManageSchoolYear()) {
-      this.loadSchoolYears();
+      this.loadSchoolYears(false);
     } else {
-      this.anneeActive.resolve().subscribe((code) => {
-        this.periode.set(code);
-        this.loadVueEnsemble();
-      });
+      this.anneeActive
+        .resolve()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((code) => {
+          this.periode.set(code);
+        });
     }
     this.loadAlertes();
   }
 
-  loadSchoolYears(): void {
+  loadSchoolYears(reloadOverview = true): void {
     if (!this.canManageSchoolYear()) return;
     this.schoolYearsLoading.set(true);
     this.schoolYearError.set(null);
     this.schoolsApi
       .getAnneesScolaires()
-      .pipe(finalize(() => this.schoolYearsLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.schoolYearsLoading.set(false)),
+      )
       .subscribe({
         next: (config) => {
           this.applySchoolYearsConfig(config);
           this.periode.set(config.anneeScolaireActive || this.periode());
-          this.loadVueEnsemble();
+          if (reloadOverview) this.loadVueEnsemble();
         },
         error: () => {
           this.schoolYearError.set("Impossible de charger la configuration de l'année scolaire.");
-          this.loadVueEnsemble();
+          if (reloadOverview) this.loadVueEnsemble();
         },
       });
   }
 
   loadAlertes(): void {
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (eleves) => {
-        this.elevesMap = new Map(eleves.map((e) => [e._id, e]));
-        this.presencesApi.getAlertes(this.ecoleId, 3, 14).subscribe({
-          next: (list) => {
-            this.alertes.set(
-              list.map((a) => {
-                const e = this.elevesMap.get(a.eleveId);
-                return { ...a, nom: e ? `${e.prenom} ${e.nom}` : a.eleveId };
-              }),
-            );
-          },
-        });
-      },
-    });
+    forkJoin({
+      eleves: this.elevesApi.getEleves(this.ecoleId),
+      alertes: this.presencesApi.getAlertes(this.ecoleId, 3, 14),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ eleves, alertes }) => {
+          this.elevesMap = new Map(eleves.map((e) => [e._id, e]));
+          this.alertes.set(
+            alertes.map((alerte) => {
+              const eleve = this.elevesMap.get(alerte.eleveId);
+              return { ...alerte, nom: eleve ? `${eleve.prenom} ${eleve.nom}` : alerte.eleveId };
+            }),
+          );
+        },
+        error: () => {
+          /* Les alertes secondaires ne bloquent pas le tableau de bord. */
+        },
+      });
   }
 
-  loadVueEnsemble(): void {
+  loadVueEnsemble(useActiveSchoolYear = false): void {
+    this.overviewRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.dashboardApi
-      .getVueEnsemble(this.ecoleId, this.periode())
-      .pipe(finalize(() => this.loading.set(false)))
+    this.overviewRequest = this.dashboardApi
+      .getVueEnsemble(this.ecoleId, useActiveSchoolYear ? undefined : this.periode())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: (d) => this.data.set(d),
         error: () => this.error.set(this.ts.t('dashboard.errChargement')),

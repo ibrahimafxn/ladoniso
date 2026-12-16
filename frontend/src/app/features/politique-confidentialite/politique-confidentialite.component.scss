@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f8f5ff 0%, #fdf2f8 100%);
+  background: linear-gradient(135deg, var(--dark-raised, #f8f5ff) 0%, var(--dark-raised, #fdf2f8) 100%);
   font-family: 'Inter', sans-serif;
 }
 
@@ -53,7 +53,7 @@
 
 /* ── Sections ── */
 .pp-section {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 1rem;
   padding: 1.75rem 2rem;
   margin-bottom: 1rem;
@@ -63,13 +63,13 @@
   h2 {
     font-size: 1.05rem;
     font-weight: 700;
-    color: #4c1d95;
+    color: var(--dark-violet, #4c1d95);
     margin: 0 0 1rem;
   }
 
   p {
     font-size: 0.9rem;
-    color: #374151;
+    color: var(--dark-text, #374151);
     line-height: 1.7;
     margin: 0 0 0.75rem;
 
@@ -84,18 +84,18 @@
 
     li {
       font-size: 0.9rem;
-      color: #374151;
+      color: var(--dark-text, #374151);
       line-height: 1.7;
       margin-bottom: 0.4rem;
 
       strong {
-        color: #1f2937;
+        color: var(--dark-text, #1f2937);
       }
     }
   }
 
   a {
-    color: #7c3aed;
+    color: var(--dark-violet, #7c3aed);
     text-decoration: none;
     font-weight: 500;
 
@@ -109,7 +109,7 @@
 .pp-footer {
   text-align: center;
   padding: 2rem 1rem 1rem;
-  color: #6b7280;
+  color: var(--dark-muted, #6b7280);
   font-size: 0.85rem;
 
   p {
@@ -117,7 +117,7 @@
   }
 
   a {
-    color: #7c3aed;
+    color: var(--dark-violet, #7c3aed);
     text-decoration: none;
     font-weight: 500;
 

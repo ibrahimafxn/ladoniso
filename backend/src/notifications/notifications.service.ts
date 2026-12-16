@@ -25,11 +25,44 @@ const DEFAULT_SETTINGS: NotificationSettingsResponse = {
   message: true,
   evenement: true,
   devoir: true,
+  acquis: true,
   bulletin: true,
   paiement: true,
   securite: true,
   administratif: true,
   institutionnel: true,
+};
+
+const CATEGORY_BY_TYPE: Record<TypeNotification, NotificationSettingKey> = {
+  [TypeNotification.PRESENCE_ENREGISTREE]: 'presence',
+  [TypeNotification.ABSENCE_ENREGISTREE]: 'absence',
+  [TypeNotification.RETARD_ENREGISTRE]: 'absence',
+  [TypeNotification.SORTIE_ENREGISTREE]: 'presence',
+  [TypeNotification.JUSTIFICATION_DEMANDEE]: 'absence',
+  [TypeNotification.PHOTO_AJOUTEE]: 'photo',
+  [TypeNotification.PHOTO_GALERIE_AJOUTEE]: 'photo',
+  [TypeNotification.NOUVEAU_MESSAGE]: 'message',
+  [TypeNotification.EVENEMENT_AJOUTE]: 'evenement',
+  [TypeNotification.DEVOIR_AJOUTE]: 'devoir',
+  [TypeNotification.NOUVEAU_ACQUIS]: 'acquis',
+  [TypeNotification.BULLETIN_PUBLIE]: 'bulletin',
+  [TypeNotification.PAIEMENT_ECHEANCE]: 'paiement',
+  [TypeNotification.PAIEMENT_CONFIRME]: 'paiement',
+  [TypeNotification.INCIDENT_SECURITE]: 'securite',
+  [TypeNotification.ACCES_SENSIBLE]: 'securite',
+  [TypeNotification.ALERTE_ACCES]: 'securite',
+  [TypeNotification.APPEL_NON_FAIT]: 'administratif',
+  [TypeNotification.VALIDATION_REQUISE]: 'administratif',
+  [TypeNotification.DOSSIER_DEPOSE]: 'administratif',
+  [TypeNotification.DOSSIER_MODIFIE_FAMILLE]: 'administratif',
+  [TypeNotification.DOSSIER_INSCRIT]: 'administratif',
+  [TypeNotification.CONSENTEMENT_EXPIRE]: 'administratif',
+  [TypeNotification.EXPORT_DISPONIBLE]: 'administratif',
+  [TypeNotification.ALERTE_DECROCHAGE]: 'institutionnel',
+  [TypeNotification.INCIDENT_TECHNIQUE]: 'institutionnel',
+  [TypeNotification.SIGE_SYNC_ECHEC]: 'institutionnel',
+  [TypeNotification.ECOLE_SILENCIEUSE]: 'institutionnel',
+  [TypeNotification.RAPPORT_DISPONIBLE]: 'institutionnel',
 };
 
 export interface CreateNotifDto {
@@ -69,11 +102,8 @@ export class NotificationsService {
   ) {}
 
   async create(dto: CreateNotifDto) {
-    const settingKey = this.settingKeyForType(dto.type);
-    if (settingKey) {
-      const settings = await this.getSettings(dto.ecoleId, dto.destinataireId);
-      if (!settings[settingKey]) return null;
-    }
+    const settings = await this.getSettings(dto.ecoleId, dto.destinataireId);
+    if (!settings[CATEGORY_BY_TYPE[dto.type]]) return null;
 
     if (dto.dedupeKey) {
       const existing = await this.notifModel
@@ -325,69 +355,24 @@ export class NotificationsService {
           ecoleId: new Types.ObjectId(ecoleId),
           userId: new Types.ObjectId(userId),
         },
-        {
-          $setOnInsert: {
-            ecoleId: new Types.ObjectId(ecoleId),
-            userId: new Types.ObjectId(userId),
+        // Figer l'ancien choix avant de modifier « devoir », dans la même
+        // écriture atomique. Un choix explicite pour « acquis » reste prioritaire.
+        [
+          {
+            $set: {
+              acquis: { $ifNull: ['$acquis', { $ifNull: ['$devoir', true] }] },
+              ...$set,
+              createdAt: { $ifNull: ['$createdAt', '$$NOW'] },
+            },
           },
-          $set,
-        },
-        { upsert: true, returnDocument: 'after' },
+        ],
+        { upsert: true, updatePipeline: true, returnDocument: 'after' },
       )
       .lean()
       .exec();
     const settings = this.normalizeSettings(updated ?? {});
     this.gateway.notifySettingsUpdated(userId, settings);
     return settings;
-  }
-
-  private settingKeyForType(
-    type: TypeNotification,
-  ): NotificationSettingKey | null {
-    switch (type) {
-      case TypeNotification.PRESENCE_ENREGISTREE:
-        return 'presence';
-      case TypeNotification.ABSENCE_ENREGISTREE:
-      case TypeNotification.RETARD_ENREGISTRE:
-      case TypeNotification.SORTIE_ENREGISTREE:
-      case TypeNotification.JUSTIFICATION_DEMANDEE:
-        return 'absence';
-      case TypeNotification.PHOTO_AJOUTEE:
-      case TypeNotification.PHOTO_GALERIE_AJOUTEE:
-        return 'photo';
-      case TypeNotification.NOUVEAU_MESSAGE:
-        return 'message';
-      case TypeNotification.EVENEMENT_AJOUTE:
-        return 'evenement';
-      case TypeNotification.DEVOIR_AJOUTE:
-      case TypeNotification.NOUVEAU_ACQUIS:
-        return 'devoir';
-      case TypeNotification.BULLETIN_PUBLIE:
-        return 'bulletin';
-      case TypeNotification.PAIEMENT_ECHEANCE:
-      case TypeNotification.PAIEMENT_CONFIRME:
-        return 'paiement';
-      case TypeNotification.INCIDENT_SECURITE:
-      case TypeNotification.ACCES_SENSIBLE:
-      case TypeNotification.ALERTE_ACCES:
-        return 'securite';
-      case TypeNotification.APPEL_NON_FAIT:
-      case TypeNotification.VALIDATION_REQUISE:
-      case TypeNotification.DOSSIER_DEPOSE:
-      case TypeNotification.DOSSIER_MODIFIE_FAMILLE:
-      case TypeNotification.DOSSIER_INSCRIT:
-      case TypeNotification.CONSENTEMENT_EXPIRE:
-      case TypeNotification.EXPORT_DISPONIBLE:
-        return 'administratif';
-      case TypeNotification.ALERTE_DECROCHAGE:
-      case TypeNotification.INCIDENT_TECHNIQUE:
-      case TypeNotification.SIGE_SYNC_ECHEC:
-      case TypeNotification.ECOLE_SILENCIEUSE:
-      case TypeNotification.RAPPORT_DISPONIBLE:
-        return 'institutionnel';
-      default:
-        return null;
-    }
   }
 
   private normalizeSettings(
@@ -397,6 +382,8 @@ export class NotificationsService {
     for (const key of NOTIFICATION_SETTING_KEYS) {
       if (typeof settings[key] === 'boolean') normalized[key] = settings[key];
     }
+    if (typeof settings.acquis !== 'boolean')
+      normalized.acquis = normalized.devoir;
     return normalized;
   }
 

@@ -1,7 +1,7 @@
 .pdj-widget {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 12px;
-  border: 1.5px solid #e0e0e0;
+  border: 1.5px solid var(--dark-border, #e0e0e0);
   overflow: hidden;
 }
 
@@ -11,13 +11,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--dark-border, #f0f0f0);
 }
 
 .pdj-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--dark-text, #1a1a1a);
 }
 
 .pdj-badge {
@@ -27,12 +27,12 @@
   border-radius: 20px;
 
   &--ok {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--dark-success-bg, #d1fae5);
+    color: var(--dark-success, #065f46);
   }
   &--empty {
-    background: #fff3cd;
-    color: #856404;
+    background: var(--dark-warning-bg, #fff3cd);
+    color: var(--dark-warning, #856404);
   }
 }
 
@@ -55,10 +55,10 @@
 .pdj-legende {
   padding: 0.6rem 1rem;
   font-size: 0.85rem;
-  color: #444;
+  color: var(--dark-text, #444);
   margin: 0;
-  background: #fafafa;
-  border-top: 1px solid #f0f0f0;
+  background: var(--dark-raised, #fafafa);
+  border-top: 1px solid var(--dark-border, #f0f0f0);
 }
 
 // ── Zone upload ───────────────────────────────────────────────────────────────
@@ -70,15 +70,15 @@
   gap: 0.4rem;
   padding: 2.5rem 1rem;
   cursor: pointer;
-  border: 2.5px dashed #c0d4f5;
+  border: 2.5px dashed var(--dark-info-border, #c0d4f5);
   margin: 0.75rem;
   border-radius: 10px;
-  background: #f0f7ff;
+  background: var(--dark-raised, #f0f7ff);
   transition: all 0.15s;
 
   &:hover {
     border-color: #1565c0;
-    background: #e3f2fd;
+    background: var(--dark-info-bg, #e3f2fd);
   }
 }
 
@@ -88,11 +88,11 @@
 .pdj-dropzone-text {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #1565c0;
+  color: var(--dark-info, #1565c0);
 }
 .pdj-dropzone-sub {
   font-size: 0.75rem;
-  color: #888;
+  color: var(--dark-muted, #888);
 }
 
 .pdj-file-input {
@@ -111,7 +111,7 @@
 .pdj-legend-input {
   width: 100%;
   padding: 0.4rem 0.75rem;
-  border: 1.5px solid #e0e0e0;
+  border: 1.5px solid var(--dark-border, #e0e0e0);
   border-radius: 8px;
   font-size: 0.875rem;
   box-sizing: border-box;
@@ -154,20 +154,20 @@
   }
 
   &--secondary {
-    background: #f0f0f0;
-    color: #444;
+    background: var(--dark-raised, #f0f0f0);
+    color: var(--dark-text, #444);
     cursor: pointer;
     &:hover {
-      background: #e0e0e0;
+      background: var(--dark-raised, #e0e0e0);
     }
   }
 
   &--danger-ghost {
     background: transparent;
-    color: #c62828;
-    border: 1px solid #e0e0e0;
+    color: var(--dark-danger, #c62828);
+    border: 1px solid var(--dark-border, #e0e0e0);
     &:hover {
-      background: #ffebee;
+      background: var(--dark-danger-bg, #ffebee);
       border-color: #c62828;
     }
   }
@@ -183,7 +183,7 @@
 
 .pdj-confirm-text {
   font-size: 0.82rem;
-  color: #c62828;
+  color: var(--dark-danger, #c62828);
   font-weight: 600;
 }
 
@@ -192,7 +192,7 @@
   height: 140px;
   margin: 0.75rem;
   border-radius: 10px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--dark-raised, #f0f0f0) 25%, var(--dark-surface, #e8e8e8) 50%, var(--dark-raised, #f0f0f0) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }

@@ -1,0 +1,309 @@
+<div class="tarifs">
+  <a class="back" [routerLink]="retour" [queryParams]="dossier ? { niveau: niveauDemande } : null"
+    >← {{ dossier ? 'Revenir au dossier' : 'Frais scolaires' }}</a
+  >
+  <header>
+    <div>
+      <small>Finances</small>
+      <h1>Grilles tarifaires</h1>
+    </div>
+    @if (annee) {
+      <label
+        >Année scolaire
+        <select
+          [disabled]="!!dossier || enCours() || chargement()"
+          [value]="annee"
+          (change)="changer($any($event.target).value); $any($event.target).value = annee"
+        >
+          @for (a of choixAnnees; track a) {
+            <option [value]="a" [selected]="a === annee">{{ a }}</option>
+          }
+        </select>
+      </label>
+    }
+  </header>
+  @if (succes()) {
+    <div class="notice ok" role="status">
+      {{ succes() }}
+      @if (dossier) {
+        <a class="back" [routerLink]="retour" [queryParams]="{ niveau: niveauDemande }"
+          >Revenir au dossier →</a
+        >
+      }
+    </div>
+  }
+  @if (chargement()) {
+    <p role="status">Chargement de la grille…</p>
+  }
+  @if (!edition() && erreur()) {
+    <div role="alert" class="notice error">
+      {{ erreur() }} <button (click)="charger(annee)">Réessayer</button>
+    </div>
+  }
+  @if (edition(); as g) {
+    <fieldset [disabled]="enCours()" (input)="modifier()">
+      <details [open]="!dossier">
+        <summary>
+          Niveaux couverts
+          <span class="level-count">{{ g.niveaux.length }} / {{ g.modele.length }}</span>
+        </summary>
+        @if (g.version) {
+          <p>Version {{ g.version }} · {{ libelle[statut()] }}</p>
+        } @else {
+          <p>Aucune grille pour cette année. Ajoutez les niveaux proposés par l’école.</p>
+        }
+        <div class="levels" aria-label="Niveaux scolaires">
+          @for (n of g.modele; track n.niveau) {
+            <button
+              type="button"
+              data-button-action-ignore
+              [attr.aria-pressed]="niveau() === n.niveau"
+              (click)="niveau.set(n.niveau)"
+              [class.included]="actif(n.niveau)"
+            >
+              {{ actif(n.niveau) ? '✓ ' : '' }}{{ n.niveau === 'NIDO_PLUS' ? 'NIDO+' : n.niveau }}
+            </button>
+          }
+        </div>
+        @if (g.niveaux.length < g.modele.length) {
+          <button type="button" class="text-btn" data-button-action-ignore (click)="ajouter(true)">
+            Ajouter tous les niveaux manquants
+          </button>
+        }
+      </details>
+
+      @if (actif(niveau()); as n) {
+        <section>
+          <div class="line">
+            <h2>{{ n.niveau }} · Droits d’entrée</h2>
+            <small>FCFA</small>
+          </div>
+          @if (exemples.has(n.niveau)) {
+            <p class="notice">{{ modeleAnnonce }}</p>
+          }
+          <div class="pair">
+            <label
+              >Inscription<input
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="999999999"
+                [(ngModel)]="n.inscription"
+            /></label>
+            <label
+              >Réinscription<input
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="999999999"
+                [(ngModel)]="n.reinscription"
+            /></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Scolarité · {{ n.niveau }}</h2>
+          <label
+            >Formule
+            <select
+              [ngModel]="formuleIndex()"
+              (ngModelChange)="formuleIndex.set($event)"
+              (input)="$event.stopPropagation()"
+            >
+              @for (f of n.formules; track f.formule; let i = $index) {
+                <option [ngValue]="i">{{ libelle[f.formule] }}</option>
+              }
+            </select>
+          </label>
+          @if (n.formules[formuleIndex()]; as formule) {
+            <div class="plans" aria-label="Plan de paiement">
+              @for (p of plans; track p) {
+                <button
+                  type="button"
+                  data-button-action-ignore
+                  [attr.aria-pressed]="plan() === p"
+                  (click)="plan.set(p)"
+                >
+                  {{ p === 'ANNUEL' ? 'Annuel' : libelle[p] }}
+                </button>
+              }
+            </div>
+            @if (plan() === 'MENSUEL') {
+              <label class="check"
+                ><input type="checkbox" [(ngModel)]="formule.juinInscription" /> Juin à payer à
+                l’inscription</label
+              >
+            }
+            @for (e of lignes(formule, plan()); track e.code) {
+              <div class="deadline">
+                <strong>{{ libelle[e.code] }}</strong>
+                <label
+                  >Montant (FCFA)<input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999999999"
+                    [(ngModel)]="e.montant"
+                    [attr.aria-label]="libelle[e.code] + ' en FCFA'"
+                /></label>
+                @if (e.code === 'MOIS_JUIN' && formule.juinInscription) {
+                  <span>À l’inscription</span>
+                } @else {
+                  <label
+                    >Échéance<input
+                      type="date"
+                      [(ngModel)]="e.dateLimite"
+                      [attr.aria-label]="'Échéance ' + libelle[e.code]"
+                  /></label>
+                }
+              </div>
+            }
+            <div class="line total">
+              <span>Hors droits et remises</span><strong>{{ total(formule, plan()) }}</strong>
+            </div>
+          }
+          <button
+            class="text-btn remove"
+            type="button"
+            data-button-action-ignore
+            (click)="retirer(n)"
+          >
+            Retirer {{ n.niveau }} de cette grille
+          </button>
+        </section>
+      } @else {
+        <section>
+          <h2>{{ niveau() }} · Niveau à ajouter</h2>
+          <p>{{ modeleAnnonce }}</p>
+          <button type="button" class="primary" dnActionButton="validate" (click)="ajouter()">
+            Ajouter {{ niveau() }} à la grille
+          </button>
+        </section>
+      }
+
+      <details>
+        <summary>Remises et pénalités</summary>
+        <p>Ces règles sont communes à tous les niveaux de la grille.</p>
+        <label class="check"
+          ><input type="checkbox" [(ngModel)]="g.remiseFratrie.active" /> Remise fratrie</label
+        >
+        @if (g.remiseFratrie.active) {
+          <p>Par échéance, pour les engagements rattachés à un foyer.</p>
+          <div class="pair">
+            <label
+              >Nombre d’enfants minimum<input
+                type="number"
+                min="2"
+                max="100"
+                [(ngModel)]="g.remiseFratrie.seuilEnfants"
+            /></label>
+            @for (p of plans; track p) {
+              <label
+                >{{ p === 'ANNUEL' ? 'Annuel' : libelle[p] }} (FCFA)<input
+                  type="number"
+                  min="0"
+                  [(ngModel)]="g.remiseFratrie.montantParPlan[p]"
+              /></label>
+            }
+          </div>
+        }
+        <label class="check"
+          ><input type="checkbox" [(ngModel)]="g.penaliteRetard.active" /> Pénalité de retard au
+          départ</label
+        >
+        @if (g.penaliteRetard.active) {
+          <p>
+            Barème enregistré pour l’école. La publication ne déclenche aucun prélèvement
+            automatique.
+          </p>
+          <div class="pair">
+            <label
+              >Montant (FCFA)<input type="number" min="0" [(ngModel)]="g.penaliteRetard.montant"
+            /></label>
+            <label
+              >Heure limite<input type="time" [(ngModel)]="g.penaliteRetard.heureLimite"
+            /></label>
+            <label
+              >Tolérance (min)<input
+                type="number"
+                min="0"
+                max="1440"
+                [(ngModel)]="g.penaliteRetard.toleranceMinutes"
+            /></label>
+          </div>
+        }
+      </details>
+
+      @if (g.historique.length) {
+        <details>
+          <summary>Historique · {{ g.historique.length }}</summary>
+          <p>Les changements sont enregistrés dans une nouvelle version.</p>
+          @for (v of g.historique; track v.version) {
+            <div class="line version">
+              <span
+                >v{{ v.version }} · {{ libelle[v.statut] }}
+                <small>{{ v.createdAt | date: 'dd/MM/yyyy' }}</small></span
+              >
+              <button
+                type="button"
+                data-button-action-ignore
+                [disabled]="v.version === g.version"
+                (click)="changer(annee, v.version)"
+              >
+                {{ v.version === g.version ? 'Ouverte' : 'Ouvrir' }}
+              </button>
+            </div>
+          }
+        </details>
+      }
+      @if (g.niveaux.length) {
+        <details>
+          <summary>Récapitulatif des tarifs</summary>
+          @for (n of g.niveaux; track n.niveau) {
+            <h3>{{ n.niveau }}</h3>
+            <p>
+              Inscription {{ n.inscription | number }} F · Réinscription
+              {{ n.reinscription | number }} F
+            </p>
+            @for (f of n.formules; track f.formule) {
+              <strong>{{ libelle[f.formule] }}</strong>
+              @for (p of plans; track p) {
+                <div class="line">
+                  <span>{{ libelle[p] }}</span
+                  ><span>{{ total(f, p) }}</span>
+                </div>
+              }
+            }
+          }
+        </details>
+      }
+      @if (erreur()) {
+        <div class="notice error" role="alert">
+          {{ erreur() }} <button type="button" (click)="changer(annee)">Recharger</button>
+        </div>
+      }
+      @if (g.niveaux.length) {
+        <p>La publication couvre uniquement {{ niveauxCouverts() }} pour {{ g.anneeScol }}.</p>
+      }
+      <div class="actions">
+        <button
+          type="button"
+          data-button-action-ignore
+          [disabled]="!modifie() || !g.niveaux.length"
+          (click)="enregistrer(false)"
+        >
+          Enregistrer le brouillon
+        </button>
+        <button
+          type="button"
+          class="primary"
+          dnActionButton="validate"
+          [disabled]="!g.niveaux.length || (!modifie() && statut() === 'PUBLIEE')"
+          (click)="enregistrer(true)"
+        >
+          Publier la grille
+        </button>
+      </div>
+    </fieldset>
+  }
+</div>

@@ -21,6 +21,6 @@ async function resetNativeWebCache(): Promise<void> {
   }
 }
 
-void resetNativeWebCache().finally(() => {
-  bootstrapApplication(App, appConfig).catch((err) => console.error(err));
-});
+bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+// Les WebViews ne chargent pas de service worker : nettoyage non critique en parallèle.
+void resetNativeWebCache();

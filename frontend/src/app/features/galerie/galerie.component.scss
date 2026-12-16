@@ -37,7 +37,7 @@
 // fonds clairs fixes, donc illisible. On fixe la couleur explicitement ici
 // pour ne pas dépendre du thème (le fond reste clair à toutes les tailles).
 .np-segmented.gal-view-seg button {
-  color: #1f3a75;
+  color: var(--dark-info, #1f3a75);
 }
 
 // Scoped overrides for the galerie page — global page-container / page-header
@@ -118,7 +118,7 @@
     color: var(--gl-teal);
   }
   &.active {
-    background: #fff;
+    background: var(--dark-surface, #fff);
     color: var(--gl-teal);
     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
   }
@@ -170,7 +170,7 @@
   border: 1.5px solid var(--gl-slate-200);
   border-radius: 8px;
   font-size: 0.83rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   color: var(--gl-slate-900);
   &:focus {
     outline: none;
@@ -180,7 +180,7 @@
 
 .galerie-filter-select--child {
   border-color: rgba(219, 39, 119, 0.34);
-  color: #9d174d;
+  color: var(--dark-violet, #9d174d);
   font-weight: 800;
 }
 
@@ -201,7 +201,7 @@
   padding: 0.38rem 0.9rem;
   border-radius: 999px;
   border: 1.5px solid var(--gl-slate-200);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--gl-slate-400);
@@ -214,7 +214,7 @@
   &.active {
     background: var(--gl-teal);
     border-color: var(--gl-teal);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 }
 
@@ -237,8 +237,8 @@
   text-align: center;
 }
 .error-message {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dark-danger-bg, #fee2e2);
+  color: var(--dark-danger, #991b1b);
   padding: 0.65rem 1rem;
   border-radius: 8px;
   font-size: 0.85rem;
@@ -256,7 +256,7 @@
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--gl-slate-200);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   box-shadow: var(--gl-shadow);
 }
 
@@ -267,7 +267,7 @@
   gap: 0.75rem;
   padding: 0.8rem 0.9rem;
   border-left: 6px solid var(--level-accent, var(--gl-teal));
-  background: linear-gradient(90deg, var(--level-soft, #f8fafc), #fff 70%);
+  background: linear-gradient(90deg, var(--level-soft, #f8fafc), var(--dark-surface, #fff) 70%);
 }
 
 .galerie-level-kicker {
@@ -299,27 +299,27 @@
 
 .galerie-level-section--maternelle {
   --level-accent: #db2777;
-  --level-soft: #fdf2f8;
+  --level-soft: var(--dark-raised, #fdf2f8);
 }
 
 .galerie-level-section--primaire {
   --level-accent: #0d9488;
-  --level-soft: #ecfdf5;
+  --level-soft: var(--dark-success-bg, #ecfdf5);
 }
 
 .galerie-level-section--college {
   --level-accent: #2563eb;
-  --level-soft: #eff6ff;
+  --level-soft: var(--dark-info-bg, #eff6ff);
 }
 
 .galerie-level-section--lycee {
   --level-accent: #7c3aed;
-  --level-soft: #f5f3ff;
+  --level-soft: var(--dark-raised, #f5f3ff);
 }
 
 .galerie-level-section--ecole {
   --level-accent: #f59e0b;
-  --level-soft: #fffbeb;
+  --level-soft: var(--dark-warning-bg, #fffbeb);
 }
 
 .galerie-album-header {
@@ -344,7 +344,7 @@
   padding: 0.75rem;
   border: 1px solid rgba(220, 38, 38, 0.22);
   border-radius: 8px;
-  background: rgba(254, 242, 242, 0.86);
+  background: var(--dark-raised, rgba(254, 242, 242, 0.86));
 }
 
 .galerie-album-actions__label {
@@ -443,7 +443,7 @@
 .galerie-cycle-badge {
   flex-shrink: 0;
   color: var(--gl-slate-900);
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.86));
   backdrop-filter: blur(8px);
 }
 .galerie-thumb {
@@ -519,7 +519,7 @@
 // ── Upload form ───────────────────────────────────────────────────────────────
 
 .form-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--gl-radius);
   box-shadow: var(--gl-shadow);
   padding: 1.25rem 1.5rem;
@@ -538,7 +538,7 @@
   label {
     font-size: 0.82rem;
     font-weight: 700;
-    color: #475569;
+    color: var(--dark-text, #475569);
   }
   input,
   select {
@@ -669,14 +669,14 @@
     padding: clamp(0.85rem, 2vw, 1.2rem);
     background:
       radial-gradient(circle at 8% 8%, rgba(220, 60, 60, 0.1), transparent 18rem),
-      radial-gradient(circle at 92% 12%, rgba(31, 58, 117, 0.12), transparent 22rem), #f6f8fd;
+      radial-gradient(circle at 92% 12%, rgba(31, 58, 117, 0.12), transparent 22rem), var(--dark-raised, #f6f8fd);
   }
 
   .np-appbar,
   .np-section,
   .search-row {
     border: 1px solid rgba(31, 58, 117, 0.14);
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--dark-surface, rgba(255, 255, 255, 0.94));
     box-shadow: 0 1rem 2.4rem rgba(20, 39, 87, 0.08);
   }
 
@@ -699,8 +699,8 @@
     min-width: 3rem;
     min-height: 2.7rem;
     border: 1px solid rgba(31, 58, 117, 0.18);
-    background: #fff;
-    color: #1f3a75;
+    background: var(--dark-surface, #fff);
+    color: var(--dark-info, #1f3a75);
     box-shadow: 0 0.45rem 1.1rem rgba(20, 39, 87, 0.12);
   }
 
@@ -710,7 +710,7 @@
   }
 
   .np-appbar__title {
-    color: #1f3a75;
+    color: var(--dark-info, #1f3a75);
     font-weight: 900;
   }
 
@@ -778,8 +778,8 @@
     min-height: 2.9rem;
     border: 1px solid rgba(31, 58, 117, 0.16);
     border-radius: 0.95rem;
-    background: #f8faff;
-    color: #1f3a75;
+    background: var(--dark-raised, #f8faff);
+    color: var(--dark-info, #1f3a75);
     font-weight: 900;
     box-shadow: none;
   }
@@ -801,8 +801,8 @@
   .tab-btn {
     min-height: 2.9rem;
     border-color: rgba(31, 58, 117, 0.2);
-    background: #fff;
-    color: #1f3a75;
+    background: var(--dark-surface, #fff);
+    color: var(--dark-info, #1f3a75);
     box-shadow: 0 0.35rem 0.9rem rgba(20, 39, 87, 0.08);
   }
 
@@ -816,14 +816,34 @@
   .empty {
     border: 1px dashed rgba(31, 58, 117, 0.24);
     border-radius: 1.15rem;
-    background: rgba(255, 255, 255, 0.88);
-    color: #52607e;
+    background: var(--dark-surface, rgba(255, 255, 255, 0.88));
+    color: var(--dark-info, #52607e);
   }
 
   .galerie-level-section,
   .form-card {
     border-color: rgba(31, 58, 117, 0.14);
-    background: #fff;
+    background: var(--dark-surface, #fff);
     box-shadow: 0 1rem 2.4rem rgba(20, 39, 87, 0.08);
+  }
+}
+
+// Rendre les quatre choix visibles, y compris sur un petit écran.
+.np-segmented.gal-view-seg.gal-parent-views {
+  display: grid;
+  grid-auto-flow: row;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  button {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  button.is-active {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+    font-weight: 700;
+  }
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

@@ -478,6 +478,37 @@ describe('NotificationsService', () => {
   });
 
   describe('settings', () => {
+    it.each([
+      [TypeNotification.SORTIE_ENREGISTREE, 'presence', 'absence'],
+      [TypeNotification.NOUVEAU_ACQUIS, 'acquis', 'devoir'],
+      [TypeNotification.DEVOIR_AJOUTE, 'devoir', 'acquis'],
+    ] as const)('%s dépend uniquement de %s', async (type, key, other) => {
+      for (const enabled of [false, true]) {
+        const { service, model, gateway, fcm } = makeService(
+          makeModel(),
+          makeSettingsModel({ [key]: enabled, [other]: !enabled }),
+        );
+        await service.create({ ...baseDto, type });
+        expect(model.create).toHaveBeenCalledTimes(Number(enabled));
+        expect(gateway.notifyNewNotification).toHaveBeenCalledTimes(
+          Number(enabled),
+        );
+        expect(fcm.send).toHaveBeenCalledTimes(Number(enabled));
+      }
+    });
+
+    it('conserve le refus historique des notifications de devoirs pour les acquis', async () => {
+      const { service } = makeService(
+        makeModel(),
+        makeSettingsModel({ devoir: false }),
+      );
+      const result = await service.create({
+        ...baseDto,
+        type: TypeNotification.NOUVEAU_ACQUIS,
+      });
+      expect(result).toBeNull();
+    });
+
     it('retourne les préférences par défaut', async () => {
       const { service } = makeService();
       const result = await service.getSettings(
@@ -491,6 +522,7 @@ describe('NotificationsService', () => {
         message: true,
         evenement: true,
         devoir: true,
+        acquis: true,
         bulletin: true,
         paiement: true,
         securite: true,

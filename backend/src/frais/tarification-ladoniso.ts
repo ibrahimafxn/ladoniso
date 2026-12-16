@@ -17,6 +17,8 @@ export interface GrilleTarifaireLike {
     libelle: string;
   }>;
   scolarites: Array<{
+    niveauCode?: string | null;
+    juinInscription?: boolean;
     categorie: CategorieTarifaire;
     formule: FormuleTarifaire;
     calendrier: 'SEPTEMBRE_JUIN' | 'OCTOBRE_JUIN';
@@ -194,12 +196,22 @@ export function calculerEcheancierLadoniso(
   const droit = trouverDroitEntree(
     grille,
     categorie,
-    normaliserNiveauDroit(params.niveauCode),
+    params.niveauCode,
     params.typeDemande,
   );
-  const scolarite = grille.scolarites.find(
-    (s) => s.categorie === categorie && s.formule === params.formule,
-  );
+  const scolarite =
+    grille.scolarites.find(
+      (s) =>
+        s.categorie === categorie &&
+        s.formule === params.formule &&
+        s.niveauCode === params.niveauCode,
+    ) ??
+    grille.scolarites.find(
+      (s) =>
+        s.categorie === categorie &&
+        s.formule === params.formule &&
+        !s.niveauCode,
+    );
   if (!scolarite) {
     throw new Error(
       `Aucune scolarite configuree pour ${categorie}/${params.formule}`,
@@ -227,10 +239,12 @@ export function calculerEcheancierLadoniso(
       periodeFin: null,
     },
     ...mode.echeances.map((echeance) => {
-      const remises = remisesPourEcheance(grille, params.planPaiement, params);
+      const remises = remisesPourEcheance(grille, params.planPaiement, params)
+        .map((r) => ({ ...r, montant: Math.min(r.montant, echeance.montant) }))
+        .filter((r) => r.montant > 0);
       const totalRemise = remises.reduce((sum, r) => sum + r.montant, 0);
       const dateEcheance =
-        echeance.code === 'MOIS_JUIN'
+        echeance.code === 'MOIS_JUIN' && scolarite.juinInscription !== false
           ? (params.dateInscription ?? parseDate(echeance.dateLimite))
           : parseDate(echeance.dateLimite);
       return {
@@ -269,7 +283,7 @@ export function calculerDroitEntreeLadoniso(
   const droit = trouverDroitEntree(
     grille,
     categorie,
-    normaliserNiveauDroit(params.niveauCode),
+    params.niveauCode,
     params.typeDemande,
   );
   return { categorie, montant: droit.montant, libelle: droit.libelle };
@@ -391,13 +405,13 @@ function ajouterMois(
   };
 }
 
-function trouverDroitEntree(
-  grille: GrilleTarifaireLike,
+export function droitEntreePourNiveau(
+  grille: Pick<GrilleTarifaireLike, 'droitsEntree'>,
   categorie: CategorieTarifaire,
   niveauCode: string | null,
   typeDemande: TypeDemandeFinancier,
 ) {
-  const droit =
+  return (
     grille.droitsEntree.find(
       (d) =>
         d.categorie === categorie &&
@@ -408,8 +422,23 @@ function trouverDroitEntree(
       (d) =>
         d.categorie === categorie &&
         d.typeDemande === typeDemande &&
-        d.niveauCode === null,
-    );
+        !d.niveauCode,
+    )
+  );
+}
+
+function trouverDroitEntree(
+  grille: GrilleTarifaireLike,
+  categorie: CategorieTarifaire,
+  niveauCode: string | null,
+  typeDemande: TypeDemandeFinancier,
+) {
+  const droit = droitEntreePourNiveau(
+    grille,
+    categorie,
+    niveauCode,
+    typeDemande,
+  );
   if (!droit) {
     throw new Error(
       `Aucun droit d entree configure pour ${categorie}/${niveauCode ?? '*'} ${typeDemande}`,
@@ -453,11 +482,6 @@ function validerFormulePourCategorie(
   if (!autorisees[categorie].includes(formule)) {
     throw new Error(`Formule ${formule} non disponible pour ${categorie}`);
   }
-}
-
-function normaliserNiveauDroit(niveau: string): string | null {
-  if (['NIDO', 'NIDO_PLUS', 'TPS'].includes(niveau)) return niveau;
-  return null;
 }
 
 function moisEntre(start: number, premierMois: number, dernierMois: number) {

@@ -278,7 +278,7 @@
       top: 0.175rem;
       inset-inline-start: 0.2rem;
       border-radius: 999px;
-      background: #fff;
+      background: var(--dark-surface, #fff);
       box-shadow: 0 0.08rem 0.22rem rgba(15, 23, 42, 0.18);
       transition: transform 0.16s ease;
     }
@@ -370,7 +370,7 @@
 .preferences-done {
   border: 1px solid var(--color-primary);
   background: var(--color-primary);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
 }
 
 @media (max-width: 680px) {
@@ -391,5 +391,20 @@
     button {
       flex: 1 1 0;
     }
+  }
+}
+
+.preferences-choice--school {
+  grid-column: 1 / -1;
+  min-height: 5rem;
+}
+.preferences-school-swatches {
+  display: flex;
+  gap: 0.35rem;
+  i {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
   }
 }

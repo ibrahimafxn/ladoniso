@@ -1,3 +1,15 @@
+import { SchoolAlertsController } from './school-alerts.controller';
+import { SchoolAlertsService } from './school-alerts.service';
+import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
+import {
+  Appreciation,
+  AppreciationSchema,
+} from '../appreciations/appreciation.schema';
+import { Presence, PresenceSchema } from '../presences/presence.schema';
+import { Section, SectionSchema } from '../sections/section.schema';
+import { FamilyPublicationsService } from './family-publications.service';
+import { Eleve, EleveSchema } from '../eleves/eleve.schema';
+import { User, UserSchema } from '../auth/user.schema';
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { JwtModule } from '@nestjs/jwt';
@@ -19,6 +31,12 @@ import { PushModule } from '../push/push.module';
   imports: [
     forwardRef(() => AuthModule),
     MongooseModule.forFeature([
+      { name: Section.name, schema: SectionSchema },
+      { name: Presence.name, schema: PresenceSchema },
+      { name: Acquis.name, schema: AcquisSchema },
+      { name: Appreciation.name, schema: AppreciationSchema },
+      { name: Eleve.name, schema: EleveSchema },
+      { name: User.name, schema: UserSchema },
       { name: Notification.name, schema: NotificationSchema },
       { name: NotificationSettings.name, schema: NotificationSettingsSchema },
     ]),
@@ -32,12 +50,18 @@ import { PushModule } from '../push/push.module';
     DevicesModule,
     PushModule,
   ],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, SchoolAlertsController],
   providers: [
+    SchoolAlertsService,
+    FamilyPublicationsService,
     NotificationsService,
     NotificationRulesService,
     NotificationsGateway,
   ],
-  exports: [NotificationsService, NotificationRulesService],
+  exports: [
+    NotificationsService,
+    NotificationRulesService,
+    FamilyPublicationsService,
+  ],
 })
 export class NotificationsModule {}

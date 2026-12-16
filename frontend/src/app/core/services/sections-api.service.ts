@@ -1,3 +1,4 @@
+import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -70,6 +71,16 @@ export type SerieLycee =
   | 'PRO_SECRETARIAT'
   | 'PRO_INDUSTRIEL';
 
+export interface PreparationClasses {
+  active: string;
+  cycles: CycleScolaire[];
+  tarifs: Array<{ niveau: string; version: number; inscription: number; reinscription: number }>;
+}
+
+export function codeTarif(niveau: NiveauSection) {
+  return niveau === 'NIDO+' ? 'NIDO_PLUS' : niveau;
+}
+
 export interface Section {
   _id: string;
   ecoleId: string;
@@ -106,10 +117,18 @@ export class SectionsApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/sections`;
 
+  preparation() {
+    return this.http.get<PreparationClasses>(this.base + '/preparation', { context: sharedRead() });
+  }
+
+  classesActives() {
+    return this.http.get<Section[]>(this.base, { context: sharedRead() });
+  }
+
   getByEcole(ecoleId: string, anneeScol?: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
     const scopedParams = anneeScol ? params.set('anneeScol', anneeScol) : params;
-    return this.http.get<Section[]>(this.base, { params: scopedParams });
+    return this.http.get<Section[]>(this.base, { params: scopedParams, context: sharedRead() });
   }
 
   /**

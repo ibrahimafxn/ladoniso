@@ -1,3 +1,4 @@
+import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import { MfaSecurityService } from './mfa-security.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
@@ -117,6 +118,7 @@ describe('AuthService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: ResponsablesLiesService, useValue: { diffuser: jest.fn() } },
         {
           provide: MfaSecurityService,
           useValue: {

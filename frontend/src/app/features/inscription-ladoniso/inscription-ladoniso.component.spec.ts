@@ -1,3 +1,5 @@
+import { FamilleApiService } from '../../core/services/famille-api.service';
+import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -12,34 +14,32 @@ describe('InscriptionLadonisoComponent', () => {
     },
   };
 
+  const getMyParentProfile = jest.fn().mockReturnValue(of({}));
+  const uploaderJustificatifVersement = jest.fn().mockReturnValue(of({}));
   const api = {
-    enfantsReinscription: jest
-      .fn()
-      .mockReturnValue(
-        of({
-          anneeScol: '2026-2027',
-          enfants: [
-            {
-              _id: 'enfant-1',
-              prenom: 'Awa',
-              nom: 'Coulibaly',
-              dateNaissance: '2023-04-12',
-              genre: 'Fille',
-              nationalite: 'Malienne',
-            },
-          ],
-        }),
-      ),
-    submitReinscription: jest
-      .fn()
-      .mockReturnValue(
-        of({
-          id: 'reinscription-1',
-          numeroDossier: 'REI-2026-00001',
-          typeDemande: 'REINSCRIPTION',
-          message: 'Dossier reçu',
-        }),
-      ),
+    enfantsReinscription: jest.fn().mockReturnValue(
+      of({
+        anneeScol: '2026-2027',
+        enfants: [
+          {
+            _id: 'enfant-1',
+            prenom: 'Awa',
+            nom: 'Coulibaly',
+            dateNaissance: '2023-04-12',
+            genre: 'Fille',
+            nationalite: 'Malienne',
+          },
+        ],
+      }),
+    ),
+    submitReinscription: jest.fn().mockReturnValue(
+      of({
+        id: 'reinscription-1',
+        numeroDossier: 'REI-2026-00001',
+        typeDemande: 'REINSCRIPTION',
+        message: 'Dossier reçu',
+      }),
+    ),
     // La campagne dit quels niveaux sont ouverts et pour quelle année : le
     // formulaire ne peut rien proposer avant cet appel.
     campagne: jest.fn().mockReturnValue(
@@ -139,6 +139,8 @@ describe('InscriptionLadonisoComponent', () => {
       imports: [InscriptionLadonisoComponent],
       providers: [
         provideRouter([]),
+        { provide: DossiersApiService, useValue: { uploaderJustificatifVersement } },
+        { provide: FamilleApiService, useValue: { getMyParentProfile } },
         { provide: ActivatedRoute, useValue: activatedRoute },
         { provide: InscriptionsPubliquesApiService, useValue: api },
         { provide: AuthService, useValue: mockAuthService },
@@ -193,7 +195,13 @@ describe('InscriptionLadonisoComponent', () => {
     const comp = fixture.componentInstance;
 
     remplirDossierComplet(comp, 'PS', '2023-04-12');
+    comp.choisirQualite('pere');
+    const recuAwa = new File(['Awa'], 'awa.jpg', { type: 'image/jpeg' });
+    const recuMoussa = new File(['Moussa'], 'moussa.pdf', { type: 'application/pdf' });
+    comp.preuve.set(recuAwa);
     comp.ajouterEnfant();
+    expect(comp.preuve()).toBeNull();
+    comp.preuve.set(recuMoussa);
 
     comp.update('niveauDemande', 'CE1');
     comp.update('enfant.prenom', 'Moussa');
@@ -203,6 +211,10 @@ describe('InscriptionLadonisoComponent', () => {
 
     comp.submit();
 
+    expect(uploaderJustificatifVersement.mock.calls).toEqual([
+      ['1', recuAwa],
+      ['2', recuMoussa],
+    ]);
     expect(api.submitFratrieConnecte).toHaveBeenCalledTimes(1);
     const payload = api.submitFratrieConnecte.mock.calls[0][1] as {
       idempotencyKey: string;
@@ -750,6 +762,7 @@ describe('InscriptionLadonisoComponent', () => {
     const comp = fixture.componentInstance;
 
     remplirDossierComplet(comp, 'CP', '2020-04-12');
+    api.submit.mockReturnValueOnce(throwError(() => new Error('Délai dépassé')));
     comp.submit();
     comp.submit();
 
@@ -870,6 +883,39 @@ describe('InscriptionLadonisoComponent', () => {
       mfaVerified: false,
     };
 
+    it.each(['pere', 'mere', 'tuteur'] as const)(
+      'reprend le lien %s choisi sur WhatsApp sans nouvelle saisie',
+      (qualite) => {
+        mockAuthService.currentUser.mockReturnValue(compte);
+        getMyParentProfile.mockReturnValueOnce(of({ ...compte, qualite }));
+        const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+        const comp = fixture.componentInstance;
+        fixture.detectChanges();
+        expect(comp.form().qualiteDeclarant).toBe(qualite);
+        expect(comp.form().parents[qualite]?.email).toBe(compte.email);
+        expect(fixture.nativeElement.querySelectorAll('.re-qualite-btn')).toHaveLength(0);
+        fixture.nativeElement.querySelector('#champ-relation button').click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelectorAll('.re-qualite-btn')).toHaveLength(3);
+      },
+    );
+
+    it('demande le lien du compte connecté et conserve son rôle avec une autre adresse de contact', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const comp = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+      remplirDossierComplet(comp, 'PS', '2023-04-12');
+      comp.submit();
+      expect(api.submitConnecte).not.toHaveBeenCalled();
+      expect(comp.champsObligatoiresManquants()).toContain('votre lien avec cet enfant');
+      comp.choisirQualite('pere');
+      comp.update('parents.pere.email', 'contact@example.org');
+      comp.submit();
+      expect(api.submitConnecte).toHaveBeenCalledWith(
+        'ladoniso',
+        expect.objectContaining({ qualiteDeclarant: 'pere' }),
+      );
+    });
+
     it('ne propose rien à une famille sans compte', () => {
       mockAuthService.currentUser.mockReturnValue(null);
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
@@ -900,6 +946,23 @@ describe('InscriptionLadonisoComponent', () => {
       expect(comp.afficherBlocPere()).toBe(false);
       expect(fixture.nativeElement.textContent).not.toContain('Père - Prénom');
       expect(fixture.nativeElement.textContent).toContain('Mère - Prénom');
+    });
+
+    it('permet de renvoyer la preuve depuis Mon dossier après un échec sans redéposer le dossier', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      mockAuthService.isAuthenticated.mockReturnValue(true);
+      const comp = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.choisirQualite('mere');
+      const recu = new File(['recu'], 'recu.jpg', { type: 'image/jpeg' });
+      comp.preuve.set(recu);
+      uploaderJustificatifVersement.mockReturnValueOnce(throwError(() => new Error('Réseau')));
+      comp.submit();
+      comp.submit();
+      expect(comp.submitted()).toBe(true);
+      expect(comp.envoisPreuves()['INS-2026-00001']).toBe('erreur');
+      expect(api.submitConnecte).toHaveBeenCalledTimes(1);
+      expect(uploaderJustificatifVersement).toHaveBeenCalledWith('1', recu);
     });
 
     it('ne bloque pas une mère connectée sur un père vide masqué', () => {
@@ -1115,6 +1178,7 @@ describe('InscriptionLadonisoComponent', () => {
     const component = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
     component.choisirType('REINSCRIPTION');
     component.choisirEnfantReinscription('enfant-1');
+    component.choisirQualite('pere');
     remplirDossierComplet(component, 'PS', '2023-04-12');
     component.submit();
     expect(api.submitReinscription).toHaveBeenCalledWith(

@@ -4,8 +4,8 @@
   background:
     radial-gradient(circle at 18% 12%, rgba(0, 174, 142, 0.18), transparent 34rem),
     radial-gradient(circle at 85% 4%, rgba(255, 122, 0, 0.16), transparent 30rem),
-    linear-gradient(135deg, #f7fbf7 0%, #eef6f2 52%, #fff8ed 100%);
-  color: #062417;
+    linear-gradient(135deg, var(--dark-raised, #f7fbf7) 0%, var(--dark-raised, #eef6f2) 52%, var(--dark-raised, #fff8ed) 100%);
+  color: var(--dark-text, #062417);
 }
 
 .policy-page {
@@ -22,7 +22,7 @@
   border: 1px solid rgba(6, 36, 23, 0.08);
   border-radius: 20px;
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.76));
   box-shadow: 0 22px 70px rgba(6, 36, 23, 0.12);
   backdrop-filter: blur(18px);
 
@@ -49,7 +49,7 @@
   p {
     margin: 0;
     max-width: 42rem;
-    color: #496255;
+    color: var(--dark-text, #496255);
     font-size: 1rem;
     line-height: 1.6;
   }
@@ -74,7 +74,7 @@
 
   span {
     font-weight: 900;
-    color: #007e56;
+    color: var(--dark-success, #007e56);
   }
 
   div {
@@ -105,7 +105,7 @@
 .policy-error {
   border: 1px solid rgba(6, 36, 23, 0.08);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.88));
   box-shadow: 0 14px 44px rgba(6, 36, 23, 0.08);
 }
 
@@ -149,7 +149,7 @@
   }
 
   small {
-    color: #65766d;
+    color: var(--dark-muted, #65766d);
     font-weight: 700;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -163,14 +163,14 @@
   border-radius: 999px;
   padding: 0.38rem 0.65rem;
   background: rgba(0, 174, 142, 0.12);
-  color: #007e56;
+  color: var(--dark-success, #007e56);
   font-size: 0.78rem;
   font-weight: 900;
 }
 
 .policy-card__summary,
 .policy-card__content {
-  color: #43584c;
+  color: var(--dark-text, #43584c);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -187,7 +187,7 @@
 
 .policy-card__checksum {
   margin-top: 0.8rem;
-  color: #7b8d83;
+  color: var(--dark-muted, #7b8d83);
   font-size: 0.78rem;
   font-weight: 800;
   overflow-wrap: anywhere;
@@ -206,7 +206,7 @@
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  color: #32483b;
+  color: var(--dark-text, #32483b);
   line-height: 1.45;
   min-width: 0;
 
@@ -250,8 +250,8 @@
 }
 
 .policy-error {
-  color: #9f1239;
-  background: #fff1f2;
+  color: var(--dark-danger, #9f1239);
+  background: var(--dark-raised, #fff1f2);
 }
 
 @media (min-width: 760px) {

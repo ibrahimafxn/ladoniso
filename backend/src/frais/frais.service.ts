@@ -1,3 +1,10 @@
+import { niveauVersSection } from '../sections/niveau-section';
+import { GrilleEcoleDto } from './dto/grille-ecole.dto';
+import {
+  modeleTarifaire,
+  construireGrilleEcole,
+  tarifsParNiveau,
+} from './grille-ecole';
 import {
   Injectable,
   NotFoundException,
@@ -34,9 +41,9 @@ import { CreerGrilleLadonisoDto } from './dto/creer-grille-ladoniso.dto';
 import { CreateFoyerDto } from './dto/create-foyer.dto';
 import { GenererEngagementFinancierDto } from './dto/generer-engagement-financier.dto';
 import {
-  calculerDroitEntreeLadoniso,
+  droitEntreePourNiveau,
+  categorieDepuisNiveau,
   calculerEcheancierLadoniso,
-  construireGrilleLadonisoMajJuin2026,
 } from './tarification-ladoniso';
 import type { MoyenPaiementFinancier } from './tarification.types';
 import { PlanPaiementLifecycleService } from './plan-paiement-lifecycle.service';
@@ -105,6 +112,54 @@ export class FraisService {
 
   // ── Grille tarifaire et engagements ──────────────────────────────────
 
+  async editionGrille(ecoleId: string, anneeScol: string, version?: string) {
+    const modele = modeleTarifaire(anneeScol);
+    const filtre = { ecoleId: new Types.ObjectId(ecoleId), anneeScol };
+    const historique = await this.grilleModel
+      .find(filtre)
+      .sort({ version: -1 })
+      .select('version statut datePublication createdAt -_id')
+      .lean()
+      .exec();
+    const cible =
+      version === undefined ? historique[0]?.version : Number(version);
+    if (version !== undefined && !historique.some((v) => v.version === cible))
+      throw new NotFoundException('Version de grille introuvable.');
+    const grille = cible
+      ? await this.grilleModel
+          .findOne({ ...filtre, version: cible })
+          .lean()
+          .exec()
+      : null;
+    const regles = grille?.regles ?? modele.regles;
+    return {
+      anneeScol,
+      historique,
+      versionBase: historique[0]?.version ?? 0,
+      version: cible ?? 0,
+      modele: tarifsParNiveau(modele),
+      niveaux: grille ? tarifsParNiveau(grille) : [],
+      remiseFratrie: regles.remiseFratrie,
+      penaliteRetard: regles.penaliteRetard,
+    };
+  }
+
+  async enregistrerGrille(
+    ecoleId: string,
+    acteur: string,
+    dto: GrilleEcoleDto,
+  ) {
+    const payload = construireGrilleEcole(dto);
+    const grille = await this.sauverVersion(
+      new Types.ObjectId(ecoleId),
+      acteur,
+      dto,
+      payload,
+      dto.versionBase,
+    );
+    return { version: grille.version, statut: grille.statut };
+  }
+
   async creerGrilleLadoniso(
     ecoleId: string,
     acteur: string,
@@ -112,13 +167,7 @@ export class FraisService {
   ) {
     const ecoleObjectId = new Types.ObjectId(ecoleId);
     const publier = dto.publier !== false;
-    let payload: ReturnType<typeof construireGrilleLadonisoMajJuin2026>;
-    try {
-      payload = construireGrilleLadonisoMajJuin2026(dto.anneeScol);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new BadRequestException(message);
-    }
+    const payload = modeleTarifaire(dto.anneeScol);
     const dejaPubliee = await this.grilleModel
       .findOne({
         ecoleId: ecoleObjectId,
@@ -133,6 +182,19 @@ export class FraisService {
       return dejaPubliee;
     }
 
+    return this.sauverVersion(ecoleObjectId, acteur, dto, payload);
+  }
+
+  private async sauverVersion(
+    ecoleObjectId: Types.ObjectId,
+    acteur: string,
+    dto: CreerGrilleLadonisoDto,
+    payload:
+      | ReturnType<typeof construireGrilleEcole>
+      | ReturnType<typeof modeleTarifaire>,
+    versionBase?: number,
+  ) {
+    const publier = dto.publier !== false;
     const derniere = await this.grilleModel
       .findOne({ ecoleId: ecoleObjectId, anneeScol: dto.anneeScol })
       .sort({ version: -1 })
@@ -140,11 +202,16 @@ export class FraisService {
       .lean()
       .exec();
 
+    const conflit = () =>
+      new ConflictException(
+        'Une nouvelle version existe déjà. Rechargez la grille avant de continuer.',
+      );
+    if (versionBase !== undefined && (derniere?.version ?? 0) !== versionBase)
+      throw conflit();
     const version = (derniere?.version ?? 0) + 1;
     const session = await this.connection.startSession();
     try {
-      let grille: GrilleTarifaireDocument | null = null;
-      await session.withTransaction(async () => {
+      return await session.withTransaction(async () => {
         if (publier) {
           await this.grilleModel
             .updateMany(
@@ -173,9 +240,11 @@ export class FraisService {
           ],
           { session, ordered: true },
         );
-        grille = created;
+        return created;
       });
-      return grille;
+    } catch (error) {
+      if ((error as { code?: number })?.code === 11000) throw conflit();
+      throw error;
     } finally {
       await session.endSession();
     }
@@ -226,11 +295,13 @@ export class FraisService {
       .exec();
     if (!grille) return null;
     try {
-      const droit = calculerDroitEntreeLadoniso(grille, {
+      const droit = droitEntreePourNiveau(
+        grille,
+        categorieDepuisNiveau(niveauCode),
         niveauCode,
         typeDemande,
-      });
-      return { montant: droit.montant, libelle: droit.libelle };
+      );
+      return droit ? { montant: droit.montant, libelle: droit.libelle } : null;
     } catch (error) {
       throw new BadRequestException(
         error instanceof Error ? error.message : String(error),
@@ -309,7 +380,7 @@ export class FraisService {
     const [eleve, grille, foyer] = await Promise.all([
       this.eleveModel
         .findOne({ _id: eleveId, ecoleId: ecoleObjectId })
-        .select('_id parentIds')
+        .select('_id parentIds sectionId')
         .lean()
         .exec(),
       this.grilleModel
@@ -337,6 +408,22 @@ export class FraisService {
       throw new NotFoundException(
         `Aucune grille tarifaire publiée pour ${dto.anneeScol}`,
       );
+    }
+    if (eleve.sectionId) {
+      const niveau = niveauVersSection(dto.niveauCode);
+      const classe = await this.sectionModel
+        .exists({
+          _id: eleve.sectionId,
+          ecoleId: ecoleObjectId,
+          anneeScol: dto.anneeScol,
+          niveau,
+          active: true,
+        })
+        .exec();
+      if (!classe)
+        throw new BadRequestException(
+          `La classe de l’élève ne correspond pas au tarif ${niveau} de ${dto.anneeScol}.`,
+        );
     }
     if (dto.foyerId && !foyer) throw new NotFoundException('Foyer introuvable');
 
@@ -456,7 +543,9 @@ export class FraisService {
             type: ligne.typeFrais,
             montantDu: ligne.montantNet,
             montantPaye: 0,
-            statut: 'IMPAYE' as StatutFrais,
+            statut: (ligne.montantNet === 0
+              ? 'SOLDE'
+              : 'IMPAYE') as StatutFrais,
             anneeScol: dto.anneeScol,
             dateEcheance: ligne.dateEcheance,
             engagementId,
@@ -995,51 +1084,50 @@ export class FraisService {
     }
   }
 
-  /**
-   * Crée un document `Paiement` sans modifier `Frais.montantPaye` — à
-   * utiliser uniquement quand la ligne de frais a DÉJÀ été créée avec le
-   * montant pré-imputé (cf. `ouvrirFraisInscription`).
-   *
-   * Contrairement à `enregistrerPaiement` (qui est transactionnelle et
-   * atomique), cette méthode est un simple enregistrement de traçabilité :
-   * le `Frais` reflète déjà la bonne somme ; il manque juste le `Paiement`
-   * pour que l'historique de l'écran `/frais` et le reçu PDF soient
-   * disponibles.
-   */
+  /** Même transaction que le frais pré-imputé. Ne jamais réémettre un reçu annulé. */
   async enregistrerPaiementInterne(
-    ecoleId: string,
-    fraisId: string,
-    eleveId: string,
+    frais: FraisDocument,
     montant: number,
     modePaiement: MoyenPaiementFinancier,
     reference: string,
     saisiPar: string,
+    session: ClientSession,
   ): Promise<void> {
-    const session = await this.connection.startSession();
-    try {
-      await session.withTransaction(async () => {
-        const numeroRecu = await this.generateNumeroRecu(ecoleId, session);
-        await this.paiementModel.create(
-          [
-            {
-              ecoleId: new Types.ObjectId(ecoleId),
-              fraisId: new Types.ObjectId(fraisId),
-              eleveId: new Types.ObjectId(eleveId),
-              montant,
-              modePaiement,
-              reference,
-              canal: 'GUICHET',
-              statut: 'CONFIRME',
-              saisiPar,
-              numeroRecu,
-            },
-          ],
-          { session },
-        );
-      });
-    } finally {
-      await session.endSession();
+    const { ecoleId, eleveId } = frais;
+    const paiements = await this.paiementModel
+      .find({ ecoleId, fraisId: frais._id })
+      .session(session)
+      .lean()
+      .exec();
+    const precedent = paiements.find((p) => p.reference === reference);
+    if (precedent) {
+      if (precedent.statut !== 'CONFIRME' || precedent.montant !== montant)
+        throw new ConflictException('Reçu existant à rapprocher.');
+      return;
     }
+    const confirme = paiements
+      .filter((p) => p.statut === 'CONFIRME')
+      .reduce((total, p) => total + p.montant, 0);
+    if (confirme + montant !== frais.montantPaye)
+      throw new ConflictException('Montant du reçu à rapprocher.');
+    const numeroRecu = await this.generateNumeroRecu(String(ecoleId), session);
+    await this.paiementModel.create(
+      [
+        {
+          ecoleId,
+          eleveId,
+          fraisId: frais._id,
+          montant,
+          modePaiement,
+          reference,
+          canal: 'GUICHET',
+          statut: 'CONFIRME',
+          saisiPar,
+          numeroRecu,
+        },
+      ],
+      { session },
+    );
   }
 
   /**

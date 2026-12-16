@@ -20,17 +20,13 @@ export class AppBadgeService {
   }
 
   refresh(ecoleId: string): void {
-    if (!ecoleId) {
-      void this.clear();
-      return;
-    }
     this.unreadMessages.refresh(ecoleId);
     this.notifications.refresh(ecoleId);
   }
 
   async clear(): Promise<void> {
-    this.unreadMessages.count.set(0);
-    this.notifications.unreadCount.set(0);
+    this.unreadMessages.refresh('');
+    this.notifications.refresh('');
     const nav = this.badgeNavigator();
     if (nav?.clearAppBadge) {
       await nav.clearAppBadge().catch(() => undefined);

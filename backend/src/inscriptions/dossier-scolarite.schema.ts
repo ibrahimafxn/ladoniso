@@ -146,6 +146,10 @@ export class DossierPersonne {
 
 @Schema({ _id: false })
 export class DossierResponsable {
+  /** Compte identifié par le dépôt connecté, jamais par un identifiant client. */
+  @Prop({ type: Types.ObjectId, default: null })
+  userId: Types.ObjectId | null;
+
   @Prop({ required: true, enum: ['pere', 'mere', 'tuteur'] })
   type: 'pere' | 'mere' | 'tuteur';
 
@@ -253,6 +257,10 @@ export class PremierVersement {
   /** Membre de la direction qui a encaissé — jamais la famille. */
   @Prop({ required: true })
   encaissePar: string;
+
+  /** Index du justificatif contrôlé. Les dépôts sont conservés dans leur ordre d’arrivée. */
+  @Prop({ type: Number, min: 0 })
+  justificatifIndex?: number;
 }
 
 /**
@@ -281,6 +289,9 @@ export class JustificatifVersement {
 
   @Prop({ type: Date, default: Date.now })
   deposeLe: Date;
+
+  @Prop({ type: String })
+  motifRefus?: string;
 }
 
 @Schema({ _id: false })
@@ -516,6 +527,19 @@ export class DossierScolarite {
    * Entretien de présentation. Nul tant qu'il n'a pas eu lieu — et
    * l'inscription le refuse dans ce cas.
    */
+  /** Traitements annexes rejouables après l'admission atomique. */
+  @Prop({ type: Boolean, default: false })
+  synchronisationAdmissionRequise: boolean;
+
+  @Prop({ type: [String], default: [] })
+  etapesAdmissionFinalisees: string[];
+
+  @Prop({ type: Date, default: null })
+  finalisationVerrouilleeJusqua: Date | null;
+
+  @Prop({ type: String, default: null, select: false })
+  proprietaireFinalisation: string | null;
+
   @Prop({ type: DossierEntretien, default: null })
   entretien: DossierEntretien | null;
 

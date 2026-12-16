@@ -734,6 +734,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'grilles-tarifaires',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canDeactivate: [(page: { peutQuitter(): boolean | Promise<boolean> }) => page.peutQuitter()],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/grilles-tarifaires/grilles-tarifaires.component').then(
+            (m) => m.GrillesTarifairesComponent,
+          ),
+      },
+      {
         path: 'frais',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },

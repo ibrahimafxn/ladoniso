@@ -23,7 +23,11 @@
          parents, pas de santé/vulnérabilité, pas de personnes autorisées,
          pas d'action de modification/archivage — voir eleve-detail.component.ts
          isFieldStaffOnly() et backend ElevesService.findOne. -->
-    <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
+    <div
+      data-school-surface="hero"
+      class="ed-hero"
+      [class.ed-hero--fille]="eleve()!.genre === 'Fille'"
+    >
       <div class="ed-hero-content">
         <div class="ed-avatar-zone">
           @if (displayedPhotoUrl()) {
@@ -168,7 +172,11 @@
   }
   @if (eleve() && !editMode() && !isFieldStaffOnly()) {
     <!-- ── Hero Profile ── -->
-    <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
+    <div
+      data-school-surface="hero"
+      class="ed-hero"
+      [class.ed-hero--fille]="eleve()!.genre === 'Fille'"
+    >
       <div class="ed-hero-content">
         <div class="ed-avatar-zone">
           @if (displayedPhotoUrl()) {
@@ -632,11 +640,12 @@
     <div class="ed-section" id="ed-section-responsables">
       <div class="ed-section-header">
         <div class="ed-section-title"><span>👨‍👩‍👧</span> {{ ts.t('eleves.responsables') }}</div>
-        @if (!auth.hasRole('PARENT')) {
+        @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
           <button
             class="btn-secondary btn-sm"
             [dnActionButton]="showResponsableForm() ? 'cancel' : 'new'"
-            (click)="showResponsableForm.set(!showResponsableForm())"
+            [disabled]="respIndisponibles() || respLoading()"
+            (click)="showResponsableForm() ? fermerResponsable() : ouvrirResponsable()"
           >
             {{ showResponsableForm() ? ts.t('eleves.annuler') : ts.t('common.add') }}
           </button>
@@ -647,28 +656,51 @@
         <p class="success">{{ respSuccess() }}</p>
       }
 
+      @if (respErreur()) {
+        <p class="error" role="alert">{{ respErreur() }}</p>
+        @if (respIndisponibles()) {
+          <button type="button" class="btn-secondary" (click)="loadResponsables()">
+            Réessayer
+          </button>
+        }
+      }
       @if (showResponsableForm()) {
-        <div class="parent-form">
+        <div class="parent-form ed-resp-form">
+          @if (respConnexion()) {
+            <p class="ed-resp-note">
+              Les changements de nom, prénom, téléphone, adresse postale et situation familiale
+              s’appliquent aussi au compte parent et aux autres enfants liés dans cette école. Le
+              lien, l’autorité parentale et l’e-mail de contact restent propres à cet enfant.
+            </p>
+          }
           <div class="form-row">
             <div class="form-group">
-              <label>{{ ts.t('eleves.lien') }}</label>
-              <select [value]="respType()" (change)="respType.set($any($event.target).value)">
+              <label for="resp-lien">{{ ts.t('eleves.lien') }}</label>
+              <select
+                id="resp-lien"
+                [value]="respType()"
+                (change)="respType.set($any($event.target).value)"
+              >
                 @for (opt of typeResponsableOptions; track opt) {
-                  <option [value]="opt">{{ typeResponsableLabel(opt) }}</option>
+                  <option [value]="opt" [selected]="opt === respType()">
+                    {{ typeResponsableLabel(opt) }}
+                  </option>
                 }
               </select>
             </div>
             <div class="form-group">
-              <label>{{ ts.t('eleves.prenom') }} *</label>
+              <label for="resp-prenom">{{ ts.t('eleves.prenom') }} *</label>
               <input
+                id="resp-prenom"
                 type="text"
                 [value]="respPrenom()"
                 (input)="respPrenom.set($any($event.target).value)"
               />
             </div>
             <div class="form-group">
-              <label>{{ ts.t('eleves.nom') }} *</label>
+              <label for="resp-nom">{{ ts.t('eleves.nom') }} *</label>
               <input
+                id="resp-nom"
                 type="text"
                 [value]="respNom()"
                 (input)="respNom.set($any($event.target).value)"
@@ -677,18 +709,28 @@
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>{{ ts.t('eleves.telephone') }}</label>
+              <label for="resp-telephone">{{ ts.t('eleves.telephone') }}</label>
               <input
+                id="resp-telephone"
                 type="tel"
                 [value]="respTelephone()"
                 (input)="respTelephone.set($any($event.target).value)"
                 placeholder="+223 XX XX XX XX"
               />
             </div>
+          </div>
+          <div class="form-row">
+            @if (respConnexion(); as connexion) {
+              <div class="form-group">
+                <label for="resp-connexion">E-mail de connexion (lecture seule)</label>
+                <input id="resp-connexion" type="email" readonly [value]="connexion" />
+              </div>
+            }
             <div class="form-group">
-              <label>{{ ts.t('eleves.email') }}</label>
+              <label for="resp-contact">E-mail de contact</label>
               <input
                 type="email"
+                id="resp-contact"
                 [value]="respEmail()"
                 (input)="respEmail.set($any($event.target).value)"
               />
@@ -696,8 +738,9 @@
           </div>
           <div class="form-row">
             <div class="form-group" style="flex: 1 1 100%">
-              <label>{{ ts.t('eleves.adresse') }}</label>
+              <label for="resp-adresse">{{ ts.t('eleves.adresse') }}</label>
               <input
+                id="resp-adresse"
                 type="text"
                 [value]="respAdresse()"
                 (input)="respAdresse.set($any($event.target).value)"
@@ -707,13 +750,17 @@
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>{{ ts.t('eleves.situationFamiliale') }}</label>
+              <label for="resp-situationFamiliale">{{ ts.t('eleves.situationFamiliale') }}</label>
               <select
+                id="resp-situationFamiliale"
                 [value]="respSituation()"
                 (change)="respSituation.set($any($event.target).value)"
               >
+                @if (respSituation() && !situationFamilialeOptions.includes(respSituation())) {
+                  <option [value]="respSituation()">{{ respSituation() }}</option>
+                }
                 @for (opt of situationFamilialeOptions; track opt) {
-                  <option [value]="opt">
+                  <option [value]="opt" [selected]="opt === respSituation()">
                     {{ opt ? situationFamilialeLabel(opt) : ts.t('eleves.nonRenseigne') }}
                   </option>
                 }
@@ -732,11 +779,19 @@
           </div>
           <button
             class="btn-primary"
-            dnActionButton="new"
-            (click)="addResponsable()"
-            [disabled]="respLoading()"
+            [dnActionButton]="responsableEdite() ? 'save' : 'new'"
+            (click)="enregistrerResponsable()"
+            [disabled]="
+              respIndisponibles() || respLoading() || !respPrenom().trim() || !respNom().trim()
+            "
           >
-            {{ respLoading() ? ts.t('eleves.enregistrement') : ts.t('eleves.ajouterResponsable') }}
+            {{
+              respLoading()
+                ? ts.t('eleves.enregistrement')
+                : responsableEdite()
+                  ? 'Enregistrer les modifications'
+                  : ts.t('eleves.ajouterResponsable')
+            }}
           </button>
         </div>
       }
@@ -783,19 +838,31 @@
                   </div>
                 }
               </div>
-              @if (!auth.hasRole('PARENT')) {
-                <button
-                  class="btn-sm btn-danger ed-resp-delete"
-                  dnActionButton="delete"
-                  (click)="removeResponsable($index)"
-                >
-                  {{ ts.t('eleves.supprimer') }}
-                </button>
+              @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+                <div class="ed-resp-actions">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    dnActionButton="edit"
+                    [disabled]="respIndisponibles() || respLoading() || showResponsableForm()"
+                    (click)="ouvrirResponsable(r)"
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    [disabled]="respIndisponibles() || respLoading() || showResponsableForm()"
+                    class="btn-sm btn-danger"
+                    dnActionButton="delete"
+                    (click)="removeResponsable($index)"
+                  >
+                    {{ ts.t('eleves.supprimer') }}
+                  </button>
+                </div>
               }
             </div>
           }
         </div>
-      } @else {
+      } @else if (!respIndisponibles()) {
         <p class="ed-empty">{{ ts.t('eleves.aucunResponsable') }}</p>
       }
     </div>
@@ -819,6 +886,7 @@
             <button
               class="btn-secondary btn-sm"
               [dnActionButton]="showParentForm() ? 'cancel' : 'new'"
+              [disabled]="respIndisponibles() || respLoading() || showResponsableForm()"
               (click)="openParentForm()"
             >
               {{ showParentForm() ? ts.t('eleves.annuler') : ts.t('eleves.ajouterCompte') }}
@@ -835,7 +903,7 @@
         <div class="parent-form">
           @if (aucunResponsableLiable()) {
             <p class="ed-empty">{{ ts.t('eleves.aucunResponsablePourCompte') }}</p>
-            <button class="btn-secondary btn-sm" type="button" (click)="allerAjouterResponsable()">
+            <button class="btn-secondary btn-sm" type="button" (click)="ouvrirResponsable()">
               {{ ts.t('eleves.ajouterResponsable') }}
             </button>
           } @else {
@@ -847,7 +915,7 @@
                     class="parent-pick-item"
                     [class]="typeClass(r.type)"
                     [class.selected]="selectedResponsableId() === r.id"
-                    (click)="selectedResponsableId.set(r.id ?? null)"
+                    (click)="selectedResponsableId.set(r.id ?? null); selectedParentId.set(null)"
                   >
                     <span class="parent-name">
                       <span class="ed-resp-type" [class]="typeClass(r.type)"
@@ -971,6 +1039,8 @@
                     <span class="ed-resp-type" [class]="typeClass(p.responsableType)"
                       >{{ typeIcon(p.responsableType) }} {{ typeLabel(p.responsableType) }}</span
                     >
+                  } @else if (!auth.hasRole('PARENT')) {
+                    <span class="ed-resp-type">Lien à préciser</span>
                   }
                   @if (!p.prenom && !p.nom) {
                     <span style="color: var(--color-text-light)">—</span>
@@ -993,6 +1063,7 @@
                   <button
                     class="btn-sm btn-danger"
                     dnActionButton="delete"
+                    [disabled]="respLoading() || showResponsableForm()"
                     (click)="unlinkParent(p._id, p.email)"
                   >
                     {{ ts.t('eleves.delierParent') }}

@@ -103,7 +103,7 @@
 }
 .ac-child-tab {
   padding: 0.35rem 1rem;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid var(--dark-border, rgba(255, 255, 255, 0.5));
   border-radius: 999px;
   background: transparent;
   color: #fff;
@@ -114,9 +114,9 @@
 
   &.active,
   &:hover {
-    background: #fff;
+    background: var(--dark-surface, #fff);
     color: var(--brand);
-    border-color: #fff;
+    border-color: var(--dark-border, #fff);
   }
 }
 
@@ -158,7 +158,7 @@
 .ac-section-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--dark-text, #111827);
   margin: 0 0 1rem;
 }
 
@@ -183,7 +183,7 @@
 .ac-humeur-bar-track {
   flex: 1;
   height: 10px;
-  background: #f3f4f6;
+  background: var(--dark-raised, #f3f4f6);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -205,7 +205,7 @@
 .ac-humeur-pct {
   font-size: 0.8rem;
   font-weight: 700;
-  color: #374151;
+  color: var(--dark-text, #374151);
   width: 2.5rem;
   text-align: right;
 }
@@ -223,7 +223,7 @@
 }
 
 .ac-domaine-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1rem 0.75rem;
@@ -236,13 +236,13 @@
 .ac-domaine-name {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #374151;
+  color: var(--dark-text, #374151);
   margin-bottom: 0.5rem;
 }
 
 .ac-domaine-bar-track {
   height: 8px;
-  background: #f3f4f6;
+  background: var(--dark-raised, #f3f4f6);
   border-radius: 999px;
   overflow: hidden;
   margin-bottom: 0.35rem;
@@ -322,8 +322,8 @@
   padding: 0.6rem 1.5rem;
   border: 1.5px solid var(--border);
   border-radius: 8px;
-  background: #fff;
-  color: #374151;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #374151);
   font-weight: 600;
   text-decoration: none;
   font-size: 0.9rem;

@@ -1,3 +1,4 @@
+import { FinancesDossierService } from './finances-dossier.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
@@ -6,10 +7,6 @@ import {
   DossierScolarite,
   DossierScolariteDocument,
 } from './dossier-scolarite.schema';
-import {
-  CampagneInscription,
-  CampagneInscriptionDocument,
-} from './campagne-inscription.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
 import {
@@ -46,12 +43,11 @@ export class RelancesInscriptionService {
   constructor(
     @InjectModel(DossierScolarite.name)
     private readonly dossierModel: Model<DossierScolariteDocument>,
-    @InjectModel(CampagneInscription.name)
-    private readonly campagneModel: Model<CampagneInscriptionDocument>,
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
     private readonly notificationsFamille: NotificationsFamilleService,
     private readonly notificationRules: NotificationRulesService,
+    private readonly finances: FinancesDossierService,
   ) {}
 
   /**
@@ -113,10 +109,11 @@ export class RelancesInscriptionService {
           { 'financier.premierVersement': null },
           { 'financier.premierVersement': { $exists: false } },
         ],
+        justificatifsVersement: { $not: { $elemMatch: { motifRefus: null } } },
         updatedAt: { $lt: seuil },
       })
       .select(
-        '_id numeroDossier anneeScol typeDemande campagneId notificationsFamille enfant',
+        '_id ecoleId niveauDemande numeroDossier anneeScol typeDemande campagneId notificationsFamille enfant',
       )
       .lean()
       .exec();
@@ -124,10 +121,12 @@ export class RelancesInscriptionService {
     if (dossiers.length === 0) return { dossiers: 0, famillesRelancees: 0 };
 
     let famillesRelancees = 0;
+    let enAttente = 0;
     for (const dossier of dossiers) {
+      const montant = await this.finances.montantAttendu(dossier);
+      if (montant === 0) continue;
+      enAttente += 1;
       if (RelancesInscriptionService.relanceRecente(dossier)) continue;
-
-      const montant = await this.montantAttendu(dossier);
       const { envoyes } = await this.notificationsFamille.relancerPaiement(
         dossier._id,
         montant,
@@ -135,8 +134,8 @@ export class RelancesInscriptionService {
       if (envoyes > 0) famillesRelancees += 1;
     }
 
-    await this.recapitulerALaDirection(ecoleId, dossiers.length);
-    return { dossiers: dossiers.length, famillesRelancees };
+    if (enAttente) await this.recapitulerALaDirection(ecoleId, enAttente);
+    return { dossiers: enAttente, famillesRelancees };
   }
 
   /**
@@ -160,22 +159,6 @@ export class RelancesInscriptionService {
         trace.succes &&
         (trace.le ? new Date(trace.le).getTime() : 0) > limite,
     );
-  }
-
-  /** Barème de la campagne, ou `null` si l'école n'en a pas fixé. */
-  private async montantAttendu(dossier: {
-    campagneId?: Types.ObjectId | null;
-    anneeScol: string;
-    typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
-  }): Promise<number | null> {
-    if (!dossier.campagneId) return null;
-    const campagne = await this.campagneModel
-      .findById(dossier.campagneId)
-      .select('fraisInscription')
-      .lean()
-      .exec();
-    const montant = campagne?.fraisInscription?.[dossier.typeDemande];
-    return typeof montant === 'number' && montant > 0 ? montant : null;
   }
 
   /**

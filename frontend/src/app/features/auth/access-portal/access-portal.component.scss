@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--dark-raised, #f7f8fa);
   /* Garde-fou anti-débordement horizontal en webview Capacitor */
   width: 100%;
   max-width: 100vw;
@@ -42,7 +42,7 @@
   margin: 0;
   font-size: 1.4rem;
   font-weight: 800;
-  color: #102542;
+  color: var(--dark-text, #102542);
   line-height: 1.2;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -50,7 +50,7 @@
 
 .access-head p {
   margin: 0;
-  color: #5f6e80;
+  color: var(--dark-muted, #5f6e80);
   font-size: 0.92rem;
   line-height: 1.45;
   max-width: 28rem;
@@ -72,9 +72,9 @@
   align-items: flex-start;
   gap: 0.8rem;
   padding: 0.85rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--dark-border, #e5e7eb);
   border-radius: 14px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   text-align: left;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -101,7 +101,7 @@ button.access-choice {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #f3f4f6;
+  background: var(--dark-raised, #f3f4f6);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -109,11 +109,11 @@ button.access-choice {
 }
 
 .access-choice--ministry .access-choice__icon {
-  background: #dbeafe;
+  background: var(--dark-info-bg, #dbeafe);
 }
 
 .access-choice--school .access-choice__icon {
-  background: #ede9fe;
+  background: var(--dark-violet-bg, #ede9fe);
 }
 
 /* ─────────────────────────────────────────────
@@ -133,8 +133,8 @@ button.access-choice {
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
-  border-color: #d6e4ff;
+  background: linear-gradient(180deg, var(--dark-surface, #ffffff) 0%, var(--dark-raised, #f7faff) 100%);
+  border-color: var(--dark-info-border, #d6e4ff);
   overflow: hidden;
 
   &:hover {
@@ -194,7 +194,7 @@ button.access-choice {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 2px solid #0c7a43;
   display: inline-flex;
   align-items: center;
@@ -220,21 +220,21 @@ button.access-choice {
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f58220;
+  color: var(--dark-warning, #f58220);
 }
 
 .access-choice__heading strong {
   display: block;
   font-size: 1.02rem;
   font-weight: 800;
-  color: #102542;
+  color: var(--dark-text, #102542);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .access-choice__desc {
   display: block;
-  color: #475569;
+  color: var(--dark-text, #475569);
   font-size: 0.82rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -255,21 +255,21 @@ button.access-choice {
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.03em;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--dark-raised, #f1f5f9);
+  color: var(--dark-text, #475569);
   white-space: nowrap;
 
   &--green {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--dark-success-bg, #dcfce7);
+    color: var(--dark-success, #166534);
   }
   &--orange {
-    background: #ffedd5;
-    color: #9a3412;
+    background: var(--dark-warning-bg, #ffedd5);
+    color: var(--dark-warning, #9a3412);
   }
   &--blue {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--dark-info-bg, #dbeafe);
+    color: var(--dark-info, #1d4ed8);
   }
   &--dark {
     background: #102542;
@@ -325,7 +325,7 @@ button.access-choice {
   min-width: 0;
   font-size: 1rem;
   font-weight: 800;
-  color: #102542;
+  color: var(--dark-text, #102542);
   line-height: 1.2;
   overflow-wrap: anywhere;
   word-break: normal;
@@ -334,7 +334,7 @@ button.access-choice {
 .access-choice__body small {
   display: block;
   min-width: 0;
-  color: #5f6e80;
+  color: var(--dark-muted, #5f6e80);
   font-size: 0.82rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -358,12 +358,12 @@ button.access-choice {
 .access-search input {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #d6dbe2;
+  border: 1px solid var(--dark-border, #d6dbe2);
   border-radius: 10px;
   padding: 0 0.85rem;
   font-size: 16px;
-  background: #fff;
-  color: #102542;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #102542);
   outline: none;
   transition:
     border-color 0.15s,
@@ -379,17 +379,17 @@ button.access-choice {
   margin-top: 0.5rem;
   padding: 0.65rem 0.8rem;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  color: #475569;
+  background: var(--dark-raised, #f8fafc);
+  border: 1px dashed var(--dark-info-border, #cbd5e1);
+  color: var(--dark-text, #475569);
   font-size: 0.85rem;
 }
 
 .access-feedback--error {
-  background: #fef2f2;
+  background: var(--dark-danger-bg, #fef2f2);
   border-style: solid;
-  border-color: #fecaca;
-  color: #b91c1c;
+  border-color: var(--dark-danger-border, #fecaca);
+  color: var(--dark-danger, #b91c1c);
 }
 
 .access-results {
@@ -405,9 +405,9 @@ button.access-choice {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.65rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--dark-border, #e5e7eb);
   border-radius: 12px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -448,17 +448,17 @@ button.access-choice {
 .access-result__content strong {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #102542;
+  color: var(--dark-text, #102542);
 }
 
 .access-result__content span {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--dark-muted, #64748b);
   margin-top: 0.15rem;
 }
 
 .access-result__cta {
-  color: #6d28d9;
+  color: var(--dark-violet, #6d28d9);
   font-size: 1.4rem;
   font-weight: 700;
 }

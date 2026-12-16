@@ -187,9 +187,12 @@ describe('MailService', () => {
     expect(mail.html as string).toContain('Awa Diallo');
     expect(mail.html as string).toContain('en cours');
     expect(mail.html as string).toContain('suivi-dossier/ladoniso');
-    expect(mail.html as string).toContain(
-      'https://doniso.test/assets/icons/doniso-logo.jpg',
-    );
+    expect(mail.html as string).not.toContain('assets/icons/doniso-logo.jpg');
+    expect(mail.html as string).toContain('LadoniSô');
+    expect(mail.from).toEqual({
+      name: 'LadoniSô',
+      address: 'noreply@doniso.ci',
+    });
   });
 
   it('utilise le logo configuré de l’école dans ses courriels', async () => {
@@ -445,4 +448,42 @@ describe('Courriels de campagne', () => {
     expect(message.html).not.toContain('Créer mon espace parent');
     expect(message.html).toContain('Vos identifiants restent inchangés');
   });
+});
+
+describe('Identité de l’école dans les invitations familles', () => {
+  it.each(['invitation', 'campagne'])(
+    'affiche le nom et le logo de l’école : %s',
+    async (type) => {
+      const commun = {
+        to: 'parent@test.ci',
+        nomEcole: 'École <A>',
+        logoUrl: 'https://cdn.test/a.png',
+      };
+      if (type === 'invitation') {
+        await service.sendParentInvitation({
+          ...commun,
+          invitationUrl: 'https://app.test/invitation',
+        });
+      } else {
+        await service.sendCampaignInvitation({
+          ...commun,
+          anneeScol: '2027-2028',
+          typesDemande: ['INSCRIPTION'],
+          accessUrl: 'https://app.test/acces',
+          familyUrl: 'https://app.test/login',
+          accountExists: false,
+        });
+      }
+      const mail = mockSendMail.mock.calls[0][0];
+      expect(mail.from).toEqual({
+        name: 'École <A>',
+        address: 'noreply@doniso.ci',
+      });
+      expect(mail.html).toContain('https://cdn.test/a.png');
+      expect(mail.html).toContain('École &lt;A&gt;');
+      expect(mail.html).not.toContain('DONISO');
+      expect(mail.html).not.toContain('doniso-logo');
+      expect(mail.subject).not.toContain('DONISO');
+    },
+  );
 });

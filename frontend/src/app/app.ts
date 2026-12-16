@@ -7,10 +7,12 @@ import {
   Injector,
   OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { NgClass, NgStyle } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { needsMfaChallenge } from './core/auth/mfa-policy';
 import { AuthService } from './core/auth/auth.service';
 import { NavComponent } from './shared/nav/nav.component';
 import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
@@ -23,7 +25,6 @@ import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.c
 import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
 import { PreferencesPanelComponent } from './shared/preferences-panel/preferences-panel.component';
 import { PwaInstallPromptComponent } from './shared/pwa-install-prompt/pwa-install-prompt.component';
-import { GlobalLoadingComponent } from './shared/global-loading/global-loading.component';
 import { environment } from '../environments/environment';
 import { SchoolsApiService } from './core/services/schools-api.service';
 import { PwaBrandingService } from './core/services/pwa-branding.service';
@@ -56,12 +57,13 @@ import { isNativePlatform } from './shared/utils/capacitor-platform';
     ImpersonationBannerComponent,
     PreferencesPanelComponent,
     PwaInstallPromptComponent,
-    GlobalLoadingComponent,
     AuroreTopbarComponent,
     AuroreNavComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  // Les dialogues, notifications et barres mobiles sont hors de .app-body.
+  host: { '[style]': "preferences.effectiveTheme() !== 'light' ? tenantThemeStyles() : null" },
 })
 export class App implements OnInit {
   readonly auth = inject(AuthService);
@@ -73,26 +75,49 @@ export class App implements OnInit {
   readonly schoolLogoBackground = this.pwaBranding.schoolLogoBackground;
   private tenantTheme = inject(TenantThemeService);
   private nativeUi = inject(NativeUiService);
-  private preferences = inject(PreferencesService);
+  protected readonly preferences = inject(PreferencesService);
+  // En sombre, Aurore définit déjà sa palette complète sur <html>.
+  private readonly darkAurore = computed(
+    () =>
+      this.preferences.effectiveTheme() === 'dark' &&
+      this.preferences.effectivePalette() === 'aurore',
+  );
   readonly tenantId = computed(
     () => this.auth.currentUser()?.ecoleId ?? this.pwaBranding.currentBranding()?._id ?? '',
   );
-  readonly isLadonisoSchool = computed(() =>
-    this.pwaBranding.isLadonisoSchool(this.pwaBranding.currentBranding()),
+  readonly isLadonisoSchool = computed(
+    () =>
+      !this.darkAurore() && this.pwaBranding.isLadonisoSchool(this.pwaBranding.currentBranding()),
   );
-  readonly isPremiumBlackGoldTheme = computed(
-    () => this.tenantTheme.presetId(this.pwaBranding.currentBranding()) === 'premium-noir-or',
+  readonly tenantThemePreset = computed(() =>
+    this.pwaBranding.brandingPending()
+      ? 'pending'
+      : this.darkAurore()
+        ? null
+        : this.tenantTheme.presetId(this.preferences.themeBranding()),
   );
-  readonly tenantThemeStyles = computed(() =>
-    this.tenantTheme.cssVariables(
-      this.pwaBranding.currentBranding(),
-      this.preferences.effectiveTheme(),
-    ),
+  readonly isPremiumBlackGoldTheme = computed(() => this.tenantThemePreset() === 'premium-noir-or');
+  readonly tenantThemeStyles = computed<Record<string, string>>(() =>
+    this.darkAurore()
+      ? {}
+      : this.tenantTheme.cssVariables(
+          this.preferences.themeBranding(),
+          this.preferences.effectiveTheme(),
+        ),
   );
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
   readonly immersiveView = inject(ImmersiveViewService);
-  private manifestSchoolId = '';
+  private readonly badgeSession = computed(
+    () => {
+      const user = this.auth.currentUser();
+      return user?.ecoleId && !user.mustChangePassword && !needsMfaChallenge(user)
+        ? { school: user.ecoleId, user: user.userId }
+        : null;
+    },
+    { equal: (a, b) => a?.school === b?.school && a?.user === b?.user },
+  );
+  private readonly schoolId = computed(() => this.auth.currentUser()?.ecoleId ?? '');
   // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).
   private destroyRef = inject(DestroyRef);
@@ -101,6 +126,9 @@ export class App implements OnInit {
     const url = this.currentUrl();
     return url.startsWith('/login') || url.startsWith('/super-admin/login');
   });
+  readonly isParentHome = computed(() =>
+    this.roleUi.isParent() && /\/(?:parent\/dashboard|parent-dashboard)$/.test(this.currentUrl().split(/[?#]/)[0]),
+  );
   readonly showAuthenticatedChrome = computed(
     () => this.auth.isAuthenticated() && !this.isLoginRoute() && !this.immersiveView.active(),
   );
@@ -118,33 +146,43 @@ export class App implements OnInit {
   );
 
   constructor() {
-    effect(() => {
-      const user = this.auth.currentUser();
-      const schoolId = user?.ecoleId ?? '';
-      if (!schoolId || schoolId === this.manifestSchoolId) return;
-      const optimisticBranding = this.pwaBranding.brandingFromSchoolContext(
-        schoolId,
-        user?.ecoleSlug,
-      );
-      if (optimisticBranding) {
-        this.pwaBranding.applySchoolBranding(schoolId, optimisticBranding);
-      }
-      this.manifestSchoolId = schoolId;
-      this.schoolsApi.getPublicLoginBranding(schoolId).subscribe({
-        next: (branding) => this.pwaBranding.applySchoolBranding(schoolId, branding),
-        error: () => this.pwaBranding.applySchoolBranding(schoolId),
+    effect((onCleanup) => {
+      const schoolId = this.schoolId();
+      if (!schoolId) return;
+      const user = untracked(this.auth.currentUser);
+      untracked(() => {
+        if (this.pwaBranding.currentBranding()?._id === schoolId) return;
+        this.pwaBranding.hydrateSchoolBranding(schoolId, user?.ecoleSlug);
+      });
+      const request = this.schoolsApi.getPublicLoginBranding(schoolId).subscribe({
+        next: (branding) =>
+          untracked(() => this.pwaBranding.applySchoolBranding(schoolId, branding)),
+        error: () => {
+          /* Le cache de présentation reste visible pendant une panne réseau. */
+        },
+      });
+      onCleanup(() => request.unsubscribe());
+    });
+
+    effect((onCleanup) => {
+      const session = this.badgeSession();
+      if (!session) return;
+      const refresh = () => untracked(() => this.appBadge.refresh(session.school));
+      refresh();
+      const timer = setInterval(() => {
+        if (!document.hidden && navigator.onLine) refresh();
+      }, 60_000);
+      onCleanup(() => {
+        clearInterval(timer);
+        void this.appBadge.clear();
       });
     });
 
     effect(() => {
-      const schoolId = this.auth.currentUser()?.ecoleId ?? '';
-      queueMicrotask(() => this.appBadge.refresh(schoolId));
-    });
-
-    effect(() => {
-      const branding = this.pwaBranding.currentBranding();
-      const color = this.tenantTheme.chromeColor(branding);
-      const content = this.tenantTheme.statusBarContent(branding);
+      const branding = this.preferences.themeBranding();
+      const light = this.preferences.effectiveTheme() === 'light';
+      const color = this.darkAurore() ? '#1a1a19' : this.tenantThemeStyles()['--color-nav-bg'];
+      const content = light ? this.tenantTheme.statusBarContent(branding) : 'light';
       queueMicrotask(() => void this.nativeUi.setStatusBarColor(color, content));
     });
   }
@@ -160,7 +198,8 @@ export class App implements OnInit {
 
     if (environment.pushNotificationsEnabled) {
       void import('./core/services/push-notifications.service').then(
-        ({ PushNotificationsService }) => this.injector.get(PushNotificationsService).init(),
+        ({ PushNotificationsService }) =>
+          this.injector.get(PushNotificationsService).init(this.auth.currentUser()?.userId),
       );
     }
   }

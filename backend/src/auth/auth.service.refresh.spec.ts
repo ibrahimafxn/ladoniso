@@ -1,3 +1,4 @@
+import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import { MfaSecurityService } from './mfa-security.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
@@ -61,6 +62,7 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: ResponsablesLiesService, useValue: { diffuser: jest.fn() } },
         {
           provide: MfaSecurityService,
           useValue: {

@@ -30,7 +30,7 @@
   h1 {
     font-size: 1.4rem;
     font-weight: 800;
-    color: #111827;
+    color: var(--dark-text, #111827);
     margin: 0;
   }
 }
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.75rem 1rem;
@@ -63,7 +63,7 @@
   border: 1.5px solid var(--border);
   border-radius: 8px;
   font-size: 0.82rem;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   &:focus {
     outline: 2px solid var(--brand);
     border-color: transparent;
@@ -87,7 +87,7 @@
   padding: 0.35rem 0.9rem;
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 600;
@@ -100,7 +100,7 @@
 
 /* ── Table ───────────────────────────────── */
 .journal-table-wrap {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -112,11 +112,11 @@
   font-size: 0.82rem;
 
   th {
-    background: #f9fafb;
+    background: var(--dark-raised, #f9fafb);
     padding: 0.6rem 0.9rem;
     text-align: left;
     font-weight: 700;
-    color: #374151;
+    color: var(--dark-text, #374151);
     border-bottom: 1px solid var(--border);
     white-space: nowrap;
   }
@@ -124,7 +124,7 @@
   td {
     padding: 0.6rem 0.9rem;
     border-bottom: 1px solid var(--border);
-    color: #374151;
+    color: var(--dark-text, #374151);
     vertical-align: middle;
   }
 
@@ -132,7 +132,7 @@
     border-bottom: none;
   }
   tr:hover td {
-    background: #fafafa;
+    background: var(--dark-raised, #fafafa);
   }
 }
 
@@ -150,23 +150,23 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--dark-raised, #f3f4f6);
+  color: var(--dark-text, #374151);
 
   &.create {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--dark-success-bg, #dcfce7);
+    color: var(--dark-success, #166534);
   }
   &.update {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--dark-info-bg, #dbeafe);
+    color: var(--dark-info, #1e40af);
   }
   &.delete {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--dark-danger-bg, #fee2e2);
+    color: var(--dark-danger, #991b1b);
   }
   &.read {
-    background: #f3f4f6;
+    background: var(--dark-raised, #f3f4f6);
     color: var(--muted);
   }
 }
@@ -192,13 +192,13 @@
   padding: 1rem;
   border-top: 1px solid var(--border);
   font-size: 0.85rem;
-  color: #374151;
+  color: var(--dark-text, #374151);
 
   button {
     padding: 0.35rem 0.75rem;
     border: 1.5px solid var(--border);
     border-radius: 8px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     cursor: pointer;
     font-weight: 600;
     &:disabled {

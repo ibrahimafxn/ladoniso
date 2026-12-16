@@ -253,7 +253,7 @@ describe('MonDossierComponent', () => {
 
     expect(fixture.componentInstance.versementAttendu()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain(
-      'Le premier versement des frais d’inscription n’a pas encore été enregistré',
+      'L’école doit confirmer un premier versement, même partiel',
     );
   });
 

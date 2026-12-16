@@ -201,6 +201,7 @@ export class MailService implements OnModuleInit {
     to: string;
     nomEcole: string;
     invitationUrl: string;
+    logoUrl?: string | null;
     firstName?: string;
     lastName?: string;
   }): Promise<void> {
@@ -212,9 +213,9 @@ export class MailService implements OnModuleInit {
       ? `Bonjour ${this.echapper(nomParent)},`
       : 'Bonjour,';
     const html = this.gabaritDossier(
-      'Invitation à rejoindre DONISO',
+      'Votre espace parent',
       `<p>${this.echapper(salutation)}</p>
-       <p>${this.echapper(opts.nomEcole)} vous invite à créer votre espace parent DONISO.</p>
+       <p>${this.echapper(opts.nomEcole)} vous invite à créer votre espace parent.</p>
        <p>Depuis cet espace, vous pourrez suivre le dossier de votre enfant et recevoir les informations de l'école.</p>
        <div style="text-align:center;margin:32px 0">
          <a href="${this.echapper(opts.invitationUrl)}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
@@ -224,13 +225,14 @@ export class MailService implements OnModuleInit {
        <p style="color:#666;font-size:13px">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>
         <a href="${this.echapper(opts.invitationUrl)}" style="color:#1565c0;word-break:break-all">${this.echapper(opts.invitationUrl)}</a>
        </p>`,
-      null,
+      opts.logoUrl ?? null,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
-      subject: `Invitation DONISO — ${opts.nomEcole}`,
+      subject: `Invitation espace parent — ${opts.nomEcole}`,
       html,
     });
   }
@@ -243,6 +245,7 @@ export class MailService implements OnModuleInit {
     accessUrl: string;
     familyUrl: string;
     accountExists: boolean;
+    logoUrl?: string | null;
   }): Promise<void> {
     const title =
       opts.typesDemande.length === 2
@@ -261,13 +264,14 @@ export class MailService implements OnModuleInit {
       )
       .join('');
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `${title} ${opts.anneeScol} — ${opts.nomEcole}`,
       html: this.gabaritDossier(
         `${title} ${opts.anneeScol}`,
         `<p>Bonjour,</p><p>${this.echapper(opts.nomEcole)} ouvre sa campagne ${this.echapper(opts.anneeScol)}.</p><p>${instruction}</p><ul>${actions}</ul><p><a href="${this.echapper(opts.accessUrl)}">${opts.accountExists ? 'Ouvrir mon espace famille' : 'Créer mon espace parent'}</a></p><p>Connexion famille : <a href="${this.echapper(opts.familyUrl)}">${this.echapper(opts.familyUrl)}</a></p>`,
-        null,
+        opts.logoUrl ?? null,
+        opts.nomEcole,
       ),
     });
   }
@@ -299,13 +303,20 @@ export class MailService implements OnModuleInit {
     return `<img src="${this.echapper(src)}" alt="${logoUrl ? "Logo de l'école" : 'DONISO'}" width="112" height="112" style="object-fit:contain;max-width:100%;border-radius:12px;">`;
   }
 
+  private expediteurEcole(nomEcole: string): { name: string; address: string } {
+    // Conserver l'adresse SMTP autorisée, personnaliser le nom affiché.
+    const address = this.from.match(/<([^<>]+)>/)?.[1] ?? this.from.trim();
+    return { name: nomEcole, address };
+  }
+
   /** Gabarit commun : même en-tête, même pied, un seul corps à écrire. */
   private gabaritDossier(
     titre: string,
     corps: string,
     logoUrl: string | null,
+    nomEcole: string,
   ): string {
-    const logoHtml = this.brandLogoHtml(logoUrl);
+    const logoHtml = logoUrl ? this.brandLogoHtml(logoUrl) : '';
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -313,6 +324,7 @@ export class MailService implements OnModuleInit {
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#1565c0;padding:32px;text-align:center">
       ${logoHtml}
+      <p style="color:#fff;font-size:22px;font-weight:600;margin:16px 0 0">${this.echapper(nomEcole)}</p>
     </div>
     <div style="padding:40px;color:#333;line-height:1.6">
       <h2 style="color:#1565c0;margin-top:0">${titre}</h2>
@@ -439,10 +451,11 @@ export class MailService implements OnModuleInit {
        ${pieces}
        ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Dossier bien reçu — ${opts.numeroDossier}`,
       html,
@@ -481,10 +494,11 @@ export class MailService implements OnModuleInit {
         date de naissance de l'enfant.</p>
        ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Pièces manquantes — dossier ${opts.numeroDossier}`,
       html,
@@ -509,10 +523,11 @@ export class MailService implements OnModuleInit {
         la classe de votre enfant.</p>
        ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Dossier accepté — ${opts.numeroDossier}`,
       html,
@@ -557,10 +572,11 @@ export class MailService implements OnModuleInit {
        ${acces}
        ${this.boutonEspaceParent(opts.slug)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Votre accès à l'espace parent — ${opts.nomEcole}`,
       html,
@@ -600,10 +616,11 @@ export class MailService implements OnModuleInit {
         et enregistrera le versement.</p>
        ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Frais d'inscription en attente — ${opts.numeroDossier}`,
       html,
@@ -635,10 +652,11 @@ export class MailService implements OnModuleInit {
        <p>Pour toute question sur cette décision, contactez directement la direction
         de l'établissement.</p>`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Réponse à votre demande — dossier ${opts.numeroDossier}`,
       html,
@@ -666,10 +684,11 @@ export class MailService implements OnModuleInit {
         Vous serez inform\u00e9(e) d\u00e8s qu\u2019une d\u00e9cision sera prise.</p>
        ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Dossier en cours d\u2019examen \u2014 ${opts.numeroDossier}`,
       html,
@@ -702,10 +721,11 @@ export class MailService implements OnModuleInit {
         Aucune d\u00e9marche suppl\u00e9mentaire n\u2019est n\u00e9cessaire de votre part.</p>
        ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Liste d\u2019attente \u2014 dossier ${opts.numeroDossier}`,
       html,
@@ -736,10 +756,11 @@ export class MailService implements OnModuleInit {
        <p>Si vous pensez qu\u2019il s\u2019agit d\u2019une erreur, veuillez contacter
         directement la direction de l\u2019\u00e9tablissement.</p>`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Dossier annul\u00e9 \u2014 ${opts.numeroDossier}`,
       html,
@@ -771,10 +792,11 @@ export class MailService implements OnModuleInit {
         p\u00e9dagogique et les informations pratiques de l\u2019\u00e9cole.</p>
        ${this.boutonEspaceParent(opts.slug)}`,
       opts.logoUrl,
+      opts.nomEcole,
     );
 
     await this.sendMail({
-      from: this.from,
+      from: this.expediteurEcole(opts.nomEcole),
       to: opts.to,
       subject: `Inscription confirm\u00e9e \u2014 ${this.echapper(opts.enfant)} \u2014 ${opts.nomEcole}`,
       html,

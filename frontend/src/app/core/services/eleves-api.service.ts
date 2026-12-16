@@ -1,3 +1,4 @@
+import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -40,6 +41,8 @@ export interface Eleve {
 
 /** Responsable légal, tel que la fiche le porte. */
 export interface ResponsableLegal {
+  emailConnexion?: string | null;
+  versionCompte?: string;
   _id?: string;
   type: 'pere' | 'mere' | 'tuteur';
   prenom: string;
@@ -106,7 +109,7 @@ export interface FichePatch {
   nombreFreresSoeurs?: number | null;
   attentesObjectifs?: string | null;
   inscritCantine?: boolean;
-  responsablesLegaux?: Array<Omit<ResponsableLegal, 'userId'>>;
+  responsablesLegaux?: Array<Omit<ResponsableLegal, 'userId' | 'emailConnexion'>>;
   contactsUrgence?: ContactUrgence[];
   personnesAutorisees?: Array<{
     _id?: string;
@@ -153,11 +156,11 @@ export class ElevesApiService {
 
   getEleves(ecoleId: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
-    return this.http.get<Eleve[]>(this.base, { params });
+    return this.http.get<Eleve[]>(this.base, { params, context: sharedRead() });
   }
 
   getEleve(id: string) {
-    return this.http.get<Eleve>(`${this.base}/${id}`);
+    return this.http.get<Eleve & { responsablesLegaux?: ResponsableLegal[] }>(`${this.base}/${id}`);
   }
 
   createEleve(payload: CreateElevePayload) {

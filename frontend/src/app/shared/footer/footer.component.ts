@@ -1,6 +1,8 @@
 import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+type NetworkInformation = EventTarget & { downlink?: number };
+
 @Component({
   selector: 'app-footer',
   standalone: true,
@@ -25,36 +27,39 @@ export class FooterComponent implements OnInit, OnDestroy {
   speedGood = signal(false);
   speedBad = signal(false);
 
-  private interval?: ReturnType<typeof setInterval>;
+  private connection?: NetworkInformation;
+  private readonly refreshConnection = () => this.measure();
 
   ngOnInit(): void {
+    this.connection = (navigator as Navigator & { connection?: NetworkInformation }).connection;
     this.measure();
-    this.interval = setInterval(() => this.measure(), 30_000);
+    this.connection?.addEventListener('change', this.refreshConnection);
+    window.addEventListener('online', this.refreshConnection);
+    window.addEventListener('offline', this.refreshConnection);
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.interval);
+    this.connection?.removeEventListener('change', this.refreshConnection);
+    window.removeEventListener('online', this.refreshConnection);
+    window.removeEventListener('offline', this.refreshConnection);
   }
 
   private measure(): void {
-    // 1. Network Information API (Chrome/Android)
-    const conn = (navigator as any).connection;
-    if (conn?.downlink) {
-      this.setSpeed(conn.downlink);
+    if (!navigator.onLine) {
+      this.speed.set('Hors ligne');
+      this.speedGood.set(false);
+      this.speedBad.set(true);
       return;
     }
-
-    // 2. Fallback : fetch favicon + chronomètre
-    const url = `/favicon.ico?_=${Date.now()}`;
-    const t0 = performance.now();
-    fetch(url, { cache: 'no-store' })
-      .then((r) => r.blob())
-      .then((blob) => {
-        const secs = (performance.now() - t0) / 1000;
-        const mbps = (blob.size * 8) / secs / 1_000_000;
-        this.setSpeed(mbps);
-      })
-      .catch(() => this.speed.set('—'));
+    const downlink = this.connection?.downlink;
+    if (typeof downlink === 'number' && Number.isFinite(downlink) && downlink > 0) {
+      this.setSpeed(downlink);
+      return;
+    }
+    // Pas de téléchargement artificiel pour mesurer une connexion inconnue.
+    this.speed.set('En ligne');
+    this.speedGood.set(false);
+    this.speedBad.set(false);
   }
 
   private setSpeed(mbps: number): void {

@@ -94,6 +94,12 @@ describe('NotificationsRealtimeService', () => {
       message: true,
       evenement: true,
       devoir: true,
+      acquis: true,
+      bulletin: true,
+      paiement: true,
+      securite: true,
+      administratif: true,
+      institutionnel: true,
     };
     const notification: AppNotification = {
       _id: 'notif-1',

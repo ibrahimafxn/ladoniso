@@ -1,3 +1,4 @@
+import { ordreCampagne } from '../inscriptions/configuration-campagne';
 import type { TypeDemande } from '../inscriptions/dossier-scolarite.schema';
 import { assertSchoolNotSuspended } from '../schools/school-access';
 import {
@@ -26,6 +27,7 @@ import {
 import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
+import { UploadService } from '../upload/upload.service';
 import { MailService } from '../mail/mail.service';
 import { CryptoService } from '../crypto/crypto.service';
 import { ParentProfileDto } from '../famille/dto/parent-profile.dto';
@@ -58,6 +60,7 @@ export class InvitationsService {
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly crypto: CryptoService,
+    private readonly uploadService: UploadService,
   ) {}
 
   /**
@@ -103,7 +106,7 @@ export class InvitationsService {
   private async anneeCampagne(ecoleId: string): Promise<string> {
     const campagne = await this.campagneModel
       .findOne({ ecoleId: new Types.ObjectId(ecoleId), ouverte: true })
-      .sort({ anneeScol: -1 })
+      .sort(ordreCampagne)
       .lean()
       .exec();
     if (campagne?.anneeScol) return campagne.anneeScol;
@@ -274,7 +277,7 @@ export class InvitationsService {
     assertSchoolNotSuspended(school);
     const campaign = await this.campagneModel
       .findOne({ ecoleId: new Types.ObjectId(schoolId), ouverte: true })
-      .sort({ anneeScol: -1 })
+      .sort(ordreCampagne)
       .lean()
       .exec();
     const now = new Date();
@@ -407,6 +410,7 @@ export class InvitationsService {
       await this.mail.sendCampaignInvitation({
         to: normalizedEmail,
         nomEcole: context.school.nom,
+        logoUrl: await this.logoEcole(context.school),
         ...mailContext,
         accessUrl: context.familyUrl,
         accountExists: true,
@@ -505,6 +509,14 @@ export class InvitationsService {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    if (
+      !isGroupCode &&
+      invitation.email?.trim().toLowerCase() !== normalizedEmail
+    ) {
+      throw new ForbiddenException(
+        'Cette invitation est réservée à l’adresse e-mail de son destinataire.',
+      );
+    }
     const telephoneNormalise = this.normaliserTelephoneAvecIndicatif(
       telephone,
       schoolCountry,
@@ -642,6 +654,12 @@ export class InvitationsService {
     return school;
   }
 
+  private async logoEcole(school: SchoolDocument): Promise<string | null> {
+    return school.logoMinioPath
+      ? this.uploadService.getSignedUrl(school.logoMinioPath)
+      : null;
+  }
+
   private async sendInvitationEmail(
     school: SchoolDocument,
     to: string,
@@ -655,6 +673,7 @@ export class InvitationsService {
         await this.mail.sendCampaignInvitation({
           to,
           nomEcole: school.nom,
+          logoUrl: await this.logoEcole(school),
           ...campaign,
           accessUrl: invitationUrl,
           accountExists: false,
@@ -664,6 +683,7 @@ export class InvitationsService {
       await this.mail.sendParentInvitation({
         to,
         nomEcole: school.nom || 'Établissement',
+        logoUrl: await this.logoEcole(school),
         invitationUrl,
         firstName,
         lastName,

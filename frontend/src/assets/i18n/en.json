@@ -78,6 +78,7 @@
     "pilotageStatmen": "Steering & STATMEN",
     "alerteDecrochage": "Dropout alert",
     "registreIa": "AI register",
+    "grillesTarifaires": "Fee schedules",
     "fraisScolaires": "School fees",
     "paiementMobile": "Mobile payment",
     "abonnement": "Subscription",
@@ -86,6 +87,9 @@
     "bulletinsCompetences": "Competency reports"
   },
   "common": {
+    "retry": "Retry",
+    "loadFailed": "Some data could not be loaded.",
+    "showMore": "Show more",
     "loading": "Loading…",
     "error": "An error occurred",
     "save": "Save",
@@ -194,6 +198,7 @@
     "serviceNotifPrefs": "Notification preferences"
   },
   "presences": {
+    "enRetard": "Late arrival",
     "title": "Attendance",
     "present": "Present",
     "absent": "Absent",
@@ -1185,6 +1190,8 @@
     "aucunEnfant": "No child linked to your account."
   },
   "parentDashboard": {
+    "extraDescription": "Clubs, workshops, schedules and supervisors.",
+    "telechargerDossier": "Download the file",
     "mesEnfants": "My children",
     "aucunEnfant": "No child linked to your account. Contact the school.",
     "dossier": "File",
@@ -1465,8 +1472,7 @@
     "appreciations": "Appreciations received",
     "humeurs": "Mood barometer",
     "humeurCaption": "Over {{ n }} daily reports",
-    "progressionDomaines": "Progress by domain",
-    "anneeLabel": "🎒 2025 — 2026"
+    "progressionDomaines": "Progress by domain"
   },
   "login": {
     "titre": "Login",
@@ -3133,6 +3139,8 @@
     }
   },
   "mesPaiements": {
+    "tarifIndisponible": "Fees unavailable.",
+    "historiqueIndisponible": "History unavailable.",
     "titre": "Payments",
     "mesPaiements": "My payments",
     "sousTitre": "School fees — Orange Money · MTN · Wave · Moov",
@@ -3472,11 +3480,23 @@
     "succesSupprime": "Post deleted.",
     "erreurSupprimer": "Unable to delete the post."
   },
+  "schoolAlert": {
+    "bulletin": "Announce report card",
+    "appel": "Remind the teacher",
+    "bulletinDetail": "Linked parents will be invited to view the annual report card. Results will remain unchanged.",
+    "appelDetail": "The assigned teacher will receive a reminder if today's attendance is still incomplete.",
+    "preference": "Each recipient is notified once, according to their preferences.",
+    "send": "Confirm",
+    "processed": "Request processed",
+    "bulletinUnavailable": "Check the school year, report card content and linked family accounts.",
+    "appelUnavailable": "Attendance is complete or a reminder is no longer available for this class.",
+    "error": "Could not send. Check your connection and try again."
+  },
   "notificationSettings": {
-    "sousTitre": "Choose what triggers a notification",
+    "sousTitre": "Categories apply to in-app and push notifications. SMS and emails are managed separately.",
     "pushAria": "Push notifications on this phone",
     "ceTelephone": "This phone",
-    "pushTexte": "Receive absences, messages, voice notes and home support even when DONISO is not open.",
+    "pushTexte": "Receive your chosen alerts on this device even when Donisô is closed.",
     "activation": "Activating...",
     "activerTelephone": "Enable on this phone",
     "desactiverAppareil": "Disable this device",
@@ -3486,12 +3506,13 @@
     "errPrefs": "Preferences unavailable.",
     "errModif": "Change not saved.",
     "pushDesactivees": "Notifications disabled on this device.",
-    "errDesactivation": "Unable to disable right now.",
+    "errDesactivation": "Could not complete deactivation. Retry when connected.",
     "pushStatuts": {
       "granted": "Enabled on this device",
       "denied": "Blocked by the phone",
       "default": "Not enabled",
-      "unsupported": "Not supported on this device"
+      "unsupported": "Not supported on this device",
+      "pendingRemoval": "Deactivation pending"
     },
     "items": {
       "presence": {
@@ -3500,31 +3521,31 @@
       },
       "absence": {
         "label": "Absences",
-        "detail": "Absence or lateness reported by the school"
+        "detail": "Absence, late arrival or response to an absence explanation"
       },
       "photo": {
         "label": "Photos",
-        "detail": "New photo or video added"
+        "detail": "New photos in the gallery and class journal"
       },
       "message": {
         "label": "Messages",
-        "detail": "Message received from the school"
+        "detail": "Incoming text and voice messages"
       },
       "evenement": {
         "label": "Events",
-        "detail": "Reminder or calendar addition"
+        "detail": "New event added to the calendar"
       },
       "devoir": {
         "label": "Homework",
-        "detail": "Activity to do at home"
+        "detail": "Activity published in Home support"
       },
       "bulletin": {
         "label": "Report cards",
-        "detail": "Report card publication or approval"
+        "detail": "Annual report card availability announced by the school"
       },
       "paiement": {
         "label": "Payments",
-        "detail": "Due date, confirmation or overdue payment"
+        "detail": "Payment confirmation"
       },
       "securite": {
         "label": "Security",
@@ -3532,13 +3553,22 @@
       },
       "administratif": {
         "label": "Administration",
-        "detail": "Approval, export, account or consent to handle"
+        "detail": "Enrolments, approvals and attendance reminders"
       },
       "institutionnel": {
         "label": "Institutional",
         "detail": "Reports, SIGE and aggregated alerts"
+      },
+      "acquis": {
+        "label": "Skills",
+        "detail": "Your child has mastered a new skill"
       }
-    }
+    },
+    "available": "Available for your profile",
+    "upcoming": "Coming soon",
+    "upcomingDetail": "You can save your choices now. These categories do not send alerts yet.",
+    "permissionHelp": "Check the notification permissions in your browser or phone settings.",
+    "activationFailed": "Could not activate notifications. Check your connection and permissions."
   },
   "ews": {
     "eyebrow": "SCHOOL SUCCESS — EARLY WARNING",

@@ -7,9 +7,9 @@
   --accordion-muted: var(--color-text-light, #64748b);
   --accordion-shadow: var(--shadow, 0 10px 24px rgba(15, 23, 42, 0.07));
   --accordion-info-bg: color-mix(in srgb, #0ea5e9 14%, var(--accordion-surface));
-  --accordion-info-text: #0369a1;
+  --accordion-info-text: var(--dark-info, #0369a1);
   --accordion-warning-bg: color-mix(in srgb, #f59e0b 18%, var(--accordion-surface));
-  --accordion-warning-text: #a16207;
+  --accordion-warning-text: var(--dark-warning, #a16207);
   --accordion-danger-bg: color-mix(
     in srgb,
     var(--color-danger, #dc2626) 14%,

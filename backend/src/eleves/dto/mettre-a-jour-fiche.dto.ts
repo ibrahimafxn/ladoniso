@@ -56,6 +56,10 @@ const Rogner = () =>
  */
 export class FicheResponsableDto {
   @IsOptional()
+  @IsString()
+  versionCompte?: string;
+
+  @IsOptional()
   @IsMongoId()
   _id?: string;
 

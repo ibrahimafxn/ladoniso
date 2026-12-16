@@ -280,6 +280,7 @@ export class PushService implements OnModuleInit {
       case TypeNotification.NOUVEAU_MESSAGE:
         return '/messages';
       case TypeNotification.PRESENCE_ENREGISTREE:
+      case TypeNotification.NOUVEAU_ACQUIS:
       case TypeNotification.ABSENCE_ENREGISTREE:
       case TypeNotification.RETARD_ENREGISTRE:
       case TypeNotification.SORTIE_ENREGISTREE:
@@ -292,7 +293,6 @@ export class PushService implements OnModuleInit {
       case TypeNotification.EVENEMENT_AJOUTE:
         return '/agenda';
       case TypeNotification.DEVOIR_AJOUTE:
-      case TypeNotification.NOUVEAU_ACQUIS:
         return '/parent/aide-maison';
       case TypeNotification.BULLETIN_PUBLIE:
         return '/bulletins';

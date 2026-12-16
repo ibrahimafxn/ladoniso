@@ -74,7 +74,8 @@
   --sc-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
   --sc-shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.42);
   --sc-surface-hover: color-mix(in srgb, var(--color-surface-alt) 86%, var(--sc-teal));
-  --sc-action-bg: color-mix(in srgb, var(--sc-teal) 72%, #000);
+  --sc-action-bg: var(--color-primary-light);
+  --sc-action-text: var(--color-primary-dark);
   --sc-action-hover: color-mix(in srgb, var(--sc-teal) 62%, #000);
   --sc-danger-bg: rgba(127, 29, 29, 0.34);
   --sc-danger-text: #fecaca;
@@ -342,7 +343,7 @@
   &.active {
     background: var(--sc-teal);
     border-color: var(--sc-teal);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 
   &--tps {
@@ -478,6 +479,9 @@
 }
 
 .scard-summary {
+  border-radius: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -502,6 +506,7 @@
 }
 
 .scard-niveau-badge {
+  background: #475569;
   flex-shrink: 0;
   width: 40px;
   height: 40px;
@@ -520,6 +525,7 @@
   }
   &.niveau-badge--ms {
     background: var(--sc-teal);
+    color: var(--dark-on-primary, #fff);
   }
   &.niveau-badge--gs {
     background: #d97706;
@@ -595,7 +601,7 @@
   height: 18px;
   border-radius: 50%;
   background: var(--sc-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   font-size: 0.6rem;
   font-weight: 800;
   display: flex;
@@ -1369,4 +1375,32 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.class-year {
+  margin: 0 0 1rem;
+  color: var(--color-text);
+}
+.class-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.class-tarif {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem;
+  color: var(--color-text);
+  background: var(--sc-surface-muted);
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+}
+.sform-panel :is(input, select, button) {
+  min-height: 44px;
+  min-width: 0;
 }

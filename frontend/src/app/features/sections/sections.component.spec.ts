@@ -8,7 +8,6 @@ import { PresencesApiService } from '../../core/services/presences-api.service';
 import { UtilisateursApiService } from '../../core/services/utilisateurs-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { translationStub } from '../../../testing/translation-stub';
 
@@ -20,6 +19,7 @@ const SECTIONS: Section[] = [
     niveau: 'PS',
     anneeScol: '2025-2026',
     capacite: 20,
+    active: true,
   },
   {
     _id: 's2',
@@ -28,11 +28,15 @@ const SECTIONS: Section[] = [
     niveau: 'GS',
     anneeScol: '2025-2026',
     capacite: 25,
+    active: true,
   },
 ];
 
 describe('SectionsComponent', () => {
   let sectionsApi: {
+    preparation: jest.Mock;
+    elevesSansClasse: jest.Mock;
+    reconduire: jest.Mock;
     getByEcole: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
@@ -44,6 +48,13 @@ describe('SectionsComponent', () => {
 
   beforeEach(async () => {
     sectionsApi = {
+      preparation: jest.fn().mockReturnValue(
+        of({
+          active: '2027-2028',
+          cycles: ['maternelle', 'primaire'],
+          tarifs: [{ niveau: 'TPS', version: 1, inscription: 100000, reinscription: 90000 }],
+        }),
+      ),
       getByEcole: jest.fn().mockReturnValue(of([])),
       create: jest.fn().mockReturnValue(of({})),
       update: jest.fn().mockReturnValue(of({})),
@@ -67,14 +78,6 @@ describe('SectionsComponent', () => {
       providers: [
         provideRouter([]),
         { provide: SectionsApiService, useValue: sectionsApi },
-        {
-          provide: SchoolsApiService,
-          useValue: {
-            getMonEcole: jest
-              .fn()
-              .mockReturnValue(of({ typeEtablissement: 'maternelle_primaire' })),
-          },
-        },
         { provide: ReferentielApiService, useValue: { getAll: jest.fn().mockReturnValue(of([])) } },
         {
           provide: PresencesApiService,
@@ -103,6 +106,40 @@ describe('SectionsComponent', () => {
 
     expect(sectionsApi.getByEcole).toHaveBeenCalledWith('e1');
     expect(fixture.componentInstance.sections()).toEqual(SECTIONS);
+  });
+
+  it('crée TPS A sur la seule année active avec son tarif et la rend visible', async () => {
+    const fixture = TestBed.createComponent(SectionsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const classe = { nom: 'TPS A', niveau: 'TPS', capacite: 25, anneeScol: '2027-2028' };
+    sectionsApi.create.mockReturnValue(of({ ...classe, _id: 't1', active: true }));
+    c.showForm.set(true);
+    c.nom.set('  TPS A ');
+    c.niveau.set('TPS');
+    c.filterNiveau.set('PS');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Grille publiée');
+    expect(c.tarif()?.version).toBe(1);
+    await c.createSection();
+    expect(sectionsApi.create).toHaveBeenCalledWith(classe);
+    expect(c.filteredSections()[0].nom).toBe('TPS A');
+  });
+
+  it('refuse une capacité invalide et affiche le motif précis d’un refus API', async () => {
+    const fixture = TestBed.createComponent(SectionsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.nom.set('TPS A');
+    c.capacite.set(81);
+    await c.createSection();
+    expect(sectionsApi.create).not.toHaveBeenCalled();
+    c.capacite.set(25);
+    sectionsApi.create.mockReturnValue(
+      throwError(() => ({ error: { message: 'Classe déjà créée' } })),
+    );
+    await c.createSection();
+    expect(c.erreurForm()).toBe('Classe déjà créée');
   });
 
   it('filteredSections filtre par niveau', () => {

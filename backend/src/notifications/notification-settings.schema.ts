@@ -11,6 +11,7 @@ export const NOTIFICATION_SETTING_KEYS = [
   'message',
   'evenement',
   'devoir',
+  'acquis',
   'bulletin',
   'paiement',
   'securite',
@@ -45,6 +46,9 @@ export class NotificationSettings {
 
   @Prop({ type: Boolean, default: true })
   devoir: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  acquis: boolean;
 
   @Prop({ type: Boolean, default: true })
   bulletin: boolean;

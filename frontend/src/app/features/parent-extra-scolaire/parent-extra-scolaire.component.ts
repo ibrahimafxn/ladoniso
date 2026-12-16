@@ -1,3 +1,5 @@
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule, Location } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -37,6 +39,8 @@ const CATEGORY_META: Record<
   styleUrl: './parent-extra-scolaire.component.scss',
 })
 export class ParentExtraScolaireComponent implements OnInit {
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
   private readonly api = inject(ExtraScolaireApiService);
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
@@ -70,7 +74,9 @@ export class ParentExtraScolaireComponent implements OnInit {
   });
 
   activeItems = computed(() =>
-    this.filteredItems().filter((item) => item.inscription.statut === 'inscrit'),
+    this.filteredItems().filter(
+      (item) => item.activite.statut === 'active' && item.inscription.statut === 'inscrit',
+    ),
   );
 
   waitingItems = computed(() =>
@@ -78,14 +84,24 @@ export class ParentExtraScolaireComponent implements OnInit {
   );
 
   nextSlots = computed(() =>
-    this.filteredItems()
+    this.activeItems()
       .flatMap((item) => this.resolveCreneaux(item.activite).map((creneau) => ({ item, creneau })))
+      .sort((a, b) => this.slotOrder(a.creneau) - this.slotOrder(b.creneau))
       .slice(0, 4),
   );
 
+  private slotOrder(slot: CreneauActiviteExtraScolaire): number {
+    const now = new Date();
+    const [hour, minute] = slot.heureDebut.split(':').map(Number);
+    const days = this.joursOptions.indexOf(slot.jour) - ((now.getDay() + 6) % 7);
+    return (
+      (days * 1440 + hour * 60 + minute - now.getHours() * 60 - now.getMinutes() + 10080) % 10080
+    );
+  }
+
   planning = computed<PlanningDay[]>(() => {
     const parJour = new Map<string, ParentExtraItem[]>(this.joursOptions.map((jour) => [jour, []]));
-    for (const item of this.filteredItems()) {
+    for (const item of this.activeItems()) {
       const jours = new Set(this.resolveCreneaux(item.activite).map((creneau) => creneau.jour));
       for (const jour of jours) parJour.get(jour)?.push(item);
     }
@@ -101,6 +117,7 @@ export class ParentExtraScolaireComponent implements OnInit {
   }
 
   onChildChange(childId: string): void {
+    this.selection.remember(childId);
     this.selectedChildId.set(childId);
   }
 
@@ -112,16 +129,15 @@ export class ParentExtraScolaireComponent implements OnInit {
       enfants: this.elevesApi.getEleves(this.ecoleId),
       items: this.api.getParentActivites(),
     })
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: ({ enfants, items }) => {
           this.enfants.set(enfants);
           this.parentActivites.set(items);
-          const current = this.selectedChildId();
-          const selected = enfants.some((enfant) => enfant._id === current)
-            ? current
-            : (enfants[0]?._id ?? '');
-          this.selectedChildId.set(selected);
+          this.onChildChange(this.selection.initial(enfants));
         },
         error: () => {
           this.enfants.set([]);
@@ -138,7 +154,7 @@ export class ParentExtraScolaireComponent implements OnInit {
 
   statusLabel(statut: StatutInscriptionActivite): string {
     if (statut === 'liste_attente') return "Liste d'attente";
-    if (statut === 'annule') return 'Annulee';
+    if (statut === 'annule') return 'Annulée';
     return 'Inscrit';
   }
 
@@ -152,12 +168,12 @@ export class ParentExtraScolaireComponent implements OnInit {
 
   childActivityCountLabel(childId: string): string {
     const count = this.childActivityCounts().get(childId) ?? 0;
-    return `${count} activite${count > 1 ? 's' : ''}`;
+    return `${count} activité${count > 1 ? 's' : ''}`;
   }
 
   scheduleLabel(activite: ActiviteExtraScolaire): string {
     const creneaux = this.resolveCreneaux(activite);
-    if (creneaux.length === 0) return "Planning communique par l\'ecole";
+    if (creneaux.length === 0) return "Planning communiqué par l'école";
     return creneaux.map((c) => `${c.jour} ${c.heureDebut}-${c.heureFin}`).join(' · ');
   }
 

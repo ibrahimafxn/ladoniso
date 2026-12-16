@@ -18,7 +18,10 @@
     <p class="np-loading">{{ ts.t('common.loading') }}</p>
   }
 
-  @if (!loadingEnfants() && enfants().length === 0) {
+  @if (childrenError()) {
+    <p role="alert">{{ ts.t('common.loadFailed') }}</p>
+    <button class="np-btn" (click)="loadChildren()">{{ ts.t('common.retry') }}</button>
+  } @else if (!loadingEnfants() && enfants().length === 0) {
     <div class="np-empty">
       <div class="np-empty__icon">📘</div>
       <p>{{ ts.t('carnetNumerique.aucunEnfant') }}</p>
@@ -38,10 +41,16 @@
     <p class="np-loading">{{ ts.t('common.loading') }}</p>
   }
 
+  @if (exportError()) {
+    <p role="alert">{{ ts.t('bulletin.erreurExportPdf') }}</p>
+  }
   @if (errorDossier()) {
     <div class="np-empty">
       <div class="np-empty__icon">⚠️</div>
       <p>{{ ts.t('carnetNumerique.erreurChargement') }}</p>
+      <button class="np-btn" (click)="loadDossier(selectedChildId()!)">
+        {{ ts.t('common.retry') }}
+      </button>
     </div>
   }
 

@@ -20,7 +20,7 @@
   h1 {
     font-size: 1.5rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--dark-text, #111827);
     margin: 0 0 0.25rem;
   }
   .subtitle {
@@ -35,8 +35,8 @@
   padding: 2rem 0;
 }
 .error-banner {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
+  background: var(--dark-danger-bg, #fef2f2);
+  border: 1px solid var(--dark-danger-border, #fca5a5);
   border-radius: var(--radius);
   padding: 1rem;
   color: var(--danger);
@@ -46,11 +46,11 @@
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  background: linear-gradient(135deg, #fff7ed, #fffaf0);
-  border: 1px solid #fdba74;
+  background: linear-gradient(135deg, var(--dark-warning-bg, #fff7ed), var(--dark-raised, #fffaf0));
+  border: 1px solid var(--dark-warning-border, #fdba74);
   border-radius: var(--radius);
   padding: 0.85rem 1rem;
-  color: #7c2d12;
+  color: var(--dark-warning, #7c2d12);
   font-size: 0.85rem;
   line-height: 1.45;
   margin-bottom: 1.25rem;
@@ -61,7 +61,7 @@
 }
 
 .settings-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 1.5rem;
@@ -89,7 +89,7 @@
   .actif-label {
     font-weight: 700;
     font-size: 0.95rem;
-    color: #111827;
+    color: var(--dark-text, #111827);
   }
 }
 
@@ -104,13 +104,13 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dark-danger-bg, #fee2e2);
+  color: var(--dark-danger, #991b1b);
   white-space: nowrap;
 
   &.configured {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--dark-success-bg, #dcfce7);
+    color: var(--dark-success, #166534);
   }
 }
 
@@ -118,7 +118,7 @@
   position: relative;
   width: 44px;
   height: 24px;
-  background: #d1d5db;
+  background: var(--dark-raised, #d1d5db);
   border: none;
   border-radius: 999px;
   cursor: pointer;
@@ -135,7 +135,7 @@
     left: 3px;
     width: 18px;
     height: 18px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     border-radius: 50%;
     transition: transform 0.2s;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
@@ -154,7 +154,7 @@
   label {
     font-weight: 600;
     font-size: 0.85rem;
-    color: #111827;
+    color: var(--dark-text, #111827);
   }
 
   input {
@@ -181,7 +181,7 @@
   padding: 0.55rem 1rem;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 600;
@@ -221,7 +221,7 @@
   }
 
   strong {
-    color: #111827;
+    color: var(--dark-text, #111827);
     font-size: 0.92rem;
   }
 }
@@ -234,8 +234,8 @@
   padding: 0.75rem 0.85rem;
   border: 1.5px solid var(--border);
   border-radius: 12px;
-  background: #fff;
-  color: #111827;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #111827);
   font-size: 0.9rem;
   font-weight: 650;
   cursor: pointer;

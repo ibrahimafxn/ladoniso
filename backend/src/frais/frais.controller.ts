@@ -1,3 +1,4 @@
+import { GrilleEcoleDto } from './dto/grille-ecole.dto';
 import {
   Controller,
   Get,
@@ -40,6 +41,33 @@ export class FraisController {
   ) {}
 
   // ── Grille tarifaire / foyers / engagements ───────────────────────────
+
+  @Get('grilles/edition')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  editionGrille(
+    @Request() req: { user: JwtUser },
+    @Query('anneeScol') anneeScol: string,
+    @Query('version') version?: string,
+  ) {
+    return this.fraisService.editionGrille(
+      req.user.ecoleId,
+      anneeScol,
+      version,
+    );
+  }
+
+  @Post('grilles')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  enregistrerGrille(
+    @Request() req: { user: JwtUser },
+    @Body() dto: GrilleEcoleDto,
+  ) {
+    return this.fraisService.enregistrerGrille(
+      req.user.ecoleId,
+      req.user.userId,
+      dto,
+    );
+  }
 
   @Post('grilles/ladoniso-maj-juin-2026')
   @Roles(Role.DIRECTEUR, Role.ADMIN)

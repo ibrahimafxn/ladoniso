@@ -21,6 +21,7 @@ import {
 } from '../../core/services/admin-subscriptions-api.service';
 import {
   SCHOOL_THEME_PRESETS,
+  PUBLIC_SCHOOL_THEME_PRESETS,
   SchoolsApiService,
   SchoolThemePreset,
 } from '../../core/services/schools-api.service';
@@ -666,7 +667,7 @@ export class SupervisionComponent implements OnInit, OnDestroy {
     const allowed = school.allowedThemePresets?.filter((preset) =>
       SCHOOL_THEME_PRESETS.includes(preset),
     );
-    return allowed?.length ? allowed : [...SCHOOL_THEME_PRESETS];
+    return allowed ?? [...PUBLIC_SCHOOL_THEME_PRESETS];
   }
 
   isThemePresetAllowed(school: SupervisionSchool, preset: SchoolThemePreset): boolean {

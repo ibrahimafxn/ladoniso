@@ -27,7 +27,7 @@
   h1 {
     font-size: 1.4rem;
     font-weight: 800;
-    color: #111827;
+    color: var(--dark-text, #111827);
     margin: 0;
   }
 }
@@ -55,20 +55,20 @@
   font-size: 0.875rem;
   margin-bottom: 1rem;
   &-error {
-    background: #fef2f2;
-    color: #991b1b;
-    border: 1px solid #fca5a5;
+    background: var(--dark-danger-bg, #fef2f2);
+    color: var(--dark-danger, #991b1b);
+    border: 1px solid var(--dark-danger-border, #fca5a5);
   }
   &-success {
-    background: #f0fdf4;
-    color: #166534;
-    border: 1px solid #86efac;
+    background: var(--dark-success-bg, #f0fdf4);
+    color: var(--dark-success, #166534);
+    border: 1px solid var(--dark-success-border, #86efac);
   }
 }
 
 /* ── Upload ──────────────────────────────── */
 .upload-section {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.25rem;
@@ -77,7 +77,7 @@
   h2 {
     font-size: 1rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--dark-text, #111827);
     margin: 0 0 1rem;
   }
 }
@@ -96,7 +96,7 @@
   label {
     font-size: 0.8rem;
     font-weight: 600;
-    color: #374151;
+    color: var(--dark-text, #374151);
     margin-bottom: 0.25rem;
     display: block;
   }
@@ -131,8 +131,8 @@
   font-size: 0.78rem;
   cursor: pointer;
   font-weight: 600;
-  color: #374151;
-  background: #fff;
+  color: var(--dark-text, #374151);
+  background: var(--dark-surface, #fff);
   transition: all 0.12s;
 
   &.selected {
@@ -190,8 +190,8 @@
   padding: 0.55rem 1rem;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  background: #fff;
-  color: #374151;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #374151);
   font-weight: 600;
   font-size: 0.875rem;
   cursor: pointer;
@@ -209,7 +209,7 @@
 }
 
 .portfolio-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -225,7 +225,7 @@
   width: 100%;
   aspect-ratio: 4/3;
   object-fit: cover;
-  background: #f3f4f6;
+  background: var(--dark-raised, #f3f4f6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -243,7 +243,7 @@
 .portfolio-card-titre {
   font-weight: 700;
   font-size: 0.88rem;
-  color: #111827;
+  color: var(--dark-text, #111827);
 }
 .portfolio-card-domaine {
   font-size: 0.75rem;
@@ -257,7 +257,7 @@
 }
 .portfolio-card-note {
   font-size: 0.8rem;
-  color: #374151;
+  color: var(--dark-text, #374151);
   line-height: 1.4;
 }
 
@@ -273,18 +273,18 @@
   font-size: 0.75rem;
   border-radius: 6px;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   cursor: pointer;
   font-weight: 600;
-  color: #374151;
+  color: var(--dark-text, #374151);
   &:hover {
-    background: #f3f4f6;
+    background: var(--dark-raised, #f3f4f6);
   }
   &.btn-danger {
-    color: #dc2626;
-    border-color: #fca5a5;
+    color: var(--dark-danger, #dc2626);
+    border-color: var(--dark-danger-border, #fca5a5);
     &:hover {
-      background: #fef2f2;
+      background: var(--dark-danger-bg, #fef2f2);
     }
   }
 }
@@ -298,22 +298,22 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 800;
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--dark-raised, #f3f4f6);
+  color: var(--dark-text, #374151);
 
   &--valide {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--dark-success-bg, #dcfce7);
+    color: var(--dark-success, #166534);
   }
 
   &--rejete {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--dark-danger-bg, #fee2e2);
+    color: var(--dark-danger, #991b1b);
   }
 
   &--en_attente {
-    background: #fff7ed;
-    color: #9a3412;
+    background: var(--dark-warning-bg, #fff7ed);
+    color: var(--dark-warning, #9a3412);
   }
 }
 

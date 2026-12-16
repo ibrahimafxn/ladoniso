@@ -1,0 +1,164 @@
+/* Le mode est résolu par PreferencesService, y compris pour le choix « Système ».
+   Les couleurs de repli des anciens composants restent celles du mode clair et du papier. */
+@media screen {
+  // Les vues plein écran sont déplacées hors d'app-root par AppendToBodyDirective.
+  html.dark app-root,
+  html.dark body > [appAppendToBody] {
+    --color-text-muted: var(--color-text-light);
+    --color-nav-text-muted: color-mix(in srgb, var(--color-nav-text) 84%, transparent);
+    --color-nav-text-subtle: var(--color-text-light);
+    --color-surface-strong: color-mix(in srgb, var(--color-surface-alt) 90%, var(--color-text));
+    --color-on-primary: var(--color-bg);
+    --on-brand: var(--color-on-primary);
+    --ios-label-2: var(--color-text);
+    --ios-bg-grouped: var(--color-bg);
+    --ios-tertiary: var(--color-text-light);
+    --ui-primary: var(--color-primary);
+    --ui-primary-hover: var(--color-primary-dark);
+    --ui-primary-soft: var(--color-primary-light);
+    --ui-panel-bg: var(--color-surface);
+    --ui-panel-muted: var(--color-surface-alt);
+    --ui-panel-border: var(--color-border);
+    --ui-tab-active-bg: var(--color-primary-light);
+    --ui-tab-active-text: var(--color-primary-dark);
+    --ui-focus-ring: color-mix(in srgb, var(--color-primary) 45%, transparent);
+    --surface-bg: var(--color-surface);
+    --surface-bg-alt: var(--color-surface-alt);
+    --surface-fg: var(--color-text);
+    --surface-fg-muted: var(--color-text-light);
+    --surface-border: var(--color-border);
+    --dark-bg: var(--color-bg);
+    --dark-surface: var(--color-surface);
+    --dark-raised: var(--color-surface-alt);
+    --dark-border: var(--color-border);
+    --dark-text: var(--color-text);
+    --dark-muted: var(--color-text-light);
+    --dark-primary: var(--color-primary);
+    --dark-on-primary: var(--color-on-primary);
+
+    // Les états métier restent reconnaissables dans toutes les palettes.
+    @each $state,
+      $ink
+        in (success: #8de5b7, danger: #ffaaaa, warning: #ffd48b, info: #a4d5ff, 'violet': #d7bcff)
+    {
+      --dark-#{$state}: #{$ink};
+      --dark-#{$state}-bg: color-mix(in srgb, #{$ink} 11%, var(--color-surface));
+      --dark-#{$state}-border: color-mix(in srgb, #{$ink} 40%, var(--color-surface));
+    }
+
+  }
+
+  html.dark app-root {
+    .app-body {
+      color: var(--color-text);
+      --school-banner-background: linear-gradient(
+        115deg,
+        var(--color-nav-bg-strong),
+        var(--color-nav-bg) 55%,
+        color-mix(in srgb, var(--color-primary) 17%, var(--color-nav-bg))
+      );
+      --school-brand-shadow: var(--shadow);
+      --theme-family-bg: var(--school-banner-background);
+      --theme-teacher-bg: var(--school-banner-background);
+      --theme-school-bg: var(--school-banner-background);
+
+      &.app-body--theme-premium-noir-or {
+        --school-banner-background: linear-gradient(120deg, #090908, #221415 65%, #45350c);
+      }
+
+      :is([data-school-surface='hero'], .staff-hero, .premium-page-header) {
+        background: var(--school-banner-background);
+        color: var(--color-nav-text);
+      }
+
+      :is(.sh-cloud, .parent-hero .cloud, .hero-hills, .p-dashboard-watermark) {
+        opacity: 0.18;
+      }
+
+      .staff-hero--enseignant :is(.sh-name, .sh-hello, .sh-sub, .sh-sub strong) {
+        color: var(--color-nav-text);
+      }
+    }
+
+    .main-nav {
+      background: linear-gradient(
+        170deg,
+        var(--color-nav-bg),
+        var(--color-nav-bg-strong)
+      ) !important;
+      border-right: 1px solid var(--color-border);
+      box-shadow: var(--shadow);
+
+      &::before {
+        background: none;
+      }
+
+      .nav-avatar {
+        display: grid;
+        place-items: center;
+        flex: 0 0 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: var(--color-primary-light) !important;
+        color: var(--color-primary-dark) !important;
+        font-weight: 700;
+      }
+
+      .nav-group-label {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .nav-list a.active {
+        background: var(--dn-btn-neutral-active-bg) !important;
+        color: var(--dn-btn-neutral-active-text) !important;
+        &::before {
+          background: var(--dn-btn-neutral-active-border);
+        }
+      }
+
+      .nav-search-input {
+        padding-left: 2rem;
+        background: var(--color-surface) !important;
+        color: var(--color-text) !important;
+        border-color: var(--color-border) !important;
+        box-shadow: none;
+      }
+    }
+
+    .app-body
+      :is(
+        input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+        select,
+        textarea
+      ) {
+      color-scheme: dark;
+      caret-color: var(--color-primary);
+      &:focus-visible {
+        border-color: var(--color-primary) !important;
+        outline: 2px solid var(--ui-focus-ring);
+        outline-offset: 1px;
+      }
+    }
+
+    :is(input, textarea)::placeholder {
+      color: var(--color-text-light);
+      opacity: 1;
+    }
+
+    :is(optgroup, option) {
+      background: var(--color-surface);
+      color: var(--color-text);
+    }
+  }
+}
+
+@media screen {
+  html.dark.contrast app-root .app-body {
+    --school-banner-background: #000;
+    --dn-btn-neutral-active-bg: #222;
+    --dn-btn-neutral-active-text: #ffd23f;
+    --dn-btn-neutral-active-border: #ffd23f;
+  }
+}

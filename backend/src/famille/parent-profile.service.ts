@@ -1,3 +1,5 @@
+import { Role } from '../common/enums/roles.enum';
+import { ResponsablesLiesService } from './responsables-lies.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -23,6 +25,7 @@ export class ParentProfileService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     private readonly crypto: CryptoService,
+    private readonly liens: ResponsablesLiesService,
   ) {}
 
   async get(userId: string): Promise<ParentProfileView> {
@@ -62,33 +65,62 @@ export class ParentProfileService {
     userId: string,
     dto: UpdateParentProfileDto,
   ): Promise<ParentProfileView> {
-    const actuel = await this.get(userId);
-    const $set: Record<string, unknown> = {};
-
-    if (dto.telephone !== undefined) $set.telephone = dto.telephone;
-    if (dto.qualite !== undefined) $set['profilParent.qualite'] = dto.qualite;
-    if (dto.autoriteParentale !== undefined) {
-      $set['profilParent.autoriteParentale'] = dto.autoriteParentale;
+    if (!Types.ObjectId.isValid(userId))
+      throw new NotFoundException('Compte parent introuvable');
+    const situation = this.crypto.encryptIfPresent(dto.situationFamiliale);
+    const coordonnees = {
+      ...(dto.telephone !== undefined ? { telephone: dto.telephone } : {}),
+      ...(dto.adresse !== undefined ? { adresse: dto.adresse } : {}),
+      ...(dto.situationFamiliale !== undefined
+        ? { situationFamiliale: situation }
+        : {}),
+    };
+    if (
+      !Object.keys(coordonnees).length &&
+      dto.qualite === undefined &&
+      dto.autoriteParentale === undefined
+    ) {
+      return this.get(userId);
     }
-    if (dto.adresse !== undefined) {
-      $set['profilParent.adresseChiffree'] = this.crypto.encryptIfPresent(
-        dto.adresse,
-      );
-    }
-    if (dto.situationFamiliale !== undefined) {
-      $set['profilParent.situationFamilialeChiffree'] =
-        this.crypto.encryptIfPresent(dto.situationFamiliale);
-    }
-
-    // Les comptes historiques n'ont pas encore de sous-document : dès la
-    // première modification on pose explicitement la version du contrat.
-    if (Object.keys($set).length > 0) {
-      $set['profilParent.schemaVersion'] = 1;
-      await this.userModel
-        .updateOne({ _id: new Types.ObjectId(actuel.userId) }, { $set })
+    await this.userModel.db.transaction(async (session) => {
+      const compte = await this.userModel
+        .findOne({ _id: userId, roles: Role.PARENT }, 'ecoleId profilParent', {
+          session,
+        })
+        .lean()
         .exec();
-    }
-
+      if (!compte) throw new NotFoundException('Compte parent introuvable');
+      // Un compte historique peut avoir un profil explicitement null.
+      const profil = { ...compte.profilParent, schemaVersion: 1 };
+      if (dto.qualite !== undefined) profil.qualite = dto.qualite;
+      if (dto.autoriteParentale !== undefined)
+        profil.autoriteParentale = dto.autoriteParentale;
+      if (dto.adresse !== undefined)
+        profil.adresseChiffree = this.crypto.encryptIfPresent(dto.adresse);
+      if (dto.situationFamiliale !== undefined)
+        profil.situationFamilialeChiffree = situation;
+      await this.userModel
+        .updateOne(
+          { _id: compte._id },
+          {
+            $set: {
+              profilParent: profil,
+              ...(dto.telephone !== undefined
+                ? { telephone: dto.telephone }
+                : {}),
+            },
+          },
+          { session },
+        )
+        .exec();
+      if (compte.ecoleId)
+        await this.liens.diffuser(
+          compte.ecoleId,
+          compte._id,
+          coordonnees,
+          session,
+        );
+    });
     return this.get(userId);
   }
 

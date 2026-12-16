@@ -7,7 +7,23 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Section, SectionDocument } from './section.schema';
+import { contexteScolaire } from '../schools/annee-active';
+import { cyclesForSchool } from '../schools/country-profile';
+import {
+  GrilleTarifaire,
+  GrilleTarifaireDocument,
+} from '../frais/grille-tarifaire.schema';
+import { NIVEAUX_LADONISO } from '../frais/tarification.types';
+import {
+  categorieDepuisNiveau,
+  droitEntreePourNiveau,
+} from '../frais/tarification-ladoniso';
+import {
+  Section,
+  SectionDocument,
+  NiveauSection,
+  NIVEAU_TO_CYCLE,
+} from './section.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { CreateSectionDto } from './dto/create-section.dto';
@@ -35,6 +51,8 @@ export class SectionsService {
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private sectionAccess: SectionAccessService,
+    @InjectModel(GrilleTarifaire.name)
+    private grilles: Model<GrilleTarifaireDocument>,
   ) {}
 
   async findByEcole(
@@ -109,14 +127,15 @@ export class SectionsService {
         'Établissement requis pour créer une classe.',
       );
     }
-    const activeYear = await this.resolveActiveSchoolYear(ecoleId);
-    if (dto.anneeScol !== activeYear) {
+    const { active, type } = await contexteScolaire(this.schoolModel, ecoleId);
+    if (dto.anneeScol !== active) {
       throw new BadRequestException(
-        `Une classe ne peut être créée que pour l'année scolaire active (${activeYear}).`,
+        `Une classe ne peut être créée que pour l’année active (${active}). Actualisez la page.`,
       );
     }
-
-    await this.assertSectionAllowedForSchool(ecoleId, dto.niveau);
+    this.assertCycle(cyclesForSchool(type), dto.niveau);
+    const nom = dto.nom.trim();
+    if (!nom) throw new BadRequestException('Indiquez le nom de la classe.');
     if (dto.enseignantId) {
       await this.assertAssignableTeacher(ecoleId, dto.enseignantId);
     }
@@ -124,19 +143,19 @@ export class SectionsService {
     const exists = await this.sectionModel
       .findOne({
         ecoleId: schoolId,
-        nom: dto.nom,
+        nom,
         anneeScol: dto.anneeScol,
       })
       .lean()
       .exec();
     if (exists)
       throw new ConflictException(
-        `Une section "${dto.nom}" existe déjà pour ${dto.anneeScol}`,
+        `Une classe "${nom}" existe déjà pour ${dto.anneeScol}`,
       );
 
     return this.sectionModel.create({
       ecoleId: schoolId,
-      nom: dto.nom,
+      nom,
       niveau: dto.niveau,
       serie: dto.serie ?? null,
       enseignantId: dto.enseignantId
@@ -524,7 +543,7 @@ export class SectionsService {
 
   private async assertSectionAllowedForSchool(
     ecoleId: string,
-    niveau: string,
+    niveau: NiveauSection,
   ): Promise<void> {
     const school = await this.schoolModel
       .findById(ecoleId)
@@ -533,8 +552,11 @@ export class SectionsService {
       .exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
 
-    const allowed = this.allowedCyclesForSchoolType(school.typeEtablissement);
-    const cycle = this.cycleForNiveau(niveau);
+    this.assertCycle(cyclesForSchool(school.typeEtablissement), niveau);
+  }
+
+  private assertCycle(allowed: string[], niveau: NiveauSection) {
+    const cycle = NIVEAU_TO_CYCLE[niveau];
     if (!allowed.includes(cycle)) {
       throw new ForbiddenException(
         "Ce niveau n'est pas compatible avec le type de l'établissement",
@@ -543,41 +565,55 @@ export class SectionsService {
   }
 
   private async resolveActiveSchoolYear(ecoleId: string): Promise<string> {
-    const school = await this.schoolModel
-      .findById(ecoleId)
-      .select('anneeScolaireActive anneesScolaires')
+    return (await contexteScolaire(this.schoolModel, ecoleId)).active;
+  }
+
+  async preparation(ecoleId: string) {
+    const { active, type } = await contexteScolaire(this.schoolModel, ecoleId);
+    const g = await this.grilles
+      .findOne({
+        ecoleId: ecoleObjectId(ecoleId),
+        anneeScol: active,
+        statut: 'PUBLIEE',
+      })
+      .select('version droitsEntree scolarites.categorie scolarites.niveauCode')
       .lean()
       .exec();
-    if (!school) throw new NotFoundException('Établissement introuvable');
-    const configuredActive =
-      school.anneeScolaireActive ??
-      school.anneesScolaires?.find((annee) => annee.statut === 'active')?.code;
-    if (configuredActive) return configuredActive;
-
-    const now = new Date();
-    const year = now.getFullYear();
-    return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
-  }
-
-  private allowedCyclesForSchoolType(
-    type?: string,
-  ): Array<'maternelle' | 'primaire' | 'college' | 'lycee'> {
-    if (type === 'prescolaire' || type === 'maternelle') return ['maternelle'];
-    if (type === 'maternelle_primaire') return ['maternelle', 'primaire'];
-    if (type === 'primaire') return ['primaire'];
-    if (type === 'college') return ['college'];
-    if (type === 'lycee') return ['lycee'];
-    return ['maternelle', 'primaire', 'college', 'lycee'];
-  }
-
-  private cycleForNiveau(
-    niveau: string,
-  ): 'maternelle' | 'primaire' | 'college' | 'lycee' {
-    if (['NIDO', 'NIDO+', 'TPS', 'PS', 'MS', 'GS'].includes(niveau))
-      return 'maternelle';
-    if (['CP', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'].includes(niveau))
-      return 'primaire';
-    if (['6e', '5e', '4e', '3e'].includes(niveau)) return 'college';
-    return 'lycee';
+    const tarifs = g
+      ? NIVEAUX_LADONISO.flatMap((niveau) => {
+          const categorie = categorieDepuisNiveau(niveau);
+          const inscription = droitEntreePourNiveau(
+            g,
+            categorie,
+            niveau,
+            'INSCRIPTION',
+          );
+          const reinscription = droitEntreePourNiveau(
+            g,
+            categorie,
+            niveau,
+            'REINSCRIPTION',
+          );
+          if (
+            !inscription ||
+            !reinscription ||
+            !g.scolarites.some(
+              (s) =>
+                s.categorie === categorie &&
+                (!s.niveauCode || s.niveauCode === niveau),
+            )
+          )
+            return [];
+          return [
+            {
+              version: g.version,
+              niveau,
+              inscription: inscription.montant,
+              reinscription: reinscription.montant,
+            },
+          ];
+        })
+      : [];
+    return { active, cycles: cyclesForSchool(type), tarifs };
   }
 }

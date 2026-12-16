@@ -16,9 +16,14 @@
       <p>{{ ts.t('sante.heroSousTitre') }}</p>
     </div>
 
-    @if (error()) {
+    @if (error() || unavailable().length) {
       <section class="np-section">
-        <div class="np-card sante-error">{{ error() }}</div>
+        <div class="np-card sante-error" role="alert">
+          {{ error() || ts.t('sante.erreurInfos') }} {{ unavailable().join(', ') }}
+          <button type="button" class="sante-chip" (click)="loadAll()">
+            {{ ts.t('common.retry') }}
+          </button>
+        </div>
       </section>
     }
 
@@ -26,7 +31,7 @@
       <p class="np-loading">{{ ts.t('sante.chargementDossiers') }}</p>
     }
 
-    @if (!loading()) {
+    @if (!loading() && !error() && !unavailable().length) {
       <!-- Stats globales -->
       <section class="np-section">
         <div class="sante-stats">
@@ -48,7 +53,8 @@
           </div>
         </div>
       </section>
-
+    }
+    @if (!loading() && !error() && (!unavailable().length || rows().length)) {
       <!-- Recherche (masquée pour les parents : ils n'ont que leurs propres enfants) -->
       @if (!canProposeSante()) {
         <section class="np-section">
@@ -210,7 +216,8 @@
             @for (row of filtered(); track row.eleve._id) {
               <button
                 class="np-row sante-row"
-                dnActionButton="open"
+                type="button"
+                data-button-action-ignore
                 (click)="openFiche(row.eleve._id)"
               >
                 <span

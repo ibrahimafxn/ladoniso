@@ -394,3 +394,83 @@
   background: rgb(17 17 17 / 0.12) !important;
   color: #111111 !important;
 }
+
+/* Les mêmes actions sont employées dans les formulaires, les bandeaux et les listes. */
+@media screen {
+  html.dark .app-body {
+    --dn-btn-focus: var(--color-primary);
+    --dn-btn-neutral-bg: var(--color-surface-alt);
+    --dn-btn-neutral-text: var(--color-text);
+    --dn-btn-neutral-border: var(--color-border);
+    --dn-btn-neutral-active-bg: var(--color-primary-light);
+    --dn-btn-neutral-active-text: var(--color-primary-dark);
+    --dn-btn-neutral-active-border: var(--color-primary);
+
+    @each $action in secondary, cancel, back {
+      --dn-btn-#{$action}-bg: var(--color-surface-alt);
+      --dn-btn-#{$action}-text: var(--color-text);
+      --dn-btn-#{$action}-border: var(--color-border);
+    }
+    @each $action in primary, new, save, validate {
+      --dn-btn-#{$action}-bg: var(--color-primary);
+      --dn-btn-#{$action}-text: var(--color-on-primary);
+      --dn-btn-#{$action}-border: var(--color-primary);
+    }
+    @each $action,
+      $state
+        in (
+          import: info,
+          export: success,
+          edit: warning,
+          reject: danger,
+          view: info,
+          open: info,
+          send: success,
+          pay: warning,
+          filter: violet,
+          load: info
+        )
+    {
+      --dn-btn-#{$action}-bg: var(--dark-#{$state}-bg);
+      --dn-btn-#{$action}-text: var(--dark-#{$state});
+      --dn-btn-#{$action}-border: var(--dark-#{$state}-border);
+    }
+    --dn-btn-open-hover-bg: var(--color-surface-strong);
+    --dn-btn-load-hover-bg: var(--color-surface-strong);
+
+    &.app-body--theme-premium-noir-or {
+      --dn-btn-neutral-active-bg: var(--color-accent-light);
+      --dn-btn-neutral-active-text: var(--color-accent);
+      --dn-btn-neutral-active-border: var(--color-accent);
+      --dn-btn-new-bg: var(--color-accent);
+      --dn-btn-new-border: var(--color-accent);
+    }
+
+    // Variables locales : le sélecteur de secours ne doit pas masquer les états.
+    button:not([data-button-action]) {
+      &:hover:not(:disabled) {
+        --dn-btn-neutral-bg: var(--color-surface-strong);
+        --dn-btn-neutral-border: var(--color-primary);
+      }
+      &:is(
+        .active,
+        .selected,
+        .is-active,
+        .is-selected,
+        [class*='--active'],
+        [class*='--actif'],
+        [class*='--selected'],
+        [aria-selected='true'],
+        [aria-pressed='true'],
+        [aria-expanded='true']
+      ) {
+        --dn-btn-neutral-bg: var(--dn-btn-neutral-active-bg);
+        --dn-btn-neutral-text: var(--dn-btn-neutral-active-text);
+        --dn-btn-neutral-border: var(--dn-btn-neutral-active-border);
+      }
+    }
+    button:focus-visible {
+      outline-color: var(--color-primary) !important;
+    }
+  }
+}

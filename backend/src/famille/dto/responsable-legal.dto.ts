@@ -9,6 +9,10 @@ import {
 import { TypeResponsable } from '../../eleves/eleve.schema';
 
 export class ResponsableLegalDto {
+  @IsOptional()
+  @IsString()
+  versionCompte?: string;
+
   // Identifiant stable du responsable. Renseigné par le backend (GET),
   // restitué tel quel par le front lors des mises à jour. Absent pour un
   // responsable nouvellement ajouté : Mongoose lui attribuera un `_id`.

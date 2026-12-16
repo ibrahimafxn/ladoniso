@@ -25,6 +25,8 @@
       <h3>{{ ts.t('aurore.responsablesLegaux') }}</h3>
       @if (loading()) {
         <p class="aurore-profile-sheet__muted">{{ ts.t('common.loading') }}</p>
+      } @else if (failed()) {
+        <p role="alert">{{ ts.t('common.loadFailed') }}</p>
       } @else if (responsables().length === 0) {
         <p class="aurore-profile-sheet__muted">{{ ts.t('aurore.aucunResponsable') }}</p>
       } @else {

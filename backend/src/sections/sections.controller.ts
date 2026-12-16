@@ -109,6 +109,12 @@ export class SectionsController {
     return this.sectionsService.affecterEnLot(ecoleId, dto.affectations);
   }
 
+  @Get('preparation')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  preparation(@CurrentEcole() ecoleId: string) {
+    return this.sectionsService.preparation(ecoleId);
+  }
+
   /** GET /:id — détail (restreint à ses sections pour ENSEIGNANT/ATSEM) */
   @Get(':id')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)

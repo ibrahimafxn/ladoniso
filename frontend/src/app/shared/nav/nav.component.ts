@@ -10,10 +10,9 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { Subscription, catchError, forkJoin, of } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
-import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -27,12 +26,6 @@ import {
   type JourneyNavGroup,
   type JourneyNavLink,
 } from '../../core/services/user-journey.service';
-import {
-  NIVEAU_TO_CYCLE,
-  SectionsApiService,
-  Section,
-} from '../../core/services/sections-api.service';
-
 const ROLE_I18N_KEYS: Record<string, string> = {
   ADMIN: 'roles.admin',
   DIRECTEUR: 'roles.directeur',
@@ -87,8 +80,6 @@ const DIRECTION_CENTRALE_ROLES = [
 export class NavComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   private elementRef = inject(ElementRef<HTMLElement>);
-  private elevesApi = inject(ElevesApiService);
-  private sectionsApi = inject(SectionsApiService);
   private unreadMessages = inject(UnreadMessagesService);
   private agendaBadge = inject(AgendaBadgeService);
   private notifApi = inject(NotificationsApiService);
@@ -103,7 +94,6 @@ export class NavComponent implements OnInit, OnDestroy {
 
   readonly agendaBadgeCount = this.agendaBadge.count;
   readonly notifCount = this.notifApi.unreadCount;
-  private parentSecondaryOnly = signal(false);
 
   navOpen = signal(this.isDesktopViewport());
 
@@ -151,7 +141,7 @@ export class NavComponent implements OnInit, OnDestroy {
   heureActuelle = signal('');
   dateActuelle = signal('');
   private clockInterval?: ReturnType<typeof setInterval>;
-  private unreadInterval?: ReturnType<typeof setInterval>;
+  private agendaInterval?: ReturnType<typeof setInterval>;
   private routerSub?: Subscription;
 
   readonly unreadCount = this.unreadMessages.count;
@@ -255,7 +245,6 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly menuGroups = computed<JourneyNavGroup[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
     return this.journey.menuGroupsFor(roles, {
-      parentSecondaryOnly: this.parentSecondaryOnly(),
       preschoolOnly: this.preschoolOnly(),
     });
   });
@@ -324,10 +313,13 @@ export class NavComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.tickClock();
     this.clockInterval = setInterval(() => this.tickClock(), 1000);
-    this.loadUnread();
-    this.unreadInterval = setInterval(() => this.loadUnread(), 60_000);
     if (this.isParent()) {
-      this.loadParentSecondaryVisibility();
+      const refreshAgenda = () => {
+        if (this.user?.ecoleId && !document.hidden && navigator.onLine)
+          this.agendaBadge.refresh(this.user.ecoleId);
+      };
+      refreshAgenda();
+      this.agendaInterval = setInterval(refreshAgenda, 60_000);
     }
 
     this.currentUrl.set(this.router.url);
@@ -338,7 +330,7 @@ export class NavComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.clockInterval);
-    clearInterval(this.unreadInterval);
+    clearInterval(this.agendaInterval);
     this.routerSub?.unsubscribe();
   }
 
@@ -365,45 +357,6 @@ export class NavComponent implements OnInit, OnDestroy {
     this.dateActuelle.set(
       now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
     );
-  }
-
-  private loadUnread(): void {
-    const ecoleId = this.user?.ecoleId;
-    if (!ecoleId) return;
-    this.unreadMessages.refresh(ecoleId);
-    this.notifApi.refresh(ecoleId);
-    if (this.isParent()) this.agendaBadge.refresh(ecoleId);
-  }
-
-  private loadParentSecondaryVisibility(): void {
-    const ecoleId = this.user?.ecoleId;
-    if (!ecoleId) return;
-
-    forkJoin({
-      enfants: this.elevesApi.getEleves(ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
-      sections: this.sectionsApi.getByEcole(ecoleId).pipe(catchError(() => of<Section[]>([]))),
-    }).subscribe({
-      next: ({ enfants, sections }) => {
-        const childSections = enfants
-          .map((enfant) =>
-            enfant.sectionId
-              ? (sections.find((section) => section._id === enfant.sectionId) ?? null)
-              : null,
-          )
-          .filter((section): section is Section => section !== null);
-
-        const hasChild = childSections.length > 0;
-        const allSecondary =
-          hasChild &&
-          childSections.every((section) => {
-            const cycle = NIVEAU_TO_CYCLE[section.niveau];
-            return cycle === 'college' || cycle === 'lycee';
-          });
-
-        this.parentSecondaryOnly.set(allSecondary);
-      },
-      error: () => this.parentSecondaryOnly.set(false),
-    });
   }
 
   goSearch(event: Event): void {

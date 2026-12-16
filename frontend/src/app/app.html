@@ -7,6 +7,7 @@
   [class.app-body--theme-premium-noir-or]="isPremiumBlackGoldTheme()"
   [class.app-body--ladoniso-school]="isLadonisoSchool() || isPremiumBlackGoldTheme()"
   [ngStyle]="tenantThemeStyles()"
+  [attr.data-school-theme]="tenantThemePreset()"
   [attr.data-tenant-id]="tenantId() || null"
   [attr.data-viewport]="viewport.mode()"
   [attr.data-role-ui]="roleUi.audience()"
@@ -30,8 +31,11 @@
       [class.app-content--authenticated]="showAuthenticatedChrome()"
     >
       @if (showAuthenticatedChrome() && !showAuroreParentShell() && !roleUi.isPlatform()) {
-        <app-parent-hero />
-        <app-staff-hero />
+        @if (isParentHome()) {
+          <app-parent-hero />
+        } @else if (!roleUi.isParent()) {
+          <app-staff-hero />
+        }
       }
       <div
         class="app-route-frame"
@@ -48,12 +52,12 @@
 @if (showAuroreParentShell()) {
   <app-aurore-nav />
   @defer (on idle) {
-    <app-preferences-panel />
+    <app-preferences-panel [ngStyle]="tenantThemeStyles()" />
   }
 } @else if (showAuthenticatedChrome() && !roleUi.isPlatform()) {
-  <app-bottom-nav />
+  <app-bottom-nav [ngStyle]="tenantThemeStyles()" />
   @defer (on idle) {
-    <app-preferences-panel />
+    <app-preferences-panel [ngStyle]="tenantThemeStyles()" />
   }
 }
 @defer (on idle) {
@@ -64,4 +68,3 @@
   }
   <app-confirm-modal />
 }
-<app-global-loading />

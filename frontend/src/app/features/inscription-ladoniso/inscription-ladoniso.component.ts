@@ -1,3 +1,4 @@
+import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -38,6 +39,7 @@ interface BrouillonFratrie {
   form: FormModel;
   qualiteDeclarant: TypeResponsable | null;
   piece: File | null;
+  preuve: File | null;
   pieceNom: string | null;
   pieceEnvoyee: boolean | null;
 }
@@ -62,6 +64,10 @@ export class InscriptionLadonisoComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InscriptionsPubliquesApiService);
   private readonly familleApi = inject(FamilleApiService);
+  private readonly dossiersApi = inject(DossiersApiService);
+  readonly preuve = signal<File | null>(null);
+  readonly erreurPreuve = signal('');
+  readonly envoisPreuves = signal<Record<string, 'envoi' | 'recu' | 'erreur'>>({});
   readonly auth = inject(AuthService);
 
   readonly longueurs = LONGUEURS_MAX;
@@ -303,11 +309,12 @@ export class InscriptionLadonisoComponent {
    * les autres dossiers de la fratrie ni le profil permanent.
    */
   readonly qualiteDeclarant = signal<TypeResponsable | null>(null);
+  readonly modifierLien = signal(false);
   private champsPreremplis = new Set<string>();
 
   readonly peutPreremplir = computed(() => {
     const profil = this.profilParent();
-    if (profil) return !!(profil.prenom || profil.nom || profil.email || profil.telephone);
+    if (profil?.prenom || profil?.nom || profil?.email || profil?.telephone) return true;
     const u = this.auth.currentUser();
     return !!u && (!!u.prenom || !!u.nom || !!u.email);
   });
@@ -338,6 +345,7 @@ export class InscriptionLadonisoComponent {
     else if (!hasText(f.enfant.villeNaissance)) targetId = 'champ-villeNaissance';
     else if (!hasText(f.enfant.paysNaissance)) targetId = 'champ-paysNaissance';
     else if (!hasText(f.enfant.nationalite)) targetId = 'champ-nationalite';
+    else if (this.estParentConnecte() && !f.qualiteDeclarant) targetId = 'champ-relation';
     else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.prenom))
       targetId = 'champ-perePrenom';
     else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.nom)) targetId = 'champ-pereNom';
@@ -430,7 +438,7 @@ export class InscriptionLadonisoComponent {
   libelleQualite(qualite: TypeResponsable | null | undefined): string {
     if (qualite === 'pere') return 'Père';
     if (qualite === 'mere') return 'Mère';
-    if (qualite === 'tuteur') return 'Tuteur(trice)';
+    if (qualite === 'tuteur') return 'Tuteur ou tutrice';
     return 'Responsable';
   }
 
@@ -521,6 +529,7 @@ export class InscriptionLadonisoComponent {
       form: this.cloneForm(form),
       qualiteDeclarant,
       piece: null,
+      preuve: null,
       pieceNom: null,
       pieceEnvoyee: null,
     };
@@ -549,6 +558,7 @@ export class InscriptionLadonisoComponent {
             form: courant,
             qualiteDeclarant: qualite,
             piece: this.pieceIdentite,
+            preuve: this.preuve(),
             pieceNom: this.pieceIdentiteNom(),
             pieceEnvoyee: this.pieceIdentiteEnvoyee(),
           };
@@ -564,6 +574,9 @@ export class InscriptionLadonisoComponent {
   private chargerBrouillon(brouillon: BrouillonFratrie): void {
     this.form.set(this.cloneForm(brouillon.form));
     this.qualiteDeclarant.set(brouillon.qualiteDeclarant);
+    this.modifierLien.set(false);
+    this.preuve.set(brouillon.preuve);
+    this.erreurPreuve.set('');
     this.pieceIdentite = brouillon.piece;
     this.pieceIdentiteNom.set(brouillon.pieceNom);
     this.pieceIdentiteEnvoyee.set(brouillon.pieceEnvoyee);
@@ -616,6 +629,7 @@ export class InscriptionLadonisoComponent {
    */
   choisirQualite(qualite: TypeResponsable): void {
     this.qualiteDeclarant.set(qualite);
+    this.modifierLien.set(false);
     const compte = this.auth.currentUser();
     const profil = this.profilParent();
     if (!compte && !profil) return;
@@ -744,39 +758,51 @@ export class InscriptionLadonisoComponent {
   readonly pieceIdentiteEnvoyee = signal<boolean | null>(null);
   readonly pieceIdentiteErreur = signal<string | null>(null);
 
+  private verifierFichier(fichier: File): string {
+    if (!fichier.size) return 'Le fichier est vide.';
+    if (!InscriptionLadonisoComponent.TYPES_PIECE_AUTORISES.has(fichier.type))
+      return 'Format non accepté. Utilisez JPEG, PNG, WebP, HEIC/HEIF ou PDF.';
+    if (fichier.size > InscriptionLadonisoComponent.TAILLE_MAX_PIECE)
+      return 'Le fichier dépasse la taille maximale de 8 Mo.';
+    return '';
+  }
+
   choisirPieceIdentite(evenement: Event): void {
     const champ = evenement.target as HTMLInputElement;
-    const fichier = champ.files?.[0] ?? null;
-
-    this.pieceIdentiteErreur.set(null);
-    this.pieceIdentiteEnvoyee.set(null);
-
-    if (!fichier) {
-      this.pieceIdentite = null;
-      this.pieceIdentiteNom.set(null);
-      return;
-    }
-
-    if (!InscriptionLadonisoComponent.TYPES_PIECE_AUTORISES.has(fichier.type)) {
-      this.pieceIdentite = null;
-      this.pieceIdentiteNom.set(null);
-      this.pieceIdentiteErreur.set(
-        'Format non accepté. Utilisez JPEG, PNG, WebP, HEIC/HEIF ou PDF.',
-      );
+    const fichier = champ.files?.[0];
+    this.retirerPieceIdentite();
+    if (!fichier) return;
+    const erreur = this.verifierFichier(fichier);
+    if (erreur) {
+      this.pieceIdentiteErreur.set(erreur);
       champ.value = '';
       return;
     }
-
-    if (fichier.size > InscriptionLadonisoComponent.TAILLE_MAX_PIECE) {
-      this.pieceIdentite = null;
-      this.pieceIdentiteNom.set(null);
-      this.pieceIdentiteErreur.set('Le fichier dépasse la taille maximale de 8 Mo.');
-      champ.value = '';
-      return;
-    }
-
     this.pieceIdentite = fichier;
     this.pieceIdentiteNom.set(fichier.name);
+  }
+
+  choisirPreuve(champ: HTMLInputElement): void {
+    const fichier = champ.files?.[0];
+    if (!fichier) return;
+    champ.value = '';
+    const erreur = this.verifierFichier(fichier);
+    this.erreurPreuve.set(erreur);
+    this.preuve.set(erreur ? null : fichier);
+  }
+
+  private envoyerPreuve(
+    dossier: { id: string; numeroDossier: string },
+    fichier: File | null,
+  ): void {
+    if (!fichier || !this.estParentConnecte()) return;
+    const etat = (valeur: 'envoi' | 'recu' | 'erreur') =>
+      this.envoisPreuves.update((liste) => ({ ...liste, [dossier.numeroDossier]: valeur }));
+    etat('envoi');
+    this.dossiersApi.uploaderJustificatifVersement(dossier.id, fichier).subscribe({
+      next: () => etat('recu'),
+      error: () => etat('erreur'),
+    });
   }
 
   retirerPieceIdentite(): void {
@@ -787,6 +813,7 @@ export class InscriptionLadonisoComponent {
   }
 
   submit(): void {
+    if (this.loading() || this.submitted()) return;
     this.sauvegarderEnfantActif();
     const brouillons = this.brouillonsFratrie();
 
@@ -846,6 +873,7 @@ export class InscriptionLadonisoComponent {
 
             reponse.dossiers.forEach((dossier, index) => {
               const brouillon = brouillons[index];
+              this.envoyerPreuve(dossier, brouillon.preuve);
               if (!brouillon.piece) return;
               this.envoyerPieceIdentite(dossier.numeroDossier, {
                 fichier: brouillon.piece,
@@ -895,6 +923,7 @@ export class InscriptionLadonisoComponent {
         ]);
         this.submitted.set(true);
         this.loading.set(false);
+        this.envoyerPreuve(res, brouillons[0].preuve);
         this.envoyerPieceIdentite(res.numeroDossier);
       },
       error: (reponse: { error?: { message?: string } }) => {
@@ -1009,6 +1038,9 @@ export class InscriptionLadonisoComponent {
     if (!hasText(payload.enfant.paysNaissance)) missing.push('pays de naissance');
     if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
 
+    if (this.estParentConnecte() && !payload.qualiteDeclarant) {
+      missing.push('votre lien avec cet enfant');
+    }
     const pere = payload.parents.pere;
     if (!this.peutIgnorerPere(payload)) {
       if (!hasText(pere.prenom) || !hasText(pere.nom)) missing.push('nom et prénom du père');
@@ -1053,13 +1085,13 @@ export class InscriptionLadonisoComponent {
 
   private peutIgnorerPere(payload: FormModel): boolean {
     return (
-      this.qualiteDeclarant() === 'mere' && !this.responsableContientDonnees(payload.parents.pere)
+      payload.qualiteDeclarant === 'mere' && !this.responsableContientDonnees(payload.parents.pere)
     );
   }
 
   private peutIgnorerMere(payload: FormModel): boolean {
     return (
-      this.qualiteDeclarant() === 'pere' && !this.responsableContientDonnees(payload.parents.mere)
+      payload.qualiteDeclarant === 'pere' && !this.responsableContientDonnees(payload.parents.mere)
     );
   }
 

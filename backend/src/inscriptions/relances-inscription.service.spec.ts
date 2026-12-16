@@ -32,22 +32,13 @@ describe('RelancesInscriptionService', () => {
     };
   }
 
-  function creer(dossiers: Array<Record<string, unknown>>) {
+  function creer(dossiers: Array<Record<string, unknown>>, tarif = 50_000) {
     const dossierModel = {
       distinct: jest.fn().mockResolvedValue([ECOLE]),
       find: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue(dossiers),
-      }),
-    };
-    const campagneModel = {
-      findById: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue({
-          fraisInscription: { INSCRIPTION: 50_000 },
-        }),
       }),
     };
     const userModel = {
@@ -64,10 +55,10 @@ describe('RelancesInscriptionService', () => {
 
     const service = new RelancesInscriptionService(
       dossierModel as never,
-      campagneModel as never,
       userModel as never,
       notificationsFamille as never,
       notificationRules as never,
+      { montantAttendu: jest.fn(async () => tarif) } as never,
     );
     return { service, notificationsFamille, notificationRules, dossierModel };
   }
@@ -79,6 +70,19 @@ describe('RelancesInscriptionService', () => {
 
     expect(bilan).toEqual({ dossiers: 1, famillesRelancees: 1 });
     expect(notificationsFamille.relancerPaiement).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne relance ni la famille ni la direction lorsque les droits sont gratuits', async () => {
+    const { service, notificationsFamille, notificationRules } = creer(
+      [dossier()],
+      0,
+    );
+    expect(await service.relancerEcole(ECOLE)).toEqual({
+      dossiers: 0,
+      famillesRelancees: 0,
+    });
+    expect(notificationsFamille.relancerPaiement).not.toHaveBeenCalled();
+    expect(notificationRules.dispatch).not.toHaveBeenCalled();
   });
 
   it('ne relance pas deux fois de suite la même famille', async () => {

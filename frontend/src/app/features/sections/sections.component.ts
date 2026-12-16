@@ -1,10 +1,12 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { CommonModule, Location } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import {
   NIVEAUX_PAR_CYCLE,
+  PreparationClasses,
+  codeTarif,
   NIVEAU_TO_CYCLE,
   NiveauSection,
   SectionsApiService,
@@ -23,9 +25,7 @@ import {
   UtilisateursApiService,
   UtilisateurStaff,
 } from '../../core/services/utilisateurs-api.service';
-import { SchoolsApiService, SchoolProfile } from '../../core/services/schools-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
-import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
@@ -38,7 +38,10 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 })
 export class SectionsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
-  private schoolsApi = inject(SchoolsApiService);
+  private params = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly dossierId = this.params.get('dossier')?.match(/^[a-f0-9]{24}$/i)?.[0];
+  readonly niveauDemande = this.params.get('niveau');
+  readonly classeCreee = signal<string | null>(null);
   private referentielApi = inject(ReferentielApiService);
   private presencesApi = inject(PresencesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
@@ -53,7 +56,16 @@ export class SectionsComponent implements OnInit {
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly ecole = signal<SchoolProfile | null>(null);
+  readonly contexte = signal<PreparationClasses | null>(null);
+  readonly anneeScol = computed(() => this.contexte()?.active ?? '');
+  readonly codeTarif = codeTarif;
+  readonly enregistrement = signal(false);
+  readonly erreurForm = signal('');
+  readonly tarifs = computed(() => new Map(this.contexte()?.tarifs.map((t) => [t.niveau, t])));
+  readonly tarif = computed(() => this.tarifs().get(codeTarif(this.niveau())));
+  readonly lienDossier = computed(
+    () => !!this.dossierId && this.params.get('anneeScol') === this.anneeScol(),
+  );
 
   sections = signal<Section[]>([]);
   showForm = signal(false);
@@ -72,15 +84,7 @@ export class SectionsComponent implements OnInit {
   groupLabel(cycle: string): string {
     return this.ts.t(`parametresEcole.types.${cycle}`);
   }
-  readonly allowedCycles = computed(() => {
-    const type = this.ecole()?.typeEtablissement;
-    if (type === 'prescolaire' || type === 'maternelle') return ['maternelle'] as const;
-    if (type === 'maternelle_primaire') return ['maternelle', 'primaire'] as const;
-    if (type === 'primaire') return ['primaire'] as const;
-    if (type === 'college') return ['college'] as const;
-    if (type === 'lycee') return ['lycee'] as const;
-    return ['maternelle', 'primaire', 'college', 'lycee'] as const;
-  });
+  readonly allowedCycles = computed(() => this.contexte()?.cycles ?? []);
   readonly visibleNiveauFilterGroups = computed(() => {
     const cycles = this.allowedCycles() as readonly string[];
     return this.niveauFilterGroups.filter((group) => cycles.includes(group.cycle));
@@ -123,7 +127,6 @@ export class SectionsComponent implements OnInit {
   nom = signal('');
   niveau = signal<NiveauSection>('PS');
   serie = signal<SerieLycee | ''>('');
-  anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
   capacite = signal(25);
 
   loading = signal(false);
@@ -152,6 +155,10 @@ export class SectionsComponent implements OnInit {
     return u ? `${u.prenom ?? ''} ${u.nom ?? ''}`.trim() || u.email : '—';
   }
 
+  niveauTarifable(niveau: NiveauSection): boolean {
+    return ['maternelle', 'primaire'].includes(NIVEAU_TO_CYCLE[niveau]);
+  }
+
   isMaternelle(section: Section): boolean {
     return NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
   }
@@ -165,16 +172,7 @@ export class SectionsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.schoolsApi.getMonEcole().subscribe({
-      next: (school) => {
-        this.ecole.set(school);
-        if (school.anneeScolaireActive) {
-          this.anneeScol.set(school.anneeScolaireActive);
-        }
-        this.ensureValidSectionLevel();
-      },
-      error: () => {},
-    });
+    this.chargerContexte();
     this.loadSections();
     this.utilisateursApi.list().subscribe({
       next: (data) =>
@@ -182,6 +180,23 @@ export class SectionsComponent implements OnInit {
           data.filter((u) => u.roles.some((r) => ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR'].includes(r))),
         ),
       error: () => {},
+    });
+  }
+
+  chargerContexte(): void {
+    this.sectionsApi.preparation().subscribe({
+      next: (contexte) => {
+        this.contexte.set(contexte);
+        this.erreurForm.set('');
+        const cible = this.allowedNiveaux().find((n) => codeTarif(n) === this.niveauDemande);
+        if (cible && (!this.dossierId || this.lienDossier())) {
+          this.niveau.set(cible);
+          this.showForm.set(true);
+        }
+        this.ensureValidSectionLevel();
+      },
+      error: (e) =>
+        this.erreurForm.set(messageErreurApi(e, 'Impossible de vérifier l’année active.')),
     });
   }
 
@@ -333,40 +348,62 @@ export class SectionsComponent implements OnInit {
   }
 
   async createSection(): Promise<void> {
-    if (!this.nom()) return;
-    if (!this.isNiveauAllowed(this.niveau())) {
-      this.error.set(this.ts.t('sectionsPage.errNiveauIncompatible'));
+    if (!this.contexte() || this.enregistrement() || this.loading()) return;
+    this.erreurForm.set('');
+    const nom = this.nom().trim();
+    if (!nom) {
+      this.erreurForm.set('Indiquez le nom de la classe.');
       return;
     }
+    if (!Number.isInteger(this.capacite()) || this.capacite() < 1 || this.capacite() > 80) {
+      this.erreurForm.set('La capacité doit être un nombre entier de 1 à 80 élèves.');
+      return;
+    }
+    if (!this.isNiveauAllowed(this.niveau())) {
+      this.erreurForm.set(this.ts.t('sectionsPage.errNiveauIncompatible'));
+      return;
+    }
+    const niveau = this.niveau();
+    const classe = {
+      nom,
+      niveau,
+      capacite: this.capacite(),
+      anneeScol: this.anneeScol(),
+      ...(this.isLyceeNiveau(niveau) && this.serie() ? { serie: this.serie() as SerieLycee } : {}),
+    };
+    this.enregistrement.set(true);
     const ok = await this.confirmSvc.confirm({
-      title: this.ts.t('sectionsPage.creerSection'),
-      message: `${this.ts.t('sectionsPage.confirmCreer')} "${this.nom()}" (${this.niveau()}) ?`,
+      title: this.ts.t('sections.creerSection'),
+      message: `${nom} · ${niveau} · ${classe.anneeScol} · ${classe.capacite} places`,
     });
-    if (!ok) return;
-
-    this.loading.set(true);
+    if (!ok) {
+      this.enregistrement.set(false);
+      return;
+    }
     this.error.set(null);
     this.success.set(null);
-
     this.sectionsApi
-      .create({
-        nom: this.nom(),
-        niveau: this.niveau(),
-        serie: this.isLyceeNiveau(this.niveau()) ? this.serie() || null : null,
-        capacite: this.capacite(),
-        anneeScol: this.anneeScol(),
-      })
-      .pipe(finalize(() => this.loading.set(false)))
+      .create(classe)
+      .pipe(finalize(() => this.enregistrement.set(false)))
       .subscribe({
-        next: () => {
-          this.success.set(this.ts.t('sectionsPage.succesCreee'));
+        next: (created) => {
+          this.success.set(`Classe ${created.nom} créée pour ${created.anneeScol}.`);
+          this.classeCreee.set(
+            codeTarif(created.niveau) === this.niveauDemande ? created._id : null,
+          );
           this.nom.set('');
           this.serie.set('');
-          this.ensureValidSectionLevel();
+          this.filterNiveau.set('');
+          this.searchSections.set('');
           this.showForm.set(false);
-          this.loadSections();
+          this.sections.update((list) =>
+            [...list, created].sort(
+              (a, b) => a.niveau.localeCompare(b.niveau) || a.nom.localeCompare(b.nom),
+            ),
+          );
         },
-        error: () => this.error.set(this.ts.t('sectionsPage.erreurCreer')),
+        error: (e) =>
+          this.erreurForm.set(messageErreurApi(e, this.ts.t('sectionsPage.erreurCreer'))),
       });
   }
 

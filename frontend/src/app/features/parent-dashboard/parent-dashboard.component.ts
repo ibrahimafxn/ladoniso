@@ -1,16 +1,19 @@
-import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
+import { todayPresenceLabelKey } from './today-presence-label';
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { createRequestScope } from '../../shared/utils/request-scope';
+import { mealLabel, mealMenu } from '../../shared/utils/parent-meal';
+import { downloadBlob } from '../../shared/utils/download-blob';
+import { Component, DestroyRef, inject, signal, computed, effect, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
-import { MessagesApiService } from '../../core/services/messages-api.service';
+import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { Acquis } from '../../core/services/acquis-api.service';
 import {
   AbsenceJustification,
@@ -18,14 +21,12 @@ import {
   PresencesApiService,
   SessionPresence,
 } from '../../core/services/presences-api.service';
-import { ResponsableLegal } from '../../core/services/famille-api.service';
 import {
   CantineHistoryItem,
   ParentApiService,
   ParentSummary,
   TodayPresenceStatus,
 } from '../../core/services/parent-api.service';
-import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { AnimationsApiService, Animation } from '../../core/services/animations-api.service';
 import { FraisApiService, PaiementHistorique } from '../../core/services/frais-api.service';
 import {
@@ -61,6 +62,11 @@ export class ParentDashboardComponent implements OnInit {
   readonly ts = inject(TranslationService);
   private readonly pwaBranding = inject(PwaBrandingService);
   readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
+  readonly childrenError = signal(false);
+  readonly summaryError = signal(false);
+  readonly downloadError = signal(false);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -68,17 +74,13 @@ export class ParentDashboardComponent implements OnInit {
   /** Mise en page dédiée (topbar/nav Aurore déjà affichés par la coque, cf. app.ts) */
   readonly auroreActive = computed(() => this.preferences.preferences().palette === 'aurore');
   private elevesApi = inject(ElevesApiService);
-  private agendaApi = inject(AgendaApiService);
   private sectionsApi = inject(SectionsApiService);
-  private messagesApi = inject(MessagesApiService);
   private parentApi = inject(ParentApiService);
   private presencesApi = inject(PresencesApiService);
-  private notifApi = inject(NotificationsApiService);
   private animApi = inject(AnimationsApiService);
   private fraisApi = inject(FraisApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly periode = currentSchoolYear();
 
   onSchoolLogoError(event: Event): void {
     this.pwaBranding.markLogoLoadFailed(
@@ -113,11 +115,10 @@ export class ParentDashboardComponent implements OnInit {
   absenceLoading = signal(false);
   absenceError = signal<string | null>(null);
   absenceSuccess = signal<string | null>(null);
-  evenements = signal<Evenement[]>([]);
-  messagesNonLus = signal(0);
-  notifsNonLues = this.notifApi.unreadCount;
+  readonly evenements = computed(() => this.selectedChildSummary()?.upcomingEvents ?? []);
+  readonly messagesNonLus = inject(UnreadMessagesService).count;
   loading = signal(true);
-  exportingBulletinId = signal<string | null>(null);
+  exportingDossierId = signal<string | null>(null);
 
   radarLightboxId = signal<string | null>(null);
   passeportEleveId = signal<string | null>(null);
@@ -126,12 +127,44 @@ export class ParentDashboardComponent implements OnInit {
   telechargementRecuId = signal<string | null>(null);
   private readonly summaryCachePrefix = 'parent-summary';
   private readonly summaryCacheTtl = 5 * 60 * 1000;
-  private readonly maxPrefetchedChildren = 3;
+  private selectionVersion = 0;
   private absencePiece: File | null = null;
   private absenceFileInput: HTMLInputElement | null = null;
 
   readonly moisActuel = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
+
+  constructor() {
+    // Les données propres à la présentation classique ne sont demandées
+    // qu’à son affichage, y compris si le parent change de thème en cours de visite.
+    let classicLoaded = false;
+    effect(() => {
+      const childId = this.selectedChildId();
+      if (!childId || this.auroreActive()) return;
+      if (!classicLoaded) {
+        classicLoaded = true;
+        this.loadClassicData();
+      }
+      this.loadPaiements(childId);
+    });
+  }
+
+  private loadClassicData(): void {
+    this.sectionsApi
+      .getByEcole(this.ecoleId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (sections) => this.sections.set(sections),
+        error: () => this.sections.set([]),
+      });
+    this.animApi
+      .getByEcole(this.ecoleId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.dernieresAnimations.set(list.slice(0, 4)),
+        error: () => this.dernieresAnimations.set([]),
+      });
+  }
 
   ngOnInit(): void {
     if (this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')) {
@@ -146,8 +179,7 @@ export class ParentDashboardComponent implements OnInit {
       void this.router.navigate(['/eleves']);
       return;
     }
-    // Bascule d'enfant depuis le sélecteur de la coque Aurore (query param
-    // eleveId), en plus du sélecteur propre à cette page (inchangé).
+    // Prendre en compte un lien vers un enfant sans recréer la page.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const eleveId = params.get('eleveId');
       if (eleveId && this.enfants().some((e) => e._id === eleveId)) {
@@ -158,72 +190,59 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   load(): void {
-    const today = new Date().toISOString().slice(0, 10);
-    const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
-
-    forkJoin({
-      enfants: this.elevesApi.getEleves(this.ecoleId),
-      sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
-    }).subscribe({
-      next: ({ enfants, sections }) => {
-        this.enfants.set(enfants);
-        this.sections.set(sections);
-        if (enfants.length > 0) {
-          const queryEleveId = this.route.snapshot.queryParamMap.get('eleveId');
-          const fromQuery =
-            queryEleveId && enfants.some((e) => e._id === queryEleveId) ? queryEleveId : null;
-          const firstChildId = fromQuery ?? this.restoreSelectedChildId(enfants) ?? enfants[0]._id;
-          this.selectedChildId.set(firstChildId);
-          this.saveSelectedChildId(firstChildId);
-          this.loadChildSummary(firstChildId);
-          this.loadPaiements(firstChildId);
-          this.loadParentAbsenceJustifications(firstChildId);
-          this.prefetchOtherSummaries(enfants, firstChildId);
-        } else {
-          this.selectedChildId.set(null);
-          this.selectedChildSummary.set(null);
-          this.absenceDemandes.set([]);
-        }
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
-
-    this.agendaApi.getByEcole(this.ecoleId, today, in30).subscribe({
-      next: (evts) => this.evenements.set(evts.filter((e) => e.visibleParents).slice(0, 5)),
-    });
-
-    this.messagesApi.countUnread(this.ecoleId).subscribe({
-      next: (r) => this.messagesNonLus.set(r.nonLus),
-    });
-
-    this.animApi.getByEcole(this.ecoleId).subscribe({
-      next: (list) => this.dernieresAnimations.set(list.slice(0, 4)),
-    });
-
-    this.notifApi.refresh(this.ecoleId);
+    this.loading.set(true);
+    this.childrenError.set(false);
+    this.elevesApi
+      .getEleves(this.ecoleId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (enfants) => {
+          this.enfants.set(enfants);
+          if (enfants.length > 0) {
+            this.selectChild(this.selection.initial(enfants));
+          } else {
+            this.selectedChildId.set(null);
+            this.selectedChildSummary.set(null);
+            this.absenceDemandes.set([]);
+          }
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.childrenError.set(true);
+        },
+      });
   }
 
   selectChild(childId: string): void {
-    if (this.selectedChildId() === childId) return;
+    if (this.selectedChildId() === childId || !this.enfants().some((e) => e._id === childId))
+      return;
+    this.selectionVersion++;
+    this.childReads.cancel();
+    this.radarLightboxId.set(null);
+    this.passeportEleveId.set(null);
+    this.downloadError.set(false);
     this.selectedChildId.set(childId);
-    this.saveSelectedChildId(childId);
+    this.selection.remember(childId);
+    this.paiementsHistorique.set([]);
     this.resetAbsenceJustificationForm();
     this.absenceDemandes.set([]);
     this.loadChildSummary(childId);
-    this.loadPaiements(childId);
     this.loadParentAbsenceJustifications(childId);
   }
 
   private loadParentAbsenceJustifications(childId: string): void {
-    this.presencesApi.getMesJustifications(childId).subscribe({
-      next: (demandes) => {
-        if (this.selectedChildId() === childId) this.absenceDemandes.set(demandes);
-      },
-      error: () => {
-        if (this.selectedChildId() === childId) this.absenceDemandes.set([]);
-      },
-    });
+    this.presencesApi
+      .getMesJustifications(childId)
+      .pipe(this.childReads.untilCancelled())
+      .subscribe({
+        next: (demandes) => {
+          if (this.selectedChildId() === childId) this.absenceDemandes.set(demandes);
+        },
+        error: () => {
+          if (this.selectedChildId() === childId) this.absenceDemandes.set([]);
+        },
+      });
   }
 
   onAbsencePieceChange(event: Event): void {
@@ -236,7 +255,8 @@ export class ParentDashboardComponent implements OnInit {
 
   submitAbsenceJustification(): void {
     const childId = this.selectedChildId();
-    if (!childId || this.absenceLoading()) return;
+    if (!childId || this.absenceLoading() || !this.absenceDate()) return;
+    const version = this.selectionVersion;
 
     const note = this.absenceNote().trim();
     if (!note && !this.absencePiece) {
@@ -260,16 +280,23 @@ export class ParentDashboardComponent implements OnInit {
         formData,
         this.selectedChild ? `${this.selectedChild!.prenom} ${this.selectedChild!.nom}` : undefined,
       )
-      .pipe(finalize(() => this.absenceLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.absenceLoading.set(false)),
+      )
       .subscribe({
         next: () => {
           if (this.selectedChildId() !== childId) return;
+          if (version !== this.selectionVersion) {
+            this.loadParentAbsenceJustifications(childId);
+            return;
+          }
           this.resetAbsenceJustificationForm(false);
           this.absenceSuccess.set(this.ts.t('parentDashboard.absenceJustifEnvoyee'));
           this.loadParentAbsenceJustifications(childId);
         },
         error: (err) => {
-          if (this.selectedChildId() !== childId) return;
+          if (version !== this.selectionVersion) return;
           this.absenceError.set(
             err?.error?.message ?? this.ts.t('parentDashboard.absenceJustifErreur'),
           );
@@ -283,37 +310,40 @@ export class ParentDashboardComponent implements OnInit {
     this.absencePieceName.set(null);
     if (this.absenceFileInput) this.absenceFileInput.value = '';
     if (clearMessages) {
+      this.absenceDate.set(new Date().toISOString().slice(0, 10));
+      this.absenceSession.set('matin');
       this.absenceError.set(null);
       this.absenceSuccess.set(null);
     }
   }
 
   private loadPaiements(childId: string): void {
-    this.fraisApi.listPaiementsEleve(childId).subscribe({
-      next: (paiements) => {
-        if (this.selectedChildId() === childId) this.paiementsHistorique.set(paiements);
-      },
-      error: () => {
-        if (this.selectedChildId() === childId) this.paiementsHistorique.set([]);
-      },
-    });
+    this.fraisApi
+      .listPaiementsEleve(childId)
+      .pipe(this.childReads.untilCancelled())
+      .subscribe({
+        next: (paiements) => {
+          if (this.selectedChildId() === childId) this.paiementsHistorique.set(paiements);
+        },
+        error: () => {
+          if (this.selectedChildId() === childId) this.paiementsHistorique.set([]);
+        },
+      });
   }
 
   downloadRecuPaiement(paiement: PaiementHistorique): void {
+    if (this.telechargementRecuId()) return;
+    this.downloadError.set(false);
     this.telechargementRecuId.set(paiement._id);
     this.fraisApi
       .downloadRecu(paiement._id)
-      .pipe(finalize(() => this.telechargementRecuId.set(null)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.telechargementRecuId.set(null)),
+      )
       .subscribe({
-        next: (blob) => {
-          const url = URL.createObjectURL(blob as Blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `recu-${paiement.numeroRecu}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
-        },
-        error: () => {},
+        next: (blob) => downloadBlob(blob, `recu-${paiement.numeroRecu}.pdf`),
+        error: () => this.downloadError.set(true),
       });
   }
 
@@ -327,43 +357,37 @@ export class ParentDashboardComponent implements OnInit {
     return map[mode] ?? mode;
   }
 
-  private loadChildSummary(childId: string, refreshInBackground = true): void {
-    const cached = this.loadSummaryFromCache(childId);
-    if (cached) {
-      this.selectedChildSummary.set(cached);
-      this.messagesNonLus.set(cached.unreadMessages);
-      this.updateChildBadge(childId, cached.notificationCount);
-      if (refreshInBackground) {
-        this.fetchChildSummary(childId, false);
-      }
-      return;
-    }
-
-    this.fetchChildSummary(childId, true);
+  retry(): void {
+    const id = this.selectedChildId();
+    if (id) this.loadChildSummary(id);
+    else this.load();
   }
 
-  private fetchChildSummary(childId: string, showLoading: boolean): void {
-    if (showLoading) this.summaryLoading.set(true);
-
+  private loadChildSummary(childId: string): void {
+    this.summaryError.set(false);
+    const cached = this.loadSummaryFromCache(childId);
+    this.selectedChildSummary.set(cached);
+    this.summaryLoading.set(!cached);
+    if (cached) this.updateChildBadge(childId, cached.notificationCount);
     this.parentApi
       .getSummary(childId, this.anneeActuelle, this.moisActuel)
       .pipe(
+        this.childReads.untilCancelled(),
         finalize(() => {
-          if (showLoading) this.summaryLoading.set(false);
+          if (this.selectedChildId() === childId) this.summaryLoading.set(false);
         }),
       )
       .subscribe({
         next: (summary) => {
-          if (this.selectedChildId() === childId) {
-            this.selectedChildSummary.set(summary);
-            this.messagesNonLus.set(summary.unreadMessages);
-          }
+          if (this.selectedChildId() === childId) this.selectedChildSummary.set(summary);
           this.updateChildBadge(childId, summary.notificationCount);
           this.saveSummaryToCache(childId, summary);
         },
-        error: () => {
-          if (this.selectedChildId() === childId && showLoading) {
+        error: (err) => {
+          this.summaryError.set(true);
+          if ([401, 403, 404].includes(err?.status)) {
             this.selectedChildSummary.set(null);
+            this.invalidateSelectedChildSummaryCache();
           }
         },
       });
@@ -374,23 +398,22 @@ export class ParentDashboardComponent implements OnInit {
     return `${this.summaryCachePrefix}:${user?.ecoleId ?? 'no-school'}:${user?.userId ?? 'anonymous'}:${childId}`;
   }
 
-  private getSelectedChildStorageKey(): string {
-    const user = this.auth.currentUser();
-    return `parent-selected-child:${user?.ecoleId ?? 'no-school'}:${user?.userId ?? 'anonymous'}`;
-  }
-
   private loadSummaryFromCache(childId: string): ParentSummary | null {
     try {
       const raw = localStorage.getItem(this.getSummaryCacheKey(childId));
       if (!raw) return null;
       const parsed = JSON.parse(raw) as { summary: ParentSummary; timestamp: number };
-      if (Date.now() - parsed.timestamp > this.summaryCacheTtl) {
+      if (
+        parsed.summary?.eleve?._id !== childId ||
+        !Number.isFinite(parsed.timestamp) ||
+        Date.now() - parsed.timestamp > this.summaryCacheTtl ||
+        new Date(parsed.timestamp).toDateString() !== new Date().toDateString()
+      ) {
         localStorage.removeItem(this.getSummaryCacheKey(childId));
         return null;
       }
       return parsed.summary;
     } catch {
-      localStorage.removeItem(this.getSummaryCacheKey(childId));
       return null;
     }
   }
@@ -413,43 +436,6 @@ export class ParentDashboardComponent implements OnInit {
       localStorage.removeItem(this.getSummaryCacheKey(childId));
     } catch {
       // ignore storage failures
-    }
-  }
-
-  private restoreSelectedChildId(enfants: Eleve[]): string | null {
-    try {
-      const stored = localStorage.getItem(this.getSelectedChildStorageKey());
-      return stored && enfants.some((e) => e._id === stored) ? stored : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private saveSelectedChildId(childId: string): void {
-    try {
-      localStorage.setItem(this.getSelectedChildStorageKey(), childId);
-    } catch {
-      // ignore storage failures
-    }
-  }
-
-  private prefetchOtherSummaries(enfants: Eleve[], selectedChildId: string): void {
-    const toPrefetch = enfants
-      .filter((enfant) => enfant._id !== selectedChildId)
-      .slice(0, this.maxPrefetchedChildren);
-    for (const enfant of toPrefetch) {
-      const cached = this.loadSummaryFromCache(enfant._id);
-      if (cached) {
-        this.updateChildBadge(enfant._id, cached.notificationCount);
-        continue;
-      }
-      this.parentApi.getSummary(enfant._id, this.anneeActuelle, this.moisActuel).subscribe({
-        next: (summary) => {
-          this.saveSummaryToCache(enfant._id, summary);
-          this.updateChildBadge(enfant._id, summary.notificationCount);
-        },
-        error: () => {},
-      });
     }
   }
 
@@ -479,16 +465,6 @@ export class ParentDashboardComponent implements OnInit {
     return cycle === 'college' || cycle === 'lycee';
   }
 
-  bulletinLabel(enfantId: string): string {
-    return this.isSecondaryChild(enfantId)
-      ? this.ts.t('parentDashboard.bulletinTrimestriel')
-      : this.ts.t('parentDashboard.bulletinSimple');
-  }
-
-  bulletinRoute(enfant: Eleve): string | unknown[] {
-    return this.isSecondaryChild(enfant._id) ? '/bulletin-trimestre' : ['/bulletin', enfant._id];
-  }
-
   getAcquisFor(enfantId: string): Acquis[] {
     if (this.isSecondaryChild(enfantId)) {
       return [];
@@ -506,13 +482,6 @@ export class ParentDashboardComponent implements OnInit {
     return [];
   }
 
-  getResponsablesFor(enfantId: string): ResponsableLegal[] {
-    if (this.selectedChildId() === enfantId) {
-      return this.selectedChildSummary()?.responsables ?? [];
-    }
-    return [];
-  }
-
   animCover(anim: Animation): string {
     const photo = anim.medias.find((m) => m.type === 'photo');
     return photo?.url ?? '';
@@ -523,17 +492,25 @@ export class ParentDashboardComponent implements OnInit {
     return this.getAcquisFor(enfantId).filter((a) => a.niveau === 'acquis').length;
   }
 
-  presentsCountFor(enfantId: string): number {
-    return this.getPresencesFor(enfantId).filter((p) => this.isPresenceEffective(p.statut)).length;
-  }
+  private readonly attendance = computed(() => {
+    const records = this.selectedChildSummary()?.presences ?? [];
+    const present = records.filter((p) => p.statut === 'present' || p.statut === 'cantine').length;
+    const absent = records.filter((p) => p.statut === 'absent' || p.statut === 'justifie').length;
+    return {
+      present,
+      absent,
+      rate: records.length ? Math.round((100 * present) / records.length) : 0,
+    };
+  });
 
-  absentsCountFor(enfantId: string): number {
-    return this.getPresencesFor(enfantId).filter((p) => this.isAbsenceLike(p.statut)).length;
+  presentsCountFor(id: string) {
+    return id === this.selectedChildId() ? this.attendance().present : 0;
   }
-
-  tauxPresenceFor(enfantId: string): number {
-    const list = this.getPresencesFor(enfantId);
-    return list.length > 0 ? Math.round((this.presentsCountFor(enfantId) / list.length) * 100) : 0;
+  absentsCountFor(id: string) {
+    return id === this.selectedChildId() ? this.attendance().absent : 0;
+  }
+  tauxPresenceFor(id: string) {
+    return id === this.selectedChildId() ? this.attendance().rate : 0;
   }
 
   // ── Badges de progression ────────────────────────────────────────
@@ -564,11 +541,11 @@ export class ParentDashboardComponent implements OnInit {
   })();
 
   presenceStatusFor(enfantId: string, dateIso: string): 'present' | 'absent' | 'justifie' | 'none' {
-    const record = this.getPresencesFor(enfantId).find((p) => p.date.slice(0, 10) === dateIso);
-    if (!record) return 'none';
-    if (record.statut === 'absent') return 'absent';
-    if (record.statut === 'justifie') return 'justifie';
-    return 'present';
+    const sessions = this.getPresencesFor(enfantId).filter((p) => p.date.slice(0, 10) === dateIso);
+    if (sessions.some((p) => p.statut === 'absent')) return 'absent';
+    if (sessions.some((p) => p.statut === 'present')) return 'present';
+    if (sessions.some((p) => p.statut === 'justifie')) return 'justifie';
+    return sessions.length ? 'present' : 'none';
   }
 
   todayPresenceStatus(): TodayPresenceStatus {
@@ -583,14 +560,7 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   todayPresenceLabel(): string {
-    const map: Record<TodayPresenceStatus, string> = {
-      present: this.ts.t('parentDashboard.presentAujourdhui'),
-      absent: this.ts.t('parentDashboard.absentAujourdhui'),
-      justifie: this.ts.t('parentDashboard.absenceJustifiee'),
-      cantine: this.ts.t('parentDashboard.presenceCantine'),
-      unknown: this.ts.t('parentDashboard.pasEncorePointe'),
-    };
-    return map[this.todayPresenceStatus()];
+    return this.ts.t(todayPresenceLabelKey(this.selectedChildSummary()));
   }
 
   absenceJustificationStatusLabel(statut: AbsenceJustification['statut']): string {
@@ -620,60 +590,11 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   repasLabel(value: CantineHistoryItem['repas']): string {
-    const map: Record<NonNullable<CantineHistoryItem['repas']>, string> = {
-      rien: this.ts.t('parentDashboard.repasRien'),
-      peu: this.ts.t('parentDashboard.repasPeu'),
-      bien: this.ts.t('parentDashboard.repasBien'),
-      tout: this.ts.t('parentDashboard.repasTout'),
-    };
-    return value ? map[value] : this.ts.t('parentDashboard.repasNonRenseigne');
+    return mealLabel(this.ts, value);
   }
 
   menuLabel(item: CantineHistoryItem): string {
-    const menuCantine = this.normalizeMenuCantine(item.menuCantine);
-    if (menuCantine.length > 0) return menuCantine.join(' · ');
-    return (
-      [item.platPrincipal, item.accompagnement, item.dessert, item.boisson]
-        .filter(Boolean)
-        .join(' · ') || 'Menu non renseigné'
-    );
-  }
-
-  private normalizeMenuCantine(value: CantineHistoryItem['menuCantine']): string[] {
-    if (Array.isArray(value)) return value.filter(Boolean);
-    if (typeof value === 'string') {
-      return value
-        .split(/\s*(?:[·|,-]| - )\s*/g)
-        .map((part) => part.trim())
-        .filter(Boolean);
-    }
-    return [];
-  }
-
-  // ── Getters globaux (widget présences) ───────────────────────────
-  get presentsCount(): number {
-    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) =>
-      this.isPresenceEffective(p.statut),
-    ).length;
-  }
-
-  get absentsCount(): number {
-    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) =>
-      this.isAbsenceLike(p.statut),
-    ).length;
-  }
-
-  get tauxPresence(): number {
-    const all = this.getPresencesFor(this.selectedChildId() ?? '');
-    return all.length > 0 ? Math.round((this.presentsCount / all.length) * 100) : 0;
-  }
-
-  get prenomLabel(): string {
-    const u = this.auth.currentUser();
-    if (u?.prenom) return u.prenom;
-    const local = (u?.email ?? '').split('@')[0];
-    const parts = local.split(/[._-]/);
-    return parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : local;
+    return mealMenu(item) || 'Menu non renseigné';
   }
 
   get dateLabel(): string {
@@ -687,21 +608,19 @@ export class ParentDashboardComponent implements OnInit {
     });
   }
 
-  exportBulletinPdf(enfant: Eleve): void {
-    this.exportingBulletinId.set(enfant._id);
+  exportDossierPdf(enfant: Eleve): void {
+    if (this.exportingDossierId()) return;
+    this.downloadError.set(false);
+    this.exportingDossierId.set(enfant._id);
     this.elevesApi
       .exportDossierPdf(enfant._id)
-      .pipe(finalize(() => this.exportingBulletinId.set(null)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.exportingDossierId.set(null)),
+      )
       .subscribe({
-        next: (blob) => {
-          const url = URL.createObjectURL(blob as Blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `bulletin-${enfant.prenom}-${enfant.nom}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
-        },
-        error: () => {},
+        next: (blob) => downloadBlob(blob, `dossier-${enfant.prenom}-${enfant.nom}.pdf`),
+        error: () => this.downloadError.set(true),
       });
   }
 
@@ -735,43 +654,8 @@ export class ParentDashboardComponent implements OnInit {
     return known.includes(type) ? this.ts.t(`eventTypes.${type}`) : type;
   }
 
-  moisLabel(): string {
-    return new Date(this.anneeActuelle, this.moisActuel - 1, 1).toLocaleDateString('fr-FR', {
-      month: 'long',
-      year: 'numeric',
-    });
-  }
-
-  niveauLabel(n: string): string {
-    const map: Record<string, string> = {
-      acquis: 'acquis.acquis',
-      en_cours: 'acquis.enCours',
-      non_evalue: 'acquis.nonEvalue',
-    };
-    return map[n] ? this.ts.t(map[n]) : n;
-  }
-
-  genreLabel(g: string): string {
-    return g === 'Fille' ? this.ts.t('genre.fille') : this.ts.t('genre.garcon');
-  }
-
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
-  }
-
-  typeResponsable(t: string): string {
-    const key = (
-      {
-        pere: 'responsable.pere',
-        mere: 'responsable.mere',
-        tuteur: 'responsable.tuteur',
-      } as Record<string, string>
-    )[t];
-    return key ? this.ts.t(key) : t;
-  }
-
-  respInitiales(r: ResponsableLegal): string {
-    return `${r.prenom[0] ?? ''}${r.nom[0] ?? ''}`.toUpperCase();
   }
 
   typeColor(type: string): string {
@@ -788,16 +672,9 @@ export class ParentDashboardComponent implements OnInit {
     return map[type] ?? '#757575';
   }
 
-  private isPresenceEffective(statut: string): boolean {
-    return statut === 'present' || statut === 'cantine';
-  }
-
-  private isAbsenceLike(statut: string): boolean {
-    return statut === 'absent' || statut === 'justifie';
-  }
-
   // ── Radar SVG ────────────────────────────────────────────────────
-  radarDataFor(acquis: Acquis[]) {
+  readonly radarData = computed(() => {
+    const acquis = this.getAcquisFor(this.selectedChildId() ?? '');
     return this.RADAR_DOMAINS.map(({ key, short }) => {
       const all = acquis.filter((a) => a.domaine === key);
       const acquired = all.filter((a) => a.niveau === 'acquis').length;
@@ -809,10 +686,10 @@ export class ParentDashboardComponent implements OnInit {
         total: all.length,
       };
     });
-  }
+  });
 
-  radarPolygonFor(acquis: Acquis[]): string {
-    return this.radarDataFor(acquis)
+  radarPolygon(): string {
+    return this.radarData()
       .map((d, i) => {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / this.N;
         const r = this.R * d.pct;

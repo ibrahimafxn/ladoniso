@@ -209,15 +209,15 @@
   font-weight: 600;
 
   &--ok {
-    background: #e8f5e9;
-    color: #2e7d32;
+    background: var(--dark-success-bg, #e8f5e9);
+    color: var(--dark-success, #2e7d32);
   }
   &--mid {
-    background: #fff3e0;
-    color: #ef6c00;
+    background: var(--dark-warning-bg, #fff3e0);
+    color: var(--dark-warning, #ef6c00);
   }
   &--low {
-    background: #ffebee;
-    color: #c62828;
+    background: var(--dark-danger-bg, #ffebee);
+    color: var(--dark-danger, #c62828);
   }
 }

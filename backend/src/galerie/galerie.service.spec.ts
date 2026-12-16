@@ -118,6 +118,7 @@ function makeService(
     sectionAccess?: any;
     blocklist?: any;
     notificationRules?: any;
+    consentements?: ReturnType<typeof makeConsentements>;
   } = {},
 ) {
   return new GalerieService(
@@ -151,6 +152,50 @@ const fakeFile = (
 });
 
 describe('GalerieService', () => {
+  it('limite les signatures du résumé et compte la semaine sans signer de média', async () => {
+    const model = makeModel();
+    const query = model.find();
+    query.limit = jest.fn().mockReturnThis();
+    query.exec.mockResolvedValue([{ minioPath: 'photo' }]);
+    model.distinct = jest
+      .fn()
+      .mockReturnValue({ exec: async () => ['1', '2', '3', '4', '5'] });
+    model.countDocuments = jest.fn().mockReturnValue({ exec: async () => 3 });
+    const eleveModel = makeSimpleModel();
+    eleveModel.find().exec.mockResolvedValue([{ _id: ELEVE_ID }]);
+    const upload = makeUpload();
+    const service = makeService({
+      model,
+      eleveModel,
+      upload,
+      sectionAccess: makeSectionAccess(null),
+    });
+    const preview = await service.getChildPreview(
+      ECOLE_ID,
+      ELEVE_ID,
+      PARENT.userId,
+    );
+    expect(query.limit).toHaveBeenCalledWith(4);
+    expect(preview.ids).toHaveLength(5);
+    const debut = new Date('2026-09-01');
+    const fin = new Date('2026-09-06');
+    expect(
+      await service.countForChild(
+        ECOLE_ID,
+        ELEVE_ID,
+        PARENT.userId,
+        debut,
+        fin,
+      ),
+    ).toBe(3);
+    expect(model.countDocuments).toHaveBeenCalledWith({
+      ecoleId: new Types.ObjectId(ECOLE_ID),
+      eleveId: new Types.ObjectId(ELEVE_ID),
+      createdAt: { $gte: debut, $lte: fin },
+    });
+    expect(upload.getSignedUrl).toHaveBeenCalledTimes(1);
+  });
+
   describe('findByEcole', () => {
     it('utilise sectionId autorisé pour filtrer les photos', async () => {
       const model = makeModel({

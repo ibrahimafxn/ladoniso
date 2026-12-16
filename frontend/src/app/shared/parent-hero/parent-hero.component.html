@@ -1,5 +1,5 @@
 @if (isParent) {
-  <div class="parent-hero">
+  <div data-school-surface="hero" class="parent-hero">
     <!-- Nuages SVG -->
     <svg class="cloud cloud-1" viewBox="0 0 120 60" fill="none" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="60" cy="42" rx="55" ry="22" fill="white" />
@@ -25,7 +25,7 @@
 
     <!-- Contenu central -->
     <div class="hero-content">
-      <div class="hero-card">
+      <div data-school-surface="panel" class="hero-card">
         <div class="hero-tag">{{ ts.t('hero.espaceParents') }}</div>
         <h2 class="hero-title">
           <span class="hero-wave">👋</span>

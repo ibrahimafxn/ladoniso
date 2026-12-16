@@ -36,6 +36,9 @@ export class Presence {
   @Prop({ required: true, enum: StatutPresence })
   statut: StatutPresence;
 
+  @Prop({ type: Boolean, default: false })
+  enRetard: boolean;
+
   @Prop({ type: String, default: null })
   note: string | null;
 

@@ -1,3 +1,9 @@
+import { enregistrerCampagne, ordreCampagne } from './configuration-campagne';
+import { niveauVersSection } from '../sections/niveau-section';
+import {
+  contexteScolaire,
+  verifierAnneeInscription,
+} from '../schools/annee-active';
 import { assertSchoolNotSuspended } from '../schools/school-access';
 import {
   BadRequestException,
@@ -18,22 +24,10 @@ import {
   NotificationBusinessEventType,
   NotificationRulesService,
 } from '../notifications/notification-rules.service';
-import {
-  NiveauSection,
-  Section,
-  SectionDocument,
-} from '../sections/section.schema';
+import { Section, SectionDocument } from '../sections/section.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { Counter, CounterDocument } from '../frais/counter.schema';
-import { Frais, FraisDocument } from '../frais/frais.schema';
-import { FraisService } from '../frais/frais.service';
-import {
-  FormuleTarifaire,
-  MoyenPaiementFinancier,
-  NiveauLadoniso,
-  NIVEAUX_LADONISO,
-  PlanPaiement,
-} from '../frais/tarification.types';
+import { FinancesDossierService } from './finances-dossier.service';
 import { CryptoService } from '../crypto/crypto.service';
 import {
   CampagneInscription,
@@ -55,11 +49,12 @@ import {
 } from './dossier-chiffrement';
 import {
   construireElevePatch,
+  fusionnerResponsables,
   construireSanteInitiale,
   construireSantePatch,
   nomAffichage,
 } from './dossier-eleve.mapper';
-import { PiecesService, MIMES_PIECE_ACCEPTES } from './pieces.service';
+import { PiecesService, assertFichierValide } from './pieces.service';
 import { ComptesParentsService } from './comptes-parents.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
 import { CompletudeService } from '../completude/completude.service';
@@ -83,6 +78,7 @@ import { categorieDuNiveau } from './reinscription-niveaux.rules';
  * défaut.
  */
 const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
+type Dossier = DossierScolarite & { _id: Types.ObjectId };
 
 /**
  * Ce que la projection famille lit du dossier déchiffré. Déclaré plutôt que
@@ -143,7 +139,6 @@ export class DossiersService {
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(Counter.name) private counterModel: Model<CounterDocument>,
-    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     private crypto: CryptoService,
     private pieces: PiecesService,
     private consentements: RegistreConsentementsService,
@@ -152,7 +147,7 @@ export class DossiersService {
     private notificationsFamille: NotificationsFamilleService,
     private completude: CompletudeService,
     private upload: UploadService,
-    private fraisService: FraisService,
+    private finances: FinancesDossierService,
   ) {}
 
   // ── Dépôt public ─────────────────────────────────────────────────────
@@ -254,7 +249,7 @@ export class DossiersService {
         .findOne({ ecoleId, reinscriptionKey })
         .exec();
       if (precedent) {
-        await this.rattacherCompteAuDossier(precedent._id, compte.userId);
+        await this.rejouerDepot(precedent, compte.userId);
         return this.reponseDepot(precedent, true);
       }
       if (enfant.sectionId) {
@@ -300,7 +295,7 @@ export class DossiersService {
         );
       // Un dépôt rejoué depuis une session connectée doit tout de même
       // rattacher le compte : c'est le cas du parent qui recharge la page.
-      await this.rattacherCompteAuDossier(existant._id, userIdStr);
+      await this.rejouerDepot(existant, userIdStr);
       return this.reponseDepot(existant, true);
     }
 
@@ -318,6 +313,10 @@ export class DossiersService {
         anneeScol: campagne.anneeScol,
         campagneId: campagne._id,
         numeroDossier,
+        comptesFamille:
+          userIdStr && Types.ObjectId.isValid(userIdStr)
+            ? [new Types.ObjectId(userIdStr)]
+            : [],
         typeDemande,
         categorie,
         niveauDemande,
@@ -335,7 +334,12 @@ export class DossiersService {
             dto.enfant.nationalite?.trim() ||
             (school.slug?.includes('mali') ? 'Mali' : null),
         },
-        responsables: this.construireResponsables(dto),
+        responsables: this.construireResponsables(dto).map((r) => ({
+          ...r,
+          ...(compte?.userId && r.type === dto.qualiteDeclarant
+            ? { userId: new Types.ObjectId(compte.userId) }
+            : {}),
+        })),
         contactsUrgence: (dto.contactsUrgence ?? [])
           .filter((u) => u.nomComplet?.trim())
           .map((u) => ({
@@ -348,7 +352,12 @@ export class DossiersService {
         // famille au dépôt : le dossier naît donc avec une liste vide.
         personnesAutorisees: [],
         autorisations: this.construireAutorisations(dto),
-        financier: dto.financier ?? null,
+        financier: dto.financier
+          ? {
+              modePaiement: dto.financier.modePaiement,
+              engagementAccepte: dto.financier.engagementAccepte,
+            }
+          : null,
         // Les habitudes de petite enfance (biberon, sieste, couches) s'appliquent
         // en crèche et en maternelle.
         creche:
@@ -411,7 +420,7 @@ export class DossiersService {
         ? await this.dossierModel.findOne({ ecoleId, reinscriptionKey }).exec()
         : await this.retrouverParIdempotence(ecoleId, dto);
       if (rejoue) {
-        await this.rattacherCompteAuDossier(rejoue._id, userIdStr);
+        await this.rejouerDepot(rejoue, userIdStr);
         return this.reponseDepot(rejoue, true);
       }
       throw erreur;
@@ -428,17 +437,13 @@ export class DossiersService {
       campagneId: created.campagneId,
       typeDemande: created.typeDemande,
       categorie: created.categorie,
-      eleveId: created.eleveId,
+      eleveId: created.eleveId ?? created.eleveReinscriptionId,
       // Les noms sont en clair dans le dossier (seules les coordonnées sont
       // chiffrées) : la démultiplication des pièces d'identité nominatives
       // n'a donc rien à déchiffrer.
       responsables: created.responsables,
       personnesAutorisees: created.personnesAutorisees,
     });
-
-    // Dépôt depuis une session parent : le dossier lui appartient d'emblée,
-    // sans passer par le rattachement manuel.
-    await this.rattacherCompteAuDossier(created._id, userIdStr);
 
     await this.notifierDepotALaDirection(created);
     await this.accuserReceptionALaFamille(created);
@@ -488,514 +493,87 @@ export class DossiersService {
     };
   }
 
-  /**
-   * Ouvre la ligne de frais d'inscription de l'élève, versement inclus.
-   *
-   * Le premier versement vivait sur le DOSSIER — il le fallait bien, la
-   * collection `frais` exige un `eleveId` qui n'existe pas avant l'admission.
-   * Mais rien ne le reprenait ensuite : la comptabilité de l'école repartait
-   * de zéro, et une famille ayant déjà versé 20 000 F apparaissait comme
-   * n'ayant rien payé.
-   *
-   * Désormais, quand un versement existe sur le dossier, un document
-   * `Paiement` est créé en miroir pour que le paiement apparaisse dans
-   * l'historique de l'écran `/frais` et que le contrôle d'intégrité reste
-   * cohérent.
-   *
-   * Ne lève jamais : une inscription qui a créé l'élève et consommé une place
-   * en classe ne doit pas échouer sur une écriture comptable. Idempotent —
-   * réinscrire deux fois ne crée pas deux lignes.
-   */
-  private async ouvrirFraisInscription(
-    dossier: {
-      _id: Types.ObjectId;
-      ecoleId: Types.ObjectId;
-      anneeScol: string;
-      typeDemande: TypeDemande;
-      campagneId?: Types.ObjectId | null;
-      financier?: {
-        premierVersement?: {
-          montant?: number;
-          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
-          reference?: string | null;
-          encaissePar?: string;
-        } | null;
-      } | null;
-    },
-    eleveId: Types.ObjectId,
+  private async rejouerDepot(doc: DossierScolariteDocument, userId?: string) {
+    if (!userId || doc.comptesFamille?.some((id) => String(id) === userId))
+      return;
+    await this.rattacherFamille(doc.toObject(), userId, 'Famille');
+  }
+
+  /** Le dossier identifie les demandeurs. Après admission seule la fiche élève accorde l’accès. */
+  private async rattacherFamille(
+    dossier: Dossier,
+    userId: string,
     acteur: string,
-  ): Promise<void> {
-    try {
-      const attendu = await this.montantAttendu(dossier);
-      const versement = dossier.financier?.premierVersement;
-      const verse = versement?.montant ?? 0;
-
-      // Ni barème ni versement : il n'y a rien à écrire, et une ligne à zéro
-      // polluerait les impayés de l'école.
-      if (!attendu && !verse) return;
-
-      const dejaOuverte = await this.fraisModel
-        .exists({
-          ecoleId: dossier.ecoleId,
-          eleveId,
-          type: 'INSCRIPTION',
-          anneeScol: dossier.anneeScol,
-        })
-        .exec();
-      if (dejaOuverte) return;
-
-      const montantDu = attendu ?? verse;
-      const montantPaye = Math.min(verse, montantDu);
-      const fraisCree = await this.fraisModel.create({
-        ecoleId: dossier.ecoleId,
-        eleveId,
-        libelle:
-          dossier.typeDemande === 'INSCRIPTION'
-            ? 'Frais de première inscription'
-            : 'Frais de réinscription',
-        type: 'INSCRIPTION',
-        montantDu,
-        montantPaye,
-        statut:
-          montantPaye >= montantDu
-            ? 'SOLDE'
-            : montantPaye > 0
-              ? 'PARTIEL'
-              : 'IMPAYE',
-        anneeScol: dossier.anneeScol,
-        dateEcheance: null,
-        dossierId: dossier._id,
-      });
-
-      // Créer le document Paiement correspondant pour que le versement
-      // apparaisse dans l'historique /frais et dans les reçus PDF.
-      if (montantPaye > 0) {
-        const modePaiement =
-          this.moyenPaiementDepuisVersement(versement?.moyen) ?? 'ESPECES';
-        await this.fraisService.enregistrerPaiementInterne(
-          dossier.ecoleId.toString(),
-          fraisCree._id.toString(),
-          eleveId.toString(),
-          montantPaye,
-          modePaiement,
-          this.referencePremierVersement(
-            dossier._id,
-            versement?.reference ?? null,
-          ),
-          versement?.encaissePar ?? acteur,
-        );
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `Frais d'inscription non ouverts pour l'élève ${eleveId.toString()}: ${message}`,
-      );
-    }
-  }
-
-  /**
-   * Crée un élève provisoire + une ligne de frais IMPAYE dès l'acceptation
-   * sous réserve de paiement, pour que le montant dû apparaisse dans /frais
-   * sans attendre l'inscription définitive.
-   *
-   * L'élève provisoire est `actif: false` et sans classe : il ne sera
-   * comptabilisé dans aucun effectif. `inscrireDepuisDossier` le mettra
-   * à jour normalement (branche `if (eleveId)` existante).
-   *
-   * La ligne de frais porte `source: 'DOSSIER_ACCEPTATION'` pour pouvoir
-   * être identifiée et nettoyée (annulation, remplacement par l'engagement).
-   *
-   * Ne lève jamais : la décision de statut est déjà enregistrée.
-   */
-  private async ouvrirFraisAAcceptation(
-    dossier: {
-      _id: Types.ObjectId;
-      ecoleId: Types.ObjectId;
-      anneeScol: string;
-      typeDemande: TypeDemande;
-      campagneId?: Types.ObjectId | null;
-      niveauDemande?: string;
-      enfant: {
-        prenom: string;
-        nom: string;
-        dateNaissance: string;
-        genre: string;
-      };
-      eleveId?: Types.ObjectId | null;
-      eleveReinscriptionId?: Types.ObjectId | null;
-    },
-    _acteur: string,
-  ): Promise<boolean> {
-    try {
-      let eleveId = dossier.eleveId ?? dossier.eleveReinscriptionId;
-
-      // Créer un élève provisoire si aucun n'existe encore.
-      if (!eleveId) {
-        const provisoire = (await this.eleveModel.create({
-          ecoleId: dossier.ecoleId,
-          prenom: dossier.enfant.prenom,
-          nom: dossier.enfant.nom,
-          dateNaissance: new Date(
-            `${dossier.enfant.dateNaissance}T00:00:00.000Z`,
-          ),
-          genre: dossier.enfant.genre as 'Fille' | 'Garçon',
-          actif: false,
-        })) as EleveDocument;
-        eleveId = provisoire._id;
-
-        // Poser l'eleveId sur le dossier pour que inscrireDepuisDossier
-        // le retrouve et le mette à jour au lieu d'en créer un nouveau.
-        await this.dossierModel
-          .updateOne(
-            { _id: dossier._id, ecoleId: dossier.ecoleId },
-            { $set: { eleveId } },
-          )
-          .exec();
-      }
-
-      // Ne pas créer de doublon si la ligne existe déjà.
-      const dejaOuverte = await this.fraisModel
-        .exists({
-          ecoleId: dossier.ecoleId,
-          eleveId,
-          type: 'INSCRIPTION',
-          anneeScol: dossier.anneeScol,
-        })
-        .exec();
-      if (dejaOuverte) return true;
-
-      const attendu = await this.montantAttendu(dossier);
-      const montantDu = attendu ?? 0;
-      if (montantDu <= 0) return false;
-
-      await this.fraisModel.create({
-        ecoleId: dossier.ecoleId,
-        eleveId,
-        libelle:
-          dossier.typeDemande === 'INSCRIPTION'
-            ? 'Frais de première inscription'
-            : 'Frais de réinscription',
-        type: 'INSCRIPTION',
-        montantDu,
-        montantPaye: 0,
-        statut: 'IMPAYE',
-        anneeScol: dossier.anneeScol,
-        dateEcheance: null,
-        dossierId: dossier._id,
-        source: 'DOSSIER_ACCEPTATION',
-      });
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `Dossier ${dossier._id.toString()} : frais d'inscription non ouverts à l'acceptation — ${message}`,
-      );
-      return false;
-    }
-  }
-
-  /**
-   * Retire la ligne de frais provisoire créée à l'acceptation quand le
-   * dossier est annulé ou remis en liste d'attente — un frais sans
-   * inscription serait un faux impayé.
-   *
-   * Seules les lignes `DOSSIER_ACCEPTATION` SANS paiement sont retirées.
-   * Si un paiement a déjà été enregistré dessus (via le guichet ou Mobile
-   * Money), la ligne reste : elle sera rapprochée manuellement.
-   */
-  private async retirerFraisProvisoire(dossier: {
-    _id: Types.ObjectId;
-    ecoleId: Types.ObjectId;
-    anneeScol: string;
-  }): Promise<void> {
-    try {
-      await this.fraisModel
-        .deleteMany({
-          ecoleId: dossier.ecoleId,
-          dossierId: dossier._id,
-          anneeScol: dossier.anneeScol,
-          type: 'INSCRIPTION',
-          source: 'DOSSIER_ACCEPTATION',
-          montantPaye: 0,
-        })
-        .exec();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `Dossier ${dossier._id.toString()} : nettoyage frais provisoire échoué — ${message}`,
-      );
-    }
-  }
-
-  private async dossierAPaiementInscription(dossier: {
-    _id: Types.ObjectId;
-    ecoleId: Types.ObjectId;
-    financier?: {
-      premierVersement?: {
-        montant?: number | null;
-      } | null;
-    } | null;
-    justificatifsVersement?: unknown[] | null;
-  }): Promise<boolean> {
-    const versement = dossier.financier?.premierVersement;
-    if (typeof versement?.montant === 'number' && versement.montant > 0) {
-      return true;
-    }
-    if ((dossier.justificatifsVersement?.length ?? 0) > 0) return true;
-
-    const fraisPaye = await this.fraisModel
-      .exists({
-        ecoleId: dossier.ecoleId,
-        dossierId: dossier._id,
-        type: 'INSCRIPTION',
-        montantPaye: { $gt: 0 },
+  ) {
+    if (!Types.ObjectId.isValid(userId))
+      throw new NotFoundException('Compte parent introuvable.');
+    const compte = await this.userModel
+      .findOne({
+        _id: new Types.ObjectId(userId),
+        ecoleId: String(dossier.ecoleId),
+        roles: Role.PARENT,
       })
+      .lean()
       .exec();
-    return !!fraisPaye;
-  }
-
-  private async assertConfigurationFinanciere(
-    dossier: {
-      ecoleId: Types.ObjectId;
-      anneeScol: string;
-      typeDemande: TypeDemande;
-      formuleHoraire: string;
-      financier?: {
-        modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null;
-        engagementAccepte?: boolean | null;
-      } | null;
-    },
-    niveauRetenu: string,
-  ): Promise<void> {
-    if (dossier.financier?.engagementAccepte !== true) return;
-    const plan = this.planPaiementDepuisDossier(dossier.financier.modePaiement);
-    if (!plan)
-      throw new BadRequestException(
-        'Le mode de paiement de l’engagement financier est invalide.',
-      );
-    const niveau = this.niveauTarifaire(niveauRetenu);
-    const categorie = this.categorieTarifaireDepuisNiveau(niveau);
-    const formule = this.formuleTarifaireDepuisDossier(
-      categorie,
-      dossier.formuleHoraire,
+    if (!compte) throw new NotFoundException('Compte parent introuvable.');
+    const dejaRattache = dossier.comptesFamille?.some(
+      (id) => String(id) === userId,
     );
-    if (!formule) {
-      throw new BadRequestException(
-        `La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`,
-      );
-    }
-    const droit = await this.fraisService.getDroitEntreeAttendu(
-      dossier.ecoleId.toString(),
-      dossier.anneeScol,
-      niveau,
-      dossier.typeDemande,
-    );
-    if (!droit)
-      throw new BadRequestException(
-        `Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`,
-      );
-  }
-
-  private async genererEngagementFinancierSiPossible(
-    dossier: {
-      _id: Types.ObjectId;
-      ecoleId: Types.ObjectId;
-      anneeScol: string;
-      typeDemande: TypeDemande;
-      categorie: CategorieScolarite;
-      formuleHoraire: string;
-      financier?: {
-        modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null;
-        engagementAccepte?: boolean | null;
-        premierVersement?: {
-          montant?: number;
-          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
-          reference?: string | null;
-        } | null;
-      } | null;
-    },
-    eleveId: Types.ObjectId,
-    acteur: string,
-    niveauRetenu: string,
-  ): Promise<boolean> {
-    if (dossier.financier?.engagementAccepte !== true) return false;
-
-    try {
-      const planPaiement = this.planPaiementDepuisDossier(
-        dossier.financier?.modePaiement,
-      );
-      const niveauCode = this.niveauTarifaire(niveauRetenu);
-      const categorie = this.categorieTarifaireDepuisNiveau(niveauCode);
-      const formule = this.formuleTarifaireDepuisDossier(
-        categorie,
-        dossier.formuleHoraire,
-      );
-      if (!planPaiement || !formule) return false;
-
-      const engagement = await this.fraisService.genererEngagementFinancier(
-        dossier.ecoleId.toString(),
-        acteur,
-        {
-          eleveId: eleveId.toString(),
-          anneeScol: dossier.anneeScol,
-          typeDemande: dossier.typeDemande,
-          niveauCode,
-          formule,
-          planPaiement,
-          dossierId: dossier._id.toString(),
-          moyenPaiementPrefere: this.moyenPaiementDepuisVersement(
-            dossier.financier?.premierVersement?.moyen,
-          ),
-        },
-      );
-
-      await this.appliquerPremierVersementSurEngagement(
-        dossier,
-        engagement as {
-          _id?: Types.ObjectId | string | null;
-        } | null,
-        acteur,
-      );
-
-      await this.dossierModel
-        .updateOne(
-          { _id: dossier._id },
-          { $set: { 'financier.synchronisationFinanciereRequise': false } },
-        )
+    if (
+      dossier.statut === 'INSCRIT' ||
+      dossier.typeDemande === 'REINSCRIPTION' ||
+      (dossier.statut === 'ANNULE' && dossier.eleveId)
+    ) {
+      const parent = await this.eleveModel
+        .exists({
+          _id: dossier.eleveId ?? dossier.eleveReinscriptionId,
+          ecoleId: dossier.ecoleId,
+          parentIds: compte._id,
+        })
         .exec();
-
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `Dossier ${dossier._id.toString()} : engagement financier non généré, repli frais d'inscription — ${message}`,
+      if (!parent)
+        throw new UnauthorizedException(
+          'Vous n’êtes plus rattaché à cet enfant. Contactez la direction.',
+        );
+    } else if (
+      !dejaRattache &&
+      !dossier.responsables.some((r) =>
+        r.userId
+          ? String(r.userId) === userId
+          : this.crypto.decryptIfPresent(r.email)?.trim().toLowerCase() ===
+            compte.email.trim().toLowerCase(),
+      )
+    ) {
+      throw new UnauthorizedException(
+        'Ce dossier n’est pas associé à votre compte. Demandez à la direction de vérifier vos coordonnées.',
       );
-      return false;
     }
-  }
-
-  private async appliquerPremierVersementSurEngagement(
-    dossier: {
-      _id: Types.ObjectId;
-      ecoleId: Types.ObjectId;
-      financier?: {
-        premierVersement?: {
-          montant?: number;
-          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
-          reference?: string | null;
-        } | null;
-      } | null;
-    },
-    engagement: { _id?: Types.ObjectId | string | null } | null,
-    acteur: string,
-  ): Promise<void> {
-    const versement = dossier.financier?.premierVersement;
-    const engagementId = engagement?._id?.toString();
-    if (!versement?.montant || versement.montant <= 0 || !engagementId) return;
-    const reference = this.referencePremierVersement(
-      dossier._id,
-      versement.reference,
-    );
-    const mode =
-      this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
-    await this.fraisService.imputerPremierVersementEngagement(
-      dossier.ecoleId.toString(),
-      acteur,
-      engagementId,
-      versement.montant,
-      mode,
-      reference,
-    );
-  }
-
-  private referencePremierVersement(
-    dossierId: Types.ObjectId,
-    reference: string | null | undefined,
-  ): string {
-    const suffixe = reference?.trim();
-    return suffixe
-      ? `PV-DOSSIER-${dossierId.toString()} / ${suffixe}`
-      : `PV-DOSSIER-${dossierId.toString()}`;
-  }
-
-  private planPaiementDepuisDossier(
-    modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null | undefined,
-  ): PlanPaiement | null {
-    const map: Record<string, PlanPaiement> = {
-      mensuel: 'MENSUEL',
-      trimestriel: 'TRIMESTRIEL',
-      annuel: 'ANNUEL',
-    };
-    return modePaiement ? (map[modePaiement] ?? null) : null;
-  }
-
-  private moyenPaiementDepuisVersement(
-    moyen:
-      | 'especes'
-      | 'mobile_money'
-      | 'virement'
-      | 'cheque'
-      | null
-      | undefined,
-  ): MoyenPaiementFinancier | undefined {
-    const map: Record<string, MoyenPaiementFinancier> = {
-      especes: 'ESPECES',
-      mobile_money: 'MOBILE_MONEY',
-      virement: 'VIREMENT',
-      cheque: 'CHEQUE',
-    };
-    return moyen ? map[moyen] : undefined;
-  }
-
-  private niveauTarifaire(niveau: string): NiveauLadoniso {
-    if ((NIVEAUX_LADONISO as readonly string[]).includes(niveau)) {
-      return niveau as NiveauLadoniso;
-    }
-    throw new BadRequestException(`Niveau non tarifable : ${niveau}`);
-  }
-
-  private categorieTarifaireDepuisNiveau(
-    niveau: NiveauLadoniso,
-  ): CategorieScolarite {
-    if (['NIDO', 'NIDO_PLUS', 'TPS'].includes(niveau)) return 'CRECHE';
-    if (['PS', 'MS', 'GS'].includes(niveau)) return 'MATERNELLE';
-    return 'ELEMENTAIRE';
-  }
-
-  private formuleTarifaireDepuisDossier(
-    categorie: CategorieScolarite,
-    formuleHoraire: string,
-  ): FormuleTarifaire | null {
-    if (categorie === 'CRECHE') {
-      if (formuleHoraire === 'journee_complete_sans_cantine_bebe') {
-        return 'BEBE_MOINS_12_MOIS_SANS_CANTINE';
-      }
-      if (formuleHoraire === 'journee_complete_cantine') {
-        return 'BEBE_12_MOIS_PLUS_AVEC_CANTINE';
-      }
-      return null;
-    }
-    if (formuleHoraire === 'demi_journee_sans_cantine') {
-      return 'DEMI_JOURNEE_SANS_CANTINE';
-    }
-    if (formuleHoraire === 'journee_complete_cantine') {
-      return 'JOURNEE_COMPLETE_CANTINE';
-    }
-    return null;
-  }
-
-  /** Ajoute un compte aux suiveurs d'un dossier, si un compte est connu. */
-  private async rattacherCompteAuDossier(
-    dossierId: Types.ObjectId,
-    userIdStr?: string,
-  ): Promise<void> {
-    if (!userIdStr || !Types.ObjectId.isValid(userIdStr)) return;
-    await this.dossierModel
+    if (dejaRattache) return;
+    const result = await this.dossierModel
       .updateOne(
-        { _id: dossierId },
-        { $addToSet: { comptesFamille: new Types.ObjectId(userIdStr) } },
+        {
+          _id: dossier._id,
+          ecoleId: dossier.ecoleId,
+          statut: dossier.statut,
+          updatedAt: dossier.updatedAt,
+          comptesFamille: { $ne: compte._id },
+        },
+        {
+          $addToSet: { comptesFamille: compte._id },
+          $push: {
+            historique: {
+              de: dossier.statut,
+              vers: dossier.statut,
+              par: acteur,
+              motif: 'Dossier rattaché à un compte famille',
+              le: new Date(),
+            },
+          },
+        },
       )
       .exec();
+    if (!result.matchedCount)
+      throw new ConflictException('Le dossier a changé. Rechargez la page.');
   }
 
   /**
@@ -1160,19 +738,61 @@ export class DossiersService {
     };
   }
 
-  /**
-   * Encaissement du premier versement des frais d'inscription.
-   *
-   * Saisi par la direction, jamais par la famille : un paiement qu'on
-   * déclare soi-même n'atteste rien. Le montant attendu n'est pas contrôlé
-   * ici — les écoles pratiquent des arrangements (versement partiel, report
-   * d'une partie) que le logiciel n'a pas à trancher ; ce qui compte est
-   * qu'un premier versement ait eu lieu.
-   *
-   * Ce versement pèse sur le score de complétude comme point BLOQUANT, mais
-   * n'empêche jamais `inscrireDepuisDossier` d'aboutir : il incite, il
-   * n'interdit pas. Cf. le test « n'empêche pas l'inscription ».
-   */
+  private filtreJustificatif(dossier: Dossier, index: number) {
+    const preuve = dossier.justificatifsVersement?.[index];
+    if (!preuve?.deposeParFamille)
+      throw new NotFoundException('Justificatif introuvable.');
+    if (preuve.motifRefus)
+      throw new ConflictException('Cette preuve a déjà été refusée.');
+    return {
+      [`justificatifsVersement.${index}.cheminObjet`]: preuve.cheminObjet,
+      [`justificatifsVersement.${index}.motifRefus`]: null,
+    };
+  }
+
+  async refuserJustificatif(
+    ecoleId: string,
+    id: string,
+    index: number,
+    motif: string,
+    acteur: string,
+  ) {
+    const dossier = await this.chargerPourEcole(ecoleId, id);
+    if (!motif.trim())
+      throw new BadRequestException(
+        'Précisez le motif à transmettre à la famille.',
+      );
+    const resultat = await this.dossierModel
+      .updateOne(
+        {
+          _id: dossier._id,
+          ecoleId: dossier.ecoleId,
+          statut: { $nin: ['INSCRIT', 'REFUSE', 'ANNULE'] },
+          'financier.premierVersement': null,
+          ...this.filtreJustificatif(dossier, index),
+        },
+        {
+          $set: {
+            [`justificatifsVersement.${index}.motifRefus`]: motif.trim(),
+          },
+          $push: {
+            historique: {
+              de: dossier.statut,
+              vers: dossier.statut,
+              par: acteur,
+              le: new Date(),
+              motif: `Preuve de paiement n° ${index + 1} refusée`,
+            },
+          },
+        },
+      )
+      .exec();
+    if (!resultat.matchedCount)
+      throw new ConflictException('Preuve déjà traitée ou dossier fermé.');
+    return this.detail(ecoleId, id);
+  }
+
+  /** Seule la direction peut confirmer un encaissement, sur preuve ou au guichet. */
   async enregistrerVersement(
     ecoleIdStr: string,
     id: string,
@@ -1180,6 +800,12 @@ export class DossiersService {
     acteur: string,
   ) {
     const brut = await this.chargerPourEcole(ecoleIdStr, id);
+
+    if (brut.statut === 'INSCRIT') {
+      throw new BadRequestException(
+        'Cet enfant est inscrit : enregistrez le paiement sur son échéancier, dans les frais.',
+      );
+    }
 
     if (brut.statut === 'REFUSE' || brut.statut === 'ANNULE') {
       throw new BadRequestException(
@@ -1197,12 +823,36 @@ export class DossiersService {
       );
     }
 
+    const index = dto.justificatifIndex;
+    const filtrePreuve =
+      index != null
+        ? this.filtreJustificatif(brut, index)
+        : {
+            justificatifsVersement: {
+              $not: { $elemMatch: { motifRefus: null } },
+            },
+          };
+    if (
+      index == null &&
+      brut.justificatifsVersement?.some((p) => !p.motifRefus)
+    )
+      throw new BadRequestException(
+        'Validez ou refusez la preuve en attente avant un encaissement manuel.',
+      );
+    if (index != null) {
+      const droits = await this.finances.montantAttendu(brut);
+      if (droits !== null && dto.montant > droits)
+        throw new BadRequestException(
+          'Le montant dépasse les frais d’inscription attendus.',
+        );
+    }
     const versement = {
       montant: dto.montant,
       moyen: dto.moyen,
       reference: dto.reference?.trim() || null,
       recuLe: dto.recuLe ? new Date(dto.recuLe) : new Date(),
       encaissePar: acteur,
+      ...(index != null ? { justificatifIndex: index } : {}),
     };
 
     await this.dossierModel
@@ -1212,9 +862,15 @@ export class DossiersService {
       )
       .exec();
 
-    await this.dossierModel
+    const encaissement = await this.dossierModel
       .updateOne(
-        { _id: brut._id, ecoleId: brut.ecoleId },
+        {
+          ...filtrePreuve,
+          _id: brut._id,
+          ecoleId: brut.ecoleId,
+          statut: { $nin: ['INSCRIT', 'REFUSE', 'ANNULE'] },
+          'financier.premierVersement': null,
+        },
         {
           $set: { 'financier.premierVersement': versement },
           $push: {
@@ -1222,7 +878,7 @@ export class DossiersService {
               de: brut.statut,
               vers: brut.statut,
               par: acteur,
-              motif: `Premier versement encaissé : ${dto.montant} FCFA (${dto.moyen})`,
+              motif: `Premier versement encaissé : ${dto.montant} FCFA (${dto.moyen})${index != null ? ` · preuve n° ${index + 1} validée` : ''}`,
               le: new Date(),
             },
           },
@@ -1230,45 +886,12 @@ export class DossiersService {
       )
       .exec();
 
-    return this.detail(ecoleIdStr, id);
-  }
-
-  /**
-   * Montant attendu au titre des frais d'inscription, en francs CFA.
-   *
-   * Lu sur la CAMPAGNE du dossier : un tarif change d'une rentrée à l'autre,
-   * et le lire ailleurs réécrirait le passé des dossiers déjà instruits.
-   * Rend `null` quand l'école n'a pas renseigné de barème — l'écran dit alors
-   * « à voir avec la direction » plutôt que d'afficher un zéro qui passerait
-   * pour la gratuité.
-   */
-  private async montantAttendu(dossier: {
-    campagneId?: Types.ObjectId | null;
-    ecoleId: Types.ObjectId;
-    anneeScol: string;
-    typeDemande: TypeDemande;
-    niveauDemande?: string;
-  }): Promise<number | null> {
-    if (dossier.niveauDemande) {
-      const grille = await this.fraisService.getDroitEntreeAttendu(
-        dossier.ecoleId.toString(),
-        dossier.anneeScol,
-        dossier.niveauDemande,
-        dossier.typeDemande,
+    if (encaissement.matchedCount !== 1)
+      throw new ConflictException(
+        'Le dossier a changé ou un versement a déjà été enregistré.',
       );
-      if (grille) return grille.montant;
-    }
-    const campagne = await this.campagneModel
-      .findOne(
-        dossier.campagneId
-          ? { _id: dossier.campagneId }
-          : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
-      )
-      .select('fraisInscription')
-      .lean()
-      .exec();
-    const montant = campagne?.fraisInscription?.[dossier.typeDemande];
-    return typeof montant === 'number' && montant > 0 ? montant : null;
+
+    return this.detail(ecoleIdStr, id);
   }
 
   /** Ce qu'il reste à régler, quand un barème existe. */
@@ -1304,7 +927,7 @@ export class DossiersService {
     echecs: Array<{ email: string; motif: string }>;
   }> {
     const dossier = await this.chargerPourEcole(ecoleIdStr, id);
-    if (!dossier.eleveId) {
+    if (dossier.statut !== 'INSCRIT' || !dossier.eleveId) {
       throw new BadRequestException(
         "Aucun élève n'est encore rattaché à ce dossier : inscrivez-le d'abord.",
       );
@@ -1320,8 +943,14 @@ export class DossiersService {
     // Les comptes réellement rattachés à cet enfant, seuls destinataires
     // légitimes.
     const parents = await this.userModel
-      .find({ _id: { $in: eleve.parentIds ?? [] } })
-      .select('email prenom nom')
+      .find({
+        _id: { $in: eleve.parentIds ?? [] },
+        ecoleId: ecoleIdStr,
+        roles: Role.PARENT,
+      })
+      .select(
+        'email prenom nom mustChangePassword passwordHash +dossierCreationParentId',
+      )
       .lean()
       .exec();
     const parEmail = new Map(
@@ -1343,6 +972,19 @@ export class DossiersService {
         continue;
       }
 
+      if (
+        !parent.mustChangePassword ||
+        parent.dossierCreationParentId !== String(dossier._id) ||
+        !destinataire.motDePasseTemporaire ||
+        !(await compare(destinataire.motDePasseTemporaire, parent.passwordHash))
+      ) {
+        echecs.push({
+          email: adresse,
+          motif: 'Aucun premier accès à transmettre pour ce dossier.',
+        });
+        continue;
+      }
+      parEmail.delete(adresse);
       try {
         await this.notificationsFamille.envoyerIdentifiantsParent({
           ecoleId: dossier.ecoleId,
@@ -1441,7 +1083,7 @@ export class DossiersService {
       premierVersementRecu: !!d.financier?.premierVersement,
       // Vrai dès que la direction a inscrit l'enfant : c'est le moment où le
       // compte cesse de suivre un dossier et devient parent d'un élève.
-      inscrit: !!d.eleveId,
+      inscrit: d.statut === 'INSCRIT',
       misAJourLe: d.updatedAt ?? null,
     }));
   }
@@ -1462,7 +1104,7 @@ export class DossiersService {
     ) as unknown as VueClaireDossier;
 
     const pieces = await this.pieces.manquantesPourFamille(dossier._id);
-    const attendu = await this.montantAttendu(dossier);
+    const attendu = await this.finances.montantAttendu(dossier);
 
     return {
       id: dossier._id.toString(),
@@ -1482,7 +1124,22 @@ export class DossiersService {
       financier: {
         modePaiement: clair.financier?.modePaiement ?? null,
         engagementAccepte: clair.financier?.engagementAccepte ?? null,
-        premierVersement: clair.financier?.premierVersement ?? null,
+        premierVersement: dossier.financier?.premierVersement
+          ? {
+              montant: dossier.financier.premierVersement.montant,
+              moyen: dossier.financier.premierVersement.moyen,
+              reference: dossier.financier.premierVersement.reference,
+              recuLe: dossier.financier.premierVersement.recuLe,
+              justificatifIndex:
+                dossier.financier.premierVersement.justificatifIndex,
+            }
+          : null,
+        justificatifs: (dossier.justificatifsVersement ?? []).map(
+          ({ deposeLe, motifRefus }) => ({
+            deposeLe,
+            motifRefus: motifRefus ?? null,
+          }),
+        ),
         montantAttendu: attendu,
         resteAPayer: DossiersService.resteAPayer(
           attendu,
@@ -1494,7 +1151,7 @@ export class DossiersService {
       entretienFaitLe: clair.entretien?.faitLe ?? null,
       pieces,
       modifiable: DossiersService.editionFamilleOuverte(dossier.statut),
-      inscrit: !!dossier.eleveId,
+      inscrit: dossier.statut === 'INSCRIT',
       misAJourLe: clair.updatedAt ?? null,
     };
   }
@@ -1566,6 +1223,7 @@ export class DossiersService {
         numeroDossier: numero,
         'enfant.dateNaissance': naissance,
       })
+      .lean()
       .exec();
 
     if (!dossier) {
@@ -1574,50 +1232,7 @@ export class DossiersService {
       );
     }
 
-    // Décidé sur l'état LU, pas sur le compte-rendu de l'écriture : le
-    // `modifiedCount` d'un `$addToSet` dépend du cast appliqué au tableau, et
-    // s'est révélé peu fiable ici pour distinguer un ajout d'un rejeu.
-    const dejaRattache = (dossier.comptesFamille ?? []).some(
-      (compte) => compte?.toString() === userIdStr,
-    );
-
-    // `$addToSet` plutôt qu'un push : un parent qui rattache deux fois le
-    // même dossier ne doit pas y figurer en double.
-    await this.dossierModel
-      .updateOne(
-        { _id: dossier._id },
-        { $addToSet: { comptesFamille: new Types.ObjectId(userIdStr) } },
-      )
-      .exec();
-
-    /*
-     * Tracé dans l'historique du dossier, et seulement à la PREMIÈRE fois.
-     *
-     * Ce geste ouvre durablement le dossier — coordonnées comprises — au
-     * compte qui le réussit. La direction doit pouvoir constater qui s'y est
-     * rattaché : sans cette ligne, un rattachement obtenu en devinant le
-     * couple numéro + date de naissance n'aurait laissé aucune trace lisible
-     * dans le dossier lui-même.
-     */
-    if (!dejaRattache) {
-      await this.dossierModel
-        .updateOne(
-          { _id: dossier._id },
-          {
-            $push: {
-              historique: {
-                de: dossier.statut,
-                vers: dossier.statut,
-                par: acteur,
-                motif: 'Dossier rattaché à un compte famille',
-                le: new Date(),
-              },
-            },
-          },
-        )
-        .exec();
-    }
-
+    await this.rattacherFamille(dossier, userIdStr, acteur);
     return this.detailFamille(userIdStr, dossier._id.toString());
   }
 
@@ -1867,27 +1482,12 @@ export class DossiersService {
     dossierId: string,
     fichier: Express.Multer.File,
   ): Promise<{ message: string }> {
-    if (!Types.ObjectId.isValid(dossierId)) {
-      throw new NotFoundException('Dossier introuvable.');
-    }
-
-    const id = new Types.ObjectId(dossierId);
-    const dossier = await this.dossierModel
-      .findOne({ _id: id, comptesFamille: new Types.ObjectId(userId) })
-      .lean()
-      .exec();
-
-    if (!dossier) {
-      // Masquer l'existence du dossier d'autrui : même message qu'introuvable.
-      throw new NotFoundException('Dossier introuvable.');
-    }
-
-    // Multer ne remplit rien quand le champ attendu est absent : sans ce
-    // garde-fou, `fichier.mimetype` levait une TypeError rendue en 500 là où
-    // la réponse juste est « aucun fichier reçu ».
-    if (!fichier?.buffer) {
-      throw new BadRequestException('Aucun fichier reçu.');
-    }
+    const dossier = await this.chargerPourFamille(userId, dossierId);
+    if (['INSCRIT', 'REFUSE', 'ANNULE'].includes(dossier.statut))
+      throw new BadRequestException(
+        'Ce dossier est fermé aux dépôts de preuves de paiement.',
+      );
+    assertFichierValide(fichier);
 
     // Le versement déjà enregistré rend le justificatif sans objet : accepter
     // le fichier ferait croire à la famille qu'une vérification reste due.
@@ -1900,12 +1500,6 @@ export class DossiersService {
     if ((dossier.justificatifsVersement ?? []).length >= 5) {
       throw new BadRequestException(
         'Vous avez déjà déposé 5 justificatifs pour ce dossier. Contactez directement l’école.',
-      );
-    }
-
-    if (!MIMES_PIECE_ACCEPTES.includes(fichier.mimetype)) {
-      throw new BadRequestException(
-        'Format accepté : photo (JPEG, PNG, WebP, HEIC) ou PDF.',
       );
     }
 
@@ -1936,12 +1530,25 @@ export class DossiersService {
       deposeLe: new Date(),
     };
 
-    await this.dossierModel
+    const ajout = await this.dossierModel
       .updateOne(
-        { _id: id },
+        {
+          _id: dossier._id,
+          ecoleId: dossier.ecoleId,
+          comptesFamille: new Types.ObjectId(userId),
+          statut: { $nin: ['INSCRIT', 'REFUSE', 'ANNULE'] },
+          'financier.premierVersement': null,
+          'justificatifsVersement.4': { $exists: false },
+        },
         { $push: { justificatifsVersement: justificatif } },
       )
       .exec();
+    if (!ajout.matchedCount) {
+      await this.upload.deletePhoto(cheminObjet);
+      throw new ConflictException(
+        'Ce dossier ne peut plus recevoir de preuve. Actualisez le suivi.',
+      );
+    }
 
     // Notification direction — ne lève jamais.
     void this.notifierJustificatifALaDirection(dossier).catch((err) => {
@@ -2085,7 +1692,16 @@ export class DossiersService {
     const compteurs: Record<string, number> = {};
     for (const s of parStatut) compteurs[s._id] = s.count;
 
-    return { total: items.length, compteurs, items };
+    const resumes = items.map(
+      ({ justificatifsVersement, financier, ...item }) => ({
+        ...item,
+        versementConfirme: (financier?.premierVersement?.montant ?? 0) > 0,
+        preuveEnAttente:
+          !financier?.premierVersement &&
+          !!justificatifsVersement?.some((p) => !p.motifRefus),
+      }),
+    );
+    return { total: resumes.length, compteurs, items: resumes };
   }
 
   /** Détail complet, déchiffré pour instruction. */
@@ -2095,11 +1711,19 @@ export class DossiersService {
       dossier as unknown as Record<string, unknown>,
       this.crypto,
     );
-    // Le barème vit sur la campagne : sans lui, l'écran d'instruction ne peut
-    // afficher qu'un montant encaissé, jamais un reste à payer.
-    const attendu = await this.montantAttendu(dossier);
+    const [{ montant: attendu, grillePubliee }, contexte] = await Promise.all([
+      this.finances.tarifDossier(dossier),
+      dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT'
+        ? contexteScolaire(this.schoolModel, ecoleIdStr)
+        : null,
+    ]);
     return {
       ...clair,
+      justificatifsVersement: (dossier.justificatifsVersement ?? []).map(
+        ({ cheminObjet, ...preuve }) => preuve,
+      ),
+      grillePubliee,
+      anneeScolaireActive: contexte?.active,
       montantAttendu: attendu,
       resteAPayer: DossiersService.resteAPayer(
         attendu,
@@ -2162,7 +1786,7 @@ export class DossiersService {
       throw new NotFoundException('Dossier introuvable');
     }
 
-    if (await this.dossierAPaiementInscription(dossier)) {
+    if (await this.finances.dossierAPaiementInscription(dossier)) {
       throw new ConflictException(
         'Ce dossier contient une trace de paiement et ne peut pas être supprimé définitivement.',
       );
@@ -2253,7 +1877,7 @@ export class DossiersService {
         `Ce dossier est ${brut.statut === 'REFUSE' ? 'refusé' : 'annulé'} : il n’est plus modifiable.`,
       );
     }
-    if (brut.eleveId) {
+    if (brut.statut === 'INSCRIT') {
       throw new BadRequestException(
         'Cet enfant est inscrit : ses informations se modifient désormais sur sa fiche élève.',
       );
@@ -2292,6 +1916,18 @@ export class DossiersService {
     if (dto.responsables) {
       patch.responsables = dto.responsables.map((r) => ({
         type: r.type,
+        userId:
+          brut.responsables.find(
+            (p) =>
+              p.type === r.type &&
+              ((p.prenom === r.prenom.trim() && p.nom === r.nom.trim()) ||
+                (!!r.email?.trim() &&
+                  (p.prenom === r.prenom.trim() || p.nom === r.nom.trim()) &&
+                  this.crypto
+                    .decryptIfPresent(p.email)
+                    ?.trim()
+                    .toLowerCase() === r.email.trim().toLowerCase())),
+          )?.userId ?? null,
         prenom: r.prenom.trim(),
         nom: r.nom.trim(),
         telephone: r.telephone ?? null,
@@ -2338,9 +1974,13 @@ export class DossiersService {
     // base chiffrées, exactement comme au dépôt.
     const chiffre = chiffrerDossier(patch, this.crypto);
 
-    await this.dossierModel
+    const correction = await this.dossierModel
       .updateOne(
-        { _id: brut._id },
+        {
+          _id: brut._id,
+          statut: brut.statut,
+          updatedAt: brut.updatedAt,
+        },
         {
           // `chiffrerDossier` rend TOUJOURS les quatre listes qu'il connaît,
           // vides comprises : n'écrire que les clés réellement corrigées
@@ -2360,6 +2000,9 @@ export class DossiersService {
         },
       )
       .exec();
+
+    if (correction.matchedCount !== 1)
+      throw new ConflictException('Le dossier a changé. Rechargez la page.');
 
     // L'entourage commande le référentiel de pièces : une personne habilitée
     // ajoutée doit voir sa pièce d'identité réclamée, une personne retirée ne
@@ -2426,53 +2069,122 @@ export class DossiersService {
   ) {
     const dossier = await this.chargerPourEcole(ecoleIdStr, id);
     const de = dossier.statut;
-    const passageInscriptionEffective = vers === 'INSCRIT';
+
     if (!transitionAutorisee(de, vers)) {
       throw new BadRequestException(
         `Transition interdite : un dossier ${de} ne peut pas passer à ${vers}.`,
       );
     }
-    if (passageInscriptionEffective) {
+    if (vers === 'INSCRIT') {
       throw new BadRequestException(
         "Le passage à INSCRIT s'effectue via l'inscription effective du dossier.",
       );
     }
     if (
       vers === 'ANNULE' &&
-      (await this.dossierAPaiementInscription(dossier))
+      (await this.finances.dossierAPaiementInscription(dossier))
     ) {
       throw new ConflictException(
         "Ce dossier contient un paiement de frais d'inscription. Il ne peut pas être annulé.",
       );
     }
 
-    await this.dossierModel
-      .updateOne(
-        { _id: dossier._id, ecoleId: dossier.ecoleId },
-        {
-          statut: vers,
-          motifDecision: motif?.trim() || null,
-          decideLe: new Date(),
-          decidePar: acteur,
-          $push: {
-            historique: {
-              de,
-              vers,
-              par: acteur,
-              motif: motif?.trim() || null,
-              le: new Date(),
+    if (de === 'INSCRIT' && dossier.synchronisationAdmissionRequise) {
+      throw new ConflictException(
+        'Terminez la synchronisation de l’inscription avant de l’annuler.',
+      );
+    }
+    const session = await this.dossierModel.db.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const eleveProvisoireId =
+          vers === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' &&
+          !dossier.eleveId &&
+          !dossier.eleveReinscriptionId
+            ? new Types.ObjectId()
+            : null;
+        const resultat = await this.dossierModel
+          .updateOne(
+            {
+              _id: dossier._id,
+              ecoleId: dossier.ecoleId,
+              statut: de,
+              updatedAt: dossier.updatedAt,
             },
-          },
-        },
-      )
-      .exec();
+            {
+              $set: {
+                statut: vers,
+                motifDecision: motif?.trim() || null,
+                decideLe: new Date(),
+                decidePar: acteur,
+                ...(eleveProvisoireId ? { eleveId: eleveProvisoireId } : {}),
+              },
+              $push: {
+                historique: {
+                  de,
+                  vers,
+                  par: acteur,
+                  motif: motif?.trim() || null,
+                  le: new Date(),
+                },
+              },
+            },
+            { session },
+          )
+          .exec();
+        if (resultat.matchedCount !== 1)
+          throw new ConflictException(
+            'Le dossier a changé. Rechargez la page.',
+          );
+        if (de === 'ACCEPTE_SOUS_RESERVE_PAIEMENT')
+          await this.finances.retirerFraisProvisoire(dossier, session);
+        if (eleveProvisoireId)
+          await this.eleveModel.create(
+            [
+              {
+                _id: eleveProvisoireId,
+                ecoleId: dossier.ecoleId,
+                prenom: dossier.enfant.prenom,
+                nom: dossier.enfant.nom,
+                dateNaissance: new Date(
+                  `${dossier.enfant.dateNaissance}T00:00:00.000Z`,
+                ),
+                genre: dossier.enfant.genre,
+                actif: false,
+              },
+            ],
+            { session },
+          );
+        if (
+          de === 'INSCRIT' &&
+          vers === 'ANNULE' &&
+          dossier.eleveId &&
+          dossier.sectionAffecteeId
+        ) {
+          await this.eleveModel
+            .updateOne(
+              {
+                _id: dossier.eleveId,
+                ecoleId: dossier.ecoleId,
+                sectionId: dossier.sectionAffecteeId,
+              },
+              { $set: { actif: false }, $unset: { sectionId: '' } },
+              { session },
+            )
+            .exec();
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
 
     // Quand le dossier est accepté sous réserve de paiement, ouvrir
     // immédiatement la ligne de frais d'inscription pour que le montant
     // dû apparaisse dans /frais (impayés). Un élève provisoire est créé
     // si aucune fiche n'existe encore (première inscription).
     if (vers === 'ACCEPTE_SOUS_RESERVE_PAIEMENT') {
-      const fraisOuvert = await this.ouvrirFraisAAcceptation(dossier, acteur);
+      const accepte = await this.chargerPourEcole(ecoleIdStr, id);
+      const fraisOuvert = await this.finances.ouvrirFraisAAcceptation(accepte);
       await this.dossierModel
         .updateOne(
           { _id: dossier._id, ecoleId: dossier.ecoleId },
@@ -2483,16 +2195,6 @@ export class DossiersService {
           },
         )
         .exec();
-    }
-
-    // Nettoyage : si un dossier quitte ACCEPTE_SOUS_RESERVE_PAIEMENT sans
-    // passer par INSCRIT (annulé, remis en liste d'attente), supprimer
-    // la ligne provisoire pour ne pas polluer les impayés.
-    if (
-      de === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' &&
-      !passageInscriptionEffective
-    ) {
-      await this.retirerFraisProvisoire(dossier);
     }
 
     await this.informerFamille(dossier._id, vers);
@@ -2611,6 +2313,7 @@ export class DossiersService {
     };
 
     const financier = {
+      ...dossier.financier,
       modePaiement: dto.modePaiement ?? null,
       engagementAccepte: reponse(dto.engagementAccepte),
       premierVersement: dossier.financier?.premierVersement ?? null,
@@ -2633,7 +2336,11 @@ export class DossiersService {
       }
     }
 
-    const maj: Record<string, unknown> = { autorisations, financier };
+    const maj: Record<string, unknown> = {
+      autorisations,
+      financier,
+      ...(!valider ? { entretien: null } : {}),
+    };
     // Le bloc `entretien` atteste que l'entretien a EU LIEU, et c'est lui qui
     // ouvre l'inscription : un brouillon ne doit donc pas le poser.
     if (valider) {
@@ -2644,7 +2351,18 @@ export class DossiersService {
       };
     }
 
-    await this.dossierModel.updateOne({ _id: dossier._id }, maj).exec();
+    const resultat = await this.dossierModel
+      .updateOne(
+        {
+          _id: dossier._id,
+          statut: dossier.statut,
+          updatedAt: dossier.updatedAt,
+        },
+        { $set: maj },
+      )
+      .exec();
+    if (resultat.matchedCount !== 1)
+      throw new ConflictException('Le dossier a changé. Rechargez la page.');
 
     return {
       message: valider
@@ -2706,11 +2424,28 @@ export class DossiersService {
     forcerDossierIncomplet?: boolean,
   ) {
     const brut = await this.chargerPourEcole(ecoleIdStr, id);
+    if (
+      brut.statut === 'INSCRIT' &&
+      brut.synchronisationAdmissionRequise &&
+      brut.eleveId &&
+      brut.sectionAffecteeId
+    ) {
+      const classe = await this.sectionModel
+        .findOne({ _id: brut.sectionAffecteeId, ecoleId: brut.ecoleId })
+        .lean()
+        .exec();
+      if (!classe)
+        throw new NotFoundException('Classe de l’admission introuvable');
+      return this.finaliserAdmission(brut, acteur, classe);
+    }
     if (!transitionAutorisee(brut.statut, 'INSCRIT')) {
       throw new BadRequestException(
         `Un dossier ${brut.statut} ne peut pas être inscrit. Acceptez-le d'abord.`,
       );
     }
+
+    const { active } = await contexteScolaire(this.schoolModel, ecoleIdStr);
+    verifierAnneeInscription(brut.anneeScol, active);
 
     /*
      * Garde de complétude.
@@ -2746,6 +2481,34 @@ export class DossiersService {
       });
     }
 
+    const reponsesAbsentes = DossiersService.reponsesManquantes(
+      (brut.autorisations ?? {}) as unknown as Record<string, unknown>,
+      {
+        modePaiement: brut.financier?.modePaiement ?? null,
+        engagementAccepte: brut.financier?.engagementAccepte ?? null,
+      },
+    );
+    if (reponsesAbsentes.length) {
+      throw new BadRequestException({
+        code: 'ENTRETIEN_REQUIS',
+        message:
+          'Les réponses de l’entretien ont changé ou sont incomplètes. Validez de nouveau l’entretien.',
+      });
+    }
+
+    const niveauRetenu = niveauCorrige?.trim() || brut.niveauDemande;
+    niveauVersSection(niveauRetenu);
+    const categorieRetenue = categorieDuNiveau(
+      niveauRetenu as Parameters<typeof categorieDuNiveau>[0],
+    );
+    await this.finances.assertConfigurationFinanciere(brut, niveauRetenu);
+    // Régénération idempotente et contrôle du référentiel au niveau décidé.
+    await this.pieces.synchroniserPieces({
+      ...brut,
+      categorie: categorieRetenue,
+      eleveId: brut.eleveId ?? brut.eleveReinscriptionId,
+    });
+    // Le contrôle de complétude vérifie également les pièces attendues absentes.
     const { complet, manquantes } = await this.pieces.completude(brut._id);
     if (!complet && !forcerDossierIncomplet) {
       // Corps structuré plutôt qu'un simple texte : l'écran doit pouvoir
@@ -2766,228 +2529,30 @@ export class DossiersService {
       this.crypto,
     ) as Record<string, unknown>;
 
-    // Le niveau corrigé est validé avant tout : `niveauVersSection` refuse
-    // déjà les valeurs inconnues, mais on veut le refus AVANT d'avoir touché
-    // à la fiche élève.
-    const niveauRetenu = niveauCorrige?.trim() || brut.niveauDemande;
-    if (niveauRetenu !== brut.niveauDemande) {
-      this.niveauVersSection(niveauRetenu);
-    }
-
-    await this.assertConfigurationFinanciere(brut, niveauRetenu);
-
     const section = await this.resoudreSection(
       ecoleId,
       brut.anneeScol,
       niveauRetenu,
       sectionIdExplicite,
+      brut.eleveId ?? brut.eleveReinscriptionId,
     );
 
     const patch = construireElevePatch(dossier as never, section._id);
+    if (Array.isArray(patch.responsablesLegaux)) {
+      patch.responsablesLegaux = patch.responsablesLegaux.map(
+        (responsable: Record<string, unknown>) => ({
+          ...responsable,
+          situationFamiliale: this.crypto.encryptIfPresent(
+            responsable.situationFamiliale as string | null,
+          ),
+        }),
+      );
+    }
     const autorisations = dossier.autorisations as Record<
       string,
       unknown
     > | null;
 
-    let eleveId = brut.eleveId ?? brut.eleveReinscriptionId;
-    if (eleveId) {
-      const existe = await this.eleveModel
-        .findOne({ _id: eleveId, ecoleId })
-        .select('_id')
-        .lean()
-        .exec();
-      if (!existe) {
-        throw new NotFoundException('Élève introuvable dans cet établissement');
-      }
-      const santePatch = construireSantePatch(autorisations);
-      if (santePatch) {
-        await this.eleveModel
-          .updateOne(
-            { _id: eleveId, ecoleId, sante: null },
-            { $set: { sante: {} } },
-          )
-          .exec();
-      }
-      // Les champs de santé sont écrits un par un : remplacer le
-      // sous-document effacerait allergies, pathologies et traitements
-      // saisis par l'équipe depuis la dernière inscription. Si un ancien
-      // document porte `sante: null`, l'initialisation ci-dessus rend les
-      // chemins pointés viables sans toucher aux fiches déjà renseignées.
-      await this.eleveModel
-        .findOneAndUpdate(
-          { _id: eleveId, ecoleId },
-          {
-            ...patch,
-            ...(santePatch ?? {}),
-          },
-        )
-        .exec();
-    } else {
-      /*
-       * Réservation ATOMIQUE du dossier avant de créer la fiche.
-       *
-       * Le passage à INSCRIT ne s'écrivait qu'à la toute fin : deux appels
-       * concurrents — un double clic suffit — lisaient tous deux un dossier
-       * sans `eleveId`, franchissaient la garde de statut, et créaient CHACUN
-       * une fiche élève. Le dossier ne gardait que la dernière ; la première
-       * restait orpheline, rattachée aux parents, et la famille voyait deux
-       * fois le même enfant. C'est arrivé le 19/08/2026 sur INS-2026-00009,
-       * à 2,4 secondes d'intervalle.
-       *
-       * L'identifiant est tiré ici puis posé par un `findOneAndUpdate`
-       * conditionné à l'absence d'`eleveId` : un seul appel peut gagner, le
-       * second se voit refuser. Une écriture sur un seul document est
-       * atomique dans MongoDB — pas besoin de transaction.
-       */
-      const nouvelEleveId = new Types.ObjectId();
-      const reserve = await this.dossierModel
-        .findOneAndUpdate(
-          {
-            _id: brut._id,
-            $or: [{ eleveId: null }, { eleveId: { $exists: false } }],
-          },
-          { $set: { eleveId: nouvelEleveId } },
-        )
-        .exec();
-
-      if (!reserve) {
-        throw new ConflictException(
-          'Une inscription est déjà en cours ou terminée pour ce dossier. ' +
-            'Rechargez la page pour voir son état.',
-        );
-      }
-
-      const sante = construireSanteInitiale(autorisations);
-      // Le bloc « personnes autorisées au retrait » est facultatif côté
-      // famille. L'option de la fiche élève reflète les données réellement
-      // fournies : au moins une personne complète => oui, aucune => non.
-      const personnesAutorisees = Array.isArray(patch.personnesAutorisees)
-        ? patch.personnesAutorisees
-        : [];
-      const autorisationsEleve = {
-        ...((patch.autorisations as Record<string, unknown> | undefined) ?? {}),
-        retraitParPersonnesAutorisees: personnesAutorisees.length > 0,
-      };
-      const cree = await this.eleveModel.create({
-        _id: nouvelEleveId,
-        ...patch,
-        autorisations: autorisationsEleve,
-        ...(sante ? { sante } : {}),
-        ecoleId,
-      });
-      eleveId = cree._id;
-    }
-
-    // L'accès de la famille s'ouvre ici, pour la même raison que les
-    // consentements : `parentIds` relie des comptes à un élève, qui n'existe
-    // pas avant cette ligne. Sans cette étape, l'inscription était purement
-    // administrative — l'enfant avait une classe, ses parents n'avaient rien.
-    const comptesParents = await this.comptesParents.provisionnerPourEleve({
-      ecoleId,
-      eleveId,
-      responsables:
-        (dossier.responsables as Array<{
-          prenom?: string | null;
-          nom?: string | null;
-          telephone?: string | null;
-          email?: string | null;
-        }>) ?? [],
-    });
-
-    /*
-     * Les comptes qui SUIVAIENT le dossier deviennent parents de l'élève.
-     *
-     * `provisionnerPourEleve` ne sait relier que par ADRESSE E-MAIL, celle
-     * inscrite dans `responsables`. Un parent qui a créé son compte avec une
-     * autre adresse que celle du dossier — cas courant, l'invitation circule
-     * par WhatsApp — restait donc sans enfant après l'inscription, sans que
-     * rien ne le signale. Le lien explicite du dossier est la source sûre.
-     */
-    const comptesSuiveurs = brut.comptesFamille ?? [];
-    if (comptesSuiveurs.length) {
-      await this.eleveModel
-        .updateOne(
-          { _id: eleveId },
-          { $addToSet: { parentIds: { $each: comptesSuiveurs } } },
-        )
-        .exec();
-      await this.userModel
-        .updateMany(
-          { _id: { $in: comptesSuiveurs } },
-          { $addToSet: { roles: Role.PARENT } },
-        )
-        .exec();
-    }
-
-    // Nettoyer la ligne de frais provisoire créée à l'acceptation (source
-    // DOSSIER_ACCEPTATION) : elle va être remplacée par l'engagement complet
-    // ou par `ouvrirFraisInscription` avec le versement. Ne supprimer que
-    // les lignes sans paiement pour ne pas perdre un encaissement fait entre
-    // l'acceptation et l'inscription.
-    await this.retirerFraisProvisoire(brut);
-
-    // Le versement encaissé pendant l'instruction rejoint la comptabilité de
-    // l'école. Si une grille publiée existe, on génère l'engagement complet ;
-    // sinon on conserve le repli historique sur la ligne d'inscription simple.
-    const engagementGenere = await this.genererEngagementFinancierSiPossible(
-      brut,
-      eleveId,
-      acteur,
-      niveauRetenu,
-    );
-    if (!engagementGenere) {
-      if (brut.financier?.engagementAccepte === true) {
-        await this.dossierModel
-          .updateOne(
-            { _id: brut._id },
-            { $set: { 'financier.synchronisationFinanciereRequise': true } },
-          )
-          .exec();
-        this.logger.error(
-          `Dossier ${brut.numeroDossier}: inscription conservée mais synchronisation financière requise.`,
-        );
-      }
-      // Dans TOUS les cas (engagement accepté ou non), ouvrir au minimum la
-      // ligne de frais d'inscription avec le versement du dossier. Le flag
-      // `synchronisationFinanciereRequise` déclenchera ultérieurement la
-      // reprise de l'engagement complet, mais le versement du parent ne doit
-      // jamais disparaître de la comptabilité entre-temps.
-      await this.ouvrirFraisInscription(brut, eleveId, acteur);
-    }
-
-    // Les consentements sont instanciés maintenant, et pas au dépôt : ils
-    // sont indexés par élève, or un dossier de première inscription n'a pas
-    // d'élève avant cet instant précis.
-    // Le registre attend encore le Doliprane sous `medical` : la donnée a
-    // changé de place dans le dossier, pas de nature.
-    await this.consentements.enregistrerDepuisDossier(
-      {
-        _id: brut._id,
-        ecoleId,
-        autorisations: autorisations as Record<string, boolean | null> | null,
-        medical: {
-          autorisationDoliprane: (autorisations?.autorisationDoliprane ??
-            null) as boolean | null,
-          seuilTemperatureDoliprane:
-            (autorisations?.seuilTemperatureDoliprane ?? null) as number | null,
-        },
-        responsables: (
-          (dossier.responsables as Array<{
-            prenom?: string;
-            nom?: string;
-          }>) ?? []
-        ).map((r) => ({ nomComplet: nomAffichage(r) })),
-        // Le parent présent à l'entretien a signé devant témoin : il prime
-        // sur le premier responsable listé au dossier.
-        signataireNom: brut.entretien?.signataireNom ?? null,
-      },
-      eleveId,
-      acteur,
-    );
-
-    // Les deux écarts à la règle sont consignés ensemble, et jamais l'un au
-    // détriment de l'autre : une inscription peut très bien corriger la
-    // classe ET déroger aux pièces.
     const motifNiveau =
       niveauRetenu === brut.niveauDemande
         ? null
@@ -2997,41 +2562,353 @@ export class DossiersService {
       : `Dérogation : inscrit malgré ${manquantes.length} pièce(s) manquante(s) — ${manquantes.join(', ')}`;
     const motifInscription =
       [motifNiveau, motifDerogation].filter(Boolean).join(' · ') || null;
-
-    await this.dossierModel
-      .updateOne(
-        { _id: brut._id },
-        {
-          statut: 'INSCRIT',
-          niveauDemande: niveauRetenu,
-          eleveId,
-          sectionAffecteeId: section._id,
-          decideLe: new Date(),
-          decidePar: acteur,
-          $push: {
-            historique: {
-              de: brut.statut,
-              vers: 'INSCRIT',
-              par: acteur,
-              motif: motifInscription,
-              le: new Date(),
+    const eleveId =
+      brut.eleveId ?? brut.eleveReinscriptionId ?? new Types.ObjectId();
+    const session = await this.eleveModel.db.startSession();
+    try {
+      await session.withTransaction(async () => {
+        // Le dossier est verrouillé avant toute autre écriture ; une décision
+        // concurrente invalide cette admission au lieu d'être écrasée.
+        const admission = await this.dossierModel
+          .updateOne(
+            {
+              _id: brut._id,
+              ecoleId,
+              statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+              updatedAt: brut.updatedAt,
             },
+            {
+              $set: {
+                statut: 'INSCRIT',
+                niveauDemande: niveauRetenu,
+                categorie: categorieRetenue,
+                eleveId,
+                sectionAffecteeId: section._id,
+                decideLe: new Date(),
+                decidePar: acteur,
+                synchronisationAdmissionRequise: true,
+              },
+              $push: {
+                historique: {
+                  de: brut.statut,
+                  vers: 'INSCRIT',
+                  par: acteur,
+                  motif: motifInscription,
+                  le: new Date(),
+                },
+              },
+            },
+            { session },
+          )
+          .exec();
+        if (admission.matchedCount !== 1)
+          throw new ConflictException(
+            'Le dossier a changé ou son inscription a déjà été effectuée. Rechargez la page.',
+          );
+
+        const classe = await this.sectionModel
+          .findOneAndUpdate(
+            {
+              _id: section._id,
+              ecoleId,
+              active: true,
+              anneeScol: brut.anneeScol,
+              niveau: niveauVersSection(niveauRetenu),
+            },
+            { $inc: { affectationVersion: 1 } },
+            { session, returnDocument: 'after' },
+          )
+          .lean()
+          .exec();
+        if (!classe)
+          throw new ConflictException('La classe a changé. Rechargez la page.');
+        const nombre = await this.eleveModel
+          .countDocuments({
+            ecoleId,
+            sectionId: classe._id,
+            actif: true,
+            _id: { $ne: eleveId },
+          })
+          .session(session)
+          .exec();
+        if (nombre >= classe.capacite)
+          throw new BadRequestException(
+            `La classe "${classe.nom}" est complète (${classe.capacite} élèves max).`,
+          );
+
+        if (brut.eleveId || brut.eleveReinscriptionId) {
+          const existe = await this.eleveModel
+            .findOne({ _id: eleveId, ecoleId })
+            .session(session)
+            .lean()
+            .exec();
+          if (!existe)
+            throw new NotFoundException(
+              'Élève introuvable dans cet établissement',
+            );
+          if (Array.isArray(patch.responsablesLegaux)) {
+            patch.responsablesLegaux = fusionnerResponsables(
+              patch.responsablesLegaux,
+              existe.responsablesLegaux ?? [],
+            );
+          }
+          const santePatch = construireSantePatch(autorisations);
+          if (santePatch && existe.sante == null) {
+            await this.eleveModel
+              .updateOne(
+                { _id: eleveId, ecoleId },
+                { $set: { sante: {} } },
+                { session },
+              )
+              .exec();
+          }
+          await this.eleveModel
+            .updateOne(
+              { _id: eleveId, ecoleId },
+              { $set: { ...patch, ...(santePatch ?? {}) } },
+              { session },
+            )
+            .exec();
+        } else {
+          const sante = construireSanteInitiale(autorisations);
+          await this.eleveModel.create(
+            [{ _id: eleveId, ...patch, ...(sante ? { sante } : {}), ecoleId }],
+            { session },
+          );
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    const admis = {
+      ...brut,
+      statut: 'INSCRIT' as const,
+      eleveId,
+      sectionAffecteeId: section._id,
+      niveauDemande: niveauRetenu,
+      categorie: categorieRetenue,
+      synchronisationAdmissionRequise: true,
+    };
+    return this.finaliserAdmission(admis, acteur, section);
+  }
+
+  private async finaliserAdmission(
+    brut: Dossier,
+    acteur: string,
+    section: { _id: Types.ObjectId; nom: string },
+  ) {
+    const ecoleIdStr = brut.ecoleId.toString();
+    const ecoleId = brut.ecoleId;
+    const eleveId = brut.eleveId!;
+    const niveauRetenu = brut.niveauDemande;
+    const dossier = dechiffrerDossier(
+      brut as unknown as Record<string, unknown>,
+      this.crypto,
+    ) as Record<string, unknown>;
+    const autorisations = dossier.autorisations as Record<
+      string,
+      unknown
+    > | null;
+    const proprietaire = randomUUID();
+    const cible = {
+      _id: brut._id,
+      ecoleId,
+      statut: 'INSCRIT' as const,
+      synchronisationAdmissionRequise: true,
+    };
+    const filtreVerrou = { ...cible, proprietaireFinalisation: proprietaire };
+    const expiration = () => new Date(Date.now() + 5 * 60_000);
+    const verrou = await this.dossierModel
+      .findOneAndUpdate(
+        {
+          ...cible,
+          $or: [
+            { finalisationVerrouilleeJusqua: null },
+            { finalisationVerrouilleeJusqua: { $lt: new Date() } },
+          ],
+        },
+        {
+          $set: {
+            finalisationVerrouilleeJusqua: expiration(),
+            proprietaireFinalisation: proprietaire,
           },
         },
+        { returnDocument: 'after' },
       )
       .exec();
+    if (
+      !verrou &&
+      !(await this.dossierModel
+        .exists({ ...cible, synchronisationAdmissionRequise: false })
+        .exec())
+    )
+      throw new ConflictException(
+        'La finalisation de cette inscription est déjà en cours.',
+      );
+    const avertissements: string[] = [];
+    const etapes = verrou?.etapesAdmissionFinalisees ?? [];
+    const echouees = new Set<string>();
+    let perdu = false;
+    const executer = async (
+      etape:
+        | 'COMPTES_PARENTS'
+        | 'COMPTES_FAMILLE'
+        | 'FINANCES'
+        | 'CONSENTEMENTS'
+        | 'PIECES'
+        | 'COMPLETUDE'
+        | 'NOTIFICATIONS',
+      operation: () => Promise<void>,
+    ) => {
+      if (!verrou || perdu || etapes.includes(etape)) return;
+      if (
+        etape === 'NOTIFICATIONS' &&
+        (echouees.has('COMPTES_PARENTS') || echouees.has('COMPTES_FAMILLE'))
+      )
+        return;
+      if (
+        etape === 'COMPLETUDE' &&
+        (echouees.has('PIECES') || echouees.has('CONSENTEMENTS'))
+      )
+        return;
+      try {
+        await operation();
+        const marque = await this.dossierModel
+          .updateOne(filtreVerrou, {
+            $addToSet: { etapesAdmissionFinalisees: etape },
+            $set: {
+              finalisationVerrouilleeJusqua: expiration(),
+              ...(etape === 'FINANCES'
+                ? { 'financier.synchronisationFinanciereRequise': false }
+                : {}),
+            },
+          })
+          .exec();
+        if (!marque.matchedCount) {
+          perdu = true;
+          throw new ConflictException(
+            'Finalisation reprise par une autre session.',
+          );
+        }
+      } catch (erreur) {
+        this.logger.warn(
+          `Dossier ${brut.numeroDossier} : finalisation ${etape} à reprendre — ${String(erreur)}`,
+        );
+        echouees.add(etape);
+        avertissements.push(`Traitement à reprendre : ${etape}`);
+      }
+    };
+    // L'accès de la famille s'ouvre ici, pour la même raison que les
+    // consentements : `parentIds` relie des comptes à un élève, qui n'existe
+    // pas avant cette ligne. Sans cette étape, l'inscription était purement
+    // administrative — l'enfant avait une classe, ses parents n'avaient rien.
+    let comptesParents: Awaited<
+      ReturnType<ComptesParentsService['provisionnerPourEleve']>
+    > = [];
+    await executer('COMPTES_PARENTS', async () => {
+      comptesParents = await this.comptesParents.provisionnerPourEleve({
+        dossierId: String(brut._id),
+        comptesFamille: verrou?.comptesFamille,
+        ecoleId,
+        eleveId,
+        responsables:
+          (dossier.responsables as Array<{
+            type?: string;
+            userId?: Types.ObjectId;
+            prenom?: string | null;
+            nom?: string | null;
+            telephone?: string | null;
+            email?: string | null;
+          }>) ?? [],
+      });
+      if (comptesParents.some((c) => c.aReprendre))
+        throw new Error('Certains comptes parents restent à relier.');
+    });
+
+    // Un compte suiveur peut avoir un identifiant différent de l’adresse de contact.
+    await executer('COMPTES_FAMILLE', async () => {
+      const comptesSuiveurs = verrou?.comptesFamille ?? [];
+      if (!comptesSuiveurs.length) return;
+      const comptes = await this.userModel
+        .find({
+          _id: { $in: comptesSuiveurs },
+          ecoleId: ecoleIdStr,
+          roles: Role.PARENT,
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      const ids = comptes.map((c) => c._id);
+      if (ids.length) {
+        const liens = await this.eleveModel
+          .updateOne(
+            { _id: eleveId, ecoleId, parentIdsRevoques: { $nin: ids } },
+            { $addToSet: { parentIds: { $each: ids } } },
+          )
+          .exec();
+        if (!liens.matchedCount)
+          throw new Error('Les accès famille ont changé.');
+      }
+      if (ids.length !== comptesSuiveurs.length)
+        throw new Error(
+          'Un compte famille est absent ou appartient à une autre école.',
+        );
+    });
+
+    await executer('FINANCES', () =>
+      this.finances.synchroniserFinances(brut, eleveId, acteur),
+    );
+
+    // Les consentements sont instanciés maintenant, et pas au dépôt : ils
+    // sont indexés par élève, or un dossier de première inscription n'a pas
+    // d'élève avant cet instant précis.
+    // Le registre attend encore le Doliprane sous `medical` : la donnée a
+    // changé de place dans le dossier, pas de nature.
+    await executer('CONSENTEMENTS', async () => {
+      await this.consentements.enregistrerDepuisDossier(
+        {
+          _id: brut._id,
+          ecoleId,
+          autorisations: autorisations as Record<string, boolean | null> | null,
+          medical: {
+            autorisationDoliprane: (autorisations?.autorisationDoliprane ??
+              null) as boolean | null,
+            seuilTemperatureDoliprane:
+              (autorisations?.seuilTemperatureDoliprane ?? null) as
+                | number
+                | null,
+          },
+          responsables: (
+            (dossier.responsables as Array<{
+              prenom?: string;
+              nom?: string;
+            }>) ?? []
+          ).map((r) => ({ nomComplet: nomAffichage(r) })),
+          // Le parent présent à l'entretien a signé devant témoin : il prime
+          // sur le premier responsable listé au dossier.
+          signataireNom: brut.entretien?.signataireNom ?? null,
+        },
+        eleveId,
+        acteur,
+      );
+    });
 
     // Les pièces ont été créées au dépôt, quand l'élève n'existait pas : on
     // les lui rattache MAINTENANT. Sans cela sa complétude ne trouve plus
     // aucune pièce obligatoire, tout le domaine PIÈCES sort du dénominateur,
     // et le score bondit à l'inscription pour la seule raison qu'on a cessé
     // de compter ce qui manque.
-    await this.pieces.rattacherAEleve(brut._id, eleveId);
+    await executer('PIECES', async () => {
+      await this.pieces.rattacherAEleve(brut._id, eleveId);
+    });
 
     // Le dossier vient d'alimenter la fiche élève : le score de complétude
     // doit refléter cet apport immédiatement, sinon la vue école affiche un
     // dossier « vide » alors qu'il vient d'être rempli.
-    await this.completude.rafraichir(ecoleIdStr, eleveId.toString());
+    await executer('COMPLETUDE', async () => {
+      await this.completude.rafraichir(ecoleIdStr, eleveId.toString());
+    });
 
     // Les comptes viennent d'être ouverts : la notification interne a enfin
     // des destinataires. On relit `parentIds` sur l'élève plutôt que de se
@@ -3040,7 +2917,7 @@ export class DossiersService {
     // Tout est écrit à ce stade : l'élève existe, il a sa classe, le dossier
     // est INSCRIT. Échouer ici rendrait une erreur sur une inscription
     // pourtant faite, que la direction croirait à refaire.
-    try {
+    await executer('NOTIFICATIONS', async () => {
       const relie = await this.eleveModel
         .findById(eleveId)
         .select('parentIds')
@@ -3057,10 +2934,28 @@ export class DossiersService {
         sectionNom: section.nom,
         eleveId: eleveId.toString(),
       });
+    });
+
+    try {
+      if (verrou && !perdu) {
+        const fin = await this.dossierModel
+          .updateOne(filtreVerrou, {
+            $set: {
+              synchronisationAdmissionRequise: avertissements.length > 0,
+              ...(echouees.has('FINANCES')
+                ? { 'financier.synchronisationFinanciereRequise': true }
+                : {}),
+              proprietaireFinalisation: null,
+              finalisationVerrouilleeJusqua: null,
+            },
+          })
+          .exec();
+        if (!fin.matchedCount) throw new ConflictException('Verrou perdu.');
+      }
     } catch (erreur) {
-      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      avertissements.push('La confirmation de finalisation reste à reprendre.');
       this.logger.warn(
-        `Dossier ${brut.numeroDossier} : inscription faite, parents non informés — ${message}`,
+        `Dossier ${brut.numeroDossier} : finalisation non confirmée — ${String(erreur)}`,
       );
     }
 
@@ -3074,6 +2969,8 @@ export class DossiersService {
       // stockés en clair nulle part, et l'écran de direction est le seul
       // endroit où ils s'affichent.
       comptesParents,
+      avertissements,
+      synchronisationAdmissionRequise: avertissements.length > 0,
     };
   }
 
@@ -3102,43 +2999,7 @@ export class DossiersService {
     anneeScol: string,
     patch: Partial<CampagneInscription>,
   ) {
-    const ecoleId = new Types.ObjectId(ecoleIdStr);
-    if (
-      patch.typesDemandeOuverts !== undefined &&
-      (!patch.typesDemandeOuverts?.length ||
-        new Set(patch.typesDemandeOuverts).size !==
-          patch.typesDemandeOuverts.length)
-    )
-      throw new BadRequestException(
-        'Sélectionnez au moins un type de demande, sans doublon.',
-      );
-    if (
-      patch.dateOuverture !== undefined ||
-      patch.dateFermeture !== undefined
-    ) {
-      const current = await this.campagneModel
-        .findOne({ ecoleId, anneeScol })
-        .lean()
-        .exec();
-      const opening =
-        patch.dateOuverture === undefined
-          ? current?.dateOuverture
-          : patch.dateOuverture;
-      const closing =
-        patch.dateFermeture === undefined
-          ? current?.dateFermeture
-          : patch.dateFermeture;
-      if (opening && closing && new Date(closing) < new Date(opening))
-        throw new BadRequestException('La fermeture doit suivre l’ouverture.');
-    }
-    return this.campagneModel
-      .findOneAndUpdate(
-        { ecoleId, anneeScol },
-        { $set: { ...patch, ecoleId, anneeScol } },
-        { returnDocument: 'after', upsert: true, runValidators: true },
-      )
-      .lean()
-      .exec();
+    return enregistrerCampagne(this.campagneModel, new Types.ObjectId(ecoleIdStr), anneeScol, patch);
   }
 
   // ── Internes ─────────────────────────────────────────────────────────
@@ -3154,13 +3015,9 @@ export class DossiersService {
   }
 
   private async assertCampagneOuverte(ecoleId: Types.ObjectId) {
-    // L'unicité porte sur (ecoleId, anneeScol) : rien n'empêche une école
-    // de laisser deux années ouvertes. Sans tri, `findOne` rendrait un
-    // résultat arbitraire et le dossier serait rattaché à l'année au
-    // hasard — on retient explicitement la plus récente.
     const campagne = await this.campagneModel
       .findOne({ ecoleId, ouverte: true })
-      .sort({ anneeScol: -1 })
+      .sort(ordreCampagne)
       .lean()
       .exec();
     if (!campagne) {
@@ -3240,17 +3097,6 @@ export class DossiersService {
     }
   }
 
-  private assertContactUrgenceJoignable(dto: DeposerDossierDto) {
-    const joignable = (dto.contactsUrgence ?? []).some(
-      (c) => c.nomComplet?.trim() && c.telephone?.trim(),
-    );
-    if (!joignable) {
-      throw new BadRequestException(
-        'Indiquez au moins une personne autorisée à récupérer l’enfant, avec son nom et son téléphone.',
-      );
-    }
-  }
-
   private assertNiveauOuvert(
     campagne: { niveauxOuverts?: string[] },
     niveau: string,
@@ -3319,6 +3165,7 @@ export class DossiersService {
     anneeScol: string,
     niveauDemande: string,
     sectionIdExplicite?: string,
+    eleveIdExclu?: Types.ObjectId | null,
   ) {
     if (sectionIdExplicite) {
       if (!Types.ObjectId.isValid(sectionIdExplicite)) {
@@ -3348,16 +3195,16 @@ export class DossiersService {
       // Sans ce contrôle, une classe cible saisie par erreur affecterait un
       // dossier de CM2 en Petite Section : le niveau du dossier ne doit
       // jamais être contredit par la classe choisie à la main.
-      if (section.niveau !== this.niveauVersSection(niveauDemande)) {
+      if (section.niveau !== niveauVersSection(niveauDemande)) {
         throw new BadRequestException(
           `La classe "${section.nom}" ne correspond pas au niveau demandé (${niveauDemande}).`,
         );
       }
-      await this.assertPlaceDisponible(ecoleId, section);
+      await this.assertPlaceDisponible(ecoleId, section, eleveIdExclu);
       return section;
     }
 
-    const niveau = this.niveauVersSection(niveauDemande);
+    const niveau = niveauVersSection(niveauDemande);
     const sections = await this.sectionModel
       .find({ ecoleId, anneeScol, niveau, active: true })
       .lean()
@@ -3365,12 +3212,17 @@ export class DossiersService {
     if (sections.length === 0) {
       throw new BadRequestException(
         `Aucune classe active de niveau ${niveauDemande} pour ${anneeScol}. ` +
-          `Créez d'abord la classe de l'année courante.`,
+          `Créez une classe de ce niveau pour ${anneeScol}.`,
       );
     }
     for (const section of sections) {
       const inscrits = await this.eleveModel
-        .countDocuments({ ecoleId, sectionId: section._id, actif: true })
+        .countDocuments({
+          ecoleId,
+          sectionId: section._id,
+          actif: true,
+          ...(eleveIdExclu ? { _id: { $ne: eleveIdExclu } } : {}),
+        })
         .exec();
       if (inscrits < section.capacite) return section;
     }
@@ -3383,9 +3235,15 @@ export class DossiersService {
   private async assertPlaceDisponible(
     ecoleId: Types.ObjectId,
     section: { _id: Types.ObjectId; nom: string; capacite: number },
+    eleveIdExclu?: Types.ObjectId | null,
   ) {
     const inscrits = await this.eleveModel
-      .countDocuments({ ecoleId, sectionId: section._id, actif: true })
+      .countDocuments({
+        ecoleId,
+        sectionId: section._id,
+        actif: true,
+        ...(eleveIdExclu ? { _id: { $ne: eleveIdExclu } } : {}),
+      })
       .exec();
     if (inscrits >= section.capacite) {
       throw new BadRequestException(
@@ -3394,24 +3252,13 @@ export class DossiersService {
     }
   }
 
-  /** « NIDO_PLUS » est la seule valeur qui diverge (métier : « NIDO+ »). */
-  private niveauVersSection(niveauDemande: string): NiveauSection {
-    const niveau = (
-      niveauDemande === 'NIDO_PLUS' ? 'NIDO+' : niveauDemande
-    ) as NiveauSection;
-    if (!Object.values(NiveauSection).includes(niveau)) {
-      throw new BadRequestException(`Niveau inconnu : ${niveauDemande}`);
-    }
-    return niveau;
-  }
-
   /**
    * Un parent n'est retenu que s'il porte au moins un élément d'identité :
    * une fiche « père » entièrement vide n'a rien à faire dans la liste des
    * responsables légaux.
    */
   private construireResponsables(dto: DeposerDossierDto) {
-    return (['pere', 'mere'] as const)
+    return (['pere', 'mere', 'tuteur'] as const)
       .map((type) => {
         const personne = dto.parents?.[type];
         const prenom = personne?.prenom?.trim();
@@ -3423,9 +3270,9 @@ export class DossiersService {
           nom: nom || 'Non renseigné',
           telephone: personne?.telephone ?? null,
           email: personne?.email ?? null,
-          adresse: null,
-          situationFamiliale: null,
-          autoriteParentale: true,
+          adresse: personne?.adresse?.trim() || null,
+          situationFamiliale: personne?.situationFamiliale?.trim() || null,
+          autoriteParentale: personne?.autoriteParentale ?? true,
         };
       })
       .filter((r): r is NonNullable<typeof r> => Boolean(r));

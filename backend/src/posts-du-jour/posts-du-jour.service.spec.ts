@@ -69,6 +69,10 @@ const file = {
 } as Express.Multer.File;
 
 describe('PostsDuJourService', () => {
+  const publications = { notify: jest.fn() };
+  beforeEach(() => {
+    publications.notify.mockClear();
+  });
   describe('upsert', () => {
     it('crée un nouveau post du jour (aucun existant)', async () => {
       const model = makeModel();
@@ -77,6 +81,7 @@ describe('PostsDuJourService', () => {
         model as never,
         upload as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       const result = await service.upsert({
         ecoleId: ECOLE_ID,
@@ -85,6 +90,10 @@ describe('PostsDuJourService', () => {
         file,
         auteurId: 'user-1',
         user: DIRECTEUR,
+      });
+      expect(publications.notify).toHaveBeenCalledWith(ECOLE_ID, 'p1', {
+        type: 'JOURNAL_VIE_PUBLIE',
+        sectionId: SECTION_ID,
       });
       expect(upload.deletePhoto).not.toHaveBeenCalled();
       expect(upload.uploadFile).toHaveBeenCalledWith(
@@ -109,6 +118,7 @@ describe('PostsDuJourService', () => {
         model as never,
         upload as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       await service.upsert({
         ecoleId: ECOLE_ID,
@@ -118,6 +128,7 @@ describe('PostsDuJourService', () => {
         auteurId: 'user-1',
         user: DIRECTEUR,
       });
+      expect(publications.notify).not.toHaveBeenCalled();
       expect(upload.deletePhoto).toHaveBeenCalledWith('old/photo.jpg');
     });
 
@@ -135,6 +146,7 @@ describe('PostsDuJourService', () => {
         model as never,
         upload as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       const result = await service.upsert({
         ecoleId: ECOLE_ID,
@@ -153,6 +165,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       await service.upsert({
         ecoleId: ECOLE_ID,
@@ -182,6 +195,7 @@ describe('PostsDuJourService', () => {
         makeModel() as never,
         makeUploadService() as never,
         sectionAccess as never,
+        publications as never,
       );
       await expect(
         service.upsert({
@@ -212,6 +226,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       const result = await service.getBySection(
         ECOLE_ID,
@@ -228,6 +243,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       await service.getBySection(ECOLE_ID, SECTION_ID, DIRECTEUR);
       expect(findChain.limit).toHaveBeenCalledWith(30);
@@ -247,6 +263,7 @@ describe('PostsDuJourService', () => {
         makeModel() as never,
         makeUploadService() as never,
         sectionAccess as never,
+        publications as never,
       );
       await expect(
         service.getBySection(ECOLE_ID, AUTRE_SECTION_ID, ENSEIGNANT),
@@ -268,6 +285,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       const result = await service.getByEcoleDate(
         ECOLE_ID,
@@ -294,6 +312,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         sectionAccess as never,
+        publications as never,
       );
       await service.getByEcoleDate(ECOLE_ID, '2026-03-21', ENSEIGNANT);
       const filterArg = model.find.mock.calls[0][0] as {
@@ -323,6 +342,7 @@ describe('PostsDuJourService', () => {
         model as never,
         upload as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       const result = await service.remove(
         new Types.ObjectId().toString(),
@@ -353,6 +373,7 @@ describe('PostsDuJourService', () => {
         model as never,
         upload as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       const result = await service.remove(
         new Types.ObjectId().toString(),
@@ -367,6 +388,7 @@ describe('PostsDuJourService', () => {
         makeModel() as never,
         makeUploadService() as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       await expect(
         service.remove(new Types.ObjectId().toString(), ECOLE_ID, DIRECTEUR),
@@ -389,6 +411,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         makeSectionAccess() as never,
+        publications as never,
       );
       await expect(
         service.remove(new Types.ObjectId().toString(), ECOLE_ID, DIRECTEUR),
@@ -420,6 +443,7 @@ describe('PostsDuJourService', () => {
         model as never,
         makeUploadService() as never,
         sectionAccess as never,
+        publications as never,
       );
       await expect(
         service.remove(new Types.ObjectId().toString(), ECOLE_ID, ENSEIGNANT),

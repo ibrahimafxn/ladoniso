@@ -1,6 +1,6 @@
-<div class="d-page">
+<div data-school-surface="page" class="d-page">
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
-  <header class="d-hero">
+  <header data-school-surface="hero" class="d-hero">
     <div class="d-hero__top">
       <div>
         <h1 class="d-hero__title">{{ ts.t('dashboard.titreDirecteur') }}</h1>
@@ -201,15 +201,15 @@
     <!-- ══ KPI CARDS ═══════════════════════════════════════════════════════════ -->
     @if (data(); as d) {
       <div class="d-kpi-row">
-        <a class="d-kpi" routerLink="/presences">
-          <div class="d-kpi__icon" style="background: #dcfce7">✅</div>
+        <a data-school-surface="panel" class="d-kpi" routerLink="/presences">
+          <div class="d-kpi__icon" style="background: var(--dark-success-bg, #dcfce7)">✅</div>
           <div class="d-kpi__body">
             <div
               class="d-kpi__value"
               [style.color]="
                 d.presencesAujourdhui.present >= d.presencesAujourdhui.absent
-                  ? '#16a34a'
-                  : '#dc2626'
+                  ? 'var(--dark-success, #16a34a)'
+                  : 'var(--dark-danger, #dc2626)'
               "
             >
               {{ d.presencesAujourdhui.present }}
@@ -221,10 +221,12 @@
           </div>
         </a>
 
-        <a class="d-kpi" routerLink="/pointage">
-          <div class="d-kpi__icon" style="background: #dbeafe">🕐</div>
+        <a data-school-surface="panel" class="d-kpi" routerLink="/pointage">
+          <div class="d-kpi__icon" style="background: var(--dark-info-bg, #dbeafe)">🕐</div>
           <div class="d-kpi__body">
-            <div class="d-kpi__value" style="color: #1d4ed8">{{ d.pointageJour.nbPointes }}</div>
+            <div class="d-kpi__value" style="color: var(--dark-info, #1d4ed8)">
+              {{ d.pointageJour.nbPointes }}
+            </div>
             <div class="d-kpi__label">
               {{ ts.t('dashboard.pointesMin') }} · {{ d.pointageJour.nbPartis }}
               {{ ts.t('dashboard.repartisMin') }}
@@ -232,10 +234,12 @@
           </div>
         </a>
 
-        <a class="d-kpi" routerLink="/eleves">
-          <div class="d-kpi__icon" style="background: #ede9fe">🧒</div>
+        <a data-school-surface="panel" class="d-kpi" routerLink="/eleves">
+          <div class="d-kpi__icon" style="background: var(--dark-violet-bg, #ede9fe)">🧒</div>
           <div class="d-kpi__body">
-            <div class="d-kpi__value" style="color: #7c3aed">{{ d.compteurs.elevesActifs }}</div>
+            <div class="d-kpi__value" style="color: var(--dark-violet, #7c3aed)">
+              {{ d.compteurs.elevesActifs }}
+            </div>
             <div class="d-kpi__label">
               {{ ts.t('dashboard.elevesActifsLabel') }} · {{ d.elevesArchives }}
               {{ ts.t('dashboard.archivesMin') }}
@@ -244,20 +248,29 @@
         </a>
 
         <a
+          data-school-surface="panel"
           class="d-kpi"
           [class.d-kpi--pulse]="d.compteurs.messagesNonLus > 0"
           routerLink="/messages"
         >
           <div
             class="d-kpi__icon"
-            [style.background]="d.compteurs.messagesNonLus > 0 ? '#fce7f3' : '#f3f4f6'"
+            [style.background]="
+              d.compteurs.messagesNonLus > 0
+                ? 'var(--dark-violet-bg, #fce7f3)'
+                : 'var(--dark-raised, #f3f4f6)'
+            "
           >
             {{ d.compteurs.messagesNonLus > 0 ? '📨' : '✉️' }}
           </div>
           <div class="d-kpi__body">
             <div
               class="d-kpi__value"
-              [style.color]="d.compteurs.messagesNonLus > 0 ? '#9d174d' : '#374151'"
+              [style.color]="
+                d.compteurs.messagesNonLus > 0
+                  ? 'var(--dark-violet, #9d174d)'
+                  : 'var(--dark-text, #374151)'
+              "
             >
               {{ d.compteurs.messagesNonLus }}
             </div>
@@ -269,39 +282,39 @@
 
     <!-- ══ COMMAND CENTER ══════════════════════════════════════════════════════ -->
     <div class="d-commands">
-      <a class="d-cmd d-cmd--presences" routerLink="/presences">
+      <a data-school-surface="panel" class="d-cmd d-cmd--presences" routerLink="/presences">
         <div class="d-cmd__icon">📋</div>
         <span class="d-cmd__label">{{ ts.t('nav.presences') }}</span>
       </a>
-      <a class="d-cmd d-cmd--pointage" routerLink="/pointage">
+      <a data-school-surface="panel" class="d-cmd d-cmd--pointage" routerLink="/pointage">
         <div class="d-cmd__icon">🕐</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdPointage') }}</span>
       </a>
-      <a class="d-cmd d-cmd--sorties" routerLink="/gestion-sorties">
+      <a data-school-surface="panel" class="d-cmd d-cmd--sorties" routerLink="/gestion-sorties">
         <div class="d-cmd__icon">🚪</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdSorties') }}</span>
       </a>
-      <a class="d-cmd d-cmd--sante" routerLink="/sante-classe">
+      <a data-school-surface="panel" class="d-cmd d-cmd--sante" routerLink="/sante-classe">
         <div class="d-cmd__icon">⚕️</div>
         <span class="d-cmd__label">{{ ts.t('menu.santeClasse') }}</span>
       </a>
-      <a class="d-cmd d-cmd--bulletins" routerLink="/bulletins-section">
+      <a data-school-surface="panel" class="d-cmd d-cmd--bulletins" routerLink="/bulletins-section">
         <div class="d-cmd__icon">🎓</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdBulletinsSection') }}</span>
       </a>
-      <a class="d-cmd d-cmd--messages" routerLink="/messages">
+      <a data-school-surface="panel" class="d-cmd d-cmd--messages" routerLink="/messages">
         <div class="d-cmd__icon">💬</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdMessagerie') }}</span>
       </a>
-      <a class="d-cmd d-cmd--annuaire" routerLink="/annuaire">
+      <a data-school-surface="panel" class="d-cmd d-cmd--annuaire" routerLink="/annuaire">
         <div class="d-cmd__icon">👥</div>
         <span class="d-cmd__label">{{ ts.t('nav.annuaire') }}</span>
       </a>
-      <a class="d-cmd d-cmd--pilotage" routerLink="/pilotage">
+      <a data-school-surface="panel" class="d-cmd d-cmd--pilotage" routerLink="/pilotage">
         <div class="d-cmd__icon">🏫</div>
         <span class="d-cmd__label">{{ ts.t('menu.pilotageStatmen') }}</span>
       </a>
-      <a class="d-cmd d-cmd--abonnement" routerLink="/parametres-ecole">
+      <a data-school-surface="panel" class="d-cmd d-cmd--abonnement" routerLink="/parametres-ecole">
         <div class="d-cmd__icon">🏫</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdFiche') }}</span>
       </a>
@@ -311,7 +324,7 @@
       <!-- ══ PRÉSENCES AUJOURD'HUI + 7J ═══════════════════════════════════════ -->
       <div class="d-grid-2">
         <!-- Répartition du jour -->
-        <div class="d-card">
+        <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
             <span class="d-card__title">{{ ts.t('dashboard.presencesAujourdhui') }}</span>
             <span class="d-card__badge">{{
@@ -376,7 +389,7 @@
         </div>
 
         <!-- Tendance 7 jours -->
-        <div class="d-card">
+        <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
             <span class="d-card__title">{{ ts.t('dashboard.presences7jours') }}</span>
           </div>
@@ -401,7 +414,7 @@
       <!-- ══ SECTIONS + ACQUIS + INSCRITS ════════════════════════════════════ -->
       <div class="d-grid-3">
         <!-- Sections -->
-        <div class="d-card">
+        <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
             <span class="d-card__title">{{ ts.t('dashboard.sections') }}</span>
             <span class="d-card__badge"
@@ -444,7 +457,7 @@
         </div>
 
         <!-- Acquis (donut) -->
-        <div class="d-card">
+        <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
             <span class="d-card__title">{{ ts.t('dashboard.acquisTitre') }}</span>
             <span class="d-card__badge">{{ d.acquis.periode }}</span>
@@ -453,7 +466,14 @@
           @if (d.acquis.total > 0) {
             <div class="d-donut-wrap">
               <svg class="d-donut" width="90" height="90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#f1f5f9" stroke-width="4" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.9"
+                  fill="none"
+                  stroke="var(--dark-raised, #f1f5f9)"
+                  stroke-width="4"
+                />
                 @for (seg of donutSegments(); track seg.key) {
                   <circle
                     cx="18"
@@ -479,7 +499,11 @@
                 }
                 <div
                   class="d-donut-legend__item"
-                  style="margin-top: 0.25rem; border-top: 1px solid #e2e8f0; padding-top: 0.35rem"
+                  style="
+                    margin-top: 0.25rem;
+                    border-top: 1px solid var(--dark-border, #e2e8f0);
+                    padding-top: 0.35rem;
+                  "
                 >
                   <span>{{ ts.t('common.total') }}</span>
                   <span class="d-donut-legend__val">{{ d.acquis.total }}</span>
@@ -492,7 +516,7 @@
         </div>
 
         <!-- Derniers inscrits -->
-        <div class="d-card">
+        <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
             <span class="d-card__title">{{ ts.t('dashboard.nouveauxInscrits') }}</span>
           </div>
@@ -527,12 +551,17 @@
       </div>
 
       <!-- ══ AGENDA ══════════════════════════════════════════════════════════ -->
-      <div class="d-card">
+      <div data-school-surface="panel" class="d-card">
         <div class="d-card__header">
           <span class="d-card__title">{{ ts.t('dashboard.prochainsEvenements') }}</span>
           <a
             routerLink="/agenda"
-            style="font-size: 0.78rem; color: #4f46e5; text-decoration: none; font-weight: 600"
+            style="
+              font-size: 0.78rem;
+              color: var(--dark-violet, #4f46e5);
+              text-decoration: none;
+              font-weight: 600;
+            "
             >{{ ts.t('dashboard.toutVoir') }} →</a
           >
         </div>
@@ -562,7 +591,9 @@
     }
 
     @if (error()) {
-      <p style="text-align: center; color: #ef4444; padding: 2rem">{{ error() }}</p>
+      <p style="text-align: center; color: var(--dark-danger, #ef4444); padding: 2rem">
+        {{ error() }}
+      </p>
     }
   </div>
 </div>

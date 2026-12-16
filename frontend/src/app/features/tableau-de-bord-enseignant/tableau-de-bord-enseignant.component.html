@@ -1,6 +1,6 @@
-<div class="t-page">
+<div data-school-surface="page" class="t-page">
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
-  <header class="t-hero">
+  <header data-school-surface="hero" class="t-hero">
     @if (schoolLogoUrl(); as logoUrl) {
       <img
         class="t-hero__watermark"
@@ -41,7 +41,7 @@
     @if (!loading()) {
       <!-- ══ PRÉSENCES DU JOUR ══════════════════════════════════════════════════ -->
       @if (mesEleves().length > 0) {
-        <div class="t-presence-card">
+        <div data-school-surface="panel" class="t-presence-card">
           <div class="t-presence-header">
             <span class="t-presence-title">✅ {{ ts.t('tdb.presencesAujourdhui') }}</span>
             @if (presencesStats().nonSaisi > 0) {

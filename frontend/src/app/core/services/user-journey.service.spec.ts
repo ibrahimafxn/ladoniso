@@ -23,13 +23,14 @@ describe('UserJourneyService', () => {
     );
   });
 
-  it('adapte le bulletin parent pour le secondaire', () => {
+  it('donne accès aux notes du secondaire via le carnet parent', () => {
     const routes = service
-      .menuGroupsFor(['PARENT'], { parentSecondaryOnly: true })
+      .menuGroupsFor(['PARENT'])
       .flatMap((group) => group.links.map((link) => link.route));
 
-    expect(routes).toContain('/bulletin-trimestre');
-    expect(routes).not.toContain('/bulletins');
+    expect(routes).toContain('/parent/carnet');
+    expect(routes).not.toContain('/bulletin-trimestre');
+    expect(routes).toContain('/bulletins');
   });
 
   it('traite ATSEM comme un parcours classe et non comme une direction', () => {
@@ -73,6 +74,7 @@ describe('UserJourneyService', () => {
         '/sections',
         '/utilisateurs',
         '/frais',
+        '/grilles-tarifaires',
         '/cantine',
         '/pilotage',
         '/alerte-decrochage',

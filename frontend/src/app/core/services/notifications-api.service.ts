@@ -1,3 +1,5 @@
+import type { Subscription } from 'rxjs';
+import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -28,6 +30,7 @@ export type NotificationSettingKey =
   | 'message'
   | 'evenement'
   | 'devoir'
+  | 'acquis'
   | 'bulletin'
   | 'paiement'
   | 'securite'
@@ -57,7 +60,10 @@ export class NotificationsApiService {
 
   countUnread(ecoleId: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
-    return this.http.get<{ nonLues: number }>(`${this.base}/non-lues`, { params });
+    return this.http.get<{ nonLues: number }>(`${this.base}/non-lues`, {
+      params,
+      context: sharedRead(true),
+    });
   }
 
   markAsRead(id: string) {
@@ -87,8 +93,15 @@ export class NotificationsApiService {
     return this.http.patch<NotificationSettings>(`${this.base}/settings`, patch, { params });
   }
 
+  private pendingCount?: Subscription;
+
   refresh(ecoleId: string): void {
-    this.countUnread(ecoleId).subscribe({
+    this.pendingCount?.unsubscribe();
+    if (!ecoleId) {
+      this.unreadCount.set(0);
+      return;
+    }
+    this.pendingCount = this.countUnread(ecoleId).subscribe({
       next: (r) => this.unreadCount.set(r.nonLues),
       error: () => {},
     });

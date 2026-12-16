@@ -1,3 +1,5 @@
+import { FamilyPublicationsService } from '../notifications/family-publications.service';
+import { NotificationBusinessEventType } from '../notifications/notification-rules.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -118,6 +120,7 @@ export class AideMaisonService {
     private sectionAccess: SectionAccessService,
     private aiPrompt: AiPromptService,
     private iaGateway: IaGatewayService,
+    private readonly publications: FamilyPublicationsService,
   ) {}
 
   async createGuide(ecoleId: string, userId: string, dto: CreateGuideDto) {
@@ -456,7 +459,7 @@ export class AideMaisonService {
     if (!guide)
       throw new BadRequestException('Guide non validé ou introuvable');
 
-    return this.recoModel
+    const updated = await this.recoModel
       .findByIdAndUpdate(
         id,
         {
@@ -475,6 +478,18 @@ export class AideMaisonService {
       .populate('guideId')
       .lean()
       .exec();
+    if (
+      publish &&
+      updated &&
+      !reco.publieLe &&
+      reco.statut !== StatutRecommandationParentale.PUBLIEE
+    ) {
+      await this.publications.notify(ecoleId, String(updated._id), {
+        type: NotificationBusinessEventType.DEVOIR_AJOUTE,
+        eleveId: String(reco.eleveId),
+      });
+    }
+    return updated;
   }
 
   async publishRecommendation(id: string, ecoleId: string, userId: string) {

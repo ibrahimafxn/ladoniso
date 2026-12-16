@@ -78,7 +78,7 @@
 
   &--good {
     background: var(--color-success);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 
   &--warning {
@@ -88,7 +88,7 @@
 
   &--critical {
     background: var(--color-danger);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 
   &--neutral {
@@ -184,7 +184,7 @@
 
     .aurore-alert-card__icon {
       background: var(--color-success);
-      color: #fff;
+      color: var(--dark-on-primary, #fff);
     }
   }
 
@@ -202,7 +202,7 @@
 
     .aurore-alert-card__icon {
       background: var(--color-danger);
-      color: #fff;
+      color: var(--dark-on-primary, #fff);
     }
   }
 }
@@ -225,7 +225,7 @@
   border-radius: 50%;
   flex: none;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   display: flex;
   align-items: center;
   justify-content: center;

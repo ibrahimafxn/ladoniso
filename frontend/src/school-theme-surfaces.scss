@@ -1,0 +1,109 @@
+/* Contrat commun aux styles privés actuels et futurs.
+ * Les presets publics conservent leurs finitions historiques.
+ * Les vues déclarent leur intention via data-school-surface, jamais le nom d'une école.
+ */
+.app-body[data-school-theme]:not([data-school-theme='standard-doniso']):not(
+    [data-school-theme='premium-noir-or']
+  ) {
+  /* Couleurs de surface dérivées uniquement des tokens du thème actif. */
+  --school-banner-background:
+    radial-gradient(circle at 88% 12%, rgb(255 255 255 / 14%), transparent 30%),
+    linear-gradient(
+      120deg,
+      var(--color-nav-bg-strong),
+      var(--color-nav-bg) 55%,
+      color-mix(in srgb, var(--color-primary) 30%, var(--color-nav-bg))
+    );
+  --school-panel-background: linear-gradient(
+    145deg,
+    var(--color-surface),
+    color-mix(in srgb, var(--color-primary-light) 45%, var(--color-surface))
+  );
+  --school-brand-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--color-primary) 12%, transparent);
+  --dn-btn-new-bg: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  --dn-btn-new-text: var(--color-bg);
+  --dn-btn-new-border: var(--color-primary);
+  --dn-btn-save-bg: var(--color-primary);
+  --dn-btn-save-text: var(--color-bg);
+  --dn-btn-save-border: var(--color-primary);
+  --dn-btn-export-bg: var(--color-primary-light);
+  --dn-btn-export-text: var(--color-primary);
+  --dn-btn-export-border: var(--color-border);
+
+  :is(.page-container, .ui-panel, .form-card, .section-panel, .card) {
+    background: var(--school-panel-background);
+    border-color: var(--color-border);
+    box-shadow: var(--school-brand-shadow);
+  }
+  .app-route-frame--authenticated .premium-page-header.premium-page-header,
+  .staff-hero.staff-hero--admin,
+  .staff-hero.staff-hero--enseignant {
+    background: var(--school-banner-background);
+    box-shadow: var(--school-brand-shadow);
+  }
+  .app-route-frame--authenticated .premium-page-header :where(.eyebrow, label) {
+    color: var(--color-nav-text) !important;
+  }
+  .app-route-frame--authenticated
+    .premium-page-header
+    :where(button, .btn-primary, .btn-secondary) {
+    color: var(--color-primary) !important;
+    &:hover:not(:disabled) {
+      background: var(--color-primary-light) !important;
+      color: var(--color-primary-dark) !important;
+    }
+  }
+  /* Les actions métier gardent la priorité sur les boutons ordinaires du bandeau. */
+  .app-route-frame--authenticated .premium-page-header [data-button-action='new'] {
+    background: var(--dn-btn-new-bg) !important;
+    color: var(--dn-btn-new-text) !important;
+    border-color: var(--dn-btn-new-border) !important;
+    &:hover:not(:disabled) {
+      background: var(--color-primary-dark) !important;
+      color: var(--dn-btn-new-text) !important;
+    }
+  }
+
+  --theme-family-bg: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary));
+  --theme-teacher-bg: var(--theme-family-bg);
+  --theme-school-bg: var(--theme-family-bg);
+  --theme-family-surface: var(--color-primary-light);
+  --theme-teacher-surface: var(--color-primary-light);
+  --theme-school-surface: var(--color-primary-light);
+  background: var(--color-bg);
+
+  .card {
+    border-radius: 1.25rem;
+    border-color: var(--color-border);
+    box-shadow: 0 0.4rem 1.6rem color-mix(in srgb, var(--color-primary) 5%, transparent);
+  }
+
+  --school-banner-text: var(--color-nav-text);
+  --school-banner-muted-text: color-mix(in srgb, var(--color-nav-text) 80%, transparent);
+
+  [data-school-surface='page'] {
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+  [data-school-surface='hero'] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--school-banner-background);
+    color: var(--school-banner-text);
+    box-shadow: var(--school-brand-shadow);
+    :where(h1, h2, p) {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    &::before {
+      background: radial-gradient(circle at 88% 12%, rgb(255 255 255 / 10%), transparent 50%);
+    }
+  }
+  [data-school-surface='panel'] {
+    background: var(--school-panel-background);
+    color: var(--color-text);
+    border-color: var(--color-border);
+    box-shadow: var(--school-brand-shadow);
+  }
+}

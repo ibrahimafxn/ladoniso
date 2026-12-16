@@ -25,8 +25,8 @@
 :host-context(html[data-theme='dark']) {
   --blp-muted: color-mix(in srgb, var(--color-text, #f8fafc) 78%, var(--color-bg, #020617) 22%);
   --blp-control: color-mix(in srgb, var(--color-surface, #111827) 76%, #ffffff 10%);
-  --blp-selected-bg: #f8fafc;
-  --blp-selected-text: #0f172a;
+  --blp-selected-bg: var(--color-primary-light);
+  --blp-selected-text: var(--color-primary-dark);
 }
 
 :host-context(html[data-theme='contrast']) {
@@ -59,8 +59,8 @@
   margin: 0 0 0.4rem;
   padding: 0.28rem 0.55rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #111827;
+  background: var(--dark-surface, rgba(255, 255, 255, 0.94));
+  color: var(--dark-text, #111827);
   font-size: 0.78rem;
   font-weight: 800;
   line-height: 1.15;
@@ -159,7 +159,8 @@
 .blp-avatar {
   width: 42px;
   height: 42px;
-  border: 2px solid color-mix(in srgb, var(--color-accent, #f59e0b) 72%, #ffffff);
+  border: 2px solid
+    color-mix(in srgb, var(--color-accent, #f59e0b) 72%, var(--dark-border, #ffffff));
   border-radius: 50%;
   background: var(--blp-selected-bg);
   color: var(--blp-selected-text);
@@ -172,7 +173,7 @@
 }
 
 .blp-avatar--girl {
-  border-color: color-mix(in srgb, var(--color-danger, #ef4444) 64%, #ffffff);
+  border-color: color-mix(in srgb, var(--color-danger, #ef4444) 64%, var(--dark-border, #ffffff));
 }
 
 .blp-identity {
@@ -347,5 +348,15 @@
 
   .blp-periode-bar button {
     flex-basis: 6.5rem;
+  }
+}
+
+.blp-periode-wrap .blp-periode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  button {
+    flex: 1 1 7rem;
+    min-height: 44px;
   }
 }

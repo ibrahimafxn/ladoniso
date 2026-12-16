@@ -3,14 +3,14 @@
   --cr-primary-dark: var(--color-primary-dark);
   --cr-accent: var(--color-accent);
   --cr-mange: var(--color-success);
-  --cr-mange-soft: #e8f7ef;
+  --cr-mange-soft: var(--dark-success-bg, #e8f7ef);
   --cr-partiel: #d97706;
-  --cr-partiel-soft: #fff4de;
+  --cr-partiel-soft: var(--dark-warning-bg, #fff4de);
   --cr-nonmange: var(--color-danger);
-  --cr-nonmange-soft: #feecec;
+  --cr-nonmange-soft: var(--dark-danger-bg, #feecec);
   --cr-absent: #64748b;
-  --cr-absent-soft: #f1f5f9;
-  --cr-attente-soft: #f8fafc;
+  --cr-absent-soft: var(--dark-raised, #f1f5f9);
+  --cr-attente-soft: var(--dark-raised, #f8fafc);
   --cr-bg: var(--color-bg);
   --cr-surface: var(--color-surface);
   --cr-surface-alt: var(--color-surface-alt);
@@ -172,7 +172,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   transition: width 0.2s ease;
 }
 
@@ -182,10 +182,10 @@
   max-width: var(--page-max-width);
   margin: 0.7rem auto 0;
   padding: 0.65rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--cr-nonmange) 28%, white);
+  border: 1px solid color-mix(in srgb, var(--cr-nonmange) 28%, var(--dark-border, white));
   border-radius: var(--cr-radius);
-  background: color-mix(in srgb, var(--cr-nonmange) 12%, white);
-  color: color-mix(in srgb, var(--cr-nonmange) 78%, black);
+  background: color-mix(in srgb, var(--cr-nonmange) 12%, var(--dark-surface, white));
+  color: color-mix(in srgb, var(--cr-nonmange) 78%, var(--dark-text, black));
   font-size: 0.82rem;
   font-weight: 800;
 }
@@ -233,8 +233,8 @@
 }
 
 .cr-mode-tab--active {
-  border-color: #fff;
-  background: #fff;
+  border-color: var(--dark-border, #fff);
+  background: var(--dark-surface, #fff);
   color: color-mix(in srgb, var(--cr-primary) 65%, var(--cr-accent));
   box-shadow: var(--cr-shadow);
 }
@@ -346,7 +346,7 @@
 }
 
 .cr-stat--partiel .cr-stat-val {
-  color: color-mix(in srgb, var(--cr-partiel) 78%, #7c2d12);
+  color: color-mix(in srgb, var(--cr-partiel) 78%, var(--dark-warning, #7c2d12));
 }
 
 .cr-stat--nonmange .cr-stat-val {
@@ -465,7 +465,7 @@
 .cr-skeleton-row {
   height: 126px;
   border-radius: var(--cr-radius);
-  background: linear-gradient(90deg, #f3eee5 25%, #eee3d2 50%, #f3eee5 75%);
+  background: linear-gradient(90deg, var(--dark-raised, #f3eee5) 25%, var(--dark-warning-bg, #eee3d2) 50%, var(--dark-raised, #f3eee5) 75%);
   background-size: 200% 100%;
   animation: cr-shimmer 1.4s infinite;
 }
@@ -559,7 +559,7 @@
   bottom: 0;
   width: 0.72rem;
   height: 0.72rem;
-  border: 2px solid #fff;
+  border: 2px solid var(--dark-border, #fff);
   border-radius: 999px;
   background: var(--cr-border);
 }
@@ -613,26 +613,26 @@
 
 .cr-etat-badge--mange,
 .cr-hbadge--mange {
-  background: color-mix(in srgb, var(--cr-mange) 14%, white);
-  color: color-mix(in srgb, var(--cr-mange) 76%, black);
+  background: color-mix(in srgb, var(--cr-mange) 14%, var(--dark-surface, white));
+  color: color-mix(in srgb, var(--cr-mange) 76%, var(--dark-text, black));
 }
 
 .cr-etat-badge--partiel,
 .cr-hbadge--partiel {
-  background: color-mix(in srgb, var(--cr-partiel) 24%, white);
-  color: #7c4a03;
+  background: color-mix(in srgb, var(--cr-partiel) 24%, var(--dark-surface, white));
+  color: var(--dark-warning, #7c4a03);
 }
 
 .cr-etat-badge--non_mange,
 .cr-hbadge--non_mange {
   background: var(--cr-nonmange-soft);
-  color: color-mix(in srgb, var(--cr-nonmange) 78%, black);
+  color: color-mix(in srgb, var(--cr-nonmange) 78%, var(--dark-text, black));
 }
 
 .cr-etat-badge--absent,
 .cr-hbadge--absent {
   background: var(--cr-absent-soft);
-  color: color-mix(in srgb, var(--cr-absent) 84%, black);
+  color: color-mix(in srgb, var(--cr-absent) 84%, var(--dark-text, black));
 }
 
 .cr-etat-badge--attente {
@@ -707,27 +707,27 @@
 }
 
 .cr-btn--mange {
-  border-color: color-mix(in srgb, var(--cr-mange) 34%, white);
+  border-color: color-mix(in srgb, var(--cr-mange) 34%, var(--dark-border, white));
   background: var(--cr-mange-soft);
-  color: color-mix(in srgb, var(--cr-mange) 80%, black);
+  color: color-mix(in srgb, var(--cr-mange) 80%, var(--dark-text, black));
 }
 
 .cr-btn--partiel {
-  border-color: color-mix(in srgb, var(--cr-partiel) 34%, white);
+  border-color: color-mix(in srgb, var(--cr-partiel) 34%, var(--dark-border, white));
   background: var(--cr-partiel-soft);
-  color: #8a4a02;
+  color: var(--dark-warning, #8a4a02);
 }
 
 .cr-btn--non_mange {
-  border-color: color-mix(in srgb, var(--cr-nonmange) 30%, white);
+  border-color: color-mix(in srgb, var(--cr-nonmange) 30%, var(--dark-border, white));
   background: var(--cr-nonmange-soft);
-  color: color-mix(in srgb, var(--cr-nonmange) 82%, black);
+  color: color-mix(in srgb, var(--cr-nonmange) 82%, var(--dark-text, black));
 }
 
 .cr-btn--absent {
-  border-color: color-mix(in srgb, var(--cr-absent) 34%, white);
+  border-color: color-mix(in srgb, var(--cr-absent) 34%, var(--dark-border, white));
   background: var(--cr-absent-soft);
-  color: color-mix(in srgb, var(--cr-absent) 88%, black);
+  color: color-mix(in srgb, var(--cr-absent) 88%, var(--dark-text, black));
 }
 
 .cr-btn--mange.cr-btn--active {

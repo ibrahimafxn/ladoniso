@@ -18,6 +18,7 @@ export type StatutEcole = 'trial' | 'active' | 'suspended';
 export const SCHOOL_THEME_PRESETS = [
   'standard-doniso',
   'premium-noir-or',
+  'clair-de-lune',
 ] as const;
 export type SchoolThemePreset = (typeof SCHOOL_THEME_PRESETS)[number];
 export const DEFAULT_ALLOWED_THEME_PRESETS: SchoolThemePreset[] = [

@@ -1,3 +1,4 @@
+import { FraisService } from '../frais/frais.service';
 import {
   BadRequestException,
   Injectable,
@@ -37,6 +38,7 @@ export class CompletudeService {
     private pieceModel: Model<PieceJustificativeDocument>,
     @InjectModel(DossierScolarite.name)
     private dossierModel: Model<DossierScolariteDocument>,
+    private readonly frais: FraisService,
   ) {}
 
   /** Détail complet, pour l'écran du dossier. */
@@ -85,11 +87,21 @@ export class CompletudeService {
       return this.pourEleve(ecoleIdStr, dossier.eleveId.toString());
     }
 
-    const pieces = await this.pieceModel
-      .find({ dossierId: dossier._id, obligatoire: true })
-      .select('libelle statut')
-      .lean()
-      .exec();
+    const [pieces, droit] = await Promise.all([
+      this.pieceModel
+        .find({ dossierId: dossier._id, obligatoire: true })
+        .select('libelle statut')
+        .lean()
+        .exec(),
+      dossier.financier?.premierVersement
+        ? null
+        : this.frais.getDroitEntreeAttendu(
+            ecoleIdStr,
+            dossier.anneeScol,
+            dossier.niveauDemande,
+            dossier.typeDemande,
+          ),
+    ]);
 
     const a = dossier.autorisations;
     const resultat = calculerCompletude({
@@ -97,7 +109,10 @@ export class CompletudeService {
       niveau: dossier.niveauDemande,
       // Volet financier du dossier : c'est lui qui porte le premier versement
       // tant qu'aucun élève n'existe pour recevoir un échéancier.
-      financier: dossier.financier,
+      financier: {
+        premierVersement: dossier.financier?.premierVersement,
+        gratuit: droit?.montant === 0,
+      },
       pieces: pieces.map((p) => ({
         libelle: p.libelle,
         validee: p.statut === 'VALIDEE' || p.statut === 'REPORTEE',

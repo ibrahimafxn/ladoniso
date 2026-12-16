@@ -12,6 +12,8 @@ import { Eleve } from '../../core/services/eleves-api.service';
         <button
           type="button"
           class="p-chip"
+          [attr.aria-pressed]="enfant._id === selectedChildId"
+          [attr.aria-label]="enfant.prenom + ' ' + enfant.nom"
           [class.p-chip--active]="enfant._id === selectedChildId"
           [style.--child-color]="colorFor(enfant, i)"
           (click)="selectChild(enfant._id)"
@@ -27,6 +29,14 @@ import { Eleve } from '../../core/services/eleves-api.service';
   `,
   styles: [
     `
+      :host {
+        display: block;
+        min-width: 0;
+      }
+      .p-chip:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+      }
       .p-child-switcher {
         display: flex;
         gap: 0.55rem;
@@ -64,7 +74,7 @@ import { Eleve } from '../../core/services/eleves-api.service';
 
       .p-chip--active {
         border-color: var(--child-color);
-        color: var(--child-color);
+        color: var(--color-text);
         background: color-mix(
           in srgb,
           var(--child-color) 12%,
@@ -77,7 +87,7 @@ import { Eleve } from '../../core/services/eleves-api.service';
         height: 30px;
         border-radius: 50%;
         background: var(--child-color);
-        color: #fff;
+        color: var(--dark-on-primary, #fff);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -98,7 +108,7 @@ import { Eleve } from '../../core/services/eleves-api.service';
         padding: 0 0.35rem;
         border-radius: 999px;
         background: var(--color-danger);
-        color: #fff;
+        color: var(--dark-on-primary, #fff);
         display: inline-flex;
         align-items: center;
         justify-content: center;

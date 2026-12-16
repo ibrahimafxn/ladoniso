@@ -1,3 +1,4 @@
+import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import {
@@ -59,6 +60,14 @@ describe('ElevesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ElevesService,
+        {
+          provide: ResponsablesLiesService,
+          useValue: new ResponsablesLiesService(
+            mockEleveModel as never,
+            {} as never,
+            { encryptIfPresent: () => null } as never,
+          ),
+        },
         { provide: getModelToken(Eleve.name), useValue: mockEleveModel },
         { provide: UploadService, useValue: mockUploadService },
         { provide: SectionAccessService, useValue: mockSectionAccess },

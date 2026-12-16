@@ -65,7 +65,7 @@
   padding: 0.06rem 0.28rem;
   border-radius: 20px;
   background: var(--color-danger);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   font-size: 0.56rem;
   font-weight: 800;
   text-align: center;

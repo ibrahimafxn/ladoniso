@@ -1,5 +1,10 @@
+import { ResponsablesLiesModule } from './responsables-lies.module';
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import {
+  DossierScolarite,
+  DossierScolariteSchema,
+} from '../inscriptions/dossier-scolarite.schema';
 import { FamilleService } from './famille.service';
 import { EnseignantsImportService } from './enseignants-import.service';
 import { ParentProfileService } from './parent-profile.service';
@@ -19,9 +24,11 @@ import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
+    ResponsablesLiesModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       { name: User.name, schema: UserSchema },
+      { name: DossierScolarite.name, schema: DossierScolariteSchema },
     ]),
     CryptoModule,
     LogsModule,

@@ -61,6 +61,22 @@ interface FichierDepose {
   size?: number;
 }
 
+export function assertFichierValide(fichier: FichierDepose | undefined) {
+  if (!fichier?.buffer?.length) {
+    throw new BadRequestException('Aucun fichier reçu.');
+  }
+  if (!MIMES_PIECE_ACCEPTES.includes(fichier.mimetype)) {
+    throw new BadRequestException(
+      'Format accepté : photo (JPEG, PNG, WebP, HEIC) ou PDF.',
+    );
+  }
+  if (fichier.buffer.length > TAILLE_MAX_PIECE_OCTETS) {
+    throw new BadRequestException(
+      `Fichier trop volumineux (max ${Math.floor(TAILLE_MAX_PIECE_OCTETS / (1024 * 1024))} Mo).`,
+    );
+  }
+}
+
 /**
  * Vue structurelle d'une pièce, commune au document Mongoose et à son
  * équivalent `lean()`. Sans elle, chaque appelant devait transtyper en
@@ -325,7 +341,11 @@ export class PiecesService {
     responsables?: Array<{ prenom?: string; nom?: string }>;
     personnesAutorisees?: Array<{ nomComplet: string }>;
   }): Promise<{ ajoutees: number; retirees: number; realignees: number }> {
-    const { creees } = await this.genererPourDossier(dossier);
+    const { creees, echecs } = await this.genererPourDossier(dossier);
+    if (echecs > 0)
+      throw new ServiceUnavailableException(
+        'Le référentiel documentaire est incomplet. Réessayez sa synchronisation avant d’inscrire.',
+      );
 
     const attendues = await this.attenduesPour(dossier);
     const parCle = new Map(attendues.map((a) => [clePiece(a), a]));
@@ -581,7 +601,12 @@ export class PiecesService {
         eleveId: dossier.eleveId,
         code: attendue.code,
         statut: { $in: ['VALIDEE', 'REPORTEE'] },
-        anneeScol: { $ne: dossier.anneeScol },
+        anneeScol: { $lt: dossier.anneeScol },
+        'rattacheA.type': attendue.rattacheA.type,
+        'rattacheA.index': attendue.rattacheA.index,
+        ...(attendue.rattacheA.libelle
+          ? { 'rattacheA.libelle': attendue.rattacheA.libelle }
+          : {}),
       })
       .sort({ anneeScol: -1 })
       .lean()
@@ -687,7 +712,7 @@ export class PiecesService {
     fichier: FichierDepose,
     acteur: string,
   ) {
-    this.assertFichierValide(fichier);
+    assertFichierValide(fichier);
 
     if (piece.statut === 'VALIDEE') {
       throw new BadRequestException(
@@ -842,17 +867,32 @@ export class PiecesService {
       : dossier.statut === 'SOUMIS' || dossier.statut === 'EN_INSTRUCTION';
 
     if (doitBouger && transitionAutorisee(dossier.statut, cible)) {
-      dossier.historique.push({
-        de: dossier.statut,
-        vers: cible,
-        par: 'système (complétude des pièces)',
-        motif: evaluation.complet
-          ? null
-          : `Pièces manquantes : ${evaluation.manquantes.join(', ')}`,
-        le: new Date(),
-      });
+      const resultat = await this.dossierModel
+        .updateOne(
+          { _id: dossier._id, statut: dossier.statut },
+          {
+            $set: { statut: cible },
+            $push: {
+              historique: {
+                de: dossier.statut,
+                vers: cible,
+                par: 'système (complétude des pièces)',
+                motif: evaluation.complet
+                  ? null
+                  : `Pièces manquantes : ${evaluation.manquantes.join(', ')}`,
+                le: new Date(),
+              },
+            },
+          },
+        )
+        .exec();
+      if (resultat.matchedCount !== 1)
+        return {
+          ...evaluation,
+          statutDossier: (await this.dossierModel.findById(dossierId).exec())
+            ?.statut,
+        };
       dossier.statut = cible;
-      await dossier.save();
 
       // C'est ICI que la bascule se produit vraiment : la direction refuse ou
       // valide une pièce, et l'état suit. Ne notifier que depuis
@@ -1088,22 +1128,6 @@ export class PiecesService {
       rattacheA: piece.rattacheA ?? null,
       reportee: piece.statut === 'REPORTEE',
     };
-  }
-
-  private assertFichierValide(fichier: FichierDepose | undefined) {
-    if (!fichier?.buffer?.length) {
-      throw new BadRequestException('Aucun fichier reçu.');
-    }
-    if (!MIMES_PIECE_ACCEPTES.includes(fichier.mimetype)) {
-      throw new BadRequestException(
-        'Format accepté : photo (JPEG, PNG, WebP, HEIC) ou PDF.',
-      );
-    }
-    if (fichier.buffer.length > TAILLE_MAX_PIECE_OCTETS) {
-      throw new BadRequestException(
-        `Fichier trop volumineux (max ${Math.floor(TAILLE_MAX_PIECE_OCTETS / (1024 * 1024))} Mo).`,
-      );
-    }
   }
 
   /**

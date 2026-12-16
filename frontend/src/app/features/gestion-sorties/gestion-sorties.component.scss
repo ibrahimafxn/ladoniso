@@ -98,9 +98,9 @@
   min-height: 2.55rem;
   padding: 0.55rem 1.1rem;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
-  background: rgba(255, 255, 255, 0.92);
-  color: #064e3b;
+  border: 1.5px solid var(--dark-border, rgba(255, 255, 255, 0.88));
+  background: var(--dark-surface, rgba(255, 255, 255, 0.92));
+  color: var(--dark-success, #064e3b);
   font-size: 0.82rem;
   font-weight: 900;
   cursor: pointer;
@@ -108,21 +108,21 @@
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
 
   &--active {
-    background: #ffffff;
-    border-color: #ffffff;
-    color: #047857;
+    background: var(--dark-surface, #ffffff);
+    border-color: var(--dark-border, #ffffff);
+    color: var(--dark-success, #047857);
     box-shadow: 0 12px 28px rgba(4, 120, 87, 0.22);
   }
   &:not(.gs-tab--active):hover {
-    background: #ffffff;
-    color: #065f46;
+    background: var(--dark-surface, #ffffff);
+    color: var(--dark-success, #065f46);
   }
 }
 
 :host-context(.app-body--ladoniso-school) .gs-tab {
   border-color: rgba(255, 214, 0, 0.34);
-  background: rgba(255, 253, 244, 0.96);
-  color: #171717;
+  background: var(--dark-raised, rgba(255, 253, 244, 0.96));
+  color: var(--dark-text, #171717);
 }
 
 :host-context(.app-body--ladoniso-school) .gs-tab--active {
@@ -133,12 +133,12 @@
 }
 
 :host-context(.app-body--ladoniso-school) .gs-tab-niveau {
-  color: #b5000a;
+  color: var(--dark-danger, #b5000a);
 }
 
 .gs-tab-niveau {
   font-size: 0.68rem;
-  color: #0f766e;
+  color: var(--dark-success, #0f766e);
   font-weight: 900;
   opacity: 1;
 }
@@ -154,7 +154,7 @@
 }
 
 .gs-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--op-radius);
   box-shadow: var(--op-shadow);
   overflow: hidden;
@@ -169,11 +169,11 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+  background: linear-gradient(135deg, var(--dark-raised, #f0fdfa) 0%, var(--dark-success-bg, #ccfbf1) 100%);
   border-bottom: 1px solid rgba(13, 148, 136, 0.12);
 
   &--fille {
-    background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+    background: linear-gradient(135deg, var(--dark-raised, #fdf2f8) 0%, var(--dark-violet-bg, #fce7f3) 100%);
   }
 }
 
@@ -182,7 +182,7 @@
   height: 44px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.8);
+  border: 2px solid var(--dark-border, rgba(255, 255, 255, 0.8));
   flex-shrink: 0;
 }
 
@@ -318,7 +318,7 @@
 .gs-skeleton-card {
   height: 180px;
   border-radius: var(--op-radius);
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--dark-raised, #f0f0f0) 25%, var(--dark-surface, #e8e8e8) 50%, var(--dark-raised, #f0f0f0) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
@@ -335,7 +335,7 @@
 .gs-personne-skeleton {
   height: 46px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--dark-raised, #f0f0f0) 25%, var(--dark-surface, #e8e8e8) 50%, var(--dark-raised, #f0f0f0) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
@@ -353,10 +353,10 @@
   max-width: var(--page-max-width-narrow);
   margin: 0.75rem auto;
   padding: 0.75rem 1rem;
-  background: #fee2e2;
-  border: 1px solid #fecaca;
+  background: var(--dark-danger-bg, #fee2e2);
+  border: 1px solid var(--dark-danger-border, #fecaca);
   border-radius: var(--op-radius);
-  color: #991b1b;
+  color: var(--dark-danger, #991b1b);
   font-size: 0.85rem;
   font-weight: 600;
 }

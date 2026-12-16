@@ -2311,6 +2311,27 @@ describe('AppController (e2e)', () => {
       expect(Array.isArray(res.body)).toBe(true);
     });
 
+    it('limite la création à l’année active même avec une grille publiée pour la suivante', async () => {
+      const auth = 'Bearer ' + makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: true, ecoleId: secEcoleId.toHexString(),
+      });
+      const client = request(app.getHttpServer());
+      for (const anneeScol of ['2025-2026', '2026-2027']) {
+        await client.post('/api/v1/frais/grilles/ladoniso-maj-juin-2026')
+          .set('Authorization', auth).send({ anneeScol, publier: true }).expect(201);
+      }
+      const { body } = await client.get('/api/v1/sections/preparation').set('Authorization',auth).expect(200);
+      expect(body.active).toBe('2025-2026');
+      expect(body.tarifs.find((t: {niveau: string}) => t.niveau === 'TPS')).toMatchObject({ version: 1, inscription: 120000 });
+      const classe = { nom: 'TPS A', niveau: 'TPS', capacite: 25 };
+      await client.post('/api/v1/sections').set('Authorization',auth)
+        .send({ ...classe, anneeScol: '2026-2027' }).expect(400);
+      await client.post('/api/v1/sections').set('Authorization',auth)
+        .send({ ...classe, anneeScol: body.active }).expect(201);
+      const liste = await client.get('/api/v1/sections').set('Authorization',auth).expect(200);
+      expect(liste.body).toMatchObject([{ ...classe, anneeScol: body.active }]);
+    });
+
     it('POST /api/v1/sections crée une section', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], {
         mfaVerified: true,
@@ -2534,6 +2555,7 @@ describe('AppController (e2e)', () => {
 
     afterEach(async () => {
       await sectionModel.deleteMany({ ecoleId: insEcoleId });
+      await schoolModel.deleteOne({ _id: insEcoleId });
     });
 
     it('POST /api/v1/inscriptions retourne 401 sans token', () => {
@@ -2580,6 +2602,10 @@ describe('AppController (e2e)', () => {
     });
 
     it('une seule inscription concurrente prend la dernière place', async () => {
+      await schoolModel.create({
+        _id: insEcoleId, slug: 'inscriptions-e2e', nom: 'Inscriptions', ville: 'Abidjan', adminEmail: 'inscriptions@e2e.test',
+        anneeScolaireActive: '2025-2026',
+      });
       const section = await sectionModel.create({
         ecoleId: insEcoleId,
         nom: 'PS concurrence',

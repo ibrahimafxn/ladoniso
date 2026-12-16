@@ -6,8 +6,9 @@ import { ParentDashboardComponent } from './parent-dashboard.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
-import { AgendaApiService } from '../../core/services/agenda-api.service';
-import { MessagesApiService } from '../../core/services/messages-api.service';
+import { FraisApiService } from '../../core/services/frais-api.service';
+import { PreferencesService } from '../../core/services/preferences.service';
+import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { ParentApiService, ParentSummary } from '../../core/services/parent-api.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
@@ -113,6 +114,21 @@ function makeSummary(child: Eleve, patch: Partial<ParentSummary> = {}): ParentSu
 }
 
 describe('ParentDashboardComponent', () => {
+  // jsdom n'a pas de viewport. Les blocs différés restent hors écran pendant ces tests.
+  const observer = globalThis.IntersectionObserver;
+  beforeAll(() => {
+    if (!observer) {
+      globalThis.IntersectionObserver = jest.fn().mockImplementation(() => ({
+        observe: jest.fn(),
+        unobserve: jest.fn(),
+        disconnect: jest.fn(),
+      }));
+    }
+  });
+  afterAll(() => {
+    if (!observer) Reflect.deleteProperty(globalThis, 'IntersectionObserver');
+  });
+
   let fixture: ComponentFixture<ParentDashboardComponent>;
   let elevesApi: { getEleves: jest.Mock };
   let parentApi: { getSummary: jest.Mock; getBilanSemaine: jest.Mock };
@@ -195,10 +211,13 @@ describe('ParentDashboardComponent', () => {
           provide: SectionsApiService,
           useValue: { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) },
         },
-        { provide: AgendaApiService, useValue: { getByEcole: jest.fn().mockReturnValue(of([])) } },
         {
-          provide: MessagesApiService,
-          useValue: { countUnread: jest.fn().mockReturnValue(of({ nonLus: 0 })) },
+          provide: FraisApiService,
+          useValue: { listPaiementsEleve: jest.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: UnreadMessagesService,
+          useValue: { count: signal(0) },
         },
         { provide: ParentApiService, useValue: parentApi },
         { provide: PresencesApiService, useValue: presencesApi },
@@ -220,6 +239,52 @@ describe('ParentDashboardComponent', () => {
     jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
 
+  it('indique le retard du jour sans convertir la présence en absence', () => {
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    const component = fixture.componentInstance;
+    component.selectedChildSummary.set(
+      makeSummary(ENFANTS[0], {
+        todayPresence: {
+          status: 'present',
+          updatedAt: null,
+          records: [
+            {
+              _id: 'record',
+              eleveId: ENFANTS[0]._id,
+              ecoleId: USER.ecoleId,
+              date: '2026-05-22',
+              session: 'matin',
+              statut: 'present',
+              enRetard: true,
+              saisiPar: 'teacher',
+            },
+          ],
+        },
+      }),
+    );
+    expect(component.todayPresenceLabel()).toBe('presences.enRetard');
+    expect(component.todayPresenceClass()).toBe('present');
+  });
+
+  it('ne charge les données de la vue classique que si elle est affichée', () => {
+    const preferences = TestBed.inject(PreferencesService).preferences;
+    preferences.update((p) => ({ ...p, palette: 'aurore' }));
+    const sections = TestBed.inject(SectionsApiService).getByEcole;
+    const animations = TestBed.inject(AnimationsApiService).getByEcole;
+    const paiements = TestBed.inject(FraisApiService).listPaiementsEleve;
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    expect(sections).not.toHaveBeenCalled();
+    expect(animations).not.toHaveBeenCalled();
+    expect(paiements).not.toHaveBeenCalled();
+    fixture.componentInstance.selectChild('child-b');
+    preferences.update((p) => ({ ...p, palette: 'ivoire' }));
+    fixture.detectChanges();
+    expect(sections).toHaveBeenCalledTimes(1);
+    expect(animations).toHaveBeenCalledTimes(1);
+    expect(paiements).toHaveBeenCalledWith('child-b');
+  });
+
   it('affiche le skeleton pendant le chargement initial', () => {
     const enfants$ = new Subject<Eleve[]>();
     elevesApi.getEleves.mockReturnValue(enfants$.asObservable());
@@ -228,6 +293,16 @@ describe('ParentDashboardComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('.p-skeleton').length).toBeGreaterThan(0);
+  });
+
+  it('affiche l’enfant sans attendre les classes ni précharger la fratrie avant son résumé', () => {
+    jest.spyOn(TestBed.inject(SectionsApiService), 'getByEcole').mockReturnValue(NEVER);
+    parentApi.getSummary.mockReturnValue(NEVER);
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.loading()).toBe(false);
+    expect(fixture.componentInstance.selectedChildId()).toBe('child-a');
+    expect(parentApi.getSummary).toHaveBeenCalledTimes(1);
   });
 
   it('restaure l’enfant sélectionné et charge son résumé', () => {
@@ -354,6 +429,39 @@ describe('ParentDashboardComponent', () => {
 
     expect(component.selectedChildId()).toBe('child-b');
     expect(component.absenceSuccess()).toBeNull();
+  });
+
+  it('préserve le nouveau brouillon après un aller-retour entre enfants', () => {
+    const submit = new Subject<unknown>();
+    presencesApi.declarerAbsenceJustifiee.mockReturnValue(submit);
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.absenceNote.set('Justification');
+    page.absenceSession.set('apres_midi');
+    page.submitAbsenceJustification();
+    page.selectChild('child-b');
+    expect(page.absenceSession()).toBe('matin');
+    page.selectChild('child-a');
+    page.absenceNote.set('Autre demande');
+    submit.next({});
+    submit.complete();
+    expect(page.absenceNote()).toBe('Autre demande');
+    expect(page.absenceSuccess()).toBeNull();
+    expect(page.absenceLoading()).toBe(false);
+  });
+
+  it('masque les indicateurs sans résumé et annule la lecture de l’ancien enfant', () => {
+    const pending = new Subject<ParentSummary>();
+    parentApi.getSummary.mockReturnValueOnce(pending);
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.p-month-stats')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.p-today-status')).toBeNull();
+    expect(parentApi.getSummary).toHaveBeenCalledTimes(1);
+    fixture.componentInstance.selectChild('child-b');
+    expect(pending.observed).toBe(false);
+    expect(fixture.componentInstance.selectedChildSummary()?.eleve._id).toBe('child-b');
   });
 
   it('compte cantine comme présence effective et justifié comme absence dans les KPI parent', () => {

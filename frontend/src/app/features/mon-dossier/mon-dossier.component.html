@@ -119,9 +119,9 @@
       [attr.data-du]="versementAttendu() ? 'oui' : 'non'"
     >
       <h2>Frais d’inscription</h2>
-      @if (d.financier.montantAttendu; as attendu) {
+      @if (d.financier.montantAttendu != null) {
         <p class="md-montant">
-          Montant attendu : <strong>{{ attendu | number: '1.0-0' }} FCFA</strong>
+          Montant attendu : <strong>{{ d.financier.montantAttendu | number: '1.0-0' }} FCFA</strong>
         </p>
       }
 
@@ -139,15 +139,23 @@
             <strong>{{ d.financier.resteAPayer | number: '1.0-0' }} FCFA</strong>
           </p>
         }
-      } @else {
-        <p class="md-paiement-du">
-          Le premier versement des frais d’inscription n’a pas encore été enregistré.
-        </p>
+      } @else if (d.financier.montantAttendu === 0) {
+        <p class="md-paiement-ok">Aucun versement requis.</p>
+      } @else if (!d.inscrit && d.statut !== 'REFUSE' && d.statut !== 'ANNULE') {
+        @for (preuve of d.financier.justificatifs ?? []; track $index) {
+          <p class="md-help">
+            {{ preuve.deposeLe | date: 'dd/MM/yyyy' }} ·
+            @if (preuve.motifRefus) {
+              Preuve refusée. {{ preuve.motifRefus }}
+            } @else {
+              Preuve reçue, en attente de vérification par l’école.
+            }
+          </p>
+        }
         <p class="md-help">
-          Réglez-le auprès de la direction : votre dossier restera incomplet tant qu’il n’aura pas
-          été reçu. L’école enregistrera le versement elle-même, et il apparaîtra ici.
+          L’école doit confirmer un premier versement, même partiel, avant l’inscription. Si vous
+          avez envoyé une preuve, attendez son contrôle avant de payer à nouveau.
         </p>
-
         <div class="md-justificatif">
           <p class="md-justificatif-hint">
             Vous avez déjà effectué un virement ou un paiement mobile ? Envoyez une preuve (photo du
@@ -156,7 +164,7 @@
           <input
             #inputJustificatif
             type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
             class="md-justificatif-input"
             (change)="soumettreJustificatif($event)"
           />

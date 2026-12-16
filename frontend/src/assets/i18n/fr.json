@@ -78,6 +78,7 @@
     "pilotageStatmen": "Pilotage & STATMEN",
     "alerteDecrochage": "Alerte décrochage",
     "registreIa": "Registre IA",
+    "grillesTarifaires": "Grilles tarifaires",
     "fraisScolaires": "Frais scolaires",
     "paiementMobile": "Paiement mobile",
     "abonnement": "Abonnement",
@@ -86,6 +87,9 @@
     "bulletinsCompetences": "Bulletins de compétences"
   },
   "common": {
+    "retry": "Réessayer",
+    "loadFailed": "Impossible de charger toutes les données.",
+    "showMore": "Afficher la suite",
     "loading": "Chargement…",
     "error": "Une erreur est survenue",
     "save": "Enregistrer",
@@ -194,6 +198,7 @@
     "serviceNotifPrefs": "Préférences de notifications"
   },
   "presences": {
+    "enRetard": "En retard",
     "title": "Présences",
     "present": "Présent",
     "absent": "Absent",
@@ -1185,6 +1190,8 @@
     "aucunEnfant": "Aucun enfant associé à votre compte."
   },
   "parentDashboard": {
+    "extraDescription": "Clubs, ateliers, horaires et encadrants.",
+    "telechargerDossier": "Télécharger le dossier",
     "mesEnfants": "Mes enfants",
     "aucunEnfant": "Aucun enfant associé à votre compte. Contactez l'école.",
     "dossier": "Dossier",
@@ -1465,8 +1472,7 @@
     "appreciations": "Appréciations reçues",
     "humeurs": "Baromètre des humeurs",
     "humeurCaption": "Sur {{ n }} comptes rendus journaliers",
-    "progressionDomaines": "Progression par domaine",
-    "anneeLabel": "🎒 2025 — 2026"
+    "progressionDomaines": "Progression par domaine"
   },
   "login": {
     "titre": "Connexion",
@@ -3133,6 +3139,8 @@
     }
   },
   "mesPaiements": {
+    "tarifIndisponible": "Tarification indisponible.",
+    "historiqueIndisponible": "Historique indisponible.",
     "titre": "Paiements",
     "mesPaiements": "Mes paiements",
     "sousTitre": "Frais de scolarité — Orange Money · MTN · Wave · Moov",
@@ -3472,11 +3480,23 @@
     "succesSupprime": "Post supprimé.",
     "erreurSupprimer": "Impossible de supprimer le post."
   },
+  "schoolAlert": {
+    "bulletin": "Annoncer le bulletin",
+    "appel": "Relancer l’enseignant",
+    "bulletinDetail": "Les parents rattachés seront invités à consulter le bulletin annuel. Cette action ne modifie pas les résultats.",
+    "appelDetail": "L’enseignant affecté à cette classe recevra un rappel si l’appel du jour reste incomplet.",
+    "preference": "Chaque destinataire est prévenu une seule fois, selon ses préférences.",
+    "send": "Confirmer",
+    "processed": "Demande traitée",
+    "bulletinUnavailable": "Vérifiez l’année scolaire, le contenu du bulletin et les liens familiaux.",
+    "appelUnavailable": "L’appel est déjà complet ou la classe ne peut plus être relancée.",
+    "error": "Envoi impossible. Vérifiez la connexion et réessayez."
+  },
   "notificationSettings": {
-    "sousTitre": "Choisissez ce qui déclenche une notification",
+    "sousTitre": "Les catégories s’appliquent à l’application et aux notifications push. Les SMS et e-mails sont gérés séparément.",
     "pushAria": "Notifications push sur ce téléphone",
     "ceTelephone": "Ce téléphone",
-    "pushTexte": "Recevez les absences, messages, vocaux et aides maison même quand DONISO n'est pas ouvert.",
+    "pushTexte": "Recevez les alertes choisies sur cet appareil, même lorsque Donisô est fermé.",
     "activation": "Activation...",
     "activerTelephone": "Activer sur ce téléphone",
     "desactiverAppareil": "Désactiver cet appareil",
@@ -3486,12 +3506,13 @@
     "errPrefs": "Préférences indisponibles.",
     "errModif": "Modification non enregistrée.",
     "pushDesactivees": "Notifications désactivées sur cet appareil.",
-    "errDesactivation": "Désactivation impossible pour le moment.",
+    "errDesactivation": "Désactivation incomplète. Réessayez une fois connecté.",
     "pushStatuts": {
       "granted": "Activées sur cet appareil",
       "denied": "Bloquées par le téléphone",
       "default": "Non activées",
-      "unsupported": "Non supportées sur cet appareil"
+      "unsupported": "Non supportées sur cet appareil",
+      "pendingRemoval": "Désactivation à terminer"
     },
     "items": {
       "presence": {
@@ -3500,31 +3521,31 @@
       },
       "absence": {
         "label": "Absences",
-        "detail": "Absence ou retard signalé par l'école"
+        "detail": "Absence, retard ou réponse à un justificatif"
       },
       "photo": {
         "label": "Photos",
-        "detail": "Nouvelle photo ou vidéo ajoutée"
+        "detail": "Nouvelles photos de la galerie et du journal de vie"
       },
       "message": {
         "label": "Messages",
-        "detail": "Message reçu depuis l'école"
+        "detail": "Messages écrits et vocaux reçus"
       },
       "evenement": {
         "label": "Événements",
-        "detail": "Rappel ou ajout au calendrier"
+        "detail": "Nouvel événement publié dans l’agenda"
       },
       "devoir": {
         "label": "Devoirs",
-        "detail": "Activité à faire à la maison"
+        "detail": "Activité publiée dans Aide à la maison"
       },
       "bulletin": {
         "label": "Bulletins",
-        "detail": "Publication ou validation d'un bulletin"
+        "detail": "Disponibilité du bulletin annuel annoncée par la direction"
       },
       "paiement": {
         "label": "Paiements",
-        "detail": "Échéance, confirmation ou retard de paiement"
+        "detail": "Confirmation d’un paiement"
       },
       "securite": {
         "label": "Sécurité",
@@ -3532,13 +3553,22 @@
       },
       "administratif": {
         "label": "Administratif",
-        "detail": "Validation, export, compte ou consentement à traiter"
+        "detail": "Inscriptions, validations et rappels d’appel"
       },
       "institutionnel": {
         "label": "Institutionnel",
         "detail": "Rapports, SIGE et alertes agrégées"
+      },
+      "acquis": {
+        "label": "Acquis",
+        "detail": "Nouvelle compétence acquise par votre enfant"
       }
-    }
+    },
+    "available": "Disponibles pour votre profil",
+    "upcoming": "En préparation",
+    "upcomingDetail": "Vous pouvez enregistrer vos choix dès maintenant. Ces catégories n’envoient pas encore d’alertes.",
+    "permissionHelp": "Vérifiez les autorisations de notification de votre navigateur ou de votre téléphone.",
+    "activationFailed": "Activation impossible. Vérifiez la connexion et les autorisations."
   },
   "ews": {
     "eyebrow": "RÉUSSITE SCOLAIRE — ALERTE PRÉCOCE",

@@ -1,4 +1,4 @@
-<div class="page-container np-page pc-page">
+<div data-school-surface="page" class="page-container np-page pc-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
       <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
@@ -7,17 +7,13 @@
     </div>
   </header>
 
-  <section class="pc-hero">
+  <section data-school-surface="hero" class="pc-hero">
     <span class="pc-hero__kicker">Historique repas</span>
     <h1>{{ selectedChild()?.prenom || 'Votre enfant' }}</h1>
-    <p>Repas declares depuis le {{ formatDate(startDate) }}.</p>
+    <p>Repas déclarés depuis le {{ formatDate(startDate) }}.</p>
   </section>
 
   <main class="pc-content">
-    @if (error()) {
-      <div class="pc-error">{{ error() }}</div>
-    }
-
     @if (enfants().length > 1) {
       <label class="pc-child-select">
         <span>Enfant</span>
@@ -29,45 +25,64 @@
       </label>
     }
 
-    <section class="pc-stats">
-      <article>
-        <strong>{{ stats().total }}</strong>
-        <span>repas suivis</span>
-      </article>
-      <article>
-        <strong>{{ stats().tout + stats().bien }}</strong>
-        <span>bien ou tout mange</span>
-      </article>
-      <article>
-        <strong>{{ stats().peu + stats().rien }}</strong>
-        <span>a surveiller</span>
-      </article>
-    </section>
-
-    @if (loading()) {
-      <p class="pc-loading">Chargement de l'historique...</p>
-    } @else if (cantineEntries().length === 0) {
-      <section class="pc-empty">
-        <strong>Aucun repas renseigne</strong>
-        <span>L'historique cantine apparaitra ici des qu'un repas sera saisi.</span>
-      </section>
+    @if (error()) {
+      <div role="alert" class="pc-error">
+        {{ error() }}
+        <button
+          class="np-btn"
+          (click)="selectedChildId() ? loadHistory(selectedChildId()) : loadChildren()"
+        >
+          {{ ts.t('common.retry') }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="pc-loading">{{ ts.t('common.loading') }}</p>
+    } @else if (!enfants().length) {
+      <p class="pc-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
     } @else {
-      <section class="pc-list">
-        @for (entry of cantineEntries(); track entry._id) {
-          <article class="pc-meal pc-meal--{{ repasClass(entry.repas) }}">
-            <div class="pc-meal__date">
-              <span>{{ formatDate(entry.date) }}</span>
-              <strong>{{ repasLabel(entry.repas) }}</strong>
-            </div>
-            <div class="pc-meal__body">
-              <h2>{{ menuLabel(entry) }}</h2>
-              @if (entry.commentaire) {
-                <p>{{ entry.commentaire }}</p>
-              }
-            </div>
-          </article>
-        }
+      <section class="pc-stats">
+        <article>
+          <strong>{{ stats().total }}</strong>
+          <span>repas suivis</span>
+        </article>
+        <article>
+          <strong>{{ stats().tout + stats().bien }}</strong>
+          <span>bien ou tout mangé</span>
+        </article>
+        <article>
+          <strong>{{ stats().peu + stats().rien }}</strong>
+          <span>à surveiller</span>
+        </article>
       </section>
+
+      @if (cantineEntries().length === 0) {
+        <section class="pc-empty">
+          <strong>Aucun repas renseigné</strong>
+          <span>L'historique cantine apparaîtra ici dès qu'un repas sera saisi.</span>
+        </section>
+      } @else {
+        <section class="pc-list">
+          @for (entry of cantineEntries().slice(0, visibleCount()); track entry._id) {
+            <article class="pc-meal pc-meal--{{ repasClass(entry.repas) }}">
+              <div class="pc-meal__date">
+                <span>{{ formatDate(entry.date) }}</span>
+                <strong>{{ repasLabel(entry.repas) }}</strong>
+              </div>
+              <div class="pc-meal__body">
+                <h2>{{ menuLabel(entry) }}</h2>
+                @if (entry.commentaire) {
+                  <p>{{ entry.commentaire }}</p>
+                }
+              </div>
+            </article>
+          }
+        </section>
+        @if (visibleCount() < cantineEntries().length) {
+          <button class="np-btn" (click)="visibleCount.set(visibleCount() + 15)">
+            {{ ts.t('common.showMore') }}
+          </button>
+        }
+      }
     }
   </main>
 </div>

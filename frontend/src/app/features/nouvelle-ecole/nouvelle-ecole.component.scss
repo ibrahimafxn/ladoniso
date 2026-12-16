@@ -3,36 +3,36 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  background: #f8f6ef;
+  background: var(--dark-raised, #f8f6ef);
   min-height: 100vh;
 }
 
 .hero {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 12px;
   border-left: 4px solid #1b5e20;
   padding: 1.3rem 1.6rem;
 
   .eyebrow {
     font-size: 0.74rem;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
     letter-spacing: 0.08em;
     font-weight: 700;
   }
   h1 {
     margin: 0.3rem 0 0.5rem;
-    color: #1b5e20;
+    color: var(--dark-success, #1b5e20);
   }
   .sous-titre {
     margin: 0;
-    color: #3e2723;
+    color: var(--dark-text, #3e2723);
     line-height: 1.5;
     max-width: 70ch;
   }
 }
 
 .req-mark {
-  color: #c62828;
+  color: var(--dark-danger, #c62828);
   font-weight: 700;
 }
 
@@ -41,21 +41,21 @@
   border-radius: 8px;
   font-weight: 600;
   &-error {
-    background: #ffebee;
-    color: #c62828;
+    background: var(--dark-danger-bg, #ffebee);
+    color: var(--dark-danger, #c62828);
     border-left: 4px solid #c62828;
   }
   &-success {
-    background: #e8f5e9;
-    color: #1b5e20;
+    background: var(--dark-success-bg, #e8f5e9);
+    color: var(--dark-success, #1b5e20);
     border-left: 4px solid #1b5e20;
   }
 }
 
 .form-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: 10px;
-  border: 1px solid #e3dcc6;
+  border: 1px solid var(--dark-warning-border, #e3dcc6);
   padding: 1.4rem 1.6rem;
   display: flex;
   flex-direction: column;
@@ -63,7 +63,7 @@
 }
 
 fieldset {
-  border: 1px solid #e3dcc6;
+  border: 1px solid var(--dark-warning-border, #e3dcc6);
   border-radius: 8px;
   padding: 1rem 1.2rem 1.2rem;
   margin: 0;
@@ -71,7 +71,7 @@ fieldset {
   legend {
     padding: 0 0.5rem;
     font-weight: 700;
-    color: #1b5e20;
+    color: var(--dark-success, #1b5e20);
     font-size: 0.95rem;
   }
 }
@@ -97,7 +97,7 @@ fieldset {
 
   span {
     font-size: 0.85rem;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
     font-weight: 600;
   }
 
@@ -106,7 +106,7 @@ fieldset {
     padding: 0.55rem 0.7rem;
     border: 1px solid #c8b97b;
     border-radius: 6px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     font-size: 0.95rem;
     &:focus {
       outline: none;
@@ -116,7 +116,7 @@ fieldset {
   }
 
   .err {
-    color: #c62828;
+    color: var(--dark-danger, #c62828);
     font-size: 0.78rem;
     font-weight: 600;
   }
@@ -125,27 +125,27 @@ fieldset {
 .hint {
   margin: 0.8rem 0 0;
   font-size: 0.84rem;
-  color: #5d4037;
+  color: var(--dark-text, #5d4037);
   line-height: 1.5;
   code {
-    background: #f0e9d6;
+    background: var(--dark-warning-bg, #f0e9d6);
     padding: 0.1rem 0.4rem;
     border-radius: 4px;
     font-size: 0.8rem;
   }
 
   &.hint-warn {
-    background: #fff8e1;
+    background: var(--dark-warning-bg, #fff8e1);
     border-left: 3px solid #f9a825;
     border-radius: 6px;
     padding: 0.55rem 0.8rem;
-    color: #ad6800;
+    color: var(--dark-warning, #ad6800);
   }
 }
 
 .hint-inline {
   font-size: 0.78rem;
-  color: #5d4037;
+  color: var(--dark-text, #5d4037);
   line-height: 1.4;
 }
 
@@ -163,9 +163,9 @@ fieldset {
   align-items: center;
   min-height: 56px;
   padding: 0.75rem;
-  border: 1px solid #e3dcc6;
+  border: 1px solid var(--dark-warning-border, #e3dcc6);
   border-radius: 8px;
-  background: #fffdf8;
+  background: var(--dark-raised, #fffdf8);
   cursor: pointer;
 
   input {
@@ -180,14 +180,14 @@ fieldset {
   }
 
   strong {
-    color: #1b5e20;
+    color: var(--dark-success, #1b5e20);
     font-size: 0.9rem;
     line-height: 1.25;
   }
 
   small {
     margin-top: 0.15rem;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
     font-size: 0.78rem;
     line-height: 1.35;
   }
@@ -220,10 +220,10 @@ fieldset {
   flex: none;
   min-height: 44px;
   padding: 0.65rem 1rem;
-  border: 1px solid #93c5fd;
+  border: 1px solid var(--dark-info-border, #93c5fd);
   border-radius: 8px;
-  background: #eff6ff;
-  color: #0d47a1;
+  background: var(--dark-info-bg, #eff6ff);
+  color: var(--dark-info, #0d47a1);
   cursor: pointer;
   font-weight: 700;
 
@@ -235,7 +235,7 @@ fieldset {
 
 .geo-message {
   margin: 0.65rem 0 0;
-  color: #1b5e20;
+  color: var(--dark-success, #1b5e20);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -247,7 +247,7 @@ fieldset {
   margin-top: 1rem;
   cursor: pointer;
   font-weight: 600;
-  color: #1b5e20;
+  color: var(--dark-success, #1b5e20);
 
   input {
     width: 18px;
@@ -259,8 +259,8 @@ fieldset {
 .compte-admin {
   margin-top: 0.9rem;
   padding: 1rem;
-  background: #f1f8e9;
-  border: 1px solid #c5e1a5;
+  background: var(--dark-raised, #f1f8e9);
+  border: 1px solid var(--dark-success-border, #c5e1a5);
   border-radius: 8px;
 }
 
@@ -284,9 +284,9 @@ fieldset {
   .btn-ghost {
     background: transparent;
     border: 1px solid #c8b97b;
-    color: #5d4037;
+    color: var(--dark-text, #5d4037);
     &:hover:not(:disabled) {
-      background: #f0e9d6;
+      background: var(--dark-warning-bg, #f0e9d6);
     }
   }
   .btn-primary {
@@ -341,7 +341,7 @@ fieldset {
   padding: 0.6rem 0.8rem;
   border-radius: 0.6rem;
   white-space: nowrap;
-  background: #e8edf5;
+  background: var(--dark-raised, #e8edf5);
 }
 .wizard-steps .current {
   background: #162d58;
@@ -351,7 +351,7 @@ fieldset {
   display: grid;
   gap: 0.75rem;
   padding: 1rem 0;
-  border-bottom: 1px solid #dce1ea;
+  border-bottom: 1px solid var(--dark-border, #dce1ea);
 }
 .class-row label {
   display: grid;
@@ -371,7 +371,7 @@ fieldset {
 }
 .creation-summary {
   padding: 1rem;
-  border: 1px solid #dce1ea;
+  border: 1px solid var(--dark-border, #dce1ea);
   border-radius: 0.75rem;
 }
 @media (min-width: 768px) {
@@ -448,7 +448,7 @@ fieldset {
   padding: 0.7rem 0.8rem;
   min-height: 44px;
   font: inherit;
-  background: #e8edef;
+  background: var(--dark-raised, #e8edef);
   cursor: pointer;
 }
 .wizard-steps .step-link.current {
@@ -460,5 +460,5 @@ fieldset {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #155d49;
+  color: var(--dark-text, #155d49);
 }

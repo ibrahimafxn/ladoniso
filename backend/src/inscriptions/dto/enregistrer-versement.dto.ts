@@ -5,6 +5,8 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  Max,
+  Matches,
   Min,
 } from 'class-validator';
 import { MOYENS_VERSEMENT } from '../dossier-scolarite.schema';
@@ -31,8 +33,21 @@ export class EnregistrerVersementDto {
   @MaxLength(60)
   reference?: string;
 
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(4)
+  justificatifIndex?: number;
+
   /** Date d'encaissement si elle diffère du jour de la saisie. */
   @IsOptional()
   @IsISO8601()
   recuLe?: string;
+}
+
+export class RefuserJustificatifDto {
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(300)
+  motif: string;
 }

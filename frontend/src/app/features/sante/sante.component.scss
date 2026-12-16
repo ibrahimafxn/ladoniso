@@ -116,7 +116,7 @@
   &.is-with {
     background: var(--ios-blue);
     border-color: var(--ios-blue);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 
   &.is-without {
@@ -181,7 +181,7 @@
 
   &.is-active {
     background: var(--ios-blue);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 
   &:active {

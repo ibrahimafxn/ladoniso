@@ -196,7 +196,7 @@
 }
 
 :host-context(html[data-theme='dark']) .app-body--ladoniso-school {
-  --color-primary: #d81924;
+  --color-primary: #ff858b;
   --color-primary-dark: #ffb4b8;
   --color-primary-light: rgba(227, 6, 19, 0.18);
   --color-secondary: #ffd600;
@@ -496,7 +496,7 @@
  * une école peut choisir Noir & Or, JIN-A, Hills View ou un autre thème,
  * sans changer la signification visuelle des actions.
  */
-:host .app-body {
+:host-context(html:not([data-theme='dark'])) .app-body {
   --action-new-bg: linear-gradient(135deg, #16603f 0%, #f68f22 100%);
   --action-new-text: #ffffff;
   --action-new-shadow: rgba(22, 96, 63, 0.16);

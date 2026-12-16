@@ -1,3 +1,4 @@
+import { FinancesDossierService } from './finances-dossier.service';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { InscriptionsService } from './inscriptions.service';
@@ -79,6 +80,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   ],
   providers: [
     InscriptionsService,
+    FinancesDossierService,
     DossiersService,
     DossierFamillePrefillService,
     DossierAutorisationsFamilleService,

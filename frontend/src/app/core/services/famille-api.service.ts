@@ -5,6 +5,8 @@ import { environment } from '../../../environments/environment';
 export type TypeResponsable = 'pere' | 'mere' | 'tuteur';
 
 export interface ResponsableLegal {
+  emailConnexion?: string | null;
+  versionCompte?: string;
   id?: string | null;
   type: TypeResponsable;
   prenom: string;
@@ -59,7 +61,9 @@ export class FamilleApiService {
   }
 
   updateResponsables(eleveId: string, responsablesLegaux: ResponsableLegal[]) {
-    return this.http.put<ResponsableLegal[]>(this.base(eleveId), { responsablesLegaux });
+    return this.http.put<ResponsableLegal[]>(this.base(eleveId), {
+      responsablesLegaux: responsablesLegaux.map(({ emailConnexion: _connexion, ...r }) => r),
+    });
   }
 
   getParents(eleveId: string) {

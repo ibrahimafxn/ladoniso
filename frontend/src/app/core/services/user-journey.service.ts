@@ -22,7 +22,6 @@ export interface JourneyNavGroup {
 }
 
 export interface JourneyMenuOptions {
-  parentSecondaryOnly?: boolean;
   /**
    * École purement préscolaire (crèche/maternelle, ex. Ladonisô) : le menu
    * pédagogie oriente vers le bulletin de compétences (bulletins-section)
@@ -175,7 +174,7 @@ export class UserJourneyService {
 
   menuGroupsFor(roles: readonly Role[], options: JourneyMenuOptions = {}): JourneyNavGroup[] {
     if (this.hasAny(roles, INSTITUTION_ROLES)) return [];
-    if (this.has(roles, 'PARENT')) return this.parentGroups(options);
+    if (this.has(roles, 'PARENT')) return this.parentGroups();
     if (this.has(roles, 'SURVEILLANT') && !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
       return this.gateAgentGroups();
     }
@@ -231,11 +230,7 @@ export class UserJourneyService {
     return links;
   }
 
-  private parentGroups(options: JourneyMenuOptions): JourneyNavGroup[] {
-    const bulletinLink: JourneyNavLink = options.parentSecondaryOnly
-      ? { route: '/bulletin-trimestre', icon: '📄', labelKey: 'menu.bulletinTrimestriel' }
-      : { route: '/bulletins', icon: '🗂️', labelKey: 'menu.bulletins' };
-
+  private parentGroups(): JourneyNavGroup[] {
     return [
       {
         id: 'parent-vie-scolaire',
@@ -244,7 +239,9 @@ export class UserJourneyService {
         links: [
           { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
           { route: '/mon-dossier', icon: '📄', label: 'Dossier d’inscription' },
-          bulletinLink,
+          { route: '/bulletins', icon: '🗂️', labelKey: 'menu.bulletins' },
+          { route: '/parent/carnet', icon: '📘', labelKey: 'parentDashboard.carnet' },
+          { route: '/parent/cantine', icon: '🍽️', labelKey: 'aurore.serviceCantine' },
           { route: '/agenda', icon: '📅', labelKey: 'nav.agenda', badge: 'agenda' },
           { route: '/parent/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
           { route: '/parent/extra-scolaire', icon: '🏅', labelKey: 'menu.extraScolaire' },
@@ -436,6 +433,7 @@ export class UserJourneyService {
         icon: '💰',
         links: [
           { route: '/frais', icon: '💰', labelKey: 'menu.fraisScolaires' },
+          { route: '/grilles-tarifaires', icon: '🧾', labelKey: 'menu.grillesTarifaires' },
           {
             route: '/paiement-mobile-settings',
             icon: '🧡',

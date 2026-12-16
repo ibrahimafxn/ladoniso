@@ -82,7 +82,7 @@
 
 .global-loading__percent {
   min-width: 3.2rem;
-  color: color-mix(in srgb, var(--color-primary) 86%, #1f2937);
+  color: color-mix(in srgb, var(--color-primary) 86%, var(--dark-text, #1f2937));
   font-size: 0.95rem;
   font-weight: 800;
   line-height: 1;

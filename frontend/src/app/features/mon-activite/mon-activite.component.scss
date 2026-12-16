@@ -28,7 +28,7 @@
 }
 
 .ma-header {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem 1.15rem;
@@ -76,7 +76,7 @@
   min-height: 42px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   font-weight: 600;
   font-size: 0.85rem;
   color: var(--muted);
@@ -117,7 +117,7 @@
 }
 
 .ma-eleve-row {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.85rem 1rem;
@@ -145,7 +145,7 @@
   min-height: 38px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   font-weight: 600;
   font-size: 0.82rem;
   cursor: pointer;
@@ -215,7 +215,7 @@
 
 .ma-kpi-card {
   --ma-kpi-accent: var(--brand);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.85rem 1rem;
@@ -274,7 +274,7 @@
 }
 
 .ma-histo-groupe {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.85rem 1rem;

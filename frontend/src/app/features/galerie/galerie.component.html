@@ -46,7 +46,7 @@
   <!-- Segmented control mode d'affichage -->
   <section class="np-section">
     <div class="gal-segwrap">
-      <div class="np-segmented gal-view-seg">
+      <div class="np-segmented gal-view-seg" [class.gal-parent-views]="isParent()">
         <button
           data-button-action-ignore
           [class.is-active]="viewMode() === 'grille'"

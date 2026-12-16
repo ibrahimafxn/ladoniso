@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { randomInt } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { Model, Types } from 'mongoose';
-import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { Eleve, EleveDocument, TypeResponsable } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
 import { nomAffichage } from './dossier-eleve.mapper';
@@ -38,9 +38,12 @@ export interface CompteParentResultat {
   statut: StatutCompteParent;
   motDePasseTemporaire?: string;
   motif?: string;
+  aReprendre?: boolean;
 }
 
 interface ResponsableSource {
+  type?: string;
+  userId?: Types.ObjectId | string | null;
   prenom?: string | null;
   nom?: string | null;
   telephone?: string | null;
@@ -82,16 +85,83 @@ export class ComptesParentsService {
     ecoleId: Types.ObjectId;
     eleveId: Types.ObjectId;
     responsables: ResponsableSource[];
+    comptesFamille?: Types.ObjectId[];
+    dossierId?: string;
   }): Promise<CompteParentResultat[]> {
     const { ecoleId, eleveId, responsables } = params;
     const resultats: CompteParentResultat[] = [];
+    if (!responsables.length) return resultats;
+    const eleve = await this.eleveModel
+      .findOne({ _id: eleveId, ecoleId })
+      .select(
+        'parentIdsRevoques responsablesLegaux.userId responsablesLegaux.type responsablesLegaux.nom responsablesLegaux.prenom responsablesLegaux.email',
+      )
+      .lean()
+      .exec();
+    if (!eleve) throw new Error('Élève introuvable.');
+    const revoques = new Set((eleve.parentIdsRevoques ?? []).map(String));
     const dejaTraitees = new Set<string>();
+    // Sur les anciens dossiers, le compte déposant peut ne pas avoir de rôle
+    // renseigné. Une homonymie signale une ambiguïté, jamais une autorisation.
+    const sansRole = (params.comptesFamille ?? []).filter(
+      (id) => !responsables.some((r) => String(r.userId) === String(id)),
+    );
+    const suiveurs = sansRole.length
+      ? await this.userModel
+          .find({
+            _id: { $in: sansRole },
+            ecoleId: String(ecoleId),
+            roles: Role.PARENT,
+          })
+          .select('email prenom nom')
+          .lean()
+          .exec()
+      : [];
+    const normaliser = (valeur?: string | null) =>
+      valeur?.trim().toLowerCase().replace(/\s+/g, ' ') ?? '';
+    const memeIdentite = (a: ResponsableSource, b: ResponsableSource) =>
+      !!normaliser(a.nom) &&
+      !!normaliser(a.prenom) &&
+      normaliser(a.prenom) === normaliser(b.prenom) &&
+      normaliser(a.nom) === normaliser(b.nom);
 
-    for (const responsable of responsables ?? []) {
+    // Le titulaire identifié passe avant une adresse de foyer partagée,
+    // y compris si le déclarant figure en deuxième position (mère ou tuteur).
+    const ordonnes = [...responsables].sort(
+      (a, b) => Number(!!b.userId) - Number(!!a.userId),
+    );
+    for (const source of ordonnes) {
+      // La réinscription peut déjà avoir conservé le lien stable sur la fiche élève.
+      const lie = eleve.responsablesLegaux?.find(
+        (r) =>
+          r.userId &&
+          r.type === source.type &&
+          memeIdentite(r, source) &&
+          normaliser(r.email) === normaliser(source.email),
+      );
+      const responsable =
+        !source.userId && lie?.userId
+          ? { ...source, userId: lie.userId }
+          : source;
       const nomComplet = nomAffichage(responsable) || 'Responsable';
       const email = responsable.email?.trim().toLowerCase() || null;
 
-      if (!email) {
+      if (
+        !responsable.userId &&
+        !suiveurs.some((u) => normaliser(u.email) === email) &&
+        suiveurs.some((u) => memeIdentite(u, responsable))
+      ) {
+        resultats.push({
+          nomComplet,
+          email,
+          statut: 'IGNORE',
+          motif:
+            'Un compte famille de même nom suit déjà le dossier. Vérifiez son rôle dans la fiche élève avant de créer un accès.',
+        });
+        continue;
+      }
+
+      if (!email && !responsable.userId) {
         resultats.push({
           nomComplet,
           email: null,
@@ -102,19 +172,24 @@ export class ComptesParentsService {
         continue;
       }
 
-      if (dejaTraitees.has(email)) continue;
-      dejaTraitees.add(email);
+      const cle = responsable.userId ? String(responsable.userId) : email!;
+      if (dejaTraitees.has(cle)) continue;
+      dejaTraitees.add(cle);
+      if (email) dejaTraitees.add(email);
 
       try {
-        resultats.push(
-          await this.provisionnerUn(
-            ecoleId,
-            eleveId,
-            nomComplet,
-            email,
-            responsable,
-          ),
+        const resultat = await this.provisionnerUn(
+          ecoleId,
+          eleveId,
+          nomComplet,
+          email ?? '',
+          responsable,
+          revoques,
+          params.dossierId,
         );
+        resultats.push(resultat);
+        if (resultat.email)
+          dejaTraitees.add(resultat.email.trim().toLowerCase());
       } catch (erreur) {
         const message =
           erreur instanceof Error ? erreur.message : String(erreur);
@@ -125,6 +200,7 @@ export class ComptesParentsService {
           nomComplet,
           email,
           statut: 'IGNORE',
+          aReprendre: true,
           motif:
             'Le compte n’a pas pu être ouvert. Réessayez depuis la fiche élève.',
         });
@@ -140,56 +216,50 @@ export class ComptesParentsService {
     nomComplet: string,
     email: string,
     responsable: ResponsableSource,
+    revoques: Set<string>,
+    dossierId?: string,
   ): Promise<CompteParentResultat> {
-    const existant = await this.userModel
-      .findOne({ email, ecoleId: ecoleId.toString() })
-      .exec();
-
-    if (existant) {
-      // L'unicité de l'adresse est GLOBALE, pas par école : une adresse déjà
-      // prise ailleurs n'est pas forcément le même être humain, et la
-      // rattacher ouvrirait le dossier d'un enfant à un compte d'un autre
-      // établissement. On refuse, et on le dit.
-      if (existant.ecoleId !== ecoleId.toString()) {
+    const retrouver = () =>
+      this.userModel
+        .findOne({
+          ...(responsable.userId
+            ? { _id: new Types.ObjectId(responsable.userId) }
+            : { email }),
+          ecoleId: ecoleId.toString(),
+        })
+        .exec();
+    const rattacher = async (
+      compte: UserDocument,
+    ): Promise<CompteParentResultat> => {
+      if (compte.ecoleId !== String(ecoleId))
+        throw new Error('Établissement incorrect.');
+      if (revoques.has(String(compte._id))) {
         return {
           nomComplet,
           email,
           statut: 'IGNORE',
-          motif:
-            'Cette adresse est déjà utilisée par un compte d’un autre établissement.',
+          motif: 'Accès retiré par la direction.',
         };
       }
-
-      // Deuxième enfant de la même famille, ou parent qui travaille dans
-      // l'école : le compte existe, il suffit de le relier.
-      //
-      // Le rattachement passe AVANT le rôle : c'est lui qui ouvre l'accès à
-      // l'enfant, et il ne doit pas être empêché par un incident sur le
-      // compte. `updateOne` plutôt que `save()` : un compte hérité auquel il
-      // manquerait un champ requis ferait échouer la validation du document
-      // entier, pour un simple ajout de rôle.
-      const relie = await this.relierAEleve(eleveId, existant._id);
-      if (!existant.roles.includes(Role.PARENT)) {
+      if (!(await this.relierAEleve(ecoleId, eleveId, compte._id, responsable)))
+        throw new Error('Le rattachement à l’élève a échoué.');
+      if (!compte.roles.includes(Role.PARENT)) {
         await this.userModel
           .updateOne(
-            { _id: existant._id },
+            { _id: compte._id, ecoleId: String(ecoleId) },
             { $addToSet: { roles: Role.PARENT } },
           )
           .exec();
       }
+      return { nomComplet, email: compte.email, statut: 'RATTACHE' };
+    };
+    const existant = await retrouver();
+    if (existant) return rattacher(existant);
 
-      return {
-        nomComplet,
-        email,
-        statut: 'RATTACHE',
-        ...(relie
-          ? {}
-          : {
-              motif:
-                'Compte retrouvé, mais le rattachement à l’élève a échoué : à refaire depuis la fiche élève.',
-            }),
-      };
-    }
+    if (responsable.userId)
+      throw new Error(
+        'Le compte du déclarant est introuvable dans cet établissement.',
+      );
 
     const motDePasseTemporaire = this.genererMotDePasse();
     const passwordHash = await hash(motDePasseTemporaire, SALT_ROUNDS);
@@ -208,31 +278,25 @@ export class ComptesParentsService {
         // il est changé à la première connexion, comme pour tout compte
         // ouvert par un tiers.
         mustChangePassword: true,
+        dossierCreationParentId: dossierId,
       });
     } catch (erreur) {
       // Course entre deux inscriptions de fratrie traitées en même temps :
       // l'index unique tranche, et le gagnant devient le compte à relier.
-      const rejoue = await this.userModel
-        .findOne({ email, ecoleId: ecoleId.toString() })
-        .exec();
+      const rejoue = await retrouver();
       if (!rejoue) throw erreur;
-      if (rejoue.ecoleId !== ecoleId.toString()) {
-        return {
-          nomComplet,
-          email,
-          statut: 'IGNORE',
-          motif:
-            'Cette adresse est déjà utilisée par un compte d’un autre établissement.',
-        };
-      }
-      await this.relierAEleve(eleveId, rejoue._id);
-      return { nomComplet, email, statut: 'RATTACHE' };
+      return rattacher(rejoue);
     }
 
     // Le compte EXISTE désormais. Même si le rattachement échoue, il faut
     // rendre le mot de passe : il n'est stocké nulle part en clair, et le
     // taire laisserait un compte ouvert dont personne ne connaît l'accès.
-    const relie = await this.relierAEleve(eleveId, cree._id);
+    const relie = await this.relierAEleve(
+      ecoleId,
+      eleveId,
+      cree._id,
+      responsable,
+    );
 
     return {
       nomComplet,
@@ -242,6 +306,7 @@ export class ComptesParentsService {
       ...(relie
         ? {}
         : {
+            aReprendre: true,
             motif:
               'Compte ouvert, mais le rattachement à l’élève a échoué : à refaire depuis la fiche élève.',
           }),
@@ -257,14 +322,54 @@ export class ComptesParentsService {
    * plutôt que de voir tout le provisionnement basculer en échec.
    */
   private async relierAEleve(
+    ecoleId: Types.ObjectId,
     eleveId: Types.ObjectId,
     parentId: Types.ObjectId,
+    responsable: ResponsableSource,
   ): Promise<boolean> {
+    const responsableType = responsable.type;
+    const identite = {
+      type: responsableType as TypeResponsable,
+      prenom: responsable.prenom?.trim(),
+      nom: responsable.nom?.trim(),
+      $or: [{ userId: null }, { userId: parentId }],
+    };
     try {
-      await this.eleveModel
-        .updateOne({ _id: eleveId }, { $addToSet: { parentIds: parentId } })
+      const resultat = await this.eleveModel
+        .updateOne(
+          {
+            _id: eleveId,
+            ecoleId,
+            parentIdsRevoques: { $ne: parentId },
+            ...(responsableType
+              ? { responsablesLegaux: { $elemMatch: identite } }
+              : {}),
+          },
+          {
+            $addToSet: { parentIds: parentId },
+            ...(responsableType
+              ? {
+                  $set: {
+                    'responsablesLegaux.$[responsable].userId': parentId,
+                  },
+                }
+              : {}),
+          },
+          responsableType
+            ? {
+                arrayFilters: [
+                  {
+                    'responsable.type': responsableType,
+                    'responsable.prenom': identite.prenom,
+                    'responsable.nom': identite.nom,
+                    'responsable.userId': { $in: [null, parentId] },
+                  },
+                ],
+              }
+            : {},
+        )
         .exec();
-      return true;
+      return resultat.matchedCount === 1;
     } catch (erreur) {
       const message = erreur instanceof Error ? erreur.message : String(erreur);
       this.logger.warn(

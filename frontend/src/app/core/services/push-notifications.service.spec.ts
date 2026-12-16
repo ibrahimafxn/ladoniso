@@ -145,10 +145,64 @@ describe('PushNotificationsService — cycle device natif', () => {
     expect(nativePush.register).toHaveBeenCalledTimes(2);
   });
 
+  it('persiste la désactivation pour un seul compte même si la permission reste accordée', async () => {
+    await service.deactivateWebPush('user-a');
+    await service.init('user-a');
+    await service.syncForUser('user-a');
+    expect(nativePush.register).not.toHaveBeenCalled();
+    expect(await service.deviceStatus('user-a')).toBe('default');
+    await service.syncForUser('user-b');
+    expect(nativePush.register).toHaveBeenCalledTimes(1);
+  });
+
+  it('propose de réessayer après une révocation incomplète sans réinscrire le téléphone', async () => {
+    localStorage.setItem('doniso-native-fcm-token', 'token');
+    const removal = service.deactivateWebPush('user-a');
+    httpMock
+      .expectOne((req) => req.method === 'DELETE')
+      .flush({}, { status: 503, statusText: 'Offline' });
+    await expect(removal).rejects.toThrow();
+    await service.init('user-a');
+    expect(nativePush.register).not.toHaveBeenCalled();
+    expect(await service.deviceStatus('user-a')).toBe('pendingRemoval');
+    const retry = service.deactivateWebPush('user-a');
+    httpMock.expectOne((req) => req.method === 'DELETE').flush({ ok: true });
+    await retry;
+    expect(await service.deviceStatus('user-a')).toBe('default');
+  });
+
+  it('attend une action explicite pour demander la permission native', async () => {
+    nativePush.checkPermissions.mockResolvedValue({ receive: 'prompt' });
+    await service.init('user-a');
+    expect(nativePush.requestPermissions).not.toHaveBeenCalled();
+    nativePush.requestPermissions.mockResolvedValue({ receive: 'denied' });
+    expect((await service.activateWebPush('user-a')).ok).toBe(false);
+    expect(nativePush.register).not.toHaveBeenCalled();
+  });
+
+  it('ne confond pas autorisation Web et abonnement actif', async () => {
+    capacitor.isNativePlatform.mockReturnValue(false);
+    const original = Object.getOwnPropertyDescriptor(window, 'Notification');
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { permission: 'granted' },
+    });
+    try {
+      Object.assign(TestBed.inject(SwPush), { isEnabled: true });
+      expect(await service.deviceStatus('user-a')).toBe('default');
+      await service.deactivateWebPush('user-a');
+      await service.init('user-a');
+      httpMock.expectNone((req) => req.url.endsWith('/vapid-public-key'));
+    } finally {
+      if (original) Object.defineProperty(window, 'Notification', original);
+      else Reflect.deleteProperty(window, 'Notification');
+    }
+  });
+
   it('ne rattache pas un appareil tant qu’aucune session JWT n’existe', async () => {
     tokenStorage.clearTokens();
 
-    await service.init();
+    await service.init('user-a');
 
     expect(nativePush.register).not.toHaveBeenCalled();
   });

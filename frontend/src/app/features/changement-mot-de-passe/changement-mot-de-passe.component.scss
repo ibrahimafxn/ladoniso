@@ -43,7 +43,7 @@
 
 .pwd-success-icon {
   background: var(--ios-green) !important;
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   font-size: 1.7rem;
   font-weight: 800;
 }

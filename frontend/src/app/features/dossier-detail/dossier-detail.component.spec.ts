@@ -1,3 +1,4 @@
+import { SectionsApiService } from '../../core/services/sections-api.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -114,9 +115,11 @@ describe('DossierDetailComponent', () => {
     deposerFichier: jest.fn(),
     envoyerIdentifiantsParents: jest.fn(),
     urlJustificatif: jest.fn(),
+    blobJustificatif: jest.fn(),
+    refuserJustificatif: jest.fn(),
     enregistrerVersement: jest.fn(),
   };
-  const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
+  const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn(), warning: jest.fn() };
 
   let cibleUrl: string | null = null;
 
@@ -148,6 +151,7 @@ describe('DossierDetailComponent', () => {
       providers: [
         provideRouter([{ path: 'inscriptions', children: [] }]),
         { provide: DossiersApiService, useValue: api },
+        { provide: SectionsApiService, useValue: { classesActives: () => of([]) } },
         { provide: ToastService, useValue: toast },
         // Les actions conséquentes passent par une modale ; les tests qui
         // ne la visent pas répondent « oui » pour observer l'action.
@@ -166,6 +170,64 @@ describe('DossierDetailComponent', () => {
         },
       ],
     }).compileComponents();
+  });
+
+  it('signale un dossier hors année active', () => {
+    api.detail.mockReturnValue(of({ ...dossier, anneeScolaireActive: '2027-2028' }));
+    expect(creer().comp.anneeIncompatible()).toBe('2027-2028');
+  });
+
+  it('limite les choix au niveau, à l’année et aux classes actives et transmet la classe choisie', async () => {
+    const { comp } = creer();
+    const classe = {
+      _id: 's1',
+      ecoleId: 'e1',
+      nom: 'PS A',
+      anneeScol: '2026-2027',
+      niveau: 'PS' as const,
+      active: true,
+      capacite: 25,
+    };
+    comp.classes.set([
+      classe,
+      { ...classe, _id: 's2', active: false },
+      { ...classe, _id: 's3', niveau: 'TPS' },
+      { ...classe, _id: 's4', anneeScol: '2027-2028' },
+    ]);
+    expect(comp.classesDuNiveau()).toEqual([classe]);
+    comp.sectionId.set('s1');
+    api.inscrire.mockReturnValueOnce(of({ message: 'Ok' }));
+    await comp.inscrire(comp.dossier()!);
+    expect(api.inscrire).toHaveBeenCalledWith('d1', 's1', undefined, undefined);
+    comp.niveauInscription.set('TPS');
+    expect(comp.classeChoisie()).toBeUndefined();
+  });
+
+  it('affiche la configuration pour un engagement sans grille, même avec un montant de campagne', () => {
+    api.detail.mockReturnValue(
+      of({
+        ...dossier,
+        financier: { engagementAccepte: true },
+        montantAttendu: 120000,
+        grillePubliee: false,
+      }),
+    );
+    const { comp } = creer();
+    expect(comp.grilleManquante()).toBe(true);
+    comp.niveauInscription.set('MS');
+    expect(comp.grilleManquante()).toBe(false);
+  });
+
+  it('renvoie vers la grille du niveau corrigé si la validation échoue', async () => {
+    api.inscrire.mockReturnValueOnce(
+      throwError(() => ({ error: { code: 'GRILLE_TARIFAIRE_MANQUANTE' } })),
+    );
+    const { comp } = creer();
+    comp.niveauInscription.set('MS');
+    await comp.inscrire(comp.dossier()!);
+    expect(comp.grilleManquante()).toBe(true);
+    comp.niveauInscription.set('PS');
+    expect(comp.grilleManquante()).toBe(false);
   });
 
   it('charge le dossier et sa complétude à l’ouverture', () => {
@@ -678,12 +740,77 @@ describe('DossierDetailComponent', () => {
       expect(sansDestination).toEqual([]);
     });
   });
-  /*
-   * Envoi des identifiants aux parents.
-   *
-   * Le mot de passe provisoire n'existe QUE dans ce panneau : le refermer sur
-   * un échec le perdrait définitivement.
-   */
+  it('affiche une seule fiche famille et conserve les réponses en lecture seule après admission', () => {
+    api.detail.mockReturnValue(
+      of({
+        ...dossier,
+        statut: 'INSCRIT',
+        eleveId: 'eleve1',
+        autorisations: { droitImage: false },
+      }),
+    );
+    const { fixture } = creer();
+    fixture.detectChanges();
+    const page = fixture.nativeElement;
+    expect(page.querySelectorAll('app-fiche-edition')).toHaveLength(1);
+    expect(page.querySelector('.dos-entretien select')).toBeNull();
+    expect(page.querySelector('.dos-entretien').textContent).toContain('Droit à l’image');
+    expect(page.querySelector('.dos-versement')).toBeNull();
+    expect(page.textContent.match(/m@ex.ml/g)).toHaveLength(1);
+  });
+
+  describe('contrôle des paiements', () => {
+    const preuve = {
+      deposeParFamille: true,
+      mimeType: 'image/png',
+      nomOriginal: 'recu.png',
+      deposeLe: '2026-07-12',
+    };
+    const depose = { ...dossier, montantAttendu: 40000, justificatifsVersement: [preuve] };
+
+    it('exige un contrôle avant de valider le versement partiel de la première preuve', async () => {
+      api.detail.mockReturnValue(of(depose));
+      const { comp } = creer();
+      comp.versementMontant.set(15000);
+      await comp.enregistrerVersement();
+      expect(api.enregistrerVersement).not.toHaveBeenCalled();
+      expect(comp.paiementSuffisant()).toBe(false);
+      URL.createObjectURL = jest.fn().mockReturnValue('blob:recu');
+      api.blobJustificatif.mockReturnValue(of(new Blob(['recu'], { type: 'image/png' })));
+      comp.ouvrirJustificatif(0);
+      comp.versementMontant.set(45000);
+      expect(comp.versementValide()).toBe(false);
+      comp.versementMontant.set(15000);
+      comp.versementMoyen.set('mobile_money');
+      const versement = { montant: 15000, moyen: 'mobile_money', justificatifIndex: 0 };
+      api.enregistrerVersement.mockReturnValue(
+        of({ ...depose, financier: { premierVersement: versement } }),
+      );
+      await comp.enregistrerVersement();
+      expect(api.enregistrerVersement).toHaveBeenCalledWith('d1', versement);
+      expect(comp.paiementSuffisant()).toBe(true);
+    });
+
+    it('transmet le motif du refus sans enregistrer de versement', async () => {
+      api.detail.mockReturnValue(of(depose));
+      const { comp } = creer();
+      comp.preuveChoisie.set(0);
+      await comp.refuserPreuve();
+      expect(api.refuserJustificatif).not.toHaveBeenCalled();
+      comp.motifRefusPreuve.set('  Référence illisible ');
+      api.refuserJustificatif.mockReturnValue(
+        of({
+          ...depose,
+          justificatifsVersement: [{ ...preuve, motifRefus: 'Référence illisible' }],
+        }),
+      );
+      await comp.refuserPreuve();
+      expect(api.refuserJustificatif).toHaveBeenCalledWith('d1', 0, 'Référence illisible');
+      expect(comp.preuveEnAttente()).toBe(false);
+      expect(comp.paiementSuffisant()).toBe(false);
+    });
+  });
+
   describe('identifiants des parents', () => {
     const comptes = [
       {
@@ -704,19 +831,24 @@ describe('DossierDetailComponent', () => {
       },
     ];
 
-    it('n’envoie qu’aux parents qui ont une adresse', async () => {
+    it('conserve les accès du parent déjà rattaché', async () => {
+      const { comp } = creer();
+      comp.comptesOuverts.set([{ ...comptes[0], motDePasseTemporaire: 'obsolete' }]);
+      expect(comp.aDesIdentifiants()).toBe(false);
+      await comp.envoyerIdentifiants();
+      expect(api.envoyerIdentifiantsParents).not.toHaveBeenCalled();
+    });
+
+    it('n’envoie les accès qu’aux comptes créés', async () => {
       const { fixture, comp } = creer();
       fixture.detectChanges();
       comp.comptesOuverts.set(comptes);
-      api.envoyerIdentifiantsParents.mockReturnValue(of({ envoyes: 2, echecs: [] }));
+      api.envoyerIdentifiantsParents.mockReturnValue(of({ envoyes: 1, echecs: [] }));
 
       await comp.envoyerIdentifiants();
 
       const envoyes = api.envoyerIdentifiantsParents.mock.calls[0][1] as Array<{ email: string }>;
-      expect(envoyes.map((d) => d.email)).toEqual([
-        'mr.amara.diaby@gmail.com',
-        'briwinzin10@gmail.com',
-      ]);
+      expect(envoyes.map((d) => d.email)).toEqual(['briwinzin10@gmail.com']);
     });
 
     it('garde le panneau ouvert quand un envoi échoue', async () => {
@@ -803,5 +935,40 @@ describe('DossierDetailComponent', () => {
       expect(confirmSvc.confirm).toHaveBeenCalled();
       expect(api.enregistrerEntretien).not.toHaveBeenCalled();
     });
+  });
+  it('propose la reprise d’une inscription sans transmettre une nouvelle affectation', async () => {
+    api.detail.mockReturnValue(
+      of({
+        ...dossier,
+        statut: 'INSCRIT',
+        eleveId: 'eleve1',
+        synchronisationAdmissionRequise: true,
+      }),
+    );
+    api.inscrire.mockReturnValue(
+      of({
+        message: 'Éléments repris',
+        comptesParents: [],
+        synchronisationAdmissionRequise: false,
+      }),
+    );
+    const { comp, fixture } = creer();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Reprendre la finalisation');
+    comp.niveauInscription.set('CM2');
+    await comp.inscrire(comp.dossier()!);
+    expect(api.inscrire).toHaveBeenCalledWith('d1', undefined, undefined, undefined);
+    expect(confirmSvc.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ confirmLabel: 'Reprendre la finalisation' }),
+    );
+  });
+
+  it('annonce une inscription conservée lorsque sa finalisation reste en attente', async () => {
+    api.inscrire.mockReturnValue(
+      of({ message: 'Inscrit', comptesParents: [], synchronisationAdmissionRequise: true }),
+    );
+    const { comp } = creer();
+    await comp.inscrire(comp.dossier()!);
+    expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('L’enfant est inscrit'));
   });
 });

@@ -1,3 +1,4 @@
+import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map } from 'rxjs';
@@ -75,6 +76,7 @@ export class MessagesApiService {
     const params = new HttpParams().set('ecoleId', ecoleId);
     return this.http.get<{ nonLus: number; nonLusVocaux: number }>(`${this.base}/non-lus`, {
       params,
+      context: sharedRead(true),
     });
   }
 

@@ -1,4 +1,6 @@
-import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
+import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
+import { downloadBlob } from '../../shared/utils/download-blob';
+import { acquisAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -6,7 +8,11 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import {
+  SectionsApiService,
+  Section,
+  NIVEAU_TO_CYCLE,
+} from '../../core/services/sections-api.service';
 import { SchoolsApiService, SchoolProfileLeger } from '../../core/services/schools-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
@@ -33,7 +39,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletin',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [CommonModule, FormsModule, ActionButtonDirective, SchoolAlertComponent],
   templateUrl: './bulletin.component.html',
   styleUrls: ['./bulletin.component.scss'],
 })
@@ -169,6 +175,20 @@ export class BulletinComponent implements OnInit {
     return m[n] ?? '';
   }
 
+  readonly canAnnounce = computed(() => {
+    const section = this.section();
+    return (
+      (this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')) &&
+      !!this.eleve()?.actif &&
+      !!section?.active &&
+      section.anneeScol === this.periode() &&
+      ['maternelle', 'primaire'].includes(NIVEAU_TO_CYCLE[section.niveau]) &&
+      !this.loading() &&
+      !this.error() &&
+      (this.acquisList().length > 0 || !!this.appreciation()?.texte?.trim())
+    );
+  });
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('eleveId') ?? '';
     this.eleveId.set(id);
@@ -209,42 +229,25 @@ export class BulletinComponent implements OnInit {
       appreciations: this.appreciationsApi.getByEleve(id, periode),
     }).subscribe({
       next: ({ eleves, sections, ecole, acquis, stats, appreciations }) => {
+        if (this.periode() !== periode) return;
         const e = eleves.find((x) => x._id === id) ?? null;
         this.eleve.set(e);
         this.ecole.set(ecole ?? null);
         this.section.set(
           e?.sectionId ? (sections.find((s) => s._id === e.sectionId) ?? null) : null,
         );
-        this.acquisList.set(this.acquisAnnee(acquis, periode));
+        this.acquisList.set(acquisAnnee(acquis, periode));
         this.stats.set(stats);
         this.appreciation.set(appreciations[0] ?? null);
         this.appreciationTexte.set(appreciations[0]?.texte ?? '');
         this.loading.set(false);
       },
       error: () => {
+        if (this.periode() !== periode) return;
         this.error.set(this.ts.t('bulletin.erreurChargement'));
         this.loading.set(false);
       },
     });
-  }
-
-  /**
-   * Agrège les acquis d'une année scolaire (saisis par trimestre :
-   * 2025-2026-T1/T2/T3 pour 2025-2026), en gardant pour chaque
-   * compétence le niveau du trimestre le plus récent.
-   */
-  private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
-    const trimestres = acquisPeriodesAnnee(annee);
-    const rang = new Map(trimestres.map((p, i) => [p, i]));
-    const parCompetence = new Map<string, Acquis>();
-    for (const a of all) {
-      if (!rang.has(a.periode)) continue;
-      const prev = parCompetence.get(a.competence);
-      if (!prev || (rang.get(a.periode) ?? -1) >= (rang.get(prev.periode) ?? -1)) {
-        parCompetence.set(a.competence, a);
-      }
-    }
-    return [...parCompetence.values()];
   }
 
   saveApprec(): void {
@@ -285,12 +288,10 @@ export class BulletinComponent implements OnInit {
       )
       .subscribe({
         next: (blob) => {
-          const url = URL.createObjectURL(blob as Blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `bulletin-${this.eleve()?.prenom?.toLowerCase() ?? this.eleveId()}-${this.periode()}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
+          downloadBlob(
+            blob as Blob,
+            `bulletin-${this.eleve()?.prenom?.toLowerCase() ?? this.eleveId()}-${this.periode()}.pdf`,
+          );
         },
         error: () => this.error.set(this.ts.t('bulletin.erreurExportPdf')),
       });

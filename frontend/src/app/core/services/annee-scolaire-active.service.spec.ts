@@ -62,6 +62,18 @@ describe('AnneeScolaireActiveService', () => {
    * Mémoriser un échec figerait le repli pour toute la session — et le repli
    * n'est pas l'année de l'école, c'est une déduction de calendrier.
    */
+  it('ne réutilise pas la configuration d’une autre école pour un même identifiant de compte', () => {
+    service.resolve().subscribe();
+    auth.currentUser.mockReturnValue({ ...utilisateur, ecoleId: 'ec2' });
+    schoolsApi.getMonEcoleProfil.mockReturnValue(of({ anneeScolaireActive: '2027-2028' }));
+    let annee = '';
+    service.resolve().subscribe((value) => {
+      annee = value;
+    });
+    expect(schoolsApi.getMonEcoleProfil).toHaveBeenCalledTimes(2);
+    expect(annee).toBe('2027-2028');
+  });
+
   it('ne mémorise pas un échec', () => {
     schoolsApi.getMonEcoleProfil.mockReturnValueOnce(throwError(() => new Error('réseau')));
 

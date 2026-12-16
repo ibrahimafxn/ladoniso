@@ -35,7 +35,7 @@
 .ann-sidebar {
   width: 260px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--an-radius);
   box-shadow: var(--an-shadow);
   padding: 1.25rem;
@@ -93,7 +93,7 @@
     }
   }
   &--active {
-    background: #f0fdfa;
+    background: var(--dark-raised, #f0fdfa);
     color: var(--an-teal);
     svg {
       color: var(--an-teal);
@@ -149,7 +149,7 @@
   height: 36px;
   border-radius: 8px;
   background: var(--an-teal);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   border: none;
   display: flex;
   align-items: center;
@@ -196,7 +196,7 @@
   margin-bottom: 0.65rem;
   &:hover {
     border-color: var(--an-indigo);
-    color: var(--an-indigo);
+    color: var(--dark-violet, var(--an-indigo));
   }
 }
 
@@ -296,7 +296,7 @@
 }
 
 .ann-card {
-  background: #fff;
+  background: var(--dark-surface, #fff);
   border-radius: var(--an-radius);
   box-shadow: var(--an-shadow);
   overflow: hidden;
@@ -313,7 +313,7 @@
 
 .ann-card-avatar {
   position: relative;
-  background: linear-gradient(135deg, #c7d2fe 0%, #dbeafe 100%);
+  background: linear-gradient(135deg, var(--dark-info-bg, #c7d2fe) 0%, var(--dark-info-bg, #dbeafe) 100%);
   padding: 1.5rem 0 1.25rem;
   display: flex;
   align-items: center;
@@ -330,9 +330,9 @@
   height: 80px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #fff;
+  border: 3px solid var(--dark-border, #fff);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  background: #f1f5f9;
+  background: var(--dark-raised, #f1f5f9);
 }
 
 .ann-photo-upload-btn {
@@ -343,7 +343,7 @@
   height: 32px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.92));
   color: var(--an-slate-700);
   font-size: 0.95rem;
   cursor: pointer;
@@ -356,7 +356,7 @@
     background 0.12s;
   &:hover:not(:disabled) {
     transform: scale(1.08);
-    background: #fff;
+    background: var(--dark-surface, #fff);
   }
   &:disabled {
     opacity: 0.65;
@@ -368,7 +368,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid #cbd5e1;
+  border: 2px solid var(--dark-info-border, #cbd5e1);
   border-top-color: var(--an-teal);
   animation: ann-spin 0.6s linear infinite;
 }
@@ -383,8 +383,8 @@
   left: 0.5rem;
   right: 0.5rem;
   bottom: 2.2rem;
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--dark-danger-bg, #fee2e2);
+  color: var(--dark-danger, #991b1b);
   font-size: 0.68rem;
   font-weight: 600;
   padding: 0.25rem 0.5rem;
@@ -406,24 +406,24 @@
   letter-spacing: 0.04em;
 
   &--enseignant {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--dark-success-bg, #d1fae5);
+    color: var(--dark-success, #065f46);
   }
   &--directeur {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--dark-info-bg, #dbeafe);
+    color: var(--dark-info, #1e40af);
   }
   &--admin {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--dark-danger-bg, #fee2e2);
+    color: var(--dark-danger, #991b1b);
   }
   &--parent {
-    background: #f3e8ff;
-    color: #6b21a8;
+    background: var(--dark-violet-bg, #f3e8ff);
+    color: var(--dark-violet, #6b21a8);
   }
   &--eleve {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--dark-warning-bg, #fef3c7);
+    color: var(--dark-warning, #92400e);
   }
   &--personnel {
     background: var(--an-slate-100);
@@ -459,8 +459,8 @@
   display: inline-block;
   font-size: 0.68rem;
   font-weight: 700;
-  color: #92400e;
-  background: #fef3c7;
+  color: var(--dark-warning, #92400e);
+  background: var(--dark-warning-bg, #fef3c7);
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
 }
@@ -475,12 +475,12 @@
   text-decoration: none;
   padding: 0.3rem 0.7rem;
   border-radius: 20px;
-  background: #f0fdfa;
+  background: var(--dark-raised, #f0fdfa);
   border: 1px solid rgba(13, 148, 136, 0.2);
   transition: all 0.12s;
   &:hover {
     background: var(--an-teal);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
 }
 

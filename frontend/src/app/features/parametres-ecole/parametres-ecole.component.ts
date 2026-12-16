@@ -1,3 +1,4 @@
+import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from '../../core/services/school-theme-catalog';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,6 +6,7 @@ import { finalize, switchMap } from 'rxjs';
 import {
   AnneeScolaireConfig,
   SCHOOL_THEME_PRESETS,
+  PUBLIC_SCHOOL_THEME_PRESETS,
   SchoolsApiService,
   RegimeEtablissement,
   SchoolProfile,
@@ -55,55 +57,7 @@ const DEFAULT_TYPE_ETABLISSEMENT: TypeEtablissement = 'prescolaire';
 const DEFAULT_TYPE_GESTION = 'prive_laic';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type SchoolThemePresetChoice = 'auto' | 'standard-doniso' | 'premium-noir-or';
-
-const STANDARD_DONISO_THEME: SchoolThemeConfig = {
-  preset: 'standard-doniso',
-  primary: '#16603f',
-  primaryDark: '#0f4b33',
-  primaryLight: '#e8f1eb',
-  secondary: '#3b7b2c',
-  accent: '#f68f22',
-  accentDark: '#c16010',
-  accentLight: '#fff2e2',
-  background: '#f7f1e7',
-  surface: '#ffffff',
-  surfaceAlt: '#fbf5ec',
-  text: '#1d2a20',
-  textMuted: '#5d6a5f',
-  border: '#d7c8b2',
-  navBackground: '#173b2e',
-  navBackgroundStrong: '#0f2b22',
-  navText: '#f7f1e8',
-  navActiveText: '#fff7ed',
-  success: '#1f8b5f',
-  warning: '#f2b93c',
-  danger: '#d1302f',
-};
-
-const PREMIUM_NOIR_OR_THEME: SchoolThemeConfig = {
-  preset: 'premium-noir-or',
-  primary: '#141414',
-  primaryDark: '#050505',
-  primaryLight: '#fff7cf',
-  secondary: '#e30613',
-  accent: '#ffd600',
-  accentDark: '#f0ad00',
-  accentLight: '#fff7cc',
-  background: '#fffaf0',
-  surface: '#ffffff',
-  surfaceAlt: '#fff7dc',
-  text: '#171717',
-  textMuted: '#645f56',
-  border: '#eadfbe',
-  navBackground: '#111111',
-  navBackgroundStrong: '#050505',
-  navText: '#fffdf4',
-  navActiveText: '#ffd600',
-  success: '#00a651',
-  warning: '#ffd600',
-  danger: '#e30613',
-};
+type SchoolThemePresetChoice = 'auto' | SchoolThemePreset;
 
 type MenaRequirement =
   | 'nom'
@@ -176,6 +130,8 @@ export class ParametresEcoleComponent implements OnInit {
   ecole = signal<SchoolProfile | null>(null);
   anneesScolaires = signal<AnneeScolaireConfig[]>([]);
   anneeScolaireActive = signal(currentSchoolYear());
+  readonly anneeEnregistree = signal('');
+  readonly activationEnAttente = computed(() => !!this.anneeEnregistree() && this.anneeEnregistree() !== this.anneeScolaireActive());
   newSchoolYear = signal(this.nextSchoolYear(currentSchoolYear()));
 
   // Modèle formulaire — pré-rempli depuis l'API au chargement.
@@ -186,8 +142,14 @@ export class ParametresEcoleComponent implements OnInit {
     const allowed = this.ecole()?.allowedThemePresets?.filter((preset) =>
       SCHOOL_THEME_PRESETS.includes(preset),
     );
-    return allowed?.length ? allowed : [...SCHOOL_THEME_PRESETS];
+    return allowed ?? [...PUBLIC_SCHOOL_THEME_PRESETS];
   });
+
+  readonly themeChoices = computed(() =>
+    SCHOOL_THEME_CATALOG.filter((entry) => this.allowedThemePresets().includes(entry.id)).map(
+      (entry) => ({ ...entry, palette: THEME_PRESETS[entry.id] }),
+    ),
+  );
 
   loading = signal(false);
   saving = signal(false);
@@ -261,6 +223,8 @@ export class ParametresEcoleComponent implements OnInit {
   readonly canCloseActiveSchoolYear = computed(
     () =>
       !this.closingSchoolYear() &&
+      !this.activationEnAttente() &&
+      !this.schoolYearsSaving() &&
       !this.loading() &&
       !!this.activeSchoolYearConfig() &&
       this.activeSchoolYearConfig()?.statut !== 'cloturee' &&
@@ -311,12 +275,7 @@ export class ParametresEcoleComponent implements OnInit {
       return;
     }
     this.themePreset.set(preset);
-    const theme =
-      preset === 'premium-noir-or'
-        ? { ...PREMIUM_NOIR_OR_THEME }
-        : preset === 'standard-doniso'
-          ? { ...STANDARD_DONISO_THEME }
-          : null;
+    const theme = preset === 'auto' ? null : { preset };
 
     this.form.update((current) => ({ ...current, theme }));
   }
@@ -604,7 +563,7 @@ export class ParametresEcoleComponent implements OnInit {
             logoUrl: persisted.logoUrl ?? null,
             loginMarketingUrl: persisted.loginMarketingUrl ?? null,
             theme: persisted.theme ?? null,
-            allowedThemePresets: persisted.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS],
+            allowedThemePresets: persisted.allowedThemePresets ?? [...PUBLIC_SCHOOL_THEME_PRESETS],
           });
           this.success.set(this.ts.t('parametresEcole.succesEnregistre'));
           this.status.set(this.ts.t('parametresEcole.statusEnregistre'));
@@ -743,7 +702,7 @@ export class ParametresEcoleComponent implements OnInit {
   private syncForm(data: SchoolProfile): void {
     const configuredPreset = data.theme?.preset;
     this.themePreset.set(
-      configuredPreset === 'premium-noir-or' || configuredPreset === 'standard-doniso'
+      configuredPreset && SCHOOL_THEME_PRESETS.includes(configuredPreset)
         ? configuredPreset
         : 'auto',
     );
@@ -795,7 +754,7 @@ export class ParametresEcoleComponent implements OnInit {
       logoUrl: overrides.logoUrl ?? school.logoUrl ?? null,
       loginMarketingUrl: overrides.loginMarketingUrl ?? school.loginMarketingUrl ?? null,
       theme: school.theme ?? null,
-      allowedThemePresets: school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS],
+      allowedThemePresets: school.allowedThemePresets ?? [...PUBLIC_SCHOOL_THEME_PRESETS],
     };
     this.branding.applySchoolBranding(school._id, loginBranding);
     if (cache) {
@@ -841,6 +800,7 @@ export class ParametresEcoleComponent implements OnInit {
             this.defaultSchoolYearConfig(active, 'active'),
             this.defaultSchoolYearConfig(this.previousSchoolYear(active), 'archivee'),
           ];
+    this.anneeEnregistree.set(active);
     this.anneeScolaireActive.set(active);
     this.anneesScolaires.set([...annees].sort((a, b) => b.code.localeCompare(a.code)));
     this.newSchoolYear.set(this.nextSchoolYear(active));

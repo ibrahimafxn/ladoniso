@@ -118,3 +118,4 @@ Voir le détail dans **[FICHIERS_MANQUANTS.md](FICHIERS_MANQUANTS.md)** (punch-l
 | Cérémonies Scrum ? | [13-ceremonies-scrum/INDEX](13-ceremonies-scrum/INDEX.md) |
 
 - [Roadmap supervision SaaS](05-roadmap/ROADMAP_SUPERVISION_SAAS.md) — provisionnement ivoirien, intégrité des KPI et automatisations.
+- [Roadmap des notifications](05-roadmap/ROADMAP_NOTIFICATIONS.md) — catégories, déclencheurs, canaux et recette mobile.

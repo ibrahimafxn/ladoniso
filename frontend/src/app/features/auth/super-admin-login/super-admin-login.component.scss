@@ -86,7 +86,7 @@
   height: 3.25rem;
   place-items: center;
   border-radius: 1rem;
-  background: #f7fafc;
+  background: var(--dark-raised, #f7fafc);
   object-fit: contain;
   font-weight: 900;
   color: white;
@@ -150,8 +150,8 @@
 .sa-card {
   align-self: center;
   padding: clamp(1.25rem, 4vw, 2rem);
-  background: rgba(255, 255, 255, 0.96);
-  color: #07131f;
+  background: var(--dark-surface, rgba(255, 255, 255, 0.96));
+  color: var(--dark-text, #07131f);
 }
 
 .sa-card__head h2 {
@@ -163,7 +163,7 @@
 
 .sa-card__head p {
   margin: 0 0 1.5rem;
-  color: #536173;
+  color: var(--dark-muted, #536173);
 }
 
 .sa-form {
@@ -174,18 +174,18 @@
 .sa-form label {
   display: grid;
   gap: 0.45rem;
-  color: #1a2635;
+  color: var(--dark-text, #1a2635);
   font-weight: 800;
 }
 
 .sa-form input {
   width: 100%;
   min-height: 3.25rem;
-  border: 1px solid #ccd6e0;
+  border: 1px solid var(--dark-info-border, #ccd6e0);
   border-radius: 1rem;
   padding: 0 1rem;
-  background: #f8fafc;
-  color: #07131f;
+  background: var(--dark-raised, #f8fafc);
+  color: var(--dark-text, #07131f);
   font: inherit;
 }
 
@@ -205,8 +205,8 @@
   border: 0;
   border-radius: 1rem;
   padding: 0 0.9rem;
-  background: #e8f2ed;
-  color: #075a38;
+  background: var(--dark-raised, #e8f2ed);
+  color: var(--dark-success, #075a38);
   font-weight: 900;
 }
 
@@ -228,12 +228,12 @@
 }
 
 .sa-error {
-  border: 1px solid #fecaca;
+  border: 1px solid var(--dark-danger-border, #fecaca);
   border-radius: 1rem;
   margin-bottom: 1rem;
   padding: 0.85rem 1rem;
-  background: #fff1f2;
-  color: #991b1b;
+  background: var(--dark-raised, #fff1f2);
+  color: var(--dark-danger, #991b1b);
   font-weight: 800;
 }
 
@@ -241,13 +241,13 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--dark-border, #e2e8f0);
   margin-top: 1.5rem;
   padding-top: 1rem;
 }
 
 .sa-links a {
-  color: #075a38;
+  color: var(--dark-success, #075a38);
   font-weight: 800;
   text-decoration: none;
 }

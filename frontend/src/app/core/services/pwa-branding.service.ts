@@ -1,3 +1,4 @@
+import { TenantThemeService } from './tenant-theme.service';
 import { DOCUMENT } from '@angular/common';
 import { computed, Injectable, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
@@ -7,6 +8,7 @@ import { APP_NAME, DEFAULT_APP_LOGO, DEFAULT_APP_TOUCH_ICON } from '../branding/
 @Injectable({ providedIn: 'root' })
 export class PwaBrandingService {
   private readonly document = inject(DOCUMENT);
+  private readonly tenantTheme = inject(TenantThemeService);
   private readonly defaultIcon = DEFAULT_APP_LOGO;
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly loginBrandingStorageKey = 'doniso-login-branding';
@@ -19,6 +21,7 @@ export class PwaBrandingService {
 
   /** Branding actif, partagé par le shell, la navigation et les dashboards. */
   readonly currentBranding = signal<SchoolLoginBranding | null>(null);
+  readonly brandingPending = signal(false);
   readonly activeManifestSchoolId = signal<string | null>(null);
   private readonly failedLogoUrl = signal<string | null>(null);
   private readonly failedLoginVisualUrl = signal<string | null>(null);
@@ -47,7 +50,10 @@ export class PwaBrandingService {
   ): SchoolLoginBranding | null {
     const normalizedId = schoolId?.trim();
     const normalizedSlug = schoolSlug?.trim();
-    if (!normalizedId || !normalizedSlug) return null;
+    if (!normalizedId) return null;
+    const cached = this.getCachedLoginBranding(normalizedId);
+    if (cached?._id === normalizedId) return cached;
+    if (!normalizedSlug) return null;
     return {
       _id: normalizedId,
       slug: normalizedSlug,
@@ -57,17 +63,60 @@ export class PwaBrandingService {
       logoUrl: null,
       loginMarketingUrl: null,
       allowedThemePresets: ['standard-doniso'],
-      theme: { preset: 'standard-doniso' },
+      // Premier accès sans cache : présentation neutre, jamais la marque verte par défaut.
+      theme: {
+        preset: 'standard-doniso',
+        primary: '#475569',
+        primaryDark: '#334155',
+        primaryLight: '#f1f5f9',
+        secondary: '#64748b',
+        accent: '#64748b',
+        accentDark: '#475569',
+        accentLight: '#f1f5f9',
+        background: '#f8fafc',
+        surface: '#ffffff',
+        surfaceAlt: '#f1f5f9',
+        text: '#0f172a',
+        textMuted: '#64748b',
+        border: '#e2e8f0',
+        navBackground: '#334155',
+        navBackgroundStrong: '#1e293b',
+        navText: '#f8fafc',
+        navActiveText: '#ffffff',
+      },
     };
   }
 
-  applySchoolBranding(schoolId: string, branding?: SchoolLoginBranding | null): void {
+  hydrateSchoolBranding(schoolId: string, schoolSlug?: string | null): void {
+    const cached = this.getCachedLoginBranding(schoolId);
+    const branding =
+      cached?._id === schoolId ? cached : this.brandingFromSchoolContext(schoolId, schoolSlug);
+    if (branding) this.applySchoolBranding(schoolId, branding, cached?._id !== schoolId);
+  }
+
+  applySchoolBranding(
+    schoolId: string,
+    branding?: SchoolLoginBranding | null,
+    provisional = false,
+  ): void {
     if (!schoolId) {
       this.useDefaultBranding();
       return;
     }
 
-    this.currentBranding.set(branding ?? null);
+    // Une erreur réseau ne doit ni effacer le thème connu, ni prendre celui d'une autre école.
+    const resolved =
+      branding === undefined
+        ? this.currentBranding()?._id === schoolId
+          ? this.currentBranding()
+          : this.getCachedLoginBranding(schoolId)
+        : branding;
+    branding = resolved?._id === schoolId ? resolved : null;
+    this.brandingPending.set(provisional);
+    if (branding && !provisional) {
+      this.cacheLoginBranding(schoolId, branding);
+    }
+    this.currentBranding.set(branding);
     this.failedLogoUrl.set(null);
     this.failedLoginVisualUrl.set(null);
     this.rememberSchoolContext(schoolId);
@@ -116,7 +165,14 @@ export class PwaBrandingService {
     try {
       const raw = this.document.defaultView?.localStorage.getItem(this.loginBrandingStorageKey);
       const store: Record<string, SchoolLoginBranding> = raw ? JSON.parse(raw) : {};
-      store[key] = branding;
+      const keys = [
+        ...new Set([key, branding._id, branding.slug].filter((value): value is string => !!value)),
+      ];
+      const serialized = JSON.stringify(branding);
+      if (keys.every((cacheKey) => JSON.stringify(store[cacheKey]) === serialized)) return;
+      keys.forEach((cacheKey) => {
+        store[cacheKey] = branding;
+      });
       this.document.defaultView?.localStorage.setItem(
         this.loginBrandingStorageKey,
         JSON.stringify(store),
@@ -234,6 +290,7 @@ export class PwaBrandingService {
   }
 
   useDefaultBranding(): void {
+    this.brandingPending.set(false);
     this.currentBranding.set(null);
     this.activeManifestSchoolId.set(null);
     this.setLink('manifest', 'manifest.webmanifest');
@@ -303,6 +360,8 @@ export class PwaBrandingService {
   }
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
+    if (this.tenantTheme.presetId(branding) === 'clair-de-lune')
+      return this.tenantTheme.chromeColor(branding);
     const themeDisabled =
       branding?.theme?.preset === 'premium-noir-or' && !this.isPremiumAllowed(branding);
     const configured = themeDisabled

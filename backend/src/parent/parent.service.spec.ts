@@ -56,13 +56,16 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
     ]),
   };
   const galerieService = {
-    findByEcole: jest.fn().mockResolvedValue([
-      { _id: 'photo-1', url: 'https://minio/photo-1.jpg' },
-      { _id: 'photo-2', url: 'https://minio/photo-2.jpg' },
-      { _id: 'photo-3', url: 'https://minio/photo-3.jpg' },
-      { _id: 'photo-4', url: 'https://minio/photo-4.jpg' },
-      { _id: 'photo-5', url: 'https://minio/photo-5.jpg' },
-    ]),
+    countForChild: jest.fn().mockResolvedValue(3),
+    getChildPreview: jest.fn().mockResolvedValue({
+      ids: ['photo-1', 'photo-2', 'photo-3', 'photo-4', 'photo-5'],
+      photos: [
+        { _id: 'photo-1', url: 'https://minio/photo-1.jpg' },
+        { _id: 'photo-2', url: 'https://minio/photo-2.jpg' },
+        { _id: 'photo-3', url: 'https://minio/photo-3.jpg' },
+        { _id: 'photo-4', url: 'https://minio/photo-4.jpg' },
+      ],
+    }),
   };
   const messagesService = {
     findInbox: jest
@@ -141,13 +144,10 @@ describe('ParentService', () => {
       PARENT_ID,
       ECOLE_ID,
     );
-    expect(deps.galerieService.findByEcole).toHaveBeenCalledWith(
+    expect(deps.galerieService.getChildPreview).toHaveBeenCalledWith(
       ECOLE_ID,
-      undefined,
-      undefined,
       ELEVE_ID,
       PARENT_ID,
-      ['PARENT'],
     );
     expect(result.todayPresence.status).toBe('present');
     expect(result.latestPhotos).toHaveLength(4);
@@ -252,7 +252,7 @@ describe('ParentService', () => {
   it('renvoie un résumé partiel si un service secondaire est indisponible', async () => {
     const { service } = makeService({
       galerieService: {
-        findByEcole: jest
+        getChildPreview: jest
           .fn()
           .mockRejectedValue(new Error('MinIO indisponible')),
       },
@@ -322,6 +322,10 @@ describe('ParentService', () => {
       },
     });
 
+    deps.agendaService.findByEcole.mockResolvedValue([
+      { titre: 'Autre classe', sectionId: 'section-2' },
+      { titre: 'Sortie', sectionId: 'section-1' },
+    ]);
     const result = await service.getBilanSemaine(
       ELEVE_ID,
       PARENT_ID,
@@ -330,10 +334,13 @@ describe('ParentService', () => {
       '2026-07-03',
     );
 
+    expect(result.nextEvent?.titre).toBe('Sortie');
+    expect(result.photosCount).toBe(3);
+    expect(deps.galerieService.getChildPreview).not.toHaveBeenCalled();
     expect(deps.presencesService.findByEleveRange).toHaveBeenCalledWith(
       ELEVE_ID,
       new Date('2026-06-29'),
-      new Date('2026-07-03T23:59:59'),
+      new Date('2026-07-03T23:59:59.999Z'),
       PARENT_ID,
       ECOLE_ID,
     );

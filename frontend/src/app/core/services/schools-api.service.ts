@@ -1,3 +1,4 @@
+import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
@@ -21,11 +22,18 @@ export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider
 export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
-export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or';
+export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or' | 'clair-de-lune';
 export const SCHOOL_THEME_PRESETS: readonly SchoolThemePreset[] = [
   'standard-doniso',
   'premium-noir-or',
+  'clair-de-lune',
 ] as const;
+
+/** Styles publics uniquement lorsque le serveur ne fournit pas de droits. */
+export const PUBLIC_SCHOOL_THEME_PRESETS: readonly SchoolThemePreset[] = [
+  'standard-doniso',
+  'premium-noir-or',
+];
 
 export interface SchoolThemeConfig {
   preset?: SchoolThemePreset;
@@ -229,12 +237,14 @@ export class SchoolsApiService {
   private base = `${environment.apiUrl}/schools`;
 
   getMonEcole() {
-    return this.http.get<SchoolProfile>(`${this.base}/mon-ecole`);
+    return this.http.get<SchoolProfile>(`${this.base}/mon-ecole`, { context: sharedRead() });
   }
 
   /** Profil non sensible de l'école, accessible à tout rôle du tenant (parent inclus). */
   getMonEcoleProfil() {
-    return this.http.get<SchoolProfileLeger>(`${this.base}/mon-ecole/profil`);
+    return this.http.get<SchoolProfileLeger>(`${this.base}/mon-ecole/profil`, {
+      context: sharedRead(),
+    });
   }
 
   getSchool(id: string) {
@@ -246,7 +256,9 @@ export class SchoolsApiService {
   }
 
   getAnneesScolaires() {
-    return this.http.get<AnneesScolairesResponse>(`${this.base}/mon-ecole/annees-scolaires`);
+    return this.http.get<AnneesScolairesResponse>(`${this.base}/mon-ecole/annees-scolaires`, {
+      context: sharedRead(),
+    });
   }
 
   updateAnneesScolaires(payload: AnneesScolairesResponse) {
@@ -268,6 +280,7 @@ export class SchoolsApiService {
     }
     return this.http.get<SchoolLoginBranding | null>(
       `${this.base}/public/${schoolId}/login-branding`,
+      { context: sharedRead(true) },
     );
   }
 
@@ -275,6 +288,7 @@ export class SchoolsApiService {
   getPublicLoginBrandingBySlug(slug: string): Observable<SchoolLoginBranding | null> {
     return this.http.get<SchoolLoginBranding | null>(
       `${this.base}/public/by-slug/${encodeURIComponent(slug)}/login-branding`,
+      { context: sharedRead(true) },
     );
   }
 

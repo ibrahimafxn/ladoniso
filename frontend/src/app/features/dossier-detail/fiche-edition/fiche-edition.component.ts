@@ -1,3 +1,4 @@
+import { NIVEAUX } from '../niveaux-dossier';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -132,6 +133,8 @@ interface PersonneSaisie {
 }
 
 interface ResponsableSaisi {
+  emailConnexion?: string | null;
+  versionCompte?: string;
   _id?: string;
   type: 'pere' | 'mere' | 'tuteur';
   prenom: string;
@@ -182,21 +185,6 @@ interface AutorisationsSaisies {
   retraitParPersonnesAutorisees: TroisEtats;
   reglementInterieurAccepte: TroisEtats;
 }
-
-/** Classes servies par l'école, dans l'ordre de la scolarité. */
-const NIVEAUX: Array<{ code: string; libelle: string }> = [
-  { code: 'NIDO', libelle: 'NIDO' },
-  { code: 'NIDO_PLUS', libelle: 'NIDO+' },
-  { code: 'TPS', libelle: 'TPS' },
-  { code: 'PS', libelle: 'Petite Section' },
-  { code: 'MS', libelle: 'Moyenne Section' },
-  { code: 'GS', libelle: 'Grande Section' },
-  { code: 'CP', libelle: 'CP' },
-  { code: 'CE1', libelle: 'CE1' },
-  { code: 'CE2', libelle: 'CE2' },
-  { code: 'CM1', libelle: 'CM1' },
-  { code: 'CM2', libelle: 'CM2' },
-];
 
 const FORMULES: Array<{ code: string; libelle: string }> = [
   { code: 'journee_complete_cantine', libelle: 'Journée complète avec cantine' },
@@ -488,9 +476,9 @@ export class FicheEditionComponent {
         nom: r.nom ?? '',
         telephone: r.telephone ?? '',
         email: r.email ?? '',
-        adresse: '',
-        situationFamiliale: '',
-        autoriteParentale: true,
+        adresse: r.adresse ?? '',
+        situationFamiliale: r.situationFamiliale ?? '',
+        autoriteParentale: r.autoriteParentale ?? true,
       })),
     );
     this.contacts.set(
@@ -560,6 +548,8 @@ export class FicheEditionComponent {
     this.responsables.set(
       (f.responsablesLegaux ?? []).map((r) => ({
         _id: r._id,
+        emailConnexion: r.emailConnexion,
+        versionCompte: r.versionCompte,
         type: r.type ?? 'tuteur',
         prenom: r.prenom ?? '',
         nom: r.nom ?? '',
@@ -786,6 +776,7 @@ export class FicheEditionComponent {
         .filter((r) => r.prenom.trim() || r.nom.trim())
         .map((r) => ({
           ...(r._id ? { _id: r._id } : {}),
+          ...(r.versionCompte ? { versionCompte: r.versionCompte } : {}),
           type: r.type,
           prenom: r.prenom.trim() || 'Non renseigné',
           nom: r.nom.trim() || 'Non renseigné',
@@ -847,6 +838,7 @@ export class FicheEditionComponent {
   private succes(message: string): void {
     this.enCours.set(false);
     this.toast.success(message);
+    this.ouvert.set(false);
     this.enregistre.emit();
   }
 
@@ -870,9 +862,10 @@ export class FicheEditionComponent {
     }
     if (
       this.responsables().some(
-        (r) => (r.prenom.trim() || r.nom.trim()) && !(r.prenom.trim() && r.nom.trim()),
-      ) &&
-      this.cible() === 'DOSSIER'
+        (r) =>
+          (r.emailConnexion || r.prenom.trim() || r.nom.trim()) &&
+          !(r.prenom.trim() && r.nom.trim()),
+      )
     ) {
       return 'Chaque responsable légal doit porter un prénom et un nom.';
     }

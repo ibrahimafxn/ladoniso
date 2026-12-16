@@ -157,11 +157,11 @@
   opacity: 0.85;
 
   &--recurrent {
-    background: #fef3c7;
+    background: var(--dark-warning-bg, #fef3c7);
   }
 
   &--hidden {
-    background: #f1f5f9;
+    background: var(--dark-raised, #f1f5f9);
   }
 }
 

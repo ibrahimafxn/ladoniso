@@ -3,6 +3,45 @@ import { TestBed } from '@angular/core/testing';
 import { PwaBrandingService } from './pwa-branding.service';
 
 describe('PwaBrandingService', () => {
+  it('restaure synchroniquement le thème connu sans passage par Standard', () => {
+    service.applySchoolBranding('clair-id', {
+      _id: 'clair-id',
+      slug: 'clair',
+      nom: 'Clair de lune',
+      ville: 'Abidjan',
+      allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+      theme: { preset: 'clair-de-lune' },
+    });
+    service.useDefaultBranding();
+    service.hydrateSchoolBranding('clair-id', 'clair');
+    expect(service.currentBranding()?.theme?.preset).toBe('clair-de-lune');
+    expect(service.brandingPending()).toBe(false);
+    service.applySchoolBranding('clair-id');
+    expect(service.currentBranding()?.theme?.preset).toBe('clair-de-lune');
+  });
+
+  it('utilise un socle neutre sans enregistrer le provisoire ni le cache d’une autre école', () => {
+    service.cacheLoginBranding('other', {
+      _id: 'other',
+      nom: 'Autre',
+      ville: '',
+      theme: { preset: 'clair-de-lune' },
+    });
+    service.hydrateSchoolBranding('new-school', 'nouvelle');
+    expect(service.brandingPending()).toBe(true);
+    expect(service.currentBranding()?.theme?.primary).toBe('#475569');
+    expect(service.getCachedLoginBranding('new-school')).toBeNull();
+    expect(service.currentBranding()?.allowedThemePresets).toEqual(['standard-doniso']);
+    service.applySchoolBranding('new-school', {
+      _id: 'new-school',
+      nom: 'Nouvelle',
+      ville: '',
+      theme: { preset: 'standard-doniso' },
+    });
+    expect(service.brandingPending()).toBe(false);
+    expect(service.getCachedLoginBranding('new-school')?._id).toBe('new-school');
+  });
+
   it('utilise le logo DONISO pour toute école sans logo personnalisé', () => {
     expect(service.logoUrlFor(null)).toBe('assets/icons/doniso-logo.jpg');
     expect(service.schoolLogoUrl()).toBe('assets/icons/doniso-logo.jpg');
@@ -114,7 +153,7 @@ describe('PwaBrandingService', () => {
     expect(branding).toEqual(
       expect.objectContaining({
         allowedThemePresets: ['standard-doniso'],
-        theme: { preset: 'standard-doniso' },
+        theme: expect.objectContaining({ preset: 'standard-doniso' }),
       }),
     );
     expect(service.loginVisualUrlFor(branding)).toBeNull();

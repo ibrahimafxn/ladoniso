@@ -91,3 +91,13 @@
  * L'action placée dans une alerte reste gérée par button-theme.scss.
  * On ne recolore donc jamais les boutons ou liens-boutons ici.
  */
+
+@media screen {
+  html.dark .app-body {
+    @each $state in warning, success, danger, info {
+      --dn-#{$state}-bg: var(--dark-#{$state}-bg);
+      --dn-#{$state}-text: var(--dark-#{$state});
+      --dn-#{$state}-border: var(--dark-#{$state}-border);
+    }
+  }
+}

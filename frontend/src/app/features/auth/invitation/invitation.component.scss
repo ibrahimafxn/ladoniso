@@ -1,6 +1,6 @@
 .invitation-container {
   /* DONISO_INVITATION_LIGHT_FORM_PARITY */
-  color-scheme: light;
+  color-scheme: inherit;
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -12,7 +12,7 @@
 }
 
 .invitation-card {
-  background: white;
+  background: var(--dark-surface, white);
   border-radius: 12px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
   max-width: 500px;
@@ -39,13 +39,13 @@
   h1 {
     font-size: 28px;
     font-weight: 700;
-    color: #333;
+    color: var(--dark-text, #333);
     margin: 0 0 10px 0;
   }
 
   .subtitle {
     font-size: 16px;
-    color: #666;
+    color: var(--dark-muted, #666);
     margin: 0;
   }
 }
@@ -57,7 +57,7 @@
   .spinner {
     width: 40px;
     height: 40px;
-    border: 4px solid #f3f3f3;
+    border: 4px solid var(--dark-border, #f3f3f3);
     border-top: 4px solid #667eea;
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -65,7 +65,7 @@
   }
 
   p {
-    color: #666;
+    color: var(--dark-muted, #666);
     font-size: 14px;
   }
 }
@@ -84,13 +84,13 @@
   padding: 30px 20px;
 
   .error-message {
-    color: #d32f2f;
+    color: var(--dark-danger, #d32f2f);
     font-weight: 600;
     margin-bottom: 10px;
   }
 
   p:last-child {
-    color: #666;
+    color: var(--dark-muted, #666);
     font-size: 14px;
     margin: 0;
   }
@@ -103,7 +103,7 @@
     label {
       display: block;
       font-weight: 600;
-      color: #333;
+      color: var(--dark-text, #333);
       margin-bottom: 8px;
       font-size: 14px;
     }
@@ -112,21 +112,21 @@
       width: 100%;
       box-sizing: border-box;
       padding: 12px 14px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--dark-border, #ddd);
       border-radius: 6px;
-      background-color: #ffffff;
-      color: #2f3b35;
-      caret-color: #2f3b35;
+      background-color: var(--dark-surface, #ffffff);
+      color: var(--dark-text, #2f3b35);
+      caret-color: var(--dark-primary, #2f3b35);
       font-size: 14px;
       transition:
         border-color 0.2s,
         box-shadow 0.2s,
         background-color 0.2s;
       font-family: inherit;
-      color-scheme: light;
+      color-scheme: inherit;
 
       &::placeholder {
-        color: #66756d;
+        color: var(--dark-muted, #66756d);
         opacity: 1;
       }
 
@@ -138,7 +138,7 @@
 
       &.is-invalid {
         border-color: #d32f2f;
-        background-color: #ffebee;
+        background-color: var(--dark-danger-bg, #ffebee);
 
         &:focus {
           box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.1);
@@ -147,8 +147,8 @@
 
       &:disabled,
       &[readonly] {
-        background-color: #f5f5f5;
-        color: #999;
+        background-color: var(--dark-raised, #f5f5f5);
+        color: var(--dark-muted, #999);
         cursor: not-allowed;
       }
     }
@@ -173,8 +173,8 @@
       justify-content: center;
       border: 1px solid #bba987;
       border-radius: 8px;
-      background: #fff4dc;
-      color: #071711;
+      background: var(--dark-warning-bg, #fff4dc);
+      color: var(--dark-text, #071711);
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(19, 44, 34, 0.16);
       transition:
@@ -184,9 +184,9 @@
         box-shadow 0.15s ease;
 
       &:hover {
-        background: #ffe7ad;
+        background: var(--dark-warning-bg, #ffe7ad);
         border-color: #8e7138;
-        color: #071711;
+        color: var(--dark-text, #071711);
         box-shadow: 0 3px 9px rgba(19, 44, 34, 0.2);
       }
 
@@ -210,7 +210,7 @@
     .hint {
       display: block;
       font-size: 12px;
-      color: #999;
+      color: var(--dark-muted, #999);
       margin-top: 6px;
     }
 
@@ -255,14 +255,14 @@
 
   .error-message {
     display: block;
-    color: #d32f2f;
+    color: var(--dark-danger, #d32f2f);
     font-size: 12px;
     margin-top: 6px;
   }
 
   .success-message {
     display: block;
-    color: #0f7b45;
+    color: var(--dark-success, #0f7b45);
     font-size: 12px;
     font-weight: 600;
     margin-top: 6px;
@@ -273,19 +273,19 @@
 .invitation-form input.form-control:-webkit-autofill,
 .invitation-form input.form-control:-webkit-autofill:hover,
 .invitation-form input.form-control:-webkit-autofill:focus {
-  -webkit-text-fill-color: #2f3b35;
-  caret-color: #2f3b35;
-  box-shadow: 0 0 0 1000px #ffffff inset;
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: var(--dark-text, #2f3b35);
+  caret-color: var(--dark-primary, #2f3b35);
+  box-shadow: 0 0 0 1000px var(--dark-surface, #ffffff) inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--dark-surface, #ffffff) inset;
   transition: background-color 9999s ease-out 0s;
 }
 
 .invitation-form input.form-control:-moz-autofill,
 .invitation-form input.form-control:autofill {
-  background-color: #ffffff;
-  color: #2f3b35;
-  caret-color: #2f3b35;
-  box-shadow: 0 0 0 1000px #ffffff inset;
+  background-color: var(--dark-surface, #ffffff);
+  color: var(--dark-text, #2f3b35);
+  caret-color: var(--dark-primary, #2f3b35);
+  box-shadow: 0 0 0 1000px var(--dark-surface, #ffffff) inset;
 }
 
 .btn {
@@ -332,7 +332,7 @@
       width: 12px;
       height: 12px;
       border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: white;
+      border-top-color: var(--dark-border, white);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -343,21 +343,21 @@
   text-align: center;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--dark-border, #eee);
 
   p {
     margin: 0;
     font-size: 14px;
-    color: #666;
+    color: var(--dark-muted, #666);
 
     a {
-      color: #667eea;
+      color: var(--dark-info, #667eea);
       text-decoration: none;
       font-weight: 600;
       transition: color 0.2s;
 
       &:hover {
-        color: #764ba2;
+        color: var(--dark-violet, #764ba2);
       }
     }
   }
@@ -386,13 +386,13 @@
 :host {
   display: block;
   min-height: 100%;
-  color-scheme: light;
+  color-scheme: inherit;
 }
 
 .invitation-container,
 .invitation-card,
 .invitation-form {
-  color-scheme: light;
+  color-scheme: inherit;
 }
 
 /*
@@ -412,10 +412,10 @@
   padding: 0 !important;
   border: 1.5px solid #8d9691 !important;
   border-radius: 3px !important;
-  background-color: #ffffff !important;
+  background-color: var(--dark-surface, #ffffff) !important;
   background-image: none !important;
   box-shadow: none !important;
-  color-scheme: light !important;
+  color-scheme: inherit !important;
   cursor: pointer;
 }
 
@@ -448,7 +448,7 @@
   gap: 0.85rem;
   margin-bottom: 1.35rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--dark-border, #eee);
 }
 
 .invitation-school-brand__logo {
@@ -477,7 +477,7 @@
 }
 
 .invitation-school-brand__text span {
-  color: #64748b;
+  color: var(--dark-muted, #64748b);
   font-size: 0.7rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -485,20 +485,20 @@
 }
 
 .invitation-school-brand__text strong {
-  color: #17211c;
+  color: var(--dark-text, #17211c);
   font-size: 1.05rem;
   line-height: 1.2;
 }
 
 .invitation-school-brand__text small {
-  color: #64748b;
+  color: var(--dark-muted, #64748b);
   font-size: 0.78rem;
 }
 
 .invitation-header__kicker {
   display: inline-block;
   margin-bottom: 0.45rem;
-  color: #9f1019;
+  color: var(--dark-danger, #9f1019);
   font-size: 0.7rem;
   font-weight: 950;
   letter-spacing: 0.08em;
@@ -509,7 +509,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color-scheme: light;
+  color-scheme: inherit;
   background:
     radial-gradient(circle at 14% 18%, rgb(255 214 0 / 0.22), transparent 26rem),
     radial-gradient(circle at 90% 14%, rgb(227 6 19 / 0.22), transparent 24rem),
@@ -551,8 +551,8 @@
   position: relative;
   max-width: 560px;
   padding: clamp(1.35rem, 4vw, 2.4rem);
-  background: rgb(255 253 246 / 0.97);
-  border: 1px solid #eadfbe;
+  background: var(--dark-raised, rgb(255 253 246 / 0.97));
+  border: 1px solid var(--dark-warning-border, #eadfbe);
   border-top: 5px solid #ffd600;
   border-radius: 20px;
   box-shadow:
@@ -562,7 +562,7 @@
 }
 
 .invitation-container--ladoniso .invitation-school-brand {
-  border-bottom-color: #eadfbe;
+  border-bottom-color: var(--dark-warning-border, #eadfbe);
 }
 
 .invitation-container--ladoniso .invitation-school-brand__logo {
@@ -575,30 +575,30 @@
 }
 
 .invitation-container--ladoniso .invitation-school-brand__text span {
-  color: #9f1019;
+  color: var(--dark-danger, #9f1019);
 }
 
 .invitation-container--ladoniso .invitation-school-brand__text strong,
 .invitation-container--ladoniso .invitation-header h1,
 .invitation-container--ladoniso .invitation-form label {
-  color: #171717;
+  color: var(--dark-text, #171717);
 }
 
 .invitation-container--ladoniso .invitation-school-brand__text small,
 .invitation-container--ladoniso .invitation-header .subtitle {
-  color: #645f56;
+  color: var(--dark-muted, #645f56);
 }
 
 .invitation-container--ladoniso .invitation-form .form-control {
   box-sizing: border-box;
-  background: #fff;
-  color: #171717;
-  border-color: #d9ceb0;
-  color-scheme: light;
+  background: var(--dark-surface, #fff);
+  color: var(--dark-text, #171717);
+  border-color: var(--dark-warning-border, #d9ceb0);
+  color-scheme: inherit;
 }
 
 .invitation-container--ladoniso .invitation-form .form-control::placeholder {
-  color: #777062;
+  color: var(--dark-muted, #777062);
   opacity: 1;
 }
 
@@ -608,13 +608,13 @@
 }
 
 .invitation-container--ladoniso .invitation-form .hint {
-  color: #81796a;
+  color: var(--dark-muted, #81796a);
 }
 
 .invitation-container--ladoniso .password-toggle,
 .invitation-container--ladoniso .dn-password-eye {
-  background: #fff7cf !important;
-  color: #141414 !important;
+  background: var(--dark-warning-bg, #fff7cf) !important;
+  color: var(--dark-text, #141414) !important;
   border-color: #d8bd29 !important;
 }
 
@@ -637,27 +637,27 @@
 }
 
 .invitation-container--ladoniso .success-message {
-  color: #007a3b;
+  color: var(--dark-success, #007a3b);
 }
 
 .invitation-container--ladoniso .login-link {
-  border-top-color: #eadfbe;
+  border-top-color: var(--dark-warning-border, #eadfbe);
 }
 
 .invitation-container--ladoniso .login-link p {
-  color: #645f56;
+  color: var(--dark-muted, #645f56);
 }
 
 .invitation-container--ladoniso .login-link a {
-  color: #b5000a;
+  color: var(--dark-danger, #b5000a);
 }
 
 .invitation-container--ladoniso .login-link a:hover {
-  color: #e30613;
+  color: var(--dark-danger, #e30613);
 }
 
 .invitation-container--ladoniso .spinner {
-  border-color: #eee4bf;
+  border-color: var(--dark-warning-border, #eee4bf);
   border-top-color: #ffd600;
 }
 

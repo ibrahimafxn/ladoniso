@@ -32,6 +32,9 @@
   flex: 1;
 
   strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 15px;
     color: var(--color-nav-text, var(--color-text));
   }
@@ -46,8 +49,8 @@
 }
 
 .aurore-topbar__icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border-radius: 50%;
   border: 1px solid var(--color-border-subtle, var(--color-border));
@@ -86,26 +89,15 @@
   border: 2px solid var(--color-surface);
 }
 
-.aurore-childrow {
-  position: sticky;
-  top: calc(64px + env(safe-area-inset-top));
-  z-index: 29;
-  padding: 0.6rem 1rem 0;
-  background: var(--color-nav-bg, var(--color-surface));
-  border-bottom: 1px solid var(--color-border);
-}
-
 @media (min-width: 640px) {
-  .aurore-topbar,
-  .aurore-childrow {
+  .aurore-topbar {
     padding-left: 1.25rem;
     padding-right: 1.25rem;
   }
 }
 
 @media (min-width: 1024px) {
-  .aurore-topbar,
-  .aurore-childrow {
+  .aurore-topbar {
     padding-left: 1.6rem;
     padding-right: 1.6rem;
   }

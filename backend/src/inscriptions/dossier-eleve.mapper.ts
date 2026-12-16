@@ -1,3 +1,4 @@
+import type { ResponsableLegalSubdoc } from '../eleves/eleve.schema';
 /**
  * Projection d'un dossier instruit vers la fiche élève.
  *
@@ -55,6 +56,7 @@ interface DossierDechiffre {
   formuleHoraire: string;
   responsables?: Array<{
     type?: string;
+    userId?: unknown;
     prenom?: string | null;
     nom?: string | null;
     telephone?: string | null;
@@ -114,6 +116,7 @@ export function construireElevePatch(
       if (!prenom && !nom) return null;
       return {
         type: r.type ?? 'tuteur',
+        userId: r.userId ?? null,
         prenom: prenom || 'Non renseigné',
         nom: nom || 'Non renseigné',
         telephone: r.telephone || null,
@@ -255,4 +258,30 @@ export function construireSanteInitiale(
     sante[chemin.slice('sante.'.length)] = valeur;
   }
   return sante;
+}
+
+/** Une omission dans une réinscription ne vaut pas révocation d'un compte lié. */
+export function fusionnerResponsables(
+  demandes: Record<string, unknown>[],
+  actuels: ResponsableLegalSubdoc[],
+) {
+  const restants = new Set(actuels);
+  const resultat = demandes.map((r) => {
+    const precedent = [...restants].find(
+      (p) =>
+        p.type === r.type &&
+        ((p.userId && String(p.userId) === String(r.userId)) ||
+          (p.prenom === r.prenom &&
+            p.nom === r.nom &&
+            (p.email ?? '').trim().toLowerCase() ===
+              String(r.email ?? '')
+                .trim()
+                .toLowerCase() &&
+            (!p.userId || !r.userId))),
+    );
+    if (!precedent) return r;
+    restants.delete(precedent);
+    return { ...r, _id: precedent._id, userId: r.userId ?? precedent.userId };
+  });
+  return [...resultat, ...[...restants].filter((p) => p.userId)];
 }

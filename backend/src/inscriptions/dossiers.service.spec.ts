@@ -1,3 +1,4 @@
+import { FinancesDossierService } from './finances-dossier.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { hashSync } from 'bcryptjs';
@@ -51,10 +52,14 @@ const baseSection = {
 };
 
 function execOf<T>(value: T) {
-  return { exec: jest.fn().mockResolvedValue(value) };
+  return {
+    session: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  };
 }
 function leanExecOf<T>(value: T) {
   return {
+    session: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnThis(),
     exec: jest.fn().mockResolvedValue(value),
   };
@@ -63,6 +68,7 @@ function selectLeanExecOf<T>(value: T) {
   return {
     select: jest.fn().mockReturnThis(),
     sort: jest.fn().mockReturnThis(),
+    session: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnThis(),
     exec: jest.fn().mockResolvedValue(value),
   };
@@ -70,13 +76,22 @@ function selectLeanExecOf<T>(value: T) {
 
 function makeDossierModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    db: {
+      startSession: jest.fn(async () => ({
+        withTransaction: async (operation: () => Promise<unknown>) =>
+          operation(),
+        endSession: jest.fn(),
+      })),
+    },
     create: jest.fn((doc) => Promise.resolve({ ...doc, _id: DOSSIER_ID })),
     findOne: jest.fn().mockReturnValue({
       ...leanExecOf(null),
       exec: jest.fn().mockResolvedValue(null),
       select: jest.fn().mockReturnThis(),
     }),
-    updateOne: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
+    updateOne: jest
+      .fn()
+      .mockReturnValue(execOf({ matchedCount: 1, modifiedCount: 1 })),
     /*
      * Réservation atomique du dossier avant création de la fiche élève : rend
      * le dossier tant que personne ne l'a réservé. Rendre `null` simule la
@@ -96,11 +111,13 @@ function makeCampagneModel(campagne: unknown = baseCampagne) {
       // `select` depuis la lecture du barème de frais d'inscription : le
       // double doit suivre la chaîne réellement appelée, sinon il ment.
       select: jest.fn().mockReturnThis(),
+      session: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(campagne),
     }),
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
+      session: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(campagne),
     }),
@@ -110,10 +127,19 @@ function makeCampagneModel(campagne: unknown = baseCampagne) {
 
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    db: {
+      startSession: jest.fn(async () => ({
+        withTransaction: async (operation: () => Promise<unknown>) =>
+          operation(),
+        endSession: jest.fn(),
+      })),
+    },
     create: jest.fn().mockResolvedValue({ _id: ELEVE_ID }),
     find: jest.fn().mockReturnValue(selectLeanExecOf([])),
     findOne: jest.fn().mockReturnValue(selectLeanExecOf({ _id: ELEVE_ID })),
-    updateOne: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
+    updateOne: jest
+      .fn()
+      .mockReturnValue(execOf({ matchedCount: 1, modifiedCount: 1 })),
     findByIdAndUpdate: jest.fn().mockReturnValue(execOf(null)),
     findOneAndUpdate: jest.fn().mockReturnValue(execOf(null)),
     countDocuments: jest.fn().mockReturnValue(execOf(0)),
@@ -125,6 +151,7 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    findOneAndUpdate: jest.fn().mockReturnValue(leanExecOf(baseSection)),
     find: jest.fn().mockReturnValue(leanExecOf([baseSection])),
     findOne: jest.fn().mockReturnValue(leanExecOf(baseSection)),
     ...overrides,
@@ -132,9 +159,16 @@ function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 function makeSchoolModel(
-  school: unknown = { _id: ECOLE_ID, slug: 'ladoniso' },
+  school: unknown = {
+    _id: ECOLE_ID,
+    slug: 'ladoniso',
+    anneeScolaireActive: '2026-2027',
+  },
 ) {
-  return { findOne: jest.fn().mockReturnValue(leanExecOf(school)) };
+  return {
+    findById: jest.fn().mockReturnValue(selectLeanExecOf(school)),
+    findOne: jest.fn().mockReturnValue(leanExecOf(school)),
+  };
 }
 
 function makeCounterModel(seq = 1) {
@@ -158,7 +192,9 @@ function makeFraisModel() {
 
 function makeFraisService(overrides: Record<string, unknown> = {}) {
   return {
-    genererEngagementFinancier: jest.fn(),
+    genererEngagementFinancier: jest
+      .fn()
+      .mockResolvedValue({ _id: new Types.ObjectId() }),
     listPaiementsFrais: jest.fn().mockResolvedValue([]),
     listFraisEleve: jest.fn().mockResolvedValue([]),
     enregistrerPaiement: jest.fn().mockResolvedValue({}),
@@ -200,7 +236,9 @@ function makePiecesService(o: Record<string, unknown> = {}) {
       jest.fn().mockResolvedValue({ ajoutees: 0, retirees: 0 }),
     supprimerPourDossier:
       o.supprimerPourDossier ??
-      jest.fn().mockResolvedValue({ pieces: 0, fichiers: 0, fichiersPartages: 0 }),
+      jest
+        .fn()
+        .mockResolvedValue({ pieces: 0, fichiers: 0, fichiersPartages: 0 }),
     // Complet par défaut : la garde de complétude a ses propres tests, et
     // ceux de ce fichier portent sur l'affectation et la décision.
     completude:
@@ -229,7 +267,10 @@ function makeUserModel(destinataires: Array<{ _id: unknown }> = []) {
     }),
     findById: jest.fn().mockReturnValue({
       select: () => ({
-        exec: async () => ({ _id: DIRECTRICE_ID, passwordHash: HASH_DIRECTRICE }),
+        exec: async () => ({
+          _id: DIRECTRICE_ID,
+          passwordHash: HASH_DIRECTRICE,
+        }),
       }),
     }),
   };
@@ -271,15 +312,15 @@ function makeNotificationRules() {
 }
 
 function makeService(o: Record<string, unknown> = {}) {
+  const campagne = (o.campagneModel ?? makeCampagneModel()) as never;
   return new DossiersService(
     (o.dossierModel ?? makeDossierModel()) as never,
-    (o.campagneModel ?? makeCampagneModel()) as never,
+    campagne,
     (o.eleveModel ?? makeEleveModel()) as never,
     (o.userModel ?? makeUserModel()) as never,
     (o.sectionModel ?? makeSectionModel()) as never,
     (o.schoolModel ?? makeSchoolModel()) as never,
     (o.counterModel ?? makeCounterModel()) as never,
-    (o.fraisModel ?? makeFraisModel()) as never,
     cryptoService as never,
     (o.piecesService ?? makePiecesService()) as never,
     (o.registreConsentements ?? makeRegistreConsentements()) as never,
@@ -288,7 +329,11 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.notificationsFamille ?? makeNotificationsFamille()) as never,
     (o.completude ?? makeCompletude()) as never,
     (o.upload ?? makeUpload()) as never,
-    (o.fraisService ?? makeFraisService()) as never,
+    new FinancesDossierService(
+      (o.fraisModel ?? makeFraisModel()) as never,
+      campagne,
+      (o.fraisService ?? makeFraisService()) as never,
+    ),
   );
 }
 
@@ -450,14 +495,14 @@ describe('DossiersService — robustesse relevée en relecture', () => {
   // Deux années peuvent être ouvertes en même temps : l'unicité ne porte
   // que sur (ecoleId, anneeScol). Sans tri, le dossier était rattaché à
   // une année au hasard.
-  it('retient la campagne ouverte la plus récente, de façon déterministe', async () => {
+  it('privilégie la dernière ouverture enregistrée, même pour une année antérieure', async () => {
     const campagneModel = makeCampagneModel(baseCampagne);
     const service = makeService({ campagneModel });
 
     await service.deposer('ladoniso', dossierPS());
 
     const sort = campagneModel.findOne.mock.results[0].value.sort as jest.Mock;
-    expect(sort).toHaveBeenCalledWith({ anneeScol: -1 });
+    expect(sort).toHaveBeenCalledWith({ updatedAt: -1, anneeScol: -1 });
   });
 
   it('refuse une classe cible dont le niveau contredit le dossier', async () => {
@@ -468,6 +513,16 @@ describe('DossiersService — robustesse relevée en relecture', () => {
           ecoleId: ECOLE_ID,
           anneeScol: '2026-2027',
           numeroDossier: 'INS-2026-00001',
+          financier: { modePaiement: 'mensuel', engagementAccepte: true, premierVersement: { montant: 20000, moyen: 'especes' } },
+          autorisations: {
+            droitImage: true,
+            vaccinationsAJour: true,
+            autorisationDoliprane: true,
+            initiationIslamique: false,
+            activitesSorties: true,
+            retraitParPersonnesAutorisees: true,
+            reglementInterieurAccepte: true,
+          },
           niveauDemande: 'CM2',
           statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
           // L'entretien de présentation conditionne l'inscription : ces tests
@@ -658,7 +713,7 @@ describe('DossiersService — machine à états', () => {
       string,
       never
     >;
-    expect(patch.statut).toBe('PIECES_MANQUANTES');
+    expect(patch.$set.statut).toBe('PIECES_MANQUANTES');
     expect(patch.$push.historique).toEqual(
       expect.objectContaining({
         de: 'SOUMIS',
@@ -686,7 +741,7 @@ describe('DossiersService — machine à états', () => {
             dateNaissance: '2023-04-12',
             genre: 'Fille',
           },
-          eleveId: null,
+          eleveId: ELEVE_ID,
           financier: { premierVersement: null },
           justificatifsVersement: [],
         }),
@@ -722,7 +777,7 @@ describe('DossiersService — machine à états', () => {
     );
   });
 
-  it("interdit d’annuler un dossier dont les frais d’inscription sont payés", async () => {
+  it('interdit d’annuler un dossier dont les frais d’inscription sont payés', async () => {
     const dossierModel = makeDossierModel({
       findOne: jest.fn().mockReturnValue(
         leanExecOf({
@@ -803,7 +858,11 @@ describe('DossiersService — machine à états', () => {
     );
     expect(dossierModel.updateOne).toHaveBeenNthCalledWith(
       2,
-      { _id: DOSSIER_ID, ecoleId: ECOLE_ID },
+      expect.objectContaining({
+        _id: DOSSIER_ID,
+        ecoleId: ECOLE_ID,
+        'financier.premierVersement': null,
+      }),
       expect.objectContaining({
         $set: {
           'financier.premierVersement': expect.objectContaining({
@@ -921,7 +980,12 @@ describe('DossiersService — inscription effective', () => {
       },
     ],
     personnesAutorisees: [],
+    financier: { modePaiement: 'mensuel', engagementAccepte: true, premierVersement: { montant: 20000, moyen: 'especes' } },
     autorisations: {
+      initiationIslamique: false,
+      activitesSorties: true,
+      retraitParPersonnesAutorisees: true,
+      reglementInterieurAccepte: true,
       droitImage: true,
       vaccinationsAJour: true,
       autorisationDoliprane: true,
@@ -943,7 +1007,7 @@ describe('DossiersService — inscription effective', () => {
     );
 
     expect(res.sectionNom).toBe('PS A');
-    const cree = eleveModel.create.mock.calls[0][0] as Record<string, never>;
+    const cree = eleveModel.create.mock.calls[0][0][0] as Record<string, never>;
     expect(cree.prenom).toBe('Awa');
     expect(cree.nom).toBe('Coulibaly');
     // Les contacts d'urgence redeviennent lisibles sur la fiche élève.
@@ -971,8 +1035,8 @@ describe('DossiersService — inscription effective', () => {
       string,
       never
     >;
-    expect(patch.statut).toBe('INSCRIT');
-    expect(patch.sectionAffecteeId).toEqual(SECTION_ID);
+    expect(patch.$set.statut).toBe('INSCRIT');
+    expect(patch.$set.sectionAffecteeId).toEqual(SECTION_ID);
   });
 
   it('refuse d’inscrire un dossier encore à instruire', async () => {
@@ -1034,15 +1098,19 @@ describe('DossiersService — inscription effective', () => {
 
     expect(eleveModel.create).not.toHaveBeenCalled();
     expect(eleveModel.updateOne).toHaveBeenCalledWith(
-      { _id: ELEVE_ID, ecoleId: ECOLE_ID, sante: null },
+      { _id: ELEVE_ID, ecoleId: ECOLE_ID },
       { $set: { sante: {} } },
+      expect.objectContaining({ session: expect.anything() }),
     );
-    expect(eleveModel.findOneAndUpdate).toHaveBeenCalledWith(
+    expect(eleveModel.updateOne).toHaveBeenCalledWith(
       { _id: ELEVE_ID, ecoleId: ECOLE_ID },
       expect.objectContaining({
-        'sante.autorisationDoliprane': true,
-        'sante.vaccinationsAJour': true,
+        $set: expect.objectContaining({
+          'sante.autorisationDoliprane': true,
+          'sante.vaccinationsAJour': true,
+        }),
       }),
+      expect.objectContaining({ session: expect.anything() }),
     );
     expect(res.eleveId).toBe(ELEVE_ID.toString());
   });
@@ -1161,7 +1229,10 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
     expect(dossierModel.deleteOne).toHaveBeenCalledWith(
       expect.objectContaining({ _id: DOSSIER_ID, ecoleId: ECOLE_ID }),
     );
-    expect(piecesService.supprimerPourDossier).toHaveBeenCalledWith(ECOLE_ID, DOSSIER_ID);
+    expect(piecesService.supprimerPourDossier).toHaveBeenCalledWith(
+      ECOLE_ID,
+      DOSSIER_ID,
+    );
   });
 
   it('refuse la suppression si le mot de passe du compte connecté est faux', async () => {
@@ -1187,7 +1258,7 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
     expect(piecesService.supprimerPourDossier).not.toHaveBeenCalled();
   });
 
-  it("refuse de supprimer un dossier dont un frais d’inscription est déjà payé", async () => {
+  it('refuse de supprimer un dossier dont un frais d’inscription est déjà payé', async () => {
     const dossier = {
       _id: DOSSIER_ID,
       ecoleId: ECOLE_ID,
@@ -1246,6 +1317,7 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
     const dossierModel = makeDossierModel({
       findOne: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
+        session: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue(null),
       }),
@@ -1264,6 +1336,7 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
     const dossierModel = makeDossierModel({
       findOne: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
+        session: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue({
           numeroDossier: 'INS-2026-00001',

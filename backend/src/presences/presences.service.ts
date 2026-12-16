@@ -213,6 +213,8 @@ export class PresencesService {
             date,
             session: p.session ?? session,
             statut: p.statut,
+            enRetard:
+              p.statut === StatutPresence.PRESENT && p.enRetard === true,
             note: p.note ?? null,
             saisiPar,
           },
@@ -232,8 +234,10 @@ export class PresencesService {
       this.notificationRules
         .dispatch({
           ecoleId: dto.ecoleId,
-          eventId: `presence:${p.eleveId}:${dto.date}:${p.session ?? session}`,
-          type: NotificationBusinessEventType.PRESENCE_ENREGISTREE,
+          eventId: `${p.enRetard ? 'retard' : 'presence'}:${p.eleveId}:${date.toISOString().slice(0, 10)}:${p.session ?? session}`,
+          type: p.enRetard
+            ? NotificationBusinessEventType.RETARD_ENREGISTRE
+            : NotificationBusinessEventType.PRESENCE_ENREGISTREE,
           recipients: {
             parents: eleve.parentIds.map((parentId) => parentId.toString()),
           },
@@ -244,7 +248,9 @@ export class PresencesService {
           },
           ressourceId: p.eleveId,
           occurredAt: dto.date,
-          message: `${eleve.prenom} ${eleve.nom} est bien présent à l'école.`,
+          message: p.enRetard
+            ? undefined
+            : `${eleve.prenom} ${eleve.nom} est bien présent à l'école.`,
         })
         .catch(() => {});
     }
@@ -521,6 +527,7 @@ export class PresencesService {
             date: demande.date,
             session: demande.session,
             statut: StatutPresence.JUSTIFIE,
+            enRetard: false,
             note: this.buildJustifiedAbsenceNote(
               demande.note,
               dto.decisionNote,
@@ -646,7 +653,13 @@ export class PresencesService {
     }
 
     const presence = await this.presenceModel
-      .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        id,
+        dto.statut && dto.statut !== StatutPresence.PRESENT
+          ? { ...dto, enRetard: false }
+          : dto,
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
     return presence;
@@ -712,6 +725,7 @@ export class PresencesService {
             date,
             session,
             statut,
+            ...(statut !== StatutPresence.PRESENT ? { enRetard: false } : {}),
             note: 'Saisie par QR code',
             saisiPar: user.userId,
           },
@@ -931,7 +945,7 @@ export class PresencesService {
     if (scopedEcoleId) filter.ecoleId = scopedEcoleId;
     return this.presenceModel
       .find(filter)
-      .select('date session statut note')
+      .select('date session statut enRetard note')
       .sort({ date: 1, session: 1 })
       .lean()
       .exec();

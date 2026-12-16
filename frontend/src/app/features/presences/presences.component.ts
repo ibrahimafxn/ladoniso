@@ -1,3 +1,4 @@
+import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -40,7 +41,13 @@ type PresenceStatut = PresenceEntry['statut'];
 @Component({
   selector: 'app-presences',
   standalone: true,
-  imports: [CommonModule, RouterLink, SectionAccordionComponent, ActionButtonDirective],
+  imports: [
+    CommonModule,
+    RouterLink,
+    SectionAccordionComponent,
+    ActionButtonDirective,
+    SchoolAlertComponent,
+  ],
   templateUrl: './presences.component.html',
   styleUrls: ['./presences.component.scss'],
 })
@@ -54,7 +61,22 @@ export class PresencesComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-  selectedDate = signal(new Date().toISOString().slice(0, 10));
+  readonly today = new Date().toISOString().slice(0, 10);
+  selectedDate = signal(this.today);
+  private readonly recorded = signal(new Set<string>());
+  private readonly attendanceLoaded = signal(false);
+
+  canRemind(group: PresenceSectionGroup): boolean {
+    return (
+      (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')) &&
+      this.selectedDate() === this.today &&
+      this.attendanceLoaded() &&
+      !this.sectionActionsDisabled() &&
+      !!group.section?.active &&
+      !!group.section.enseignantId &&
+      group.eleves.some((e) => !this.recorded().has(e._id))
+    );
+  }
   selectedSession = signal<SessionPresence>('matin');
   sessionMeta = computed(() =>
     this.selectedSession() === 'matin'
@@ -111,6 +133,7 @@ export class PresencesComponent implements OnInit {
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
   presences = signal<Record<string, string>>({});
+  retards = signal<Record<string, boolean>>({});
   notes = signal<Record<string, string | undefined>>({});
   stats = signal<PresenceStats | null>(null);
   absenceJustifications = signal<AbsenceJustification[]>([]);
@@ -118,12 +141,20 @@ export class PresencesComponent implements OnInit {
   absenceJustificationsError = signal<string | null>(null);
   absenceJustificationActionId = signal<string | null>(null);
   draftStats = computed(() => {
-    const counts = { total: this.eleves().length, present: 0, absent: 0, justifie: 0, cantine: 0 };
+    const counts = {
+      total: this.eleves().length,
+      retard: 0,
+      present: 0,
+      absent: 0,
+      justifie: 0,
+      cantine: 0,
+    };
     const presences = this.presences();
 
     for (const eleve of this.eleves()) {
       const statut = presences[eleve._id] ?? 'present';
-      if (statut === 'present') counts.present += 1;
+      if (statut === 'present' || statut === 'cantine') counts.present += 1;
+      if (statut === 'present' && this.retards()[eleve._id]) counts.retard += 1;
       if (statut === 'absent') counts.absent += 1;
       if (statut === 'justifie') counts.justifie += 1;
       if (statut === 'cantine') counts.cantine += 1;
@@ -198,9 +229,10 @@ export class PresencesComponent implements OnInit {
       return {
         id: group.id,
         title: group.label,
-        subtitle: group.section
-          ? `${group.section.capacite} ${this.ts.t('presences.places')}`
-          : this.ts.t('presences.affectationACompleter'),
+        subtitle:
+          group.section?.capacite != null
+            ? `${group.section.capacite} ${this.ts.t('presences.places')}`
+            : this.ts.t('presences.affectationACompleter'),
         badge: group.section?.niveau ?? '—',
         badges,
         data: group,
@@ -334,6 +366,7 @@ export class PresencesComponent implements OnInit {
     const actifs = this.eleves();
     const requestId = ++this.presencesRequestId;
     this.touchedEleveIds.clear();
+    this.attendanceLoaded.set(false);
     this.loading.set(true);
 
     this.presencesApi
@@ -348,9 +381,11 @@ export class PresencesComponent implements OnInit {
           if (requestId !== this.presencesRequestId) return; // réponse obsolète
           this.error.set(null);
           const byEleve = new Map(records.map((r) => [r.eleveId, r]));
+          this.recorded.set(new Set(byEleve.keys()));
+          this.attendanceLoaded.set(true);
           this.applyLoadedPresences(actifs, (e) => {
             const rec = byEleve.get(e._id);
-            return { statut: rec?.statut ?? 'present', note: rec?.note };
+            return { statut: rec?.statut ?? 'present', note: rec?.note, enRetard: rec?.enRetard };
           });
         },
         error: () => {
@@ -368,26 +403,30 @@ export class PresencesComponent implements OnInit {
    */
   private applyLoadedPresences(
     actifs: Eleve[],
-    loaded: (eleve: Eleve) => { statut: string; note?: string },
+    loaded: (eleve: Eleve) => { statut: string; note?: string; enRetard?: boolean },
   ): void {
     const currentPresences = this.presences();
     const currentNotes = this.notes();
     const initial: Record<string, string> = {};
+    const retards: Record<string, boolean> = {};
     const initialNotes: Record<string, string | undefined> = {};
 
     actifs.forEach((e) => {
       if (this.touchedEleveIds.has(e._id)) {
         initial[e._id] = currentPresences[e._id] ?? 'present';
         initialNotes[e._id] = currentNotes[e._id];
+        if (this.retards()[e._id]) retards[e._id] = true;
         return;
       }
-      const { statut, note } = loaded(e);
+      const { statut, note, enRetard } = loaded(e);
+      if (statut === 'present' && enRetard) retards[e._id] = true;
       initial[e._id] = statut;
       initialNotes[e._id] = note;
     });
 
     this.presences.set(initial);
     this.notes.set(initialNotes);
+    this.retards.set(retards);
   }
 
   onDateChange(value: string): void {
@@ -395,7 +434,13 @@ export class PresencesComponent implements OnInit {
     this.loadPresencesDuJour();
   }
 
+  setRetard(eleveId: string, enRetard: boolean): void {
+    this.touchedEleveIds.add(eleveId);
+    this.retards.update((current) => ({ ...current, [eleveId]: enRetard }));
+  }
+
   setStatut(eleveId: string, statut: string): void {
+    if (statut !== 'present') this.setRetard(eleveId, false);
     this.touchedEleveIds.add(eleveId);
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
@@ -510,6 +555,11 @@ export class PresencesComponent implements OnInit {
   setAllStatut(statut: string, eleveIds?: string[]): void {
     const ids = eleveIds ?? this.eleves().map((e) => e._id);
     ids.forEach((id) => this.touchedEleveIds.add(id));
+    if (statut !== 'present') {
+      const updated = { ...this.retards() };
+      ids.forEach((id) => delete updated[id]);
+      this.retards.set(updated);
+    }
     this.presences.update((p) => {
       const updated = { ...p };
       ids.forEach((id) => (updated[id] = statut));
@@ -628,6 +678,7 @@ export class PresencesComponent implements OnInit {
     const entries: PresenceEntry[] = group.eleves.map((eleve) => ({
       eleveId: eleve._id,
       statut,
+      ...(statut === 'present' && this.retards()[eleve._id] ? { enRetard: true } : {}),
       ...(notesMap[eleve._id] ? { note: notesMap[eleve._id] } : {}),
     }));
 
@@ -645,6 +696,7 @@ export class PresencesComponent implements OnInit {
       .pipe(finalize(() => this.sectionSavingId.set(null)))
       .subscribe({
         next: () => {
+          this.recorded.update((previous) => new Set([...previous, ...ids]));
           this.setAllStatut(statut, ids);
           this.success.set(`${this.ts.t('presences.succesClasseEnregistree')} ${group.label}.`);
           void this.nativeUi.success();
@@ -662,6 +714,7 @@ export class PresencesComponent implements OnInit {
     const entries = this.eleves().map((e) => ({
       eleveId: e._id,
       statut: (presencesMap[e._id] ?? 'present') as 'present' | 'absent' | 'justifie' | 'cantine',
+      ...(presencesMap[e._id] === 'present' && this.retards()[e._id] ? { enRetard: true } : {}),
       ...(notesMap[e._id] ? { note: notesMap[e._id] } : {}),
     }));
     const sessionLabel = this.sessionMeta().label;
@@ -686,6 +739,7 @@ export class PresencesComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
+          this.recorded.set(new Set(entries.map((entry) => entry.eleveId)));
           this.success.set(this.ts.t('presences.succesEnregistre'));
           void this.nativeUi.success();
           this.loadStats();
@@ -744,7 +798,8 @@ export class PresencesComponent implements OnInit {
     return statut === 'cantine' && !this.canSeeCantine() ? 'present' : statut;
   }
 
-  displayStatutLabel(statut: string): string {
+  displayStatutLabel(statut: string, enRetard = false): string {
+    if (statut === 'present' && enRetard) return this.ts.t('presences.enRetard');
     return this.statutLabel(this.displayStatut(statut));
   }
 
@@ -768,7 +823,7 @@ export class PresencesComponent implements OnInit {
         [c.prenom]: eleve?.prenom ?? '',
         [c.nom]: eleve?.nom ?? '',
         [c.classe]: eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
-        [c.statut]: this.statutLabel(r.statut),
+        [c.statut]: this.displayStatutLabel(r.statut, r.enRetard),
         [c.note]: r.note ?? '',
       };
     });
@@ -857,7 +912,7 @@ export class PresencesComponent implements OnInit {
         r.session === 'matin' ? this.ts.t('presences.matin') : this.ts.t('presences.apresMidi'),
       [c.prenom]: r.prenom,
       [c.nom]: r.nom,
-      [c.statut]: this.displayStatutLabel(r.statut),
+      [c.statut]: this.displayStatutLabel(r.statut, r.enRetard),
       [c.note]: r.note ?? '',
       [c.saisiPar]: r.saisiPar,
     }));

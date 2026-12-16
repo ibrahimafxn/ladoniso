@@ -2,19 +2,19 @@
   --parent-install-accent: #0c4f7d;
   --parent-install-accent-rgb: 12, 79, 125;
   --parent-install-accent-dark: #083a5d;
-  --parent-install-border: #d7e7f3;
-  --parent-install-soft: #edf7ff;
-  background-color: #f7fbff;
+  --parent-install-border: var(--dark-info-border, #d7e7f3);
+  --parent-install-soft: var(--dark-raised, #edf7ff);
+  background-color: var(--dark-raised, #f7fbff);
 
   .school-login-nav a,
   .school-login-kicker,
   .school-login-footer a {
-    color: #0c4f7d;
+    color: var(--dark-info, #0c4f7d);
   }
 
   .school-login-audience button.active {
     border-color: #0c4f7d;
-    background: #eef6fb;
+    background: var(--dark-raised, #eef6fb);
     box-shadow: inset 0 0 0 1px rgba(12, 79, 125, 0.14);
   }
 
@@ -34,13 +34,13 @@
   --ladoniso-yellow: #ffd21f;
   --ladoniso-red: #d4143f;
   --ladoniso-blue: #2d7edb;
-  --ladoniso-ink: #26312a;
+  --ladoniso-ink: var(--dark-text, #26312a);
   background:
     radial-gradient(circle at 16% 12%, rgba(255, 210, 31, 0.28), transparent 18rem),
     radial-gradient(circle at 88% 18%, rgba(45, 126, 219, 0.16), transparent 22rem),
     radial-gradient(circle at 22% 88%, rgba(212, 20, 63, 0.13), transparent 18rem),
     linear-gradient(90deg, rgba(47, 179, 111, 0.07) 1px, transparent 1px),
-    linear-gradient(rgba(47, 179, 111, 0.06) 1px, transparent 1px), #fffaf0;
+    linear-gradient(rgba(47, 179, 111, 0.06) 1px, transparent 1px), var(--dark-raised, #fffaf0);
   background-size:
     auto,
     auto,
@@ -80,7 +80,7 @@
   .school-login-card {
     padding: 0.75rem 0.75rem 1rem;
     border-color: rgba(47, 179, 111, 0.24);
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--dark-surface, rgba(255, 255, 255, 0.96));
     box-shadow: 0 1.25rem 3rem rgba(38, 49, 42, 0.12);
 
     &::before {
@@ -128,7 +128,7 @@
     }
 
     .school-login-kicker {
-      color: var(--ladoniso-red);
+      color: var(--dark-danger, var(--ladoniso-red));
     }
 
     h1 {
@@ -137,17 +137,17 @@
     }
 
     span {
-      color: #627068;
+      color: var(--dark-muted, #627068);
     }
   }
 
   .school-login-audience button {
     border-color: rgba(47, 179, 111, 0.24);
-    background: linear-gradient(135deg, #fff, #fbfff6);
+    background: linear-gradient(135deg, var(--dark-surface, #fff), var(--dark-raised, #fbfff6));
     color: var(--ladoniso-ink);
 
     span {
-      color: #65736b;
+      color: var(--dark-muted, #65736b);
     }
 
     &.active {
@@ -163,14 +163,14 @@
 
   .school-login-form-head p,
   .school-login-footer {
-    color: #637169;
+    color: var(--dark-muted, #637169);
   }
 
   .school-login-footer {
     border-top-color: rgba(47, 179, 111, 0.16);
 
     a {
-      color: var(--ladoniso-green-dark);
+      color: var(--dark-primary, var(--ladoniso-green-dark));
     }
   }
 
@@ -181,7 +181,7 @@
 
     input {
       border-color: rgba(47, 179, 111, 0.24);
-      background: #fffef9;
+      background: var(--dark-raised, #fffef9);
 
       &:focus {
         border-color: var(--ladoniso-green);
@@ -191,7 +191,7 @@
   }
 
   .auth-password-toggle {
-    color: var(--ladoniso-green-dark);
+    color: var(--dark-primary, var(--ladoniso-green-dark));
   }
 
   .auth-submit {
@@ -209,11 +209,11 @@
     --parent-install-accent-rgb: 212, 20, 63;
     --parent-install-accent-dark: #a80f30;
     --parent-install-border: rgba(212, 20, 63, 0.22);
-    --parent-install-soft: #fff4e1;
+    --parent-install-soft: var(--dark-warning-bg, #fff4e1);
     background:
       radial-gradient(circle at 14% 14%, rgba(212, 20, 63, 0.14), transparent 18rem),
       radial-gradient(circle at 86% 16%, rgba(255, 210, 31, 0.3), transparent 22rem),
-      radial-gradient(circle at 28% 88%, rgba(47, 179, 111, 0.16), transparent 18rem), #fffaf0;
+      radial-gradient(circle at 28% 88%, rgba(47, 179, 111, 0.16), transparent 18rem), var(--dark-raised, #fffaf0);
 
     .school-login-shell {
       width: min(100%, 38rem);
@@ -221,7 +221,7 @@
 
     .school-login-profile .school-login-kicker,
     .school-login-footer a {
-      color: var(--ladoniso-red);
+      color: var(--dark-danger, var(--ladoniso-red));
     }
 
     .school-login-audience button.active {
@@ -246,12 +246,12 @@
   --jin-orange: #fda638;
   --jin-green: #8cc152;
   --jin-violet: #5d50c6;
-  --jin-ink: #173247;
+  --jin-ink: var(--dark-text, #173247);
   background:
     radial-gradient(circle at 18% 16%, rgba(253, 166, 56, 0.18), transparent 28rem),
     radial-gradient(circle at 88% 22%, rgba(93, 80, 198, 0.14), transparent 26rem),
     linear-gradient(90deg, rgba(30, 170, 241, 0.08) 1px, transparent 1px),
-    linear-gradient(rgba(30, 170, 241, 0.07) 1px, transparent 1px), #f7fbff;
+    linear-gradient(rgba(30, 170, 241, 0.07) 1px, transparent 1px), var(--dark-raised, #f7fbff);
   background-size:
     auto,
     auto,
@@ -276,7 +276,7 @@
   .school-login-card {
     padding: 0.75rem 0.75rem 1rem;
     border-color: rgba(30, 170, 241, 0.28);
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--dark-surface, rgba(255, 255, 255, 0.94));
     box-shadow: 0 1.25rem 3rem rgba(23, 50, 71, 0.14);
 
     &::before {
@@ -328,7 +328,7 @@
     }
 
     .school-login-kicker {
-      color: var(--jin-violet);
+      color: var(--dark-violet, var(--jin-violet));
     }
 
     h1 {
@@ -337,13 +337,13 @@
     }
 
     span {
-      color: #50677a;
+      color: var(--dark-info, #50677a);
     }
   }
 
   .school-login-audience button {
     border-color: rgba(30, 170, 241, 0.24);
-    background: #ffffff;
+    background: var(--dark-surface, #ffffff);
 
     &.active {
       border-color: var(--jin-blue);
@@ -358,20 +358,20 @@
 
   .school-login-form-head p,
   .school-login-footer {
-    color: #5e7282;
+    color: var(--dark-muted, #5e7282);
   }
 
   .school-login-footer {
     border-top-color: rgba(30, 170, 241, 0.16);
 
     a {
-      color: var(--jin-blue);
+      color: var(--dark-info, var(--jin-blue));
     }
   }
 
   .auth-field input {
     border-color: rgba(30, 170, 241, 0.24);
-    background: #fbfdff;
+    background: var(--dark-surface, #fbfdff);
 
     &:focus {
       border-color: var(--jin-blue);
@@ -394,11 +394,11 @@
     --parent-install-accent-rgb: 253, 166, 56;
     --parent-install-accent-dark: #d97912;
     --parent-install-border: rgba(253, 166, 56, 0.3);
-    --parent-install-soft: #fff7e8;
+    --parent-install-soft: var(--dark-warning-bg, #fff7e8);
 
     .school-login-profile .school-login-kicker,
     .school-login-footer a {
-      color: var(--jin-orange);
+      color: var(--dark-warning, var(--jin-orange));
     }
 
     .school-login-audience button.active {
@@ -421,15 +421,15 @@
 .school-login-page--hills {
   --hills-blue: #1f3a75;
   --hills-blue-dark: #142757;
-  --hills-blue-soft: #e8edf8;
+  --hills-blue-soft: var(--dark-raised, #e8edf8);
   --hills-red: #dc3c3c;
   --hills-red-dark: #b32c2c;
-  --hills-ink: #101c3a;
+  --hills-ink: var(--dark-text, #101c3a);
   background:
     radial-gradient(circle at 14% 14%, rgba(220, 60, 60, 0.16), transparent 18rem),
     radial-gradient(circle at 86% 18%, rgba(31, 58, 117, 0.18), transparent 22rem),
     linear-gradient(120deg, rgba(31, 58, 117, 0.08) 1px, transparent 1px),
-    linear-gradient(rgba(220, 60, 60, 0.05) 1px, transparent 1px), #f6f8fd;
+    linear-gradient(rgba(220, 60, 60, 0.05) 1px, transparent 1px), var(--dark-raised, #f6f8fd);
   background-size:
     auto,
     auto,
@@ -449,7 +449,7 @@
 
   .school-login-card {
     border-color: rgba(31, 58, 117, 0.18);
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--dark-surface, rgba(255, 255, 255, 0.96));
     box-shadow: 0 1.4rem 3.4rem rgba(20, 39, 87, 0.14);
 
     &::before {
@@ -472,26 +472,26 @@
     }
 
     .school-login-kicker {
-      color: var(--hills-red);
+      color: var(--dark-danger, var(--hills-red));
     }
 
     h1 {
-      color: var(--hills-blue-dark);
+      color: var(--dark-primary, var(--hills-blue-dark));
       letter-spacing: -0.02em;
     }
 
     span {
-      color: #566481;
+      color: var(--dark-muted, #566481);
     }
   }
 
   .school-login-audience button {
     border-color: rgba(31, 58, 117, 0.2);
-    background: linear-gradient(135deg, #fff, #f8faff);
+    background: linear-gradient(135deg, var(--dark-surface, #fff), var(--dark-raised, #f8faff));
     color: var(--hills-ink);
 
     span {
-      color: #65718c;
+      color: var(--dark-muted, #65718c);
     }
 
     &.active {
@@ -502,30 +502,30 @@
   }
 
   .school-login-form-head h2 {
-    color: var(--hills-blue-dark);
+    color: var(--dark-primary, var(--hills-blue-dark));
   }
 
   .school-login-form-head p,
   .school-login-footer {
-    color: #5e6983;
+    color: var(--dark-muted, #5e6983);
   }
 
   .school-login-footer {
     border-top-color: rgba(31, 58, 117, 0.14);
 
     a {
-      color: var(--hills-blue);
+      color: var(--dark-primary, var(--hills-blue));
     }
   }
 
   .auth-field {
     span {
-      color: var(--hills-blue-dark);
+      color: var(--dark-primary, var(--hills-blue-dark));
     }
 
     input {
       border-color: rgba(31, 58, 117, 0.22);
-      background: #fbfcff;
+      background: var(--dark-surface, #fbfcff);
 
       &:focus {
         border-color: var(--hills-blue);
@@ -535,7 +535,7 @@
   }
 
   .auth-password-toggle {
-    color: var(--hills-blue);
+    color: var(--dark-primary, var(--hills-blue));
   }
 
   .auth-submit {
@@ -553,14 +553,14 @@
     --parent-install-accent-rgb: 220, 60, 60;
     --parent-install-accent-dark: var(--hills-red-dark);
     --parent-install-border: rgba(220, 60, 60, 0.24);
-    --parent-install-soft: #fff1f1;
+    --parent-install-soft: var(--dark-raised, #fff1f1);
     background:
       radial-gradient(circle at 16% 12%, rgba(220, 60, 60, 0.18), transparent 18rem),
-      radial-gradient(circle at 88% 18%, rgba(31, 58, 117, 0.16), transparent 22rem), #f8f5f6;
+      radial-gradient(circle at 88% 18%, rgba(31, 58, 117, 0.16), transparent 22rem), var(--dark-raised, #f8f5f6);
 
     .school-login-profile .school-login-kicker,
     .school-login-footer a {
-      color: var(--hills-red);
+      color: var(--dark-danger, var(--hills-red));
     }
 
     .school-login-audience button.active {

@@ -18,6 +18,16 @@ describe('TokenStorageService', () => {
     expect(service.getRefreshToken()).toBe('ref');
   });
 
+  it('efface les données familiales en conservant les préférences générales', () => {
+    const keys = ['parent-summary:s:p:a', 'parent-selected-child:s:p', 'aide-maison:s:p:b'];
+    for (const key of keys) localStorage.setItem(key, 'data');
+    localStorage.setItem('lang', 'fr');
+    service.clearTokens();
+    for (const key of keys) expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem('lang')).toBe('fr');
+    localStorage.removeItem('lang');
+  });
+
   it('efface les tokens', () => {
     service.setTokens('acc', 'ref');
     service.clearTokens();

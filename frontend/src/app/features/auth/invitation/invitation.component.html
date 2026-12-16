@@ -109,6 +109,7 @@
             <label for="qualite">Votre lien avec l’enfant</label>
             <select
               id="qualite"
+              aria-describedby="aide-qualite"
               formControlName="qualite"
               class="form-control"
               [class.is-invalid]="form.get('qualite')?.invalid && form.get('qualite')?.touched"
@@ -116,8 +117,12 @@
               <option [ngValue]="null">Sélectionnez votre rôle</option>
               <option value="pere">Père</option>
               <option value="mere">Mère</option>
-              <option value="tuteur">Tuteur légal</option>
+              <option value="tuteur">Tuteur ou tutrice</option>
             </select>
+            <small id="aide-qualite"
+              >Ce lien sera repris dans votre dossier d’inscription. Vous pourrez le modifier pour
+              chaque enfant.</small
+            >
             @if (form.get('qualite')?.invalid && form.get('qualite')?.touched) {
               <div class="error-message">Votre lien avec l’enfant est requis</div>
             }
@@ -144,7 +149,10 @@
                   <span>Le numéro WhatsApp est requis</span>
                 }
                 @if (form.get('telephone')?.errors?.['pattern']) {
-                  <span>Ajoutez l’indicatif du pays de l’école, par exemple {{ indicatifTelephone() }}</span>
+                  <span
+                    >Ajoutez l’indicatif du pays de l’école, par exemple
+                    {{ indicatifTelephone() }}</span
+                  >
                 }
               </div>
             }

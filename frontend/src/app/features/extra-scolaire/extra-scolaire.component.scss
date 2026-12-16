@@ -70,7 +70,7 @@
   min-height: 40px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   font-weight: 700;
   cursor: pointer;
 }
@@ -78,7 +78,7 @@
 .error-message {
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  background: #fef3f2;
+  background: var(--dark-raised, #fef3f2);
   color: var(--danger);
   margin-bottom: 1rem;
 }
@@ -95,10 +95,10 @@
   --kpi-accent: var(--brand);
   position: relative;
   min-height: 110px;
-  border: 1px solid #eadfbd;
+  border: 1px solid var(--dark-warning-border, #eadfbd);
   border-radius: 8px;
   padding: 1rem;
-  background: linear-gradient(180deg, #ffffff 0%, #fffdf7 100%);
+  background: linear-gradient(180deg, var(--dark-surface, #ffffff) 0%, var(--dark-raised, #fffdf7) 100%);
   box-shadow: 0 10px 24px rgb(17 24 39 / 0.06);
   overflow: hidden;
 
@@ -131,7 +131,7 @@
   font-size: 0.72rem;
   font-weight: 800;
   line-height: 1.25;
-  color: #4b5563;
+  color: var(--dark-text, #4b5563);
   text-transform: uppercase;
   margin-bottom: 0.55rem;
 }
@@ -140,12 +140,12 @@
   font-size: clamp(1.25rem, 5vw, 1.55rem);
   font-weight: 800;
   line-height: 1.12;
-  color: #111827;
+  color: var(--dark-text, #111827);
 }
 
 .kpi-bar-track {
   height: 7px;
-  background: #e5e7eb;
+  background: var(--dark-raised, #e5e7eb);
   border-radius: 999px;
   margin-top: 0.75rem;
   overflow: hidden;
@@ -180,7 +180,7 @@
   gap: 0.85rem;
 
   .muted {
-    color: #64748b;
+    color: var(--dark-muted, #64748b);
     font-size: 0.8rem;
   }
 }
@@ -210,13 +210,13 @@
   padding: 0.65rem;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #f9fbfd;
+  background: var(--dark-raised, #f9fbfd);
 }
 
 .slot-remove {
   width: 42px;
   min-height: 42px;
-  border-color: #fecaca;
+  border-color: var(--dark-danger-border, #fecaca);
   color: var(--danger);
   font-size: 1.25rem;
   font-weight: 800;
@@ -239,7 +239,7 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 0.65rem 0.75rem;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     font: inherit;
   }
 }
@@ -256,7 +256,7 @@
   padding: 0.45rem 1.1rem;
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 700;
@@ -286,7 +286,7 @@
 .planning-day {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   overflow: hidden;
 
   &--empty {
@@ -328,8 +328,8 @@
   border-left: 5px solid var(--chip-color);
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--chip-color) 14%, #fff) 0%,
-    #fff 100%
+    color-mix(in srgb, var(--chip-color) 14%, var(--dark-surface, #fff)) 0%,
+    var(--dark-surface, #fff) 100%
   );
   cursor: pointer;
   transition:
@@ -351,7 +351,7 @@
   width: fit-content;
   padding: 0.08rem 0.34rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--chip-color) 13%, #fff);
+  background: color-mix(in srgb, var(--chip-color) 13%, var(--dark-surface, #fff));
   color: var(--chip-color);
   font-size: 0.72rem;
   font-weight: 800;
@@ -359,7 +359,7 @@
 
 .planning-chip__nom {
   min-width: 0;
-  color: #111827;
+  color: var(--dark-text, #111827);
   font-size: 0.85rem;
   font-weight: 800;
   overflow-wrap: anywhere;
@@ -393,7 +393,7 @@
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--dark-surface, #fff);
   cursor: pointer;
   transition:
     box-shadow 0.12s,
@@ -436,8 +436,8 @@
 .statut-chip {
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--dark-warning-bg, #fef3c7);
+  color: var(--dark-warning, #92400e);
   font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -458,7 +458,7 @@
 .fill-track {
   flex: 1;
   height: 7px;
-  background: #e5e7eb;
+  background: var(--dark-raised, #e5e7eb);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -473,14 +473,14 @@
 .fill-count {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--dark-text, #111827);
   white-space: nowrap;
 }
 
 .attente-badge {
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: #fff1f0;
+  background: var(--dark-raised, #fff1f0);
   color: var(--danger);
   font-size: 0.68rem;
   font-weight: 800;
@@ -497,7 +497,7 @@
     padding: 0 0.75rem;
     border-radius: 8px;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--dark-surface, #fff);
     font-weight: 700;
     font-size: 0.82rem;
     cursor: pointer;
@@ -513,14 +513,14 @@
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--dark-surface, #fff);
 }
 
 .capacity {
   padding: 0.35rem 0.55rem;
   border-radius: 8px;
-  background: #eef4ff;
-  color: #1849a9;
+  background: var(--dark-raised, #eef4ff);
+  color: var(--dark-info, #1849a9);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -536,7 +536,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 0.65rem 0.75rem;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     font: inherit;
   }
 }
@@ -567,7 +567,7 @@
       padding: 0 0.65rem;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--dark-surface, #fff);
       color: var(--danger);
       font-weight: 700;
       font-size: 0.78rem;

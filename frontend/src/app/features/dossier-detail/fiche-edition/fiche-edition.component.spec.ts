@@ -90,6 +90,8 @@ describe('FicheEditionComponent', () => {
         situationFamiliale: null,
         autoriteParentale: true,
         userId: 'u9',
+        emailConnexion: 'login@example.org',
+        versionCompte: 'v1',
       },
     ],
     contactsUrgence: [],
@@ -249,6 +251,8 @@ describe('FicheEditionComponent', () => {
      */
     it('conserve l’identifiant des responsables déjà en fiche', () => {
       const { componentInstance: comp } = creerOuvert();
+      expect(comp.responsables()[0].emailConnexion).toBe('login@example.org');
+      expect(comp.responsables()[0].email).toBe('m@ex.ml');
       comp.majResponsable(0, 'telephone', '+22370000099');
       comp.enregistrer();
 
@@ -257,6 +261,8 @@ describe('FicheEditionComponent', () => {
       expect(patch.responsablesLegaux[0].telephone).toBe('+22370000099');
       // Le compte famille n'est jamais renvoyé : le serveur le conserve seul.
       expect(patch.responsablesLegaux[0].userId).toBeUndefined();
+      expect(patch.responsablesLegaux[0].emailConnexion).toBeUndefined();
+      expect(patch.responsablesLegaux[0].versionCompte).toBe('v1');
     });
 
     it('n’horodate pas un examen de situation qui n’a pas eu lieu', () => {

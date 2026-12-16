@@ -1,3 +1,4 @@
+import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import {
   Injectable,
   UnauthorizedException,
@@ -7,7 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash, compare } from 'bcryptjs';
@@ -138,6 +139,7 @@ export class AuthService {
     private logs: LogsService,
     private adminAudit: AdminAuditService,
     private mfaSecurity: MfaSecurityService,
+    private readonly liens: ResponsablesLiesService,
   ) {
     this.jwtSecret = this.config.getOrThrow<string>('JWT_SECRET');
   }
@@ -1207,12 +1209,36 @@ export class AuthService {
     patch: { telephone?: string; smsOptIn?: boolean },
   ) {
     const allowed: Record<string, unknown> = {};
-    if (patch.telephone !== undefined)
-      allowed.telephone = patch.telephone || null;
+    if (patch.telephone !== undefined) {
+      if (patch.telephone !== null && typeof patch.telephone !== 'string')
+        throw new BadRequestException('Téléphone invalide.');
+      allowed.telephone = patch.telephone?.trim() || null;
+    }
     if (patch.smsOptIn !== undefined) allowed.smsOptIn = patch.smsOptIn;
-    return this.userModel
-      .findByIdAndUpdate(userId, { $set: allowed }, { returnDocument: 'after' })
-      .select('email telephone smsOptIn nom prenom roles')
-      .lean();
+    const enregistrer = async (session?: ClientSession) => {
+      const compte = await this.userModel
+        .findByIdAndUpdate(
+          userId,
+          { $set: allowed },
+          { returnDocument: 'after', ...(session ? { session } : {}) },
+        )
+        .select('email telephone smsOptIn nom prenom roles ecoleId')
+        .lean()
+        .exec();
+      if (!compte) return null;
+      const { ecoleId, ...profil } = compte;
+      if (session && ecoleId && profil.roles.includes(Role.PARENT)) {
+        await this.liens.diffuser(
+          ecoleId,
+          profil._id,
+          { telephone: profil.telephone },
+          session,
+        );
+      }
+      return profil;
+    };
+    return patch.telephone === undefined
+      ? enregistrer()
+      : this.userModel.db.transaction(enregistrer);
   }
 }

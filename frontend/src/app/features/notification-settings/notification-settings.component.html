@@ -18,32 +18,48 @@
     <div class="np-section__header">{{ ts.t('notificationSettings.ceTelephone') }}</div>
     <div class="push-device__card">
       <div>
-        <span class="push-device__status">{{ pushStatusLabel() }}</span>
+        <span role="status" class="push-device__status" [attr.data-state]="pushPermission()">{{
+          pushStatusLabel()
+        }}</span>
         <p>
-          {{ ts.t('notificationSettings.pushTexte') }}
+          {{
+            ts.t(
+              pushPermission() === 'denied'
+                ? 'notificationSettings.permissionHelp'
+                : 'notificationSettings.pushTexte'
+            )
+          }}
         </p>
       </div>
       <div class="push-device__actions">
-        <button
-          type="button"
-          class="push-device__primary"
-          (click)="activatePush()"
-          [disabled]="pushLoading() || !canActivatePush()"
-        >
-          {{
-            pushLoading()
-              ? ts.t('notificationSettings.activation')
-              : ts.t('notificationSettings.activerTelephone')
-          }}
-        </button>
-        @if (pushPermission() === 'granted') {
+        @if (pushPermission() === 'default') {
+          <button
+            type="button"
+            class="push-device__primary"
+            (click)="activatePush()"
+            [disabled]="pushLoading()"
+          >
+            {{
+              pushLoading()
+                ? ts.t('notificationSettings.activation')
+                : ts.t('notificationSettings.activerTelephone')
+            }}
+          </button>
+        }
+        @if (pushPermission() === 'granted' || pushPermission() === 'pendingRemoval') {
           <button
             type="button"
             class="push-device__secondary"
             (click)="deactivatePush()"
             [disabled]="pushLoading()"
           >
-            {{ ts.t('notificationSettings.desactiverAppareil') }}
+            {{
+              ts.t(
+                pushPermission() === 'pendingRemoval'
+                  ? 'common.retry'
+                  : 'notificationSettings.desactiverAppareil'
+              )
+            }}
           </button>
         }
       </div>
@@ -55,37 +71,60 @@
 
   @if (loading()) {
     <p class="np-loading">{{ ts.t('common.loading') }}</p>
-  } @else {
+  } @else if (settings(); as preferences) {
     <section class="np-section" [attr.aria-label]="ts.t('notificationSettings.categoriesAria')">
       <div class="np-section__header">{{ ts.t('notificationSettings.categories') }}</div>
-      <div class="np-list">
-        @for (item of items; track item.key) {
-          <label class="np-row pref-row">
-            <span class="np-row__icon" [class]="'np-row__icon--' + item.color">{{
-              item.icon
-            }}</span>
-            <div class="np-row__body">
-              <span class="np-row__title">{{ itemLabel(item.key) }}</span>
-              <span class="np-row__subtitle">{{ itemDetail(item.key) }}</span>
-            </div>
-            <span class="np-toggle">
-              <input
-                class="pref-input"
-                type="checkbox"
-                [checked]="settings()[item.key]"
-                [disabled]="savingKey() === item.key"
-                (change)="toggle(item.key, $event)"
-              />
-              <span class="np-toggle__slider"></span>
-            </span>
-          </label>
-        }
-      </div>
+      @for (group of groups; track group.upcoming) {
+        <details [open]="!group.upcoming" [class.upcoming]="group.upcoming">
+          <summary>
+            {{
+              ts.t(
+                group.upcoming ? 'notificationSettings.upcoming' : 'notificationSettings.available'
+              )
+            }}
+          </summary>
+          @if (group.upcoming) {
+            <p>{{ ts.t('notificationSettings.upcomingDetail') }}</p>
+          }
+          <div class="np-list">
+            @for (item of group.items; track item.key) {
+              <label class="np-row pref-row">
+                <span
+                  aria-hidden="true"
+                  class="np-row__icon"
+                  [class]="'np-row__icon--' + item.color"
+                  >{{ item.icon }}</span
+                >
+                <div class="np-row__body">
+                  <span class="np-row__title">{{ itemLabel(item.key) }}</span>
+                  <span class="np-row__subtitle">{{ itemDetail(item.key) }}</span>
+                </div>
+                <span class="np-toggle">
+                  <input
+                    [attr.name]="item.key"
+                    class="pref-input"
+                    type="checkbox"
+                    [checked]="preferences[item.key]"
+                    [disabled]="savingKey() !== null"
+                    (change)="toggle(item.key, $event)"
+                  />
+                  <span class="np-toggle__slider"></span>
+                </span>
+              </label>
+            }
+          </div>
+        </details>
+      }
       <div class="np-section__footer">{{ ts.t('notificationSettings.autoSave') }}</div>
     </section>
   }
 
+  @if (!loading() && !settings()) {
+    <button class="push-device__secondary" type="button" (click)="load()">
+      {{ ts.t('common.retry') }}
+    </button>
+  }
   @if (error()) {
-    <div class="np-section__footer notif-settings-error">{{ error() }}</div>
+    <div role="alert" class="np-section__footer notif-settings-error">{{ error() }}</div>
   }
 </div>

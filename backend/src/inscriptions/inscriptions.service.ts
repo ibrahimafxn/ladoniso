@@ -1,3 +1,7 @@
+import {
+  contexteScolaire,
+  verifierAnneeInscription,
+} from '../schools/annee-active';
 import { assignStudentToSection } from './assign-student-to-section';
 import {
   Injectable,
@@ -88,6 +92,10 @@ export class InscriptionsService {
     this.assertValidObjectId(dto.eleveId, 'Élève introuvable');
     this.assertValidObjectId(dto.sectionId, 'Section introuvable');
 
+    if (ecoleIdStr) {
+      const { active } = await contexteScolaire(this.schoolModel, ecoleIdStr);
+      verifierAnneeInscription(dto.anneeScol, active);
+    }
     return assignStudentToSection(this.eleveModel, this.sectionModel, {
       studentId: dto.eleveId,
       sectionId: dto.sectionId,
@@ -122,6 +130,9 @@ export class InscriptionsService {
     return assignStudentToSection(this.eleveModel, this.sectionModel, {
       studentId: eleveId,
       sectionId,
+      year: ecoleIdStr
+        ? (await contexteScolaire(this.schoolModel, ecoleIdStr)).active
+        : undefined,
       schoolId: ecoleIdStr,
     });
   }
@@ -359,6 +370,8 @@ export class InscriptionsService {
       );
     }
 
+    const { active } = await contexteScolaire(this.schoolModel, ecoleIdStr);
+    verifierAnneeInscription(reinscription.anneeScol, active);
     const ecoleId = new Types.ObjectId(ecoleIdStr);
     let eleve = await this.resolveEleveDuDossier(
       ecoleId,

@@ -1,4 +1,5 @@
 <div
+  data-school-surface="page"
   class="pr-page"
   [class.pr-page--matin]="selectedSession() === 'matin'"
   [class.pr-page--apres-midi]="selectedSession() === 'apres_midi'"
@@ -14,7 +15,7 @@
   </header>
 
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
-  <header class="pr-hero">
+  <header data-school-surface="hero" class="pr-hero">
     <div class="pr-hero__row pr-session-animated">
       <div class="pr-hero__heading">
         <h1 class="pr-hero__title">✅ {{ ts.t('presences.gestion') }}</h1>
@@ -167,7 +168,7 @@
                       <span
                         class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}"
                       >
-                        {{ displayStatutLabel(r.statut) }}
+                        {{ displayStatutLabel(r.statut, r.enRetard) }}
                       </span>
                     </td>
                     <td>{{ r.note ?? '—' }}</td>
@@ -191,7 +192,7 @@
                     }}
                   </span>
                   <span class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}">
-                    {{ displayStatutLabel(r.statut) }}
+                    {{ displayStatutLabel(r.statut, r.enRetard) }}
                   </span>
                 </div>
 
@@ -587,6 +588,12 @@
               </div>
             </div>
 
+            @if (canRemind(sectionGroup.data)) {
+              <app-school-alert
+                [request]="{ kind: 'appel', payload: { sectionId: sectionGroup.data.id, date: selectedDate(), session: selectedSession() } }"
+                [subject]="sectionGroup.data.label + ' · ' + sessionMeta().label + ' · ' + formatDateCourte(selectedDate())"
+              />
+            }
             @for (eleve of sectionGroup.data.eleves; track eleve._id) {
               <div
                 class="pr-eleve-card pr-eleve-card--{{
@@ -606,7 +613,7 @@
                     >{{ sessionMeta().icon }} {{ sessionMeta().label }}</span
                   >
                   <span class="pr-eleve-current-status">{{
-                    displayStatutLabel(presences()[eleve._id])
+                    displayStatutLabel(presences()[eleve._id], retards()[eleve._id])
                   }}</span>
                 </div>
                 <div class="pr-statut-btns">
@@ -633,6 +640,15 @@
                     </button>
                   }
                 </div>
+                @if (presences()[eleve._id] === 'present') {
+                  <label class="pr-retard">
+                    <input type="checkbox" [checked]="!!retards()[eleve._id]"
+                      (change)="setRetard(eleve._id, $any($event.target).checked)"
+                      [disabled]="sectionActionsDisabled()"
+                      [attr.aria-label]="ts.t('presences.enRetard') + ' · ' + eleve.prenom + ' ' + eleve.nom" />
+                    {{ ts.t('presences.enRetard') }}
+                  </label>
+                }
                 <input
                   type="text"
                   class="pr-note-input"
@@ -656,6 +672,9 @@
             >
             <span class="pr-action-bar__detail">
               {{ draftStats().present }} {{ ts.t('presences.presentsMot') }}
+              @if (draftStats().retard > 0) {
+                · {{ draftStats().retard }} {{ ts.t('presences.enRetard') }}
+              }
               @if (draftStats().absent > 0 || draftStats().justifie > 0) {
                 • {{ draftStats().absent + draftStats().justifie }}
                 {{ ts.t('presences.signales') }}
@@ -664,13 +683,15 @@
           </div>
           <button
             class="pr-save-btn"
+            [attr.aria-label]="ts.t('presences.saveAll')"
+            dnActionButton="save"
             (click)="submitPresences()"
             [disabled]="loading() || sectionSavingId() !== null"
           >
             {{
               loading()
                 ? '⏳ ' + ts.t('presences.enregistrementEnCours')
-                : '💾 ' + ts.t('presences.saveAll')
+                : ts.t('common.save')
             }}
           </button>
         </div>

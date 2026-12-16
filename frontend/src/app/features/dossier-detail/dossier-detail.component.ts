@@ -1,3 +1,5 @@
+import { NIVEAUX } from './niveaux-dossier';
+import { SectionsApiService, Section, codeTarif } from '../../core/services/sections-api.service';
 import { CommonModule } from '@angular/common';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import {
@@ -80,24 +82,6 @@ const LIBELLES_TOILETTES: Record<string, string> = {
   sollicite: 'Besoin d’être sollicité',
 };
 
-/**
- * Consentements, dans l'ordre du formulaire rempli par la famille. Ils sont
- * TOUS affichés, y compris ceux refusés : un refus est une décision opposable,
- * pas une absence de réponse.
- */
-const CONSENTEMENTS: Array<{ cle: string; libelle: string }> = [
-  { cle: 'vaccinationsAJour', libelle: 'Vaccinations obligatoires à jour' },
-  { cle: 'autorisationDoliprane', libelle: 'Soins d’urgence / Doliprane' },
-  { cle: 'initiationIslamique', libelle: 'Initiation islamique' },
-  { cle: 'activitesSorties', libelle: 'Activités et sorties' },
-  { cle: 'droitImage', libelle: 'Droit à l’image' },
-  {
-    cle: 'retraitParPersonnesAutorisees',
-    libelle: 'Retrait par les personnes autorisées',
-  },
-  { cle: 'reglementInterieurAccepte', libelle: 'Règlement intérieur accepté' },
-];
-
 /** Habitudes de crèche, dans l'ordre du formulaire. */
 const CHAMPS_CRECHE: Array<{
   cle: string;
@@ -109,21 +93,6 @@ const CHAMPS_CRECHE: Array<{
   { cle: 'regimesParticuliers', libelle: 'Régimes particuliers' },
   { cle: 'couches', libelle: 'Couches', table: LIBELLES_COUCHES },
   { cle: 'toilettes', libelle: 'Toilettes', table: LIBELLES_TOILETTES },
-];
-
-/** Classes proposées à l'affectation, dans l'ordre de la scolarité. */
-const NIVEAUX: Array<{ code: string; libelle: string }> = [
-  { code: 'NIDO', libelle: 'NIDO' },
-  { code: 'NIDO_PLUS', libelle: 'NIDO+' },
-  { code: 'TPS', libelle: 'TPS' },
-  { code: 'PS', libelle: 'Petite Section' },
-  { code: 'MS', libelle: 'Moyenne Section' },
-  { code: 'GS', libelle: 'Grande Section' },
-  { code: 'CP', libelle: 'CP' },
-  { code: 'CE1', libelle: 'CE1' },
-  { code: 'CE2', libelle: 'CE2' },
-  { code: 'CM1', libelle: 'CM1' },
-  { code: 'CM2', libelle: 'CM2' },
 ];
 
 /** Circonférence de l'anneau : r = 54 → 2πr. */
@@ -272,6 +241,7 @@ const DUREE_HALO_MS = 2200;
 })
 export class DossierDetailComponent {
   private readonly api = inject(DossiersApiService);
+  private readonly sectionsApi = inject(SectionsApiService);
   private readonly toast = inject(ToastService);
   private readonly confirmSvc = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
@@ -307,6 +277,60 @@ export class DossierDetailComponent {
    * DEMANDÉE : la direction rectifie, elle ne ressaisit pas.
    */
   readonly niveauInscription = signal('');
+  readonly autreNiveau = signal(false);
+  readonly dossierClos = computed(() =>
+    ['INSCRIT', 'REFUSE', 'ANNULE'].includes(this.dossier()?.statut ?? ''),
+  );
+
+  basculerNiveau(): void {
+    this.autreNiveau.update((actif) => !actif);
+    if (!this.autreNiveau()) {
+      this.niveauInscription.set(this.dossier()!.niveauDemande);
+      this.sectionId.set('');
+    }
+  }
+  readonly niveauSansGrille = signal('');
+  readonly anneeIncompatible = computed(() => {
+    const d = this.dossier();
+    return d?.anneeScolaireActive && d.anneeScolaireActive !== d.anneeScol
+      ? d.anneeScolaireActive
+      : null;
+  });
+  readonly classes = signal<Section[] | null>(null);
+  readonly erreurClasses = signal(false);
+  readonly sectionId = signal(this.route.snapshot.queryParamMap.get('section') ?? '');
+  readonly classesDuNiveau = computed(
+    () =>
+      this.classes()?.filter(
+        (s) =>
+          s.active &&
+          s.anneeScol === this.dossier()?.anneeScol &&
+          codeTarif(s.niveau) === this.niveauInscription(),
+      ) ?? [],
+  );
+  readonly classeChoisie = computed(() =>
+    this.classesDuNiveau().find((s) => s._id === this.sectionId()),
+  );
+
+  chargerClasses(): void {
+    this.erreurClasses.set(false);
+    this.sectionsApi.classesActives().subscribe({
+      next: (data) => this.classes.set(data),
+      error: () => this.erreurClasses.set(true),
+    });
+  }
+  readonly grilleManquante = computed(() => {
+    const d = this.dossier();
+    const niveau = this.niveauInscription();
+    return (
+      !!d &&
+      !!niveau &&
+      (this.niveauSansGrille() === niveau ||
+        (d.financier?.['engagementAccepte'] === true &&
+          d.grillePubliee === false &&
+          niveau === d.niveauDemande))
+    );
+  });
   readonly niveaux = NIVEAUX;
 
   readonly pieces = signal<PiecesDossier | null>(null);
@@ -324,7 +348,12 @@ export class DossierDetailComponent {
   readonly statuts = STATUTS;
 
   // ── Aperçu intégré des fichiers ──────────────────────────────────────
-  readonly apercu = signal<{ url: string; safeUrl: SafeResourceUrl; type: 'image' | 'pdf'; nom: string } | null>(null);
+  readonly apercu = signal<{
+    url: string;
+    safeUrl: SafeResourceUrl;
+    type: 'image' | 'pdf';
+    nom: string;
+  } | null>(null);
   private readonly dialogueApercu = viewChild<ElementRef<HTMLDialogElement>>('dialogueApercu');
 
   /*
@@ -347,9 +376,7 @@ export class DossierDetailComponent {
     effect(() =>
       this.synchroniserDialogue(this.dialogueComptes(), this.comptesOuverts().length > 0),
     );
-    effect(() =>
-      this.synchroniserDialogue(this.dialogueApercu(), this.apercu() !== null),
-    );
+    effect(() => this.synchroniserDialogue(this.dialogueApercu(), this.apercu() !== null));
   }
 
   /** Aligne l'état natif du <dialog> sur le signal qui le commande. */
@@ -384,7 +411,12 @@ export class DossierDetailComponent {
     this.api.detail(this.dossierId).subscribe({
       next: (d) => {
         this.dossier.set(d);
-        this.niveauInscription.set(d.niveauDemande);
+        const retour = this.route.snapshot.queryParamMap.get('niveau');
+        this.niveauInscription.set(
+          retour && this.niveaux.some((n) => n.code === retour) ? retour : d.niveauDemande,
+        );
+        this.autreNiveau.set(this.niveauInscription() !== d.niveauDemande);
+        if (peutInscrire(d) && !this.anneeIncompatible()) this.chargerClasses();
         this.refleterEntretien(d);
         this.cibleProposee.set(this.cibleDemandee);
         this.chargement.set(false);
@@ -561,10 +593,15 @@ export class DossierDetailComponent {
       this.fiche()?.ciblerPoint(point.code);
       return;
     }
-    const ancre = this.ancreEcran(point.code);
+    this.allerAuBloc(this.ancreEcran(point.code));
+  }
+
+  allerAuBloc(ancre: string | null | undefined): void {
     if (!ancre) return;
     const bloc = this.hote.nativeElement.querySelector<HTMLElement>(`[data-ancre="${ancre}"]`);
     if (!bloc) return;
+    const volet = bloc.closest('details');
+    if (volet) volet.open = true;
     bloc.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     bloc.classList.add('dd-vise');
     setTimeout(() => bloc.classList.remove('dd-vise'), DUREE_HALO_MS);
@@ -617,6 +654,12 @@ export class DossierDetailComponent {
   private rafraichir(): void {
     this.api.detail(this.dossierId).subscribe({
       next: (d) => {
+        if (d.niveauDemande !== this.dossier()?.niveauDemande) {
+          this.niveauInscription.set(d.niveauDemande);
+          this.niveauSansGrille.set('');
+          this.autreNiveau.set(false);
+          this.sectionId.set('');
+        }
         this.dossier.set(d);
         this.refleterEntretien(d);
       },
@@ -896,9 +939,11 @@ export class DossierDetailComponent {
 
   readonly envoiIdentifiants = signal(false);
 
-  /** Destinataires possibles : ceux qui ont une adresse au dossier. */
+  /** Seuls les comptes créés lors de cette admission ont de nouveaux accès. */
   readonly destinatairesIdentifiants = computed(() =>
-    this.comptesOuverts().filter((c) => !!c.email && c.statut !== 'IGNORE'),
+    this.comptesOuverts().filter(
+      (c) => c.statut === 'CREE' && !!c.email && !!c.motDePasseTemporaire,
+    ),
   );
 
   /**
@@ -975,7 +1020,28 @@ export class DossierDetailComponent {
     return (brut as PremierVersement | null | undefined) ?? null;
   });
 
-  readonly versementValide = computed(() => (this.versementMontant() ?? 0) > 0);
+  readonly preuveChoisie = signal<number | null>(null);
+  readonly motifRefusPreuve = signal('');
+  readonly paiementSuffisant = computed(
+    () => (this.premierVersement()?.montant ?? 0) > 0 || this.montantAttendu() === 0,
+  );
+  readonly paiementOuvert = computed(() => {
+    return !!this.dossier() && !this.dossierClos() && !this.paiementSuffisant();
+  });
+  readonly preuveEnAttente = computed(() =>
+    this.justificatifs().some((j) => j.deposeParFamille && !j.motifRefus),
+  );
+  readonly versementValide = computed(() => {
+    const montant = this.versementMontant() ?? 0;
+    const attendu = this.montantAttendu();
+    const index = this.preuveChoisie();
+    if (!this.paiementOuvert() || !Number.isSafeInteger(montant) || montant <= 0) return false;
+    if (index === null) return !this.preuveEnAttente();
+    const preuve = this.justificatifs()[index];
+    return (
+      !!preuve?.deposeParFamille && !preuve.motifRefus && (attendu === null || montant <= attendu)
+    );
+  });
 
   libelleMoyen(code: string): string {
     return this.valeur(code, LIBELLES_MOYEN);
@@ -995,32 +1061,72 @@ export class DossierDetailComponent {
    * la session qui l’a obtenue.
    */
   ouvrirJustificatif(index: number): void {
+    if (this.versementEnCours()) return;
+    this.reinitialiserPreuve();
     this.api.blobJustificatif(this.dossierId, index).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
-        const type = blob.type.startsWith('image/') ? 'image' as const : 'pdf' as const;
+        const type = blob.type.startsWith('image/') ? ('image' as const) : ('pdf' as const);
         const safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+        const preuve = this.justificatifs()[index];
+        if (this.paiementOuvert() && preuve?.deposeParFamille && !preuve.motifRefus) {
+          this.preuveChoisie.set(index);
+        }
         this.apercu.set({ url, safeUrl, type, nom: `Justificatif ${index + 1}` });
       },
       error: () => this.toast.error('Impossible d’ouvrir ce justificatif.'),
     });
   }
 
-  /**
-   * Encaissement saisi par la direction.
-   *
-   * Ce geste satisfait un point BLOQUANT de complétude, visible aussi de la
-   * famille sur son portail — mais il ne conditionne pas l'inscription : une
-   * école qui accueille un enfant dont la famille paie en retard doit pouvoir
-   * le faire.
-   */
+  private reinitialiserPreuve(): void {
+    this.preuveChoisie.set(null);
+    this.motifRefusPreuve.set('');
+    this.versementMontant.set(null);
+    this.versementReference.set('');
+    this.versementMoyen.set('especes');
+  }
+
+  async refuserPreuve(): Promise<void> {
+    const index = this.preuveChoisie();
+    const motif = this.motifRefusPreuve().trim();
+    if (index === null || !motif || !this.paiementOuvert() || this.versementEnCours()) return;
+    const ok = await this.confirmSvc.confirm({
+      title: `Refuser la preuve n° ${index + 1} ?`,
+      message: motif,
+      details: [
+        'La famille verra ce motif dans son dossier et pourra envoyer une nouvelle preuve.',
+      ],
+      confirmLabel: 'Refuser la preuve',
+    });
+    if (!ok) return;
+    this.versementEnCours.set(true);
+    this.api.refuserJustificatif(this.dossierId, index, motif).subscribe({
+      next: (d) => {
+        this.dossier.set(d);
+        this.reinitialiserPreuve();
+        this.versementEnCours.set(false);
+        this.toast.success('Preuve refusée. Le motif est visible par la famille.');
+      },
+      error: (e) => {
+        this.versementEnCours.set(false);
+        this.toast.error(messageErreurApi(e, 'Impossible de refuser cette preuve.'));
+      },
+    });
+  }
+
   async enregistrerVersement(): Promise<void> {
     const montant = this.versementMontant();
-    if (!montant || montant <= 0) return;
+    if (!montant || !this.versementValide() || this.versementEnCours()) return;
+    const index = this.preuveChoisie();
+    const moyen = this.versementMoyen();
+    const reference = this.versementReference().trim() || undefined;
 
     const ok = await this.confirmSvc.confirm({
-      title: 'Enregistrer ce versement ?',
-      message: `${montant.toLocaleString('fr-FR')} FCFA — ${this.versementMoyen()}.`,
+      title:
+        index === null
+          ? 'Enregistrer ce versement ?'
+          : `Valider la preuve n° ${index + 1} et le versement ?`,
+      message: `${montant.toLocaleString('fr-FR')} FCFA — ${this.libelleMoyen(moyen)}${reference ? ' · ' + reference : ''}.`,
       details: [
         'Le premier versement ne s’enregistre qu’une fois : une correction demandera la comptabilité.',
       ],
@@ -1032,14 +1138,14 @@ export class DossierDetailComponent {
     this.api
       .enregistrerVersement(this.dossierId, {
         montant,
-        moyen: this.versementMoyen(),
-        reference: this.versementReference().trim() || undefined,
+        moyen,
+        reference,
+        ...(index !== null ? { justificatifIndex: index } : {}),
       })
       .subscribe({
         next: (d) => {
           this.versementEnCours.set(false);
-          this.versementMontant.set(null);
-          this.versementReference.set('');
+          this.reinitialiserPreuve();
           this.dossier.set(d);
           this.chargerCompletude();
           this.toast.success('Versement enregistré.');
@@ -1049,16 +1155,6 @@ export class DossierDetailComponent {
           this.toast.error(messageErreurApi(e, 'Le versement n’a pas pu être enregistré.'));
         },
       });
-  }
-
-  /** Les sept consentements du dossier, prêts à afficher. */
-  consentements(
-    autorisations: Record<string, boolean | null> | null,
-  ): Array<{ libelle: string; reponse: string }> {
-    return CONSENTEMENTS.map(({ cle, libelle }) => ({
-      libelle,
-      reponse: this.ouiNon(autorisations?.[cle]),
-    }));
   }
 
   /** Habitudes de crèche, prêtes à afficher — vides comprises. */
@@ -1103,7 +1199,7 @@ export class DossierDetailComponent {
 
   /** Un identifiant à recopier existe-t-il dans ce lot ? */
   aDesIdentifiants(): boolean {
-    return this.comptesOuverts().some((c) => !!c.motDePasseTemporaire);
+    return this.destinatairesIdentifiants().length > 0;
   }
 
   /**
@@ -1137,11 +1233,14 @@ export class DossierDetailComponent {
     // le sélecteur soit à l'écran : sans ce garde-fou, la valeur laissée par
     // un dossier consulté juste avant réaffectait un autre enfant, avec une
     // « correction » dans l'historique que personne n'avait demandée.
+    const reprise =
+      dossier.statut === 'INSCRIT' && dossier.synchronisationAdmissionRequise === true;
     const ouvertSurCeDossier = this.dossier()?._id === dossier._id;
+    const classe = ouvertSurCeDossier && !reprise ? this.classeChoisie() : undefined;
     const niveau = ouvertSurCeDossier ? this.niveauInscription().trim() : '';
     // N'envoyer la classe que si elle a réellement changé : transmettre la
     // même ferait apparaître une « correction » dans l'historique du dossier.
-    const correction = niveau && niveau !== dossier.niveauDemande ? niveau : undefined;
+    const correction = !reprise && niveau && niveau !== dossier.niveauDemande ? niveau : undefined;
 
     /*
      * La dérogation EST la confirmation.
@@ -1154,22 +1253,32 @@ export class DossierDetailComponent {
     const ok =
       forcerDossierIncomplet ||
       (await this.confirmSvc.confirm({
-        title: `Inscrire ${nomEnfant(dossier.enfant)} ?`,
-        message: `Dossier ${dossier.numeroDossier} — classe ${correction ?? dossier.niveauDemande}.`,
+        title: reprise
+          ? `Finaliser l’accès de ${nomEnfant(dossier.enfant)} ?`
+          : `Inscrire ${nomEnfant(dossier.enfant)} ?`,
+        message: `Dossier ${dossier.numeroDossier} · ${classe?.nom ?? correction ?? dossier.niveauDemande} · ${dossier.anneeScol}.`,
         details: [
-          'La fiche élève est créée et l’enfant rejoint la classe.',
+          reprise
+            ? 'L’enfant reste inscrit dans sa classe. Les éléments en attente seront repris.'
+            : 'La fiche élève est créée et l’enfant rejoint la classe.',
           ...(correction ? [`Classe corrigée : ${dossier.niveauDemande} → ${correction}.`] : []),
-          'L’opération ne se rejoue pas : un second appel sera refusé.',
+          reprise
+            ? 'Les éléments déjà finalisés sont conservés.'
+            : 'L’opération ne se rejoue pas : un second appel sera refusé.',
         ],
-        confirmLabel: 'Inscrire l’enfant',
+        confirmLabel: reprise ? 'Reprendre la finalisation' : 'Inscrire l’enfant',
       }));
     if (!ok) return;
 
     this.api
-      .inscrire(dossier._id, undefined, correction, forcerDossierIncomplet || undefined)
+      .inscrire(dossier._id, classe?._id, correction, forcerDossierIncomplet || undefined)
       .subscribe({
         next: (res) => {
-          this.toast.success(res.message);
+          if (res.synchronisationAdmissionRequise)
+            this.toast.warning(
+              'L’enfant est inscrit. Des éléments restent à finaliser depuis ce dossier.',
+            );
+          else this.toast.success(res.message);
           // L'enfant est inscrit : le score bascule sur la fiche élève.
           this.rafraichir();
           // Les identifiants restent à l'écran tant que la direction ne les a
@@ -1179,8 +1288,24 @@ export class DossierDetailComponent {
         error: (e: { error?: { message?: string; code?: string; manquantes?: string[] } }) => {
           // L'entretien n'a pas de dérogation. Le volet est juste au-dessus
           // sur cette page : le message suffit à y renvoyer.
+          if (e?.error?.code === 'ANNEE_SCOLAIRE_INACTIVE') {
+            this.toast.error(messageErreurApi(e, 'Vérifiez l’année active.'));
+            this.rafraichir();
+            return;
+          }
+          if (e?.error?.code === 'GRILLE_TARIFAIRE_MANQUANTE') {
+            this.niveauSansGrille.set(correction ?? dossier.niveauDemande);
+            this.toast.error(e.error.message ?? 'Publiez la grille tarifaire du niveau choisi.');
+            return;
+          }
+          if (e?.error?.code === 'PREMIER_VERSEMENT_REQUIS') {
+            this.toast.error(e.error.message ?? 'Confirmez un premier versement.');
+            this.allerAuBloc('FINANCES_PREMIER_VERSEMENT');
+            return;
+          }
           if (e?.error?.code === 'ENTRETIEN_REQUIS') {
             this.toast.error(e.error.message ?? 'L’entretien de présentation est requis.');
+            this.allerAuBloc('ENTRETIEN');
             return;
           }
           // Dossier incomplet : ce n'est pas une impasse mais une décision à
@@ -1289,9 +1414,10 @@ export class DossierDetailComponent {
 
     this.api.urlFichier(piece.id, index).subscribe({
       next: (res) => {
-        const type = mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(res.url)
-          ? 'image' as const
-          : 'pdf' as const;
+        const type =
+          mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(res.url)
+            ? ('image' as const)
+            : ('pdf' as const);
         const safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(res.url);
         this.apercu.set({ url: res.url, safeUrl, type, nom });
       },

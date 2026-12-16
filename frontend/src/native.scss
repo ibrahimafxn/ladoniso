@@ -158,7 +158,7 @@
   min-width: var(--ios-tap);
   border: 1px solid var(--ios-separator);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.84);
+  background: var(--dark-surface, rgba(255, 255, 255, 0.84));
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.04),
     0 8px 18px rgba(0, 0, 0, 0.07);
@@ -390,7 +390,7 @@
 }
 .np-row__icon--yellow {
   background: var(--ios-yellow);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
 }
 
 .np-row__body {
@@ -472,7 +472,7 @@
   &__slider {
     position: absolute;
     inset: 0;
-    background: #e9e9eb;
+    background: var(--dark-raised, #e9e9eb);
     border-radius: 999px;
     transition: background 0.2s var(--ios-ease);
     cursor: pointer;
@@ -485,7 +485,7 @@
       width: 27px;
       height: 27px;
       border-radius: 50%;
-      background: #fff;
+      background: var(--dark-surface, #fff);
       box-shadow:
         0 3px 8px rgba(0, 0, 0, 0.15),
         0 1px 1px rgba(0, 0, 0, 0.16);
@@ -531,7 +531,7 @@
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   width: 100%;
-  background: #efeff4;
+  background: var(--dark-raised, #efeff4);
   border-radius: 9px;
   padding: 2px;
   gap: 0;
@@ -552,7 +552,7 @@
       box-shadow 0.2s var(--ios-ease);
 
     &.is-active {
-      background: #fff;
+      background: var(--dark-surface, #fff);
       box-shadow:
         0 3px 8px rgba(0, 0, 0, 0.12),
         0 1px 1px rgba(0, 0, 0, 0.04);
@@ -597,22 +597,22 @@
 
   &--primary {
     background: var(--ios-blue);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
   &--success {
     background: var(--ios-green);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
   &--danger {
     background: var(--ios-red);
-    color: #fff;
+    color: var(--dark-on-primary, #fff);
   }
   &--ghost {
     background: rgba(0, 122, 255, 0.12);
     color: var(--ios-blue);
   }
   &--gray {
-    background: #e9e9eb;
+    background: var(--dark-raised, #e9e9eb);
     color: var(--ios-label);
   }
   &--ghost-danger {
@@ -633,7 +633,7 @@
   border-radius: 50%;
   border: 0;
   background: var(--ios-blue);
-  color: #fff;
+  color: var(--dark-on-primary, #fff);
   box-shadow: var(--ios-shadow-fab);
   font-size: 1.5rem;
   cursor: pointer;
@@ -719,7 +719,7 @@
     height: 48px;
     margin: 0 auto 0.75rem;
     border-radius: 50%;
-    background: #e9e9eb;
+    background: var(--dark-raised, #e9e9eb);
     display: inline-flex;
     align-items: center;
     justify-content: center;

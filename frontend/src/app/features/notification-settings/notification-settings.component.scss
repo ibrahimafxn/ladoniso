@@ -13,7 +13,11 @@
   padding: 1rem;
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(240, 253, 244, 0.92), #ffffff);
+  background: linear-gradient(
+    135deg,
+    var(--dark-raised, rgba(240, 253, 244, 0.92)),
+    var(--dark-surface, #ffffff)
+  );
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
 }
 
@@ -23,8 +27,20 @@
   width: fit-content;
   padding: 0.35rem 0.6rem;
   border-radius: 999px;
-  background: rgba(5, 150, 105, 0.12);
-  color: #047857;
+  background: var(--dark-raised, #eff4f8);
+  color: var(--dark-text, #334155);
+
+  &[data-state='granted'] {
+    background: var(--dark-success-bg, #d8f6ea);
+    color: var(--dark-success, #046549);
+  }
+
+  &[data-state='denied'],
+  &[data-state='pendingRemoval'] {
+    background: var(--dark-warning-bg, #fff1d2);
+    color: var(--dark-warning, #834009);
+  }
+
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -51,8 +67,8 @@
 
 .push-device__secondary {
   border: 1px solid rgba(15, 23, 42, 0.12);
-  background: #ffffff;
-  color: #334155;
+  background: var(--dark-surface, #ffffff);
+  color: var(--dark-text, #334155);
 }
 
 .push-device__primary:disabled,
@@ -63,7 +79,7 @@
 
 .push-device__message {
   margin: 0;
-  color: #475569;
+  color: var(--dark-text, #475569);
   font-size: 0.85rem;
   font-weight: 650;
 }
@@ -77,4 +93,28 @@
   .push-device__actions {
     min-width: 14rem;
   }
+}
+
+.np-section summary {
+  min-height: 44px;
+  padding: 0.75rem 0;
+  color: var(--color-text);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.upcoming {
+  margin-top: 0.75rem;
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+}
+
+.pref-row:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.pref-row .np-row__subtitle {
+  display: block;
+  overflow-wrap: anywhere;
 }

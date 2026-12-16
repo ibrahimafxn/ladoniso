@@ -1,5 +1,6 @@
+import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule } from '@angular/common';
-import { Component, Input, inject, signal } from '@angular/core';
+import { Component, Input, OnChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Eleve } from '../../core/services/eleves-api.service';
@@ -17,7 +18,8 @@ import { TranslationService } from '../../core/services/translation.service';
   templateUrl: './parent-ai-assistant.component.html',
   styleUrls: ['./parent-ai-assistant.component.scss'],
 })
-export class ParentAiAssistantComponent {
+export class ParentAiAssistantComponent implements OnChanges {
+  private readonly reads = createRequestScope();
   readonly ts = inject(TranslationService);
   private parentApi = inject(ParentApiService);
 
@@ -29,12 +31,25 @@ export class ParentAiAssistantComponent {
   response = signal<AssistantIaResponse | null>(null);
   error = signal<string | null>(null);
 
+  ngOnChanges(): void {
+    this.reads.cancel();
+    this.question.set('');
+    this.response.set(null);
+    this.error.set(null);
+    this.objectif.set('aide_parent');
+  }
+
   setObjectif(objectif: AssistantIaObjectif): void {
+    if (objectif === this.objectif()) return;
+    this.reads.cancel();
+    this.response.set(null);
     this.objectif.set(objectif);
     this.error.set(null);
   }
 
   ask(): void {
+    if (this.loading()) return;
+    this.response.set(null);
     const question = this.question().trim();
     this.loading.set(true);
     this.error.set(null);
@@ -43,7 +58,10 @@ export class ParentAiAssistantComponent {
         objectif: this.objectif(),
         question: question || undefined,
       })
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        this.reads.untilCancelled(),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: (response) => this.response.set(this.normalize(response)),
         error: () => this.error.set(this.ts.t('parentAi.erreur')),

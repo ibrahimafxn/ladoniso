@@ -1,7 +1,7 @@
 .inst-page {
   min-height: 100vh;
-  background: #f5f7fb;
-  color: #0f172a;
+  background: var(--dark-raised, #f5f7fb);
+  color: var(--dark-text, #0f172a);
 }
 
 .inst-hero {
@@ -54,9 +54,9 @@
 .inst-workspace {
   display: grid;
   gap: 0.8rem;
-  border: 1px solid #dbe3ea;
+  border: 1px solid var(--dark-border, #dbe3ea);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   padding: 0.95rem;
 
   h2 {
@@ -67,7 +67,7 @@
 
   p {
     margin: 0;
-    color: #475569;
+    color: var(--dark-text, #475569);
     font-size: 0.88rem;
     line-height: 1.45;
     font-weight: 650;
@@ -75,19 +75,19 @@
 }
 
 .inst-kicker-dark {
-  color: #0f766e;
+  color: var(--dark-success, #0f766e);
   font-size: 0.72rem;
   font-weight: 900;
   text-transform: uppercase;
 }
 
 .inst-scope {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--dark-border, #e2e8f0);
   padding-top: 0.75rem;
 
   span {
     display: block;
-    color: #64748b;
+    color: var(--dark-muted, #64748b);
     font-size: 0.72rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -105,16 +105,16 @@
   gap: 0.65rem;
 
   article {
-    border: 1px solid #dbe3ea;
+    border: 1px solid var(--dark-border, #dbe3ea);
     border-left: 5px solid #2563eb;
     border-radius: 8px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     padding: 0.85rem;
   }
 
   span {
     display: block;
-    color: #64748b;
+    color: var(--dark-muted, #64748b);
     font-size: 0.74rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -123,7 +123,7 @@
   strong {
     display: block;
     margin-top: 0.35rem;
-    color: #0f172a;
+    color: var(--dark-text, #0f172a);
     font-size: 1.55rem;
     line-height: 1;
     font-weight: 950;
@@ -132,7 +132,7 @@
 
   p {
     margin: 0.5rem 0 0;
-    color: #475569;
+    color: var(--dark-text, #475569);
     font-size: 0.8rem;
     line-height: 1.35;
     font-weight: 650;
@@ -160,9 +160,9 @@
   gap: 0.7rem;
 
   article {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--dark-border, #e2e8f0);
     border-radius: 8px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     padding: 0.9rem;
   }
 
@@ -177,7 +177,7 @@
     gap: 0.45rem;
     margin: 0;
     padding-left: 1.05rem;
-    color: #475569;
+    color: var(--dark-text, #475569);
     font-size: 0.86rem;
     line-height: 1.38;
     font-weight: 650;
@@ -189,14 +189,14 @@
   gap: 0.7rem;
 
   article {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--dark-border, #e2e8f0);
     border-radius: 8px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     padding: 0.9rem;
   }
 
   span {
-    color: #2563eb;
+    color: var(--dark-info, #2563eb);
     font-size: 0.68rem;
     font-weight: 900;
     text-transform: uppercase;
@@ -210,7 +210,7 @@
 
   p {
     margin: 0;
-    color: #475569;
+    color: var(--dark-text, #475569);
     font-size: 0.86rem;
     line-height: 1.4;
     font-weight: 650;
@@ -225,11 +225,11 @@
     min-height: 44px;
     display: grid;
     align-items: center;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--dark-info-border, #cbd5e1);
     border-radius: 8px;
-    background: #fff;
+    background: var(--dark-surface, #fff);
     padding: 0 0.85rem;
-    color: #0f172a;
+    color: var(--dark-text, #0f172a);
     font-weight: 900;
     text-decoration: none;
   }
@@ -238,9 +238,9 @@
 .inst-guardrails,
 .inst-empty,
 .inst-error {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--dark-border, #e2e8f0);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dark-surface, #fff);
   padding: 1rem;
 }
 
@@ -253,15 +253,15 @@
   ul {
     margin: 0;
     padding-left: 1.1rem;
-    color: #475569;
+    color: var(--dark-text, #475569);
     font-weight: 650;
   }
 }
 
 .inst-error {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--dark-danger-border, #fecaca);
+  background: var(--dark-danger-bg, #fef2f2);
+  color: var(--dark-danger, #991b1b);
   font-weight: 800;
 }
 
@@ -282,7 +282,7 @@
 
   .inst-scope {
     border-top: 0;
-    border-left: 1px solid #e2e8f0;
+    border-left: 1px solid var(--dark-border, #e2e8f0);
     padding-top: 0;
     padding-left: 0.9rem;
   }

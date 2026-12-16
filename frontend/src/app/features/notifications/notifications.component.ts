@@ -44,6 +44,7 @@ export function routeFor(
     case 'NOUVEAU_MESSAGE':
       return { path: '/messages' };
     case 'PRESENCE_ENREGISTREE':
+    case 'NOUVEAU_ACQUIS':
     case 'ABSENCE_ENREGISTREE':
     case 'RETARD_ENREGISTRE':
     case 'SORTIE_ENREGISTREE':
@@ -56,7 +57,6 @@ export function routeFor(
     case 'EVENEMENT_AJOUTE':
       return { path: '/agenda' };
     case 'DEVOIR_AJOUTE':
-    case 'NOUVEAU_ACQUIS':
       return { path: '/parent/aide-maison' };
     case 'BULLETIN_PUBLIE':
       return { path: '/bulletins' };

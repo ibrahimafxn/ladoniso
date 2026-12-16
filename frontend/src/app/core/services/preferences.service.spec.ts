@@ -33,6 +33,12 @@ function configure(userId: string): PreferencesService {
       {
         provide: PwaBrandingService,
         useValue: {
+          currentBranding: signal({
+            _id: 'ecole-1',
+            nom: 'Clair de lune',
+            ville: 'Abidjan',
+            allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+          }),
           activeManifestSchoolId: signal('ecole-1').asReadonly(),
           preferredSchoolId: signal<string | null>(null).asReadonly(),
         },
@@ -57,6 +63,38 @@ describe('PreferencesService', () => {
   afterEach(() => {
     localStorage.clear();
     TestBed.resetTestingModule();
+  });
+
+  it('propose, applique et mémorise le style privé autorisé dans les préférences', () => {
+    const service = configure('user-a');
+    expect(service.schoolStyles().map((style) => style.id)).toEqual(['clair-de-lune']);
+    service.update('palette', 'clair-de-lune');
+    TestBed.tick();
+    expect(service.effectivePalette()).toBe('clair-de-lune');
+    expect(service.themeBranding()?.theme?.preset).toBe('clair-de-lune');
+    TestBed.resetTestingModule();
+    const restored = configure('user-a');
+    TestBed.tick();
+    expect(restored.effectivePalette()).toBe('clair-de-lune');
+  });
+
+  it('retire le style si les droits disparaissent et refuse sa sélection', () => {
+    const service = configure('user-a');
+    service.update('palette', 'clair-de-lune');
+    const branding = TestBed.inject(PwaBrandingService).currentBranding;
+    branding.set({
+      _id: 'ecole-1',
+      nom: 'Autre école',
+      ville: 'Abidjan',
+      allowedThemePresets: ['standard-doniso'],
+    });
+    TestBed.tick();
+    expect(service.schoolStyles()).toEqual([]);
+    expect(service.effectivePalette()).toBe('ivoire');
+    expect(service.themeBranding()?.theme?.preset).toBeUndefined();
+    service.update('palette', 'aurore');
+    service.update('palette', 'clair-de-lune');
+    expect(service.effectivePalette()).toBe('aurore');
   });
 
   it('cloisonne les préférences locales par tenant et utilisateur', () => {

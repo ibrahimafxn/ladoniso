@@ -161,15 +161,7 @@ export class DossiersComponent {
   readonly fraisInscription = signal<number | null>(null);
   readonly fraisReinscription = signal<number | null>(null);
 
-  /**
-   * Année visée par la campagne — la RENTRÉE À VENIR, pas l'année en cours.
-   *
-   * Une campagne d'inscription prépare l'année suivante : la caler sur
-   * `anneeScolaireActive` (2025-2026) créait une campagne pour une année déjà
-   * commencée, pendant que le portail public, lui, demandait 2026-2027. La
-   * direction cliquait « ouvrir », voyait un message de succès, et le portail
-   * restait fermé.
-   */
+  readonly enregistrementCampagne = signal(false);
   readonly anneeCampagne = signal('');
 
   /** Années proposables : l'année en cours et les deux suivantes. */
@@ -185,25 +177,27 @@ export class DossiersComponent {
     ].sort();
   });
 
-  /**
-   * La campagne réellement OUVERTE, quelle que soit l'année sélectionnée.
-   *
-   * Le portail public est muet sans elle : une école qui croit ses
-   * inscriptions ouvertes parce que l'écran affiche une année n'a aucun moyen
-   * de s'apercevoir qu'aucune campagne ne porte le dépôt. La plus récente
-   * l'emporte s'il y en a plusieurs — l'année se lit en clair à côté.
-   */
+  /** Même priorité que le portail et les invitations pour les anciennes campagnes multiples. */
+  readonly campagneSelectionnee = computed(
+    () =>
+      this.campagnes()
+        .filter((c) => c.ouverte)
+        .sort(
+          (a, b) =>
+            (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') ||
+            b.anneeScol.localeCompare(a.anneeScol),
+        )
+        .at(0) ?? null,
+  );
+
+  readonly autresOuvertes = computed(() =>
+    this.campagnes()
+      .filter((c) => c.ouverte && c.anneeScol !== this.anneeCampagne())
+      .map((c) => c.anneeScol),
+  );
+
   readonly campagneActive = computed(() => {
-    const ouvertes = this.campagnes()
-      .filter((c) => c.ouverte)
-      .sort((a, b) => b.anneeScol.localeCompare(a.anneeScol));
-    /*
-     * `.at(0)` et non `ouvertes[0]` : l'indexation rend le type `Campagne`
-     * même sur un tableau vide, si bien que le `?? null` passait pour mort et
-     * que le compilateur signalait comme inutile le `?.` du gabarit — celui-là
-     * même qui empêche l'écran de tomber quand aucune campagne n'est ouverte.
-     */
-    const candidate = ouvertes.at(0);
+    const candidate = this.campagneSelectionnee();
     if (!candidate) return null;
     const now = Date.now();
     if (
@@ -240,15 +234,9 @@ export class DossiersComponent {
    * Ce que voit réellement une famille sur le portail public. C'est la seule
    * information qui compte : tout le reste est de la configuration.
    */
-  readonly campagneAccessible = computed(() => {
-    const c = this.campagne();
-    if (!c?.ouverte) return false;
-    const now = Date.now();
-    return (
-      !(c.dateOuverture && new Date(c.dateOuverture).getTime() > now) &&
-      !(c.dateFermeture && new Date(c.dateFermeture).getTime() < now)
-    );
-  });
+  readonly campagneAccessible = computed(
+    () => this.campagneActive()?.anneeScol === this.anneeCampagne(),
+  );
   readonly portailOuvert = computed(
     () =>
       this.campagneAccessible() &&
@@ -391,8 +379,7 @@ export class DossiersComponent {
       .subscribe((annee) => {
         this.anneeActiveEcole.set(annee ?? '');
         this.anneeScol.set(annee ?? '');
-        // La campagne prépare la rentrée SUIVANTE, pas l'année en cours.
-        this.anneeCampagne.set(this.anneesCampagne()[1] ?? this.anneeScol());
+        this.anneeCampagne.set(this.anneeScol());
         this.chargement.set(true);
         this.chargerCampagnes();
       });
@@ -410,6 +397,7 @@ export class DossiersComponent {
       next: (campagnes) => {
         this.campagnesErreur.set(false);
         this.campagnes.set(campagnes);
+        this.anneeCampagne.set(this.campagneSelectionnee()?.anneeScol ?? this.anneeActiveEcole());
         this.campagnesChargees.set(true);
         this.refleterCampagne();
         this.appliquerAnneeDossiersAutomatique();
@@ -720,6 +708,8 @@ export class DossiersComponent {
   }
 
   async enregistrerCampagne(): Promise<void> {
+    if (this.enregistrementCampagne() || !this.campagnesChargees() || this.campagnesErreur())
+      return;
     const anneeScol = this.anneeCampagne();
     if (!anneeScol) {
       this.toast.error('Aucune année scolaire active pour cet établissement.');
@@ -739,29 +729,29 @@ export class DossiersComponent {
       return;
     }
     const ouverte = this.campagneOuverte();
+    const autres = this.autresOuvertes().join(', ');
     const ok = await this.confirmSvc.confirm({
-      title: ouverte ? `Ouvrir la campagne ${anneeScol} ?` : `Fermer la campagne ${anneeScol} ?`,
+      title: ouverte
+        ? `Activer la campagne ${anneeScol} ?`
+        : `Mettre ${anneeScol} en préparation ?`,
       message: ouverte
-        ? 'Les démarches sélectionnées seront accessibles aux familles selon les dates définies.'
-        : 'Le formulaire public cessera d’accepter de nouveaux dossiers.',
-      details: ouverte
-        ? [
-            // Ce que le formulaire s'apprête à enregistrer, pas ce qui est
-            // déjà en base : la confirmation doit décrire l'écran, sinon elle
-            // rassure sur autre chose que ce qu'on valide.
-            `Demandes acceptées : ${this.libellesTypesChoisis()}.`,
-            'Les dossiers déjà déposés ne sont pas touchés.',
-          ]
-        : ['Les dossiers déjà déposés restent instruisables.'],
+        ? autres
+          ? `Les dépôts pour ${autres} seront fermés immédiatement. Les familles pourront déposer pour ${anneeScol} selon les dates définies.`
+          : 'Les familles pourront déposer selon les dates définies.'
+        : `Aucun nouveau dépôt ne sera accepté pour ${anneeScol}.`,
+      details: [
+        `Demandes sélectionnées pour ${anneeScol} — ${this.libellesTypesChoisis()}.`,
+        'Les dossiers existants et l’année scolaire active restent inchangés.',
+      ],
       confirmLabel: 'Enregistrer la campagne',
       type: ouverte ? 'primary' : 'danger',
     });
-    if (!ok) return;
-
+    if (!ok || this.enregistrementCampagne() || this.anneeCampagne() !== anneeScol) return;
+    this.enregistrementCampagne.set(true);
     this.api
       .definirCampagne({
         anneeScol,
-        ouverte: this.campagneOuverte(),
+        ouverte,
         typesDemandeOuverts: this.campagneTypes(),
         dateOuverture: this.campagneDatesOuverture()
           ? this.campagneDatesOuverture() + ':00.000Z'
@@ -781,23 +771,31 @@ export class DossiersComponent {
       })
       .subscribe({
         next: (c) => {
-          // Remplace la campagne de cette année, ou l'ajoute si elle est neuve.
+          this.enregistrementCampagne.set(false);
           this.campagnes.update((liste) => [
             c,
-            ...liste.filter((existante) => existante.anneeScol !== c.anneeScol),
+            ...liste
+              .filter((autre) => autre.anneeScol !== c.anneeScol)
+              .map((autre) => (c.ouverte && autre.ouverte ? { ...autre, ouverte: false } : autre)),
           ]);
+          this.refleterCampagne();
+          if (c.ouverte) this.anneeDossiersChoisie = false;
           this.appliquerAnneeDossiersAutomatique();
           this.charger();
           this.communicationRequest++;
+          this.diffusionType.set('TOUTES');
           this.communication.set(null);
           if (this.invitationOuverte()) this.chargerCodeGroupeWhatsapp();
           this.toast.success(
-            this.campagneOuverte()
-              ? `Campagne ouverte pour ${anneeScol}.`
-              : `Campagne fermée pour ${anneeScol}.`,
+            c.ouverte
+              ? this.campagneAccessible()
+                ? `Campagne ouverte pour ${anneeScol}.`
+                : `Campagne ${anneeScol} enregistrée. Les dates ne permettent pas de dépôt actuellement.`
+              : `Campagne ${anneeScol} en préparation.`,
           );
         },
         error: (e: { error?: { message?: string } }) => {
+          this.enregistrementCampagne.set(false);
           this.toast.error(messageErreurApi(e, 'La campagne n’a pas pu être enregistrée.'));
         },
       });

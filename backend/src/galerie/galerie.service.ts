@@ -81,7 +81,7 @@ export class GalerieService {
     ];
   }
 
-  async findByEcole(
+  private async visiblePhotoFilter(
     ecoleId: string,
     sectionId?: string,
     album?: string,
@@ -126,7 +126,7 @@ export class GalerieService {
           ),
         ];
 
-        if (ownedIds.length === 0) return [];
+        if (ownedIds.length === 0) return null;
 
         if (eleveId) {
           if (!ownedIds.includes(eleveId)) {
@@ -208,11 +208,73 @@ export class GalerieService {
       filter.sectionId = new Types.ObjectId(sectionId);
     }
 
-    const photos = await this.model
-      .find(filter)
-      .sort({ createdAt: -1 })
-      .lean()
+    return filter;
+  }
+
+  async countForChild(
+    ecoleId: string,
+    eleveId: string,
+    parentId: string,
+    debut: Date,
+    fin: Date,
+  ) {
+    const filter = await this.visiblePhotoFilter(
+      ecoleId,
+      undefined,
+      undefined,
+      eleveId,
+      parentId,
+      ['PARENT'],
+    );
+    if (!filter) return 0;
+    return this.model
+      .countDocuments({ ...filter, createdAt: { $gte: debut, $lte: fin } })
       .exec();
+  }
+
+  async findByEcole(
+    ecoleId: string,
+    sectionId?: string,
+    album?: string,
+    eleveId?: string,
+    userId?: string,
+    roles?: string[],
+  ) {
+    const filter = await this.visiblePhotoFilter(
+      ecoleId,
+      sectionId,
+      album,
+      eleveId,
+      userId,
+      roles,
+    );
+    if (!filter) return [];
+    return this.signedPhotos(filter);
+  }
+
+  async getChildPreview(ecoleId: string, eleveId: string, parentId: string) {
+    const filter = await this.visiblePhotoFilter(
+      ecoleId,
+      undefined,
+      undefined,
+      eleveId,
+      parentId,
+      ['PARENT'],
+    );
+    if (!filter) return { photos: [], ids: [] };
+    // Les badges portent sur toute la galerie. Seuls les quatre derniers
+    // médias ont besoin de leurs métadonnées et de liens signés.
+    const [photos, ids] = await Promise.all([
+      this.signedPhotos(filter, 4),
+      this.model.distinct('_id', filter).exec(),
+    ]);
+    return { photos, ids: ids.map(String) };
+  }
+
+  private async signedPhotos(filter: Record<string, unknown>, limit?: number) {
+    const query = this.model.find(filter).sort({ createdAt: -1 });
+    if (limit) query.limit(limit);
+    const photos = await query.lean().exec();
     return Promise.all(
       photos.map(async (p) => ({
         ...p,

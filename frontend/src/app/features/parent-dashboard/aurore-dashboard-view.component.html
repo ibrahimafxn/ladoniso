@@ -95,9 +95,13 @@
           <p class="aurore-empty">{{ ts.t('aurore.aucunePhoto') }}</p>
         } @else {
           <div class="aurore-photo-strip">
-            @for (photo of summary.latestPhotos.slice(0, 6); track photo._id) {
+            @for (photo of summary.latestPhotos; track photo._id) {
               <button type="button" class="aurore-photo-thumb" (click)="openPhoto(photo.url)">
-                <img [src]="photo.thumbnailUrl ?? photo.url" [alt]="photo.legende ?? photo.album" />
+                <img
+                  loading="lazy"
+                  [src]="photo.thumbnailUrl ?? photo.url"
+                  [alt]="photo.legende ?? photo.album"
+                />
               </button>
             }
           </div>
@@ -127,7 +131,7 @@
               </div>
             </div>
           }
-          @if (summary.nextEvent; as ev) {
+          @if (nextEvent; as ev) {
             <div class="aurore-event-row">
               <div class="aurore-date-badge">
                 <div class="aurore-date-badge__d">{{ formatDateDay(ev.dateDebut) }}</div>
@@ -144,8 +148,6 @@
         }
       </section>
     </div>
-  } @else {
-    <p class="aurore-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
   }
 </div>
 

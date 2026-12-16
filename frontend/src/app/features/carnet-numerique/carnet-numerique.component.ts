@@ -1,3 +1,6 @@
+import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { createRequestScope } from '../../shared/utils/request-scope';
+import { downloadBlob } from '../../shared/utils/download-blob';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { finalize } from 'rxjs';
@@ -35,6 +38,10 @@ const CYCLES_COMPETENCES = new Set(['maternelle', 'prescolaire', 'préscolaire']
   styleUrl: './carnet-numerique.component.scss',
 })
 export class CarnetNumeriqueComponent implements OnInit {
+  private readonly selection = injectParentChildSelection();
+  private readonly childReads = createRequestScope();
+  readonly exportError = signal(false);
+  readonly childrenError = signal(false);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
   private elevesApi = inject(ElevesApiService);
@@ -65,24 +72,36 @@ export class CarnetNumeriqueComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadChildren();
+  }
+
+  loadChildren(): void {
+    this.loadingEnfants.set(true);
+    this.childrenError.set(false);
     if (!this.ecoleId) {
       this.loadingEnfants.set(false);
       return;
     }
     this.elevesApi
       .getEleves(this.ecoleId)
-      .pipe(finalize(() => this.loadingEnfants.set(false)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.loadingEnfants.set(false)),
+      )
       .subscribe({
         next: (enfants) => {
           this.enfants.set(enfants);
-          if (enfants.length) this.selectChild(enfants[0]._id);
+          if (enfants.length) this.selectChild(this.selection.initial(enfants));
         },
-        error: () => this.enfants.set([]),
+        error: () => this.childrenError.set(true),
       });
   }
 
   selectChild(id: string): void {
     if (id === this.selectedChildId()) return;
+    this.childReads.cancel();
+    this.selection.remember(id);
+    this.exportError.set(false);
     this.selectedChildId.set(id);
     // Réinitialise pour éviter d'afficher le dossier de l'enfant précédent.
     this.dossier.set(null);
@@ -90,11 +109,15 @@ export class CarnetNumeriqueComponent implements OnInit {
     this.loadDossier(id);
   }
 
-  private loadDossier(eleveId: string): void {
+  loadDossier(eleveId: string): void {
+    this.errorDossier.set(false);
     this.loadingDossier.set(true);
     this.carnetApi
       .getDossier(eleveId)
-      .pipe(finalize(() => this.loadingDossier.set(false)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.loadingDossier.set(false)),
+      )
       .subscribe({
         next: (dossier) => {
           // Garde anti-course : ignore une réponse tardive d'un enfant désélectionné.
@@ -142,21 +165,17 @@ export class CarnetNumeriqueComponent implements OnInit {
     const id = this.selectedChildId();
     const enfant = this.enfants().find((e) => e._id === id);
     if (!id || this.exporting()) return;
+    this.exportError.set(false);
     this.exporting.set(true);
     this.carnetApi
       .getDossierPdf(id)
-      .pipe(finalize(() => this.exporting.set(false)))
+      .pipe(
+        this.childReads.untilCancelled(),
+        finalize(() => this.exporting.set(false)),
+      )
       .subscribe({
-        next: (blob) => {
-          const url = URL.createObjectURL(blob as Blob);
-          const a = document.createElement('a');
-          a.href = url;
-          const nom = enfant ? enfant.prenom.toLowerCase() : id;
-          a.download = `carnet-${nom}.pdf`;
-          a.click();
-          URL.revokeObjectURL(url);
-        },
-        error: () => {},
+        next: (blob) => downloadBlob(blob, `carnet-${enfant?.prenom.toLowerCase() || id}.pdf`),
+        error: () => this.exportError.set(true),
       });
   }
 }

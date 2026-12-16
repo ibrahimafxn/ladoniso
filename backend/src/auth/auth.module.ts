@@ -1,3 +1,4 @@
+import { ResponsablesLiesModule } from '../famille/responsables-lies.module';
 import { TenantAccountIndexService } from './tenant-account-index.service';
 import { CryptoModule } from '../crypto/crypto.module';
 import { MfaSecurityService } from './mfa-security.service';
@@ -21,6 +22,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
 
 @Module({
   imports: [
+    ResponsablesLiesModule,
     PassportModule,
     CryptoModule,
     AdminModule,

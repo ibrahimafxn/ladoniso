@@ -67,6 +67,13 @@ export class ModeScolariteTarif {
 
 @Schema({ _id: false })
 export class ScolariteTarif {
+  /** Absent sur les grilles historiques communes à un cycle. */
+  @Prop({ type: String, default: null })
+  niveauCode?: string | null;
+
+  @Prop({ default: true })
+  juinInscription?: boolean;
+
   @Prop({ type: String, required: true, enum: CATEGORIES_TARIFAIRES })
   categorie: CategorieTarifaire;
 

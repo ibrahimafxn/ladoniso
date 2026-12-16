@@ -1,3 +1,7 @@
+import {
+  GrilleTarifaire,
+  GrilleTarifaireSchema,
+} from '../frais/grille-tarifaire.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SectionsService } from './sections.service';
@@ -11,6 +15,7 @@ import { User, UserSchema } from '../auth/user.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: GrilleTarifaire.name, schema: GrilleTarifaireSchema },
       { name: Section.name, schema: SectionSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: School.name, schema: SchoolSchema },
