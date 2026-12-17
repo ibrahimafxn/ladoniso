@@ -4094,51 +4094,6 @@ html.dark .eleve-fille .ec-age {
   border-top: 1px solid var(--dark-border, #eef2f7);
 }
 
-.pagination-info {
-  font-size: 0.82rem;
-  color: var(--color-text-light);
-}
-
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.pg-btn {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 0.4rem;
-  border: 1.5px solid var(--dark-border, #dde3ec);
-  border-radius: 6px;
-  background: var(--dark-surface, #fff);
-  color: var(--color-text);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-  &:hover:not(:disabled) {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-    background: var(--dark-raised, #eef2f7);
-  }
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  &.pg-btn--active {
-    background: var(--color-primary);
-    color: var(--dark-on-primary, #fff);
-    border-color: var(--color-primary);
-  }
-}
-
-.pg-ellipsis {
-  padding: 0 0.25rem;
-  color: var(--color-text-light);
-  font-size: 0.85rem;
-}
-
 // ── Vue parent : cards KPI ──────────────────────────────────────────────
 .acquis-parent-header {
   margin-bottom: 1.5rem;

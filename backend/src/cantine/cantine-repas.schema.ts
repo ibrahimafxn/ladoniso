@@ -17,6 +17,32 @@ export enum EtatRepas {
  */
 @Schema({ timestamps: true, collection: 'cantine_repas' })
 export class CantineRepas {
+  @Prop({ default: 0 }) revision: number;
+
+  @Prop({
+    type: [
+      {
+        _id: false,
+        at: Date,
+        actor: String,
+        before: String,
+        after: String,
+        noteBefore: String,
+        noteAfter: String,
+      },
+    ],
+    select: false,
+    default: [],
+  })
+  changes: {
+    at: Date;
+    actor: string;
+    before: EtatRepas | null;
+    after: EtatRepas;
+    noteBefore: string | null;
+    noteAfter: string | null;
+  }[];
+
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 

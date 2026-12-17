@@ -629,6 +629,38 @@ describe('DashboardService', () => {
   });
 
   describe('getAlertesSecurite', () => {
+    it('ne signale aucune allergie pour les huit fiches de démonstration', async () => {
+      const crypto = makeCrypto();
+      const service = makeService({
+        elevesSante: Array.from({ length: 8 }, () => ({
+          sante: { allergies: crypto.encrypt('Aucune signalée'), traitements: null },
+        })),
+      });
+
+      const result = await service.getAlertesSecurite(ECOLE_ID.toHexString());
+      expect(result.avecAllergie).toBe(0);
+    });
+
+    it('ignore les réponses négatives mais conserve les précisions', async () => {
+      const crypto = makeCrypto();
+      const service = makeService({
+        elevesSante: [
+          ' AUCUNE  allergie connue. ',
+          'Aucun',
+          'Non',
+          'R.A.S.',
+          'Néant',
+          'Rien à signaler',
+          'Aucune sauf arachides',
+        ].map((text) => ({
+          sante: { allergies: crypto.encrypt(text), traitements: null },
+        })),
+      });
+
+      const result = await service.getAlertesSecurite(ECOLE_ID.toHexString());
+      expect(result.avecAllergie).toBe(1);
+    });
+
     it('compte uniquement les données santé déchiffrables et non vides', async () => {
       const crypto = makeCrypto();
       const service = makeService({

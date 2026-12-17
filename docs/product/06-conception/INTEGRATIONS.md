@@ -414,10 +414,20 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 - [POLITIQUE_SECURITE](../10-conformite/POLITIQUE_SECURITE.md)
 - [DEPENDENCY_MAP §4 (dépendances externes)](../05-roadmap/DEPENDENCY_MAP.md)
 
+## Registre des repas et suivi journalier
+
+Sous `/api/v1/cantine/repas`, les dates suivent le format `AAAA-MM-JJ`. L’école provient de la session.
+
+- `GET journee?date=…` indique si la journée est clôturée. La direction et les administrateurs utilisent `PATCH journee` avec `date` et le booléen `closed` pour clôturer ou rouvrir les repas et le suivi de toutes les sections.
+- `GET etats?date=…` fournit à la direction et aux ATSEM les identifiants, états et révisions du périmètre autorisé. Les familles retrouvent le statut via le suivi de leur enfant, même sans autre observation. Les notes internes restent dans le registre.
+- `PATCH :eleveId` accepte la révision lue par le client. En cas de conflit HTTP 409, relire la fiche avant de confirmer la correction. `GET journal?date=…` réserve à la direction et aux administrateurs les changements et validations enregistrés depuis la mise en service.
+- Une écriture en cours empêche la clôture. Après un arrêt brutal, si le conflit persiste, l’exploitation doit vérifier les réservations dans `cantine_journees.writers` pour l’école et la date concernées. Avant toute suppression d’une réservation orpheline, arrêter les écritures sur toutes les instances et contrôler les dernières données sauvegardées.
+
+
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-16._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-17._
 
 **Synthèse** : 122 endpoints répartis sur 27 controllers.
 

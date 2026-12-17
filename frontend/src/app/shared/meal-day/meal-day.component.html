@@ -1,0 +1,80 @@
+@if (manager || closed() || unavailable()) {
+  <section class="day">
+    <div class="day-bar">
+      <strong role="status">{{
+        ts.t(
+          unavailable()
+            ? 'cantineRepas.unavailable'
+            : closed()
+              ? 'cantineRepas.closed'
+              : 'cantineRepas.open'
+        )
+      }}</strong>
+      @if (manager) {
+        <button
+          type="button"
+          [attr.aria-expanded]="expanded()"
+          (click)="expanded.set(!expanded()); expanded() && readJournal()"
+        >
+          {{ ts.t('cantineRepas.journal') }}
+        </button>
+        <button
+          type="button"
+          class="day-action"
+          [disabled]="busy() || unavailable() || (!closed() && blocked())"
+          (click)="change()"
+        >
+          {{ ts.t(closed() ? 'cantineRepas.reopen' : 'cantineRepas.close') }}
+        </button>
+      }
+    </div>
+    @if (failed() || unavailable()) {
+      <p role="alert">{{ ts.t('cantineRepas.conflict') }}</p>
+      <button type="button" (click)="refresh(); failed.set(false)">
+        {{ ts.t('staffAideMaison.actualiser') }}
+      </button>
+    }
+    @if (manager && expanded()) {
+      <label
+        >{{ ts.t('presences.date') }}
+        <input
+          type="date"
+          [value]="journalDate()"
+          (change)="readJournal($any($event.target).value)"
+      /></label>
+      @if (journalFailed()) {
+        <p role="alert">{{ ts.t('cantineRepas.erreurHistorique') }}</p>
+      } @else if (journal(); as log) {
+        @for (event of log.events; track $index) {
+          <p>
+            {{ event.at | date: 'HH:mm:ss' }} · {{ event.actor }} ·
+            {{ ts.t(event.closed ? 'cantineRepas.closed' : 'cantineRepas.open') }}
+          </p>
+        }
+        @for (change of log.changes.slice(0, count()); track $index) {
+          <article>
+            <strong>{{ change.student }}</strong>
+            <span>{{ change.at | date: 'HH:mm:ss' }} · {{ change.actor }}</span>
+            <div>
+              {{ change.before ? ts.t('cantineRepas.etats.' + change.before) : '—' }} →
+              {{ ts.t('cantineRepas.etats.' + change.after) }}
+            </div>
+            @if (change.noteBefore !== change.noteAfter) {
+              <div>
+                {{ ts.t('cantine.notes') }} · {{ change.noteBefore || '—' }} →
+                {{ change.noteAfter || '—' }}
+              </div>
+            }
+          </article>
+        } @empty {
+          <p>{{ ts.t('cantineRepas.noChanges') }}</p>
+        }
+        @if (count() < log.changes.length) {
+          <button type="button" (click)="count.set(count() + 10)">
+            {{ ts.t('common.pageSuivante') }}
+          </button>
+        }
+      }
+    }
+  </section>
+}

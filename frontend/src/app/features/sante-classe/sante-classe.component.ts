@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -10,6 +10,35 @@ import { TranslationService } from '../../core/services/translation.service';
 
 interface EleveAvecSante extends Eleve {
   sante: SanteDto | null;
+}
+
+// Seules les réponses négatives complètes sont neutres. Ne jamais ignorer une précision.
+function signalement(value?: string | null): boolean {
+  const texte = value
+    ?.normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[.! ]+$/, '');
+  if (!texte || /^(r\.? ?a\.? ?s|rien a signaler|non|neant)$/.test(texte)) return false;
+  return !/^aucune?(?: (?:allergie|pathologie|traitement))?(?: (?:signale|declare|connu)e?| en cours)?$/.test(
+    texte,
+  );
+}
+
+function alertes(sante: SanteDto | null) {
+  const allergies = signalement(sante?.allergies);
+  const traitements = signalement(sante?.traitements);
+  const pathologies = signalement(sante?.pathologies);
+  const pathologie = pathologies || sante?.asthme === true || sante?.eczema === true;
+  return {
+    allergies,
+    traitements,
+    pathologies,
+    pathologie,
+    active: allergies || traitements || pathologie,
+  };
 }
 
 @Component({
@@ -29,6 +58,8 @@ export class SanteClasseComponent implements OnInit {
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   eleves = signal<EleveAvecSante[]>([]);
+  readonly fiches = computed(() => this.eleves().map((e) => ({ ...e, alertes: alertes(e.sante) })));
+  readonly nombreAlertes = computed(() => this.fiches().filter((e) => e.alertes.active).length);
   loading = signal(false);
   error = signal<string | null>(null);
   expandedId = signal<string | null>(null);
@@ -120,17 +151,7 @@ export class SanteClasseComponent implements OnInit {
     );
   }
 
-  hasAlert(e: EleveAvecSante): boolean {
-    return [e.sante?.allergies, e.sante?.traitements, e.sante?.pathologies].some(
-      (value) => !!value?.trim(),
-    );
-  }
-
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
-  }
-
-  get nbAlertesSection(): number {
-    return this.eleves().filter((e) => this.hasAlert(e)).length;
   }
 }

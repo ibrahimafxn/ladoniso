@@ -2,40 +2,28 @@
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header data-school-surface="hero" class="d-hero">
     <div class="d-hero__top">
-      <div>
-        <h1 class="d-hero__title">{{ ts.t('dashboard.titreDirecteur') }}</h1>
-      </div>
-      <div class="d-hero__meta">
-        <span class="d-hero__year">
-          <span class="d-hero__year-label">Année scolaire</span>
-          <strong>{{ anneeScolaireActive() }}</strong>
-        </span>
-        <span class="d-hero__date">{{ today }}</span>
+      <h1 class="d-hero__title">{{ ts.t('dashboard.titreDirecteur') }}</h1>
+      <div class="d-school-year">
+        <div class="d-school-year__main">
+          <span class="d-school-year__eyebrow">{{ ts.t('dashboard.schoolYear') }}</span>
+          <strong dir="ltr">{{ anneeScolaireActive() }}</strong>
+          @if (canManageSchoolYear() && activeSchoolYearConfig()) {
+            <span class="d-school-year__status">{{ activeSchoolYearStatus() }}</span>
+          }
+        </div>
+        @if (canManageSchoolYear()) {
+          <a
+            class="d-school-year__link"
+            routerLink="/parametres-ecole"
+            [attr.aria-label]="ts.t('dashboard.manageYear')"
+          >
+            {{ ts.t('dashboard.manage') }} <span aria-hidden="true">→</span>
+          </a>
+        }
       </div>
     </div>
-
-    @if (canManageSchoolYear()) {
-      <section class="d-school-year d-school-year--compact" aria-label="Année scolaire active">
-        <div class="d-school-year__main">
-          <span class="d-school-year__eyebrow">Pilotage annuel</span>
-          <strong>{{ anneeScolaireActive() }}</strong>
-          <span class="d-school-year__status">{{ activeSchoolYearStatus() }}</span>
-        </div>
-        <a class="d-school-year__link" routerLink="/parametres-ecole">Gérer →</a>
-      </section>
-      @if (auth.currentUser()?.ecoleSlug === 'groupe-scolaire-clair-de-lune') {
-        <a
-          class="d-school-year__link"
-          href="assets/demo-tps.html"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Présenter TPS Démo · Données fictives ↗
-        </a>
-      }
-      @if (schoolYearError()) {
-        <p class="d-school-year__error">{{ schoolYearError() }}</p>
-      }
+    @if (schoolYearError()) {
+      <p class="d-school-year__error" role="alert">{{ schoolYearError() }}</p>
     }
 
     @if (data(); as d) {
@@ -63,42 +51,48 @@
       <div class="d-hero__stats">
         <!-- Taux présence — métrique phare -->
         <a class="d-hero__stat d-hero__stat--presence" routerLink="/presences">
-          <span class="d-hero__stat-icon">✓</span>
+          <span aria-hidden="true" class="d-hero__stat-icon">✓</span>
           <span
             class="d-hero__stat-value"
             [class.d-hero__stat-value--green]="d.presencesAujourdhui.tauxPresence >= 80"
             [class.d-hero__stat-value--amber]="
               d.presencesAujourdhui.tauxPresence >= 60 && d.presencesAujourdhui.tauxPresence < 80
             "
-            [class.d-hero__stat-value--red]="d.presencesAujourdhui.tauxPresence < 60"
+            [class.d-hero__stat-value--red]="
+              d.presencesAujourdhui.total > 0 && d.presencesAujourdhui.tauxPresence < 60
+            "
           >
-            {{ d.presencesAujourdhui.tauxPresence }}%
+            {{ d.presencesAujourdhui.total ? d.presencesAujourdhui.tauxPresence + '%' : '—' }}
           </span>
           <span class="d-hero__stat-label">{{ ts.t('dashboard.presentsAujourdhui') }}</span>
-          <span class="d-hero__stat-sub"
-            >{{ d.presencesAujourdhui.present }} {{ ts.t('dashboard.presentsMin') }} ·
-            {{ d.presencesAujourdhui.absent }} {{ ts.t('dashboard.absentsMin') }}</span
-          >
+          <span class="d-hero__stat-sub">
+            @if (d.presencesAujourdhui.total) {
+              {{ d.presencesAujourdhui.present + d.presencesAujourdhui.cantine }} /
+              {{ d.presencesAujourdhui.total }}
+              {{ ts.t('dashboard.calls') }}
+            } @else {
+              {{ d.presencesAujourdhui.fermeture?.libelle || ts.t('dashboard.noCalls') }}
+            }
+          </span>
         </a>
 
-        <div class="d-hero__stat-divider"></div>
-
         <a class="d-hero__stat d-hero__stat--students" routerLink="/eleves">
-          <span class="d-hero__stat-icon">👥</span>
+          <span aria-hidden="true" class="d-hero__stat-icon">👥</span>
           <span class="d-hero__stat-value d-hero__stat-value--white">{{
             d.compteurs.elevesActifs
           }}</span>
           <span class="d-hero__stat-label">{{ ts.t('dashboard.elevesActifsLabel') }}</span>
           <span class="d-hero__stat-sub"
             >{{ d.elevesArchives }} {{ ts.t('dashboard.archivesMin') }} ·
-            {{ d.elevesParSection.length }} {{ ts.t('dashboard.classesMin') }}</span
+            {{ d.elevesParSection.length }}
+            {{
+              ts.t(d.elevesParSection.length === 1 ? 'dashboard.oneClass' : 'dashboard.classesMin')
+            }}</span
           >
         </a>
 
-        <div class="d-hero__stat-divider"></div>
-
         <a class="d-hero__stat d-hero__stat--pointage" routerLink="/pointage">
-          <span class="d-hero__stat-icon">⌚</span>
+          <span aria-hidden="true" class="d-hero__stat-icon">⌚</span>
           <span
             class="d-hero__stat-value"
             [class.d-hero__stat-value--amber]="d.pointageJour.nbPresents > 0"
@@ -113,10 +107,8 @@
           >
         </a>
 
-        <div class="d-hero__stat-divider"></div>
-
         <a class="d-hero__stat d-hero__stat--messages" routerLink="/messages">
-          <span class="d-hero__stat-icon">✉</span>
+          <span aria-hidden="true" class="d-hero__stat-icon">✉</span>
           <span
             class="d-hero__stat-value"
             [class.d-hero__stat-value--red]="d.compteurs.messagesNonLus > 0"
@@ -205,88 +197,6 @@
             <span class="d-alert__arrow">→</span>
           </a>
         }
-      </div>
-    }
-
-    <!-- ══ KPI CARDS ═══════════════════════════════════════════════════════════ -->
-    @if (data(); as d) {
-      <div class="d-kpi-row">
-        <a data-school-surface="panel" class="d-kpi" routerLink="/presences">
-          <div class="d-kpi__icon" style="background: var(--dark-success-bg, #dcfce7)">✅</div>
-          <div class="d-kpi__body">
-            <div
-              class="d-kpi__value"
-              [style.color]="
-                d.presencesAujourdhui.present >= d.presencesAujourdhui.absent
-                  ? 'var(--dark-success, #16a34a)'
-                  : 'var(--dark-danger, #dc2626)'
-              "
-            >
-              {{ d.presencesAujourdhui.present }}
-            </div>
-            <div class="d-kpi__label">
-              {{ ts.t('dashboard.presentsMin') }} · {{ d.presencesAujourdhui.absent }}
-              {{ ts.t('dashboard.absentsMin') }}
-            </div>
-          </div>
-        </a>
-
-        <a data-school-surface="panel" class="d-kpi" routerLink="/pointage">
-          <div class="d-kpi__icon" style="background: var(--dark-info-bg, #dbeafe)">🕐</div>
-          <div class="d-kpi__body">
-            <div class="d-kpi__value" style="color: var(--dark-info, #1d4ed8)">
-              {{ d.pointageJour.nbPointes }}
-            </div>
-            <div class="d-kpi__label">
-              {{ ts.t('dashboard.pointesMin') }} · {{ d.pointageJour.nbPartis }}
-              {{ ts.t('dashboard.repartisMin') }}
-            </div>
-          </div>
-        </a>
-
-        <a data-school-surface="panel" class="d-kpi" routerLink="/eleves">
-          <div class="d-kpi__icon" style="background: var(--dark-violet-bg, #ede9fe)">🧒</div>
-          <div class="d-kpi__body">
-            <div class="d-kpi__value" style="color: var(--dark-violet, #7c3aed)">
-              {{ d.compteurs.elevesActifs }}
-            </div>
-            <div class="d-kpi__label">
-              {{ ts.t('dashboard.elevesActifsLabel') }} · {{ d.elevesArchives }}
-              {{ ts.t('dashboard.archivesMin') }}
-            </div>
-          </div>
-        </a>
-
-        <a
-          data-school-surface="panel"
-          class="d-kpi"
-          [class.d-kpi--pulse]="d.compteurs.messagesNonLus > 0"
-          routerLink="/messages"
-        >
-          <div
-            class="d-kpi__icon"
-            [style.background]="
-              d.compteurs.messagesNonLus > 0
-                ? 'var(--dark-violet-bg, #fce7f3)'
-                : 'var(--dark-raised, #f3f4f6)'
-            "
-          >
-            {{ d.compteurs.messagesNonLus > 0 ? '📨' : '✉️' }}
-          </div>
-          <div class="d-kpi__body">
-            <div
-              class="d-kpi__value"
-              [style.color]="
-                d.compteurs.messagesNonLus > 0
-                  ? 'var(--dark-violet, #9d174d)'
-                  : 'var(--dark-text, #374151)'
-              "
-            >
-              {{ d.compteurs.messagesNonLus }}
-            </div>
-            <div class="d-kpi__label">{{ ts.t('dashboard.messagesNonLusLabel') }}</div>
-          </div>
-        </a>
       </div>
     }
 
@@ -428,7 +338,12 @@
           <div class="d-card__header">
             <span class="d-card__title">{{ ts.t('dashboard.sections') }}</span>
             <span class="d-card__badge"
-              >{{ d.elevesParSection.length }} {{ ts.t('dashboard.classesMin') }}</span
+              >{{ d.elevesParSection.length }}
+              {{
+                ts.t(
+                  d.elevesParSection.length === 1 ? 'dashboard.oneClass' : 'dashboard.classesMin'
+                )
+              }}</span
             >
           </div>
 

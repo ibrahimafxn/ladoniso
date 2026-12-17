@@ -1,3 +1,7 @@
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
+import { MealDayComponent } from '../../shared/meal-day/meal-day.component';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -9,19 +13,23 @@ import {
   CantineRepasHistoriqueEntry,
   EtatRepas,
 } from '../../core/services/cantine-repas-api.service';
+import { localDateKey } from '../../shared/utils/date-format';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { ConfirmService } from '../../core/services/confirm.service';
 
 @Component({
   selector: 'app-cantine-repas',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [MealDayComponent, CommonModule, ActionButtonDirective, PaginationComponent],
   templateUrl: './cantine-repas.component.html',
   styleUrl: './cantine-repas.component.scss',
 })
 export class CantineRepasComponent implements OnInit {
+  private readonly destroy = inject(DestroyRef);
+  readonly closed = signal(false);
   readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private journey = inject(UserJourneyService);
@@ -36,6 +44,24 @@ export class CantineRepasComponent implements OnInit {
   selectedSectionId = signal<string | null>(null);
   entries = signal<CantineRepasEntry[]>([]);
   search = signal('');
+  statusFilter = signal<EtatRepas | 'pending' | null>(null);
+  readonly historyPage = signal(1);
+  readonly pageSize = 10;
+  readonly visibleRecords = computed(() => {
+    const start = (this.historyPage() - 1) * this.pageSize;
+    return this.hRecords().slice(start, start + this.pageSize);
+  });
+
+  changePage(page: number, container: HTMLElement): void {
+    this.historyPage.set(page);
+    container.focus({ preventScroll: true });
+    container.scrollIntoView({ block: 'start' });
+  }
+
+  toggleFilter(status: EtatRepas | 'pending'): void {
+    this.statusFilter.update((current) => (current === status ? null : status));
+  }
+
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -43,24 +69,26 @@ export class CantineRepasComponent implements OnInit {
   activeTab = signal<'saisie' | 'historique'>('saisie');
 
   // ── Historique ────────────────────────────────────────────────────────────
-  hDateDebut = signal(this.dateStr(this.addDays(new Date(), -6)));
+  hDateDebut = signal(localDateKey(this.addDays(new Date(), -6)));
   hDateFin = signal(this.todayStr());
   hRecords = signal<CantineRepasHistoriqueEntry[]>([]);
   hLoading = signal(false);
   hError = signal<string | null>(null);
   hHasLoaded = signal(false);
 
-  private saving = new Set<string>();
-  private notesDraft = new Map<string, string>();
+  private readonly saving = new Set<string>();
+  private readonly notesDraft = new Map<string, string>();
   private loadSeq = 0;
   private historiqueLoadSeq = 0;
   markingAll = signal(false);
 
   filteredEntries = computed(() => {
     const query = this.normalize(this.search());
-    if (!query) return this.entries();
-    return this.entries().filter((entry) =>
-      this.normalize(`${entry.prenom} ${entry.nom}`).includes(query),
+    const filter = this.statusFilter();
+    return this.entries().filter(
+      (entry) =>
+        (!filter || (entry.etat ?? 'pending') === filter) &&
+        this.normalize(`${entry.prenom} ${entry.nom}`).includes(query),
     );
   });
   selectedSection = computed(
@@ -75,6 +103,7 @@ export class CantineRepasComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    onVisibleRefresh(this.destroy, () => this.sync());
     const ecoleId = this.auth.currentUser()?.ecoleId;
     if (!ecoleId) {
       this.clearDailyState();
@@ -98,7 +127,7 @@ export class CantineRepasComponent implements OnInit {
   selectSection(sectionId: string | null): void {
     this.selectedSectionId.set(sectionId);
     this.search.set('');
-    this.notesDraft.clear();
+    this.statusFilter.set(null);
 
     if (!sectionId) {
       this.clearDailyState();
@@ -135,6 +164,7 @@ export class CantineRepasComponent implements OnInit {
       this.clearDailyState();
       return;
     }
+    this.entries.set([]);
     this.loading.set(true);
     this.error.set(null);
     this.repasApi.getBySection(sectionId, this.today()).subscribe({
@@ -151,6 +181,55 @@ export class CantineRepasComponent implements OnInit {
     });
   }
 
+  private sync(): void {
+    const section = this.selectedSectionId();
+    if (!section || this.loading() || this.saving.size || this.markingAll()) return;
+    if (this.activeTab() === 'historique') {
+      if (!this.hHasLoaded() || this.hLoading() || this.hError()) return;
+      const seq = ++this.historiqueLoadSeq;
+      this.repasApi
+        .getHistorique(this.hDateDebut(), this.hDateFin(), section)
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe({
+          next: (records) => {
+            if (seq !== this.historiqueLoadSeq || section !== this.selectedSectionId()) return;
+            this.hRecords.set(records);
+            this.historyPage.update((page) =>
+              Math.min(page, Math.max(1, Math.ceil(records.length / this.pageSize))),
+            );
+          },
+          error: () => {
+            if (seq === this.historiqueLoadSeq)
+              this.hError.set(this.ts.t('cantineRepas.erreurHistorique'));
+          },
+        });
+      return;
+    }
+    const seq = ++this.loadSeq;
+    this.repasApi
+      .getBySection(section, this.today())
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (list) => {
+          if (seq !== this.loadSeq || section !== this.selectedSectionId() || this.saving.size)
+            return;
+          const old = new Map(this.entries().map((row) => [row.eleveId, row]));
+          for (const row of list) {
+            if (this.hasDraft(row) && old.get(row.eleveId)?.revision !== row.revision)
+              this.error.set(this.ts.t('cantineRepas.stale'));
+          }
+          this.entries.set(list);
+        },
+        error: () => {
+          if (seq === this.loadSeq) this.error.set(this.ts.t('cantineRepas.erreurChargement'));
+        },
+      });
+  }
+
+  get hasUnsaved(): boolean {
+    return !!(this.notesDraft.size || this.saving.size || this.markingAll());
+  }
+
   noteFor(eleveId: string): string {
     return (
       this.notesDraft.get(eleveId) ?? this.entries().find((e) => e.eleveId === eleveId)?.notes ?? ''
@@ -158,29 +237,53 @@ export class CantineRepasComponent implements OnInit {
   }
 
   setNote(eleveId: string, value: string): void {
-    this.notesDraft.set(eleveId, value);
+    if (value === (this.entries().find((e) => e.eleveId === eleveId)?.notes ?? '')) {
+      this.notesDraft.delete(eleveId);
+    } else {
+      this.notesDraft.set(eleveId, value);
+    }
+  }
+
+  hasDraft(entry: CantineRepasEntry): boolean {
+    return (
+      this.notesDraft.has(entry.eleveId) &&
+      this.notesDraft.get(entry.eleveId) !== (entry.notes ?? '')
+    );
   }
 
   saisir(eleveId: string, etat: EtatRepas): void {
-    if (this.saving.has(eleveId)) return;
+    const row = this.entries().find((entry) => entry.eleveId === eleveId);
+    if (!row || this.closed() || this.saving.has(eleveId) || this.markingAll()) return;
+    ++this.loadSeq;
     this.saving.add(eleveId);
-    // Toujours envoyer la note effective (brouillon en cours, sinon celle déjà
-    // enregistrée) : un simple changement de statut ne doit jamais effacer une
-    // note existante que l'utilisateur n'a pas touchée.
-    const notes = this.noteFor(eleveId).trim() || null;
-    this.repasApi.saisir(eleveId, this.today(), etat, notes).subscribe({
-      next: () => {
+    const draft = this.notesDraft.get(eleveId);
+    const notes = draft === undefined ? undefined : draft.trim() || null;
+    this.repasApi.saisir(eleveId, this.today(), etat, notes, row.revision).subscribe({
+      next: (saved) => {
         this.saving.delete(eleveId);
-        this.notesDraft.delete(eleveId);
+        if (this.notesDraft.get(eleveId) === draft) this.notesDraft.delete(eleveId);
         this.error.set(null);
-        if (this.activeTab() === 'historique') {
-          this.loadHistorique();
-        } else {
-          this.load();
-        }
+        this.entries.update((list) =>
+          list.map((e) =>
+            e.eleveId === eleveId
+              ? {
+                  ...e,
+                  etat,
+                  revision: saved.revision,
+                  notes: notes === undefined ? e.notes : notes,
+                }
+              : e,
+          ),
+        );
+        if (this.activeTab() === 'historique') this.loadHistorique();
       },
-      error: () => {
+      error: (err) => {
         this.saving.delete(eleveId);
+        if (err.status === 409) {
+          this.error.set(this.ts.t('cantineRepas.conflict'));
+          this.sync();
+          return;
+        }
         this.error.set(this.ts.t('cantineRepas.erreurSaisie'));
       },
     });
@@ -196,9 +299,18 @@ export class CantineRepasComponent implements OnInit {
    * — une saisie individuelle déjà faite (partiel, non mangé, absent...)
    * n'est jamais écrasée, quel que soit l'ordre de saisie.
    */
+  get bulkBlocked(): boolean {
+    return (
+      this.closed() ||
+      this.markingAll() ||
+      this.saving.size > 0 ||
+      this.entries().some((entry) => this.hasDraft(entry))
+    );
+  }
+
   async marquerTousMange(): Promise<void> {
     const sectionId = this.selectedSectionId();
-    if (!sectionId || this.markingAll()) return;
+    if (!sectionId || this.bulkBlocked || this.search() || this.statusFilter()) return;
     const nb = this.nbNonSaisis;
     if (nb === 0) return;
 
@@ -206,8 +318,17 @@ export class CantineRepasComponent implements OnInit {
       title: this.ts.t('cantineRepas.confirmMarquerTitre'),
       message: `${this.ts.t('cantineRepas.confirmMarquerAvant')} ${nb} ${this.ts.t('cantineRepas.confirmMarquerApres')}`,
     });
-    if (!ok) return;
+    if (
+      !ok ||
+      sectionId !== this.selectedSectionId() ||
+      this.activeTab() !== 'saisie' ||
+      this.bulkBlocked ||
+      this.statusFilter() ||
+      this.search()
+    )
+      return;
 
+    ++this.loadSeq;
     this.markingAll.set(true);
     this.repasApi.marquerSectionMange(sectionId, this.today()).subscribe({
       next: () => {
@@ -231,7 +352,7 @@ export class CantineRepasComponent implements OnInit {
   }
 
   etatLabel(etat: EtatRepas | null): string {
-    if (!etat) return '—';
+    if (!etat) return this.ts.t('cantineRepas.pending');
     return this.ts.t(`cantineRepas.etats.${etat}`);
   }
 
@@ -282,6 +403,8 @@ export class CantineRepasComponent implements OnInit {
     }
 
     this.error.set(null);
+    this.historyPage.set(1);
+    this.hRecords.set([]);
     this.hLoading.set(true);
     this.hError.set(null);
     this.hHasLoaded.set(false);
@@ -342,14 +465,7 @@ export class CantineRepasComponent implements OnInit {
   }
 
   private todayStr(): string {
-    return this.dateStr(new Date());
-  }
-
-  private dateStr(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return localDateKey(new Date());
   }
 
   private addDays(date: Date, days: number): Date {

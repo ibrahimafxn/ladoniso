@@ -1,6 +1,13 @@
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
+import { MealDayComponent } from '../../shared/meal-day/meal-day.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { FormsModule } from '@angular/forms';
+import { CantineRepasApiService, EtatRepas } from '../../core/services/cantine-repas-api.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { forkJoin, finalize } from 'rxjs';
 import { PostDuJourWidgetComponent } from '../post-du-jour/post-du-jour-widget.component';
 import { AuthService } from '../../core/auth/auth.service';
@@ -17,10 +24,9 @@ import { ToastService } from '../../core/services/toast.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
-import { formatDateNumerique } from '../../shared/utils/date-format';
+import { formatDateNumerique, localDateKey } from '../../shared/utils/date-format';
 
 interface RowState {
-  repas: Repas | null;
   sieste: Sieste | null;
   humeur: Humeur | null;
   medicamentAdministre: boolean;
@@ -29,12 +35,6 @@ interface RowState {
   dirty: boolean;
 }
 
-const REPAS_OPTS: { value: Repas; icon: string; label: string }[] = [
-  { value: 'rien', icon: '😞', label: 'Rien' },
-  { value: 'peu', icon: '😐', label: 'Peu' },
-  { value: 'bien', icon: '😊', label: 'Bien' },
-  { value: 'tout', icon: '😄', label: 'Tout' },
-];
 const SIESTE_OPTS: { value: Sieste; icon: string; label: string }[] = [
   { value: 'aucune', icon: '😵', label: 'Aucune' },
   { value: 'courte', icon: '😴', label: 'Courte' },
@@ -51,7 +51,6 @@ const HUMEUR_OPTS: { value: Humeur; icon: string; label: string }[] = [
 
 function emptyRow(): RowState {
   return {
-    repas: null,
     sieste: null,
     humeur: null,
     medicamentAdministre: false,
@@ -64,7 +63,14 @@ function emptyRow(): RowState {
 @Component({
   selector: 'app-suivi-journalier',
   standalone: true,
-  imports: [CommonModule, FormsModule, PostDuJourWidgetComponent, ActionButtonDirective],
+  imports: [
+    CommonModule,
+    MealDayComponent,
+    FormsModule,
+    PostDuJourWidgetComponent,
+    ActionButtonDirective,
+    PaginationComponent,
+  ],
   templateUrl: './suivi-journalier.component.html',
   styleUrls: ['./suivi-journalier.component.scss'],
 })
@@ -83,7 +89,111 @@ export class SuiviJournalierComponent implements OnInit {
   private toast = inject(ToastService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly today = new Date().toISOString().slice(0, 10);
+  readonly today = localDateKey(new Date());
+  private readonly cantine = inject(CantineRepasApiService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly destroy = inject(DestroyRef);
+  readonly closed = signal(false);
+  readonly hasUnsaved = computed(
+    () => this.saving() || this.mealsBusy() || Object.values(this.rows()).some((row) => row.dirty),
+  );
+  readonly canCorrect = computed(
+    () => this.canSeeRepas() && (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')),
+  );
+  readonly mealOptions: EtatRepas[] = ['mange', 'partiel', 'non_mange', 'absent'];
+  readonly meals = signal(new Map<string, EtatRepas>());
+  readonly mealsBusy = signal(false);
+  readonly mealsError = signal(false);
+  private readonly revisions = new Map<string, number>();
+
+  refreshMeals(): void {
+    if (!this.canSeeRepas() || this.mealsBusy()) return;
+    this.mealsBusy.set(true);
+    this.cantine
+      .states(this.today)
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.mealsBusy.set(false)),
+      )
+      .subscribe({
+        next: (entries) => {
+          const meals = new Map<string, EtatRepas>();
+          this.revisions.clear();
+          for (const entry of entries) {
+            if (entry.etat) meals.set(entry.eleveId, entry.etat);
+            this.revisions.set(entry.eleveId, entry.revision);
+          }
+          this.meals.set(meals);
+          this.mealsError.set(false);
+        },
+        error: () => this.mealsError.set(true),
+      });
+  }
+
+  mealLabel(state?: EtatRepas): string {
+    return this.ts.t(state ? 'cantineRepas.etats.' + state : 'acquis.nonSaisi');
+  }
+
+  async correctMeal(eleve: Eleve, input: HTMLSelectElement): Promise<void> {
+    const state = input.value as EtatRepas;
+    const previous = this.meals().get(eleve._id);
+    input.value = previous ?? '';
+    if (
+      !this.canCorrect() ||
+      this.closed() ||
+      this.mealsBusy() ||
+      this.mealsError() ||
+      !this.mealOptions.includes(state) ||
+      state === previous
+    )
+      return;
+    this.mealsBusy.set(true);
+    const ok = await this.confirm.confirm({
+      title: this.ts.t('cantineRepas.correctMeal'),
+      message: [
+        eleve.prenom,
+        eleve.nom,
+        '·',
+        this.mealLabel(previous),
+        '→',
+        this.mealLabel(state),
+      ].join(' '),
+      type: 'primary',
+    });
+    if (!ok || this.closed() || this.destroy.destroyed) {
+      this.mealsBusy.set(false);
+      return;
+    }
+    // Ne jamais renvoyer les notes de la cantine lors d'une correction du statut.
+    this.cantine
+      .saisir(eleve._id, this.today, state, undefined, this.revisions.get(eleve._id))
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.mealsBusy.set(false)),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.meals.update((values) => new Map(values).set(eleve._id, state));
+          this.revisions.set(eleve._id, saved.revision);
+          if (this.historyOpen()) this.loadHistory();
+          this.toast.success(this.ts.t('cantineRepas.saved'));
+        },
+        error: (err) => {
+          if (err.status === 409) this.mealsError.set(true);
+          this.toast.error(
+            this.ts.t(err.status === 409 ? 'cantineRepas.conflict' : 'cantineRepas.erreurSaisie'),
+          );
+        },
+      });
+  }
+
+  historyMeal(entry: VieQuotidienneHistoriqueItem): string {
+    if (entry.cantineEtat) return this.mealLabel(entry.cantineEtat);
+    if (entry.repas)
+      return this.ts.t('suiviJournalier.titre') + ' · ' + this.repasLabel(entry.repas);
+    return this.mealLabel();
+  }
+
   private locale(): string {
     return { fr: 'fr-CI', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
   }
@@ -96,7 +206,6 @@ export class SuiviJournalierComponent implements OnInit {
     });
   }
 
-  readonly REPAS_OPTS = REPAS_OPTS;
   readonly SIESTE_OPTS = SIESTE_OPTS;
   readonly HUMEUR_OPTS = HUMEUR_OPTS;
 
@@ -113,11 +222,18 @@ export class SuiviJournalierComponent implements OnInit {
   rows = signal<Record<string, RowState>>({});
   loading = signal(true);
   saving = signal(false);
+  private historySeq = 0;
   historyOpen = signal(false);
   historyLoading = signal(false);
   historyError = signal<string | null>(null);
-  historyEntries = signal<VieQuotidienneHistoriqueItem[]>([]);
+  readonly historyPageSize = 6;
+  readonly historyPage = signal(1);
+  readonly historyEntries = signal<VieQuotidienneHistoriqueItem[]>([]);
 
+  readonly visibleHistory = computed(() => {
+    const start = (this.historyPage() - 1) * this.historyPageSize;
+    return this.historyEntries().slice(start, start + this.historyPageSize);
+  });
   selectedSectionId = signal<string>('');
   historySectionId = signal('');
   historyDateDebut = signal('');
@@ -133,7 +249,14 @@ export class SuiviJournalierComponent implements OnInit {
     () =>
       this.elevesDeSection().filter((e) => {
         const r = this.rows()[e._id];
-        return r && (r.repas || r.sieste || r.humeur);
+        return (
+          r &&
+          (this.meals().has(e._id) ||
+            r.sieste ||
+            r.humeur ||
+            r.commentaire ||
+            r.medicamentAdministre)
+        );
       }).length,
   );
 
@@ -148,6 +271,11 @@ export class SuiviJournalierComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.refreshMeals();
+    onVisibleRefresh(this.destroy, () => {
+      this.refreshMeals();
+      if (this.historyOpen() && !this.historyError()) this.loadHistory(true);
+    });
   }
 
   load(): void {
@@ -173,7 +301,6 @@ export class SuiviJournalierComponent implements OnInit {
             const vq = vqMap.get(e._id);
             initial[e._id] = vq
               ? {
-                  repas: vq.repas,
                   sieste: vq.sieste,
                   humeur: vq.humeur,
                   medicamentAdministre: vq.medicamentAdministre ?? false,
@@ -197,9 +324,20 @@ export class SuiviJournalierComponent implements OnInit {
     }
   }
 
-  loadHistory(): void {
+  changeHistoryPage(page: number, results: HTMLElement): void {
+    this.historyPage.set(page);
+    results.focus({ preventScroll: true });
+    results.scrollIntoView({ block: 'start' });
+  }
+
+  loadHistory(background = false): void {
     if (!this.canViewHistory()) return;
-    this.historyLoading.set(true);
+    if (this.historyLoading()) return;
+    const seq = ++this.historySeq;
+    if (!background) {
+      this.historyPage.set(1);
+      this.historyLoading.set(true);
+    }
     this.historyError.set(null);
     this.vqApi
       .getHistorique(this.ecoleId, {
@@ -207,10 +345,22 @@ export class SuiviJournalierComponent implements OnInit {
         dateFin: this.historyDateFin() || undefined,
         sectionId: this.historySectionId() || undefined,
       })
-      .pipe(finalize(() => this.historyLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => {
+          if (seq === this.historySeq) this.historyLoading.set(false);
+        }),
+      )
       .subscribe({
-        next: (entries) => this.historyEntries.set(entries),
+        next: (entries) => {
+          if (seq !== this.historySeq) return;
+          this.historyEntries.set(entries);
+          this.historyPage.update((page) =>
+            Math.min(page, Math.max(1, Math.ceil(entries.length / this.historyPageSize))),
+          );
+        },
         error: () => {
+          if (seq !== this.historySeq || background) return;
           this.historyEntries.set([]);
           this.historyError.set("Impossible de charger l'historique complet.");
         },
@@ -238,12 +388,14 @@ export class SuiviJournalierComponent implements OnInit {
       [t('presences.csvPrenom')]: entry.elevePrenom,
       [t('presences.csvNom')]: entry.eleveNom,
       [t('evaluations.section')]: this.sectionName(entry.sectionId),
-      ...(seeRepas ? { [t('vieQuotidienne.repas')]: this.repasLabel(entry.repas) } : {}),
+      ...(seeRepas ? { [t('vieQuotidienne.repas')]: this.historyMeal(entry) } : {}),
       [t('vieQuotidienne.sieste')]: this.siesteLabel(entry.sieste),
       [t('vieQuotidienne.humeur')]: this.humeurLabel(entry.humeur),
-      [t('suiviJournalier.medicament')]: entry.medicamentAdministre
-        ? t('suiviJournalier.oui')
-        : t('suiviJournalier.non'),
+      [t('suiviJournalier.medicament')]: entry.mealOnly
+        ? '—'
+        : entry.medicamentAdministre
+          ? t('suiviJournalier.oui')
+          : t('suiviJournalier.non'),
       [t('suiviJournalier.noteDuJour')]: entry.commentaire ?? '',
       [t('suiviJournalier.noteMedicament')]: entry.noteMedicament ?? '',
     }));
@@ -251,10 +403,6 @@ export class SuiviJournalierComponent implements OnInit {
     const start = this.historyDateDebut() || 'debut';
     const end = this.historyDateFin() || 'aujourdhui';
     exportCsv(`historique_suivi_journalier_${start}_${end}.csv`, rows);
-  }
-
-  setRepas(eleveId: string, v: Repas): void {
-    this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], repas: v, dirty: true } }));
   }
 
   setSieste(eleveId: string, v: Sieste): void {
@@ -286,17 +434,18 @@ export class SuiviJournalierComponent implements OnInit {
     this.rows.update((r) => ({ ...r, [eleveId]: { ...r[eleveId], commentaire: c, dirty: true } }));
   }
 
-  quickFill(field: 'repas' | 'sieste', value: Repas | Sieste): void {
+  quickFill(value: Sieste): void {
     this.rows.update((r) => {
       const updated = { ...r };
       this.elevesDeSection().forEach((e) => {
-        updated[e._id] = { ...updated[e._id], [field]: value, dirty: true };
+        updated[e._id] = { ...updated[e._id], sieste: value, dirty: true };
       });
       return updated;
     });
   }
 
   saveAll(): void {
+    if (this.closed() || this.saving()) return;
     const rowsSnap = this.rows();
     const eleves = this.elevesDeSection();
     const toSave = eleves.filter((e) => rowsSnap[e._id]?.dirty);
@@ -313,7 +462,7 @@ export class SuiviJournalierComponent implements OnInit {
         ecoleId: this.ecoleId,
         eleveId: e._id,
         date: this.today,
-        repas: row.repas,
+
         sieste: row.sieste,
         humeur: row.humeur,
         commentaire: row.commentaire || null,
@@ -329,7 +478,8 @@ export class SuiviJournalierComponent implements OnInit {
           this.rows.update((r) => {
             const cleared = { ...r };
             toSave.forEach((e) => {
-              cleared[e._id] = { ...cleared[e._id], dirty: false };
+              if (cleared[e._id] === rowsSnap[e._id])
+                cleared[e._id] = { ...cleared[e._id], dirty: false };
             });
             return cleared;
           });

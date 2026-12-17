@@ -1,5 +1,7 @@
+import { MealDayService } from './meal-day.service';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -26,6 +28,7 @@ export class CantineRepasService {
     @InjectModel(CantineRepas.name)
     private readonly repasModel: Model<CantineRepasDocument>,
     @InjectModel(Eleve.name) private readonly eleveModel: Model<EleveDocument>,
+    private readonly days: MealDayService,
   ) {}
 
   async getBySection(
@@ -61,12 +64,18 @@ export class CantineRepasService {
 
     const eleves = await this.eleveModel
       .find(filter)
+      .select('prenom nom genre photoMinioPath')
       .sort({ nom: 1, prenom: 1 })
       .lean()
       .exec();
 
     const repas = await this.repasModel
-      .find({ ecoleId: new Types.ObjectId(ecoleId), date })
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        date,
+        eleveId: { $in: eleves.map((e) => e._id) },
+      })
+      .select('eleveId etat notes revision')
       .lean()
       .exec();
     const map = new Map(repas.map((r) => [r.eleveId.toString(), r]));
@@ -79,6 +88,7 @@ export class CantineRepasService {
       photoMinioPath: e.photoMinioPath ?? null,
       etat: map.get(e._id.toString())?.etat ?? null,
       notes: map.get(e._id.toString())?.notes ?? null,
+      revision: map.get(e._id.toString())?.revision ?? 0,
     }));
   }
 
@@ -116,17 +126,88 @@ export class CantineRepasService {
       setFields.notes = dto.notes?.trim() || null;
     }
 
-    return this.repasModel
-      .findOneAndUpdate(
-        {
-          ecoleId: new Types.ObjectId(ecoleId),
-          eleveId: new Types.ObjectId(eleveId),
-          date,
-        },
-        { $set: setFields },
-        { upsert: true, returnDocument: 'after', lean: true },
-      )
-      .exec();
+    const key = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(eleveId),
+      date,
+    };
+    return this.days.write(
+      ecoleId,
+      date,
+      'meal:' + eleveId.toLowerCase(),
+      async () => {
+        const current = await this.repasModel.findOne(key).lean().exec();
+        const revision = current?.revision ?? 0;
+        if (dto.revision !== undefined && dto.revision !== revision)
+          throw new ConflictException(
+            'Le repas a déjà été modifié. Actualisez avant de corriger.',
+          );
+        const notes =
+          dto.notes === undefined
+            ? (current?.notes ?? null)
+            : dto.notes?.trim() || null;
+        if (current && current.etat === dto.etat && current.notes === notes)
+          return current;
+        const change = {
+          at: new Date(),
+          actor: user.email || user.userId,
+          before: current?.etat ?? null,
+          after: dto.etat,
+          noteBefore: current?.notes ?? null,
+          noteAfter: notes,
+        };
+        // Le changement et sa trace sont écrits atomiquement dans la même fiche.
+        const saved = await this.repasModel
+          .findOneAndUpdate(
+            {
+              ...key,
+              ...(current
+                ? { _id: current._id }
+                : { etat: { $exists: false } }),
+            },
+            {
+              $set: setFields,
+              $inc: { revision: 1 },
+              $push: { changes: change },
+            },
+            { upsert: !current, returnDocument: 'after', lean: true },
+          )
+          .exec()
+          .catch((err: { code?: number }) => {
+            if (err.code === 11000)
+              throw new ConflictException('Repas déjà saisi.');
+            throw err;
+          });
+        if (!saved) throw new ConflictException('Repas modifié.');
+        return saved;
+      },
+    );
+  }
+
+  async journal(ecoleId: string, date: string) {
+    this.assertDateOnly(date, 'date');
+    const school = new Types.ObjectId(ecoleId);
+    const records = await this.repasModel
+      .find({ ecoleId: school, date })
+      .select('eleveId +changes')
+      .lean();
+    const students = await this.eleveModel
+      .find({ ecoleId: school, _id: { $in: records.map((r) => r.eleveId) } })
+      .select('prenom nom')
+      .lean();
+    const names = new Map(
+      students.map((e) => [String(e._id), e.prenom + ' ' + e.nom]),
+    );
+    const changes = records.flatMap((r) =>
+      (r.changes ?? []).map((change) => ({
+        ...change,
+        student: names.get(String(r.eleveId)) ?? '—',
+      })),
+    );
+    return {
+      changes: changes.sort((a, b) => b.at.getTime() - a.at.getTime()),
+      events: await this.days.events(ecoleId, date),
+    };
   }
 
   /**
@@ -170,28 +251,47 @@ export class CantineRepasService {
     const aMarquer = eleves.filter((e) => !dejaSaisis.has(e._id.toString()));
     if (aMarquer.length === 0) return { marques: 0 };
 
-    await this.repasModel.bulkWrite(
-      aMarquer.map((e) => ({
-        updateOne: {
-          filter: {
-            ecoleId: new Types.ObjectId(ecoleId),
-            eleveId: e._id,
-            date,
-          },
-          update: {
-            $set: {
-              etat: EtatRepas.MANGE,
-              sectionId: new Types.ObjectId(sectionId),
-              saisiParId: user.userId ?? null,
-              saisiParEmail: user.email ?? null,
+    return this.days.write(
+      ecoleId,
+      date,
+      'bulk:' + sectionId.toLowerCase(),
+      async () => {
+        const result = await this.repasModel.bulkWrite(
+          aMarquer.map((e) => ({
+            updateOne: {
+              filter: {
+                ecoleId: new Types.ObjectId(ecoleId),
+                eleveId: e._id,
+                date,
+              },
+              update: {
+                // Une correction concurrente prime toujours sur la saisie collective.
+                $setOnInsert: {
+                  etat: EtatRepas.MANGE,
+                  revision: 1,
+                  changes: [
+                    {
+                      at: new Date(),
+                      actor: user.email || user.userId,
+                      before: null,
+                      after: EtatRepas.MANGE,
+                      noteBefore: null,
+                      noteAfter: null,
+                    },
+                  ],
+                  sectionId: new Types.ObjectId(sectionId),
+                  saisiParId: user.userId ?? null,
+                  saisiParEmail: user.email ?? null,
+                },
+              },
+              upsert: true,
             },
-          },
-          upsert: true,
-        },
-      })),
-    );
+          })),
+        );
 
-    return { marques: aMarquer.length };
+        return { marques: result.upsertedCount };
+      },
+    );
   }
 
   async getHistorique(
@@ -227,7 +327,10 @@ export class CantineRepasService {
 
     const eleveIdSet = [...new Set(repas.map((r) => r.eleveId.toString()))];
     const eleves = await this.eleveModel
-      .find({ _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) },
+      })
       .select('prenom nom genre')
       .lean()
       .exec();

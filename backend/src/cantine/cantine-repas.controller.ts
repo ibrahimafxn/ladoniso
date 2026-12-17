@@ -1,3 +1,4 @@
+import { ChangeDayDto, MealDayService } from './meal-day.service';
 import {
   Controller,
   Get,
@@ -28,9 +29,63 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 @Roles(Role.GESTIONNAIRE_CANTINE, Role.DIRECTEUR, Role.ADMIN)
 export class CantineRepasController {
   constructor(
+    private readonly days: MealDayService,
     private readonly repasService: CantineRepasService,
     private readonly sectionAccess: SectionAccessService,
   ) {}
+
+  @Get('journee')
+  @Roles(
+    Role.ADMIN,
+    Role.DIRECTEUR,
+    Role.GESTIONNAIRE_CANTINE,
+    Role.ATSEM,
+    Role.ENSEIGNANT,
+  )
+  status(@CurrentEcole() ecoleId: string, @Query('date') date: string) {
+    return this.days.status(ecoleId, date);
+  }
+
+  @Patch('journee')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  changeDay(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: ChangeDayDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.days.change(ecoleId, dto, req.user.email || req.user.userId);
+  }
+
+  @Get('journal')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  journal(@CurrentEcole() ecoleId: string, @Query('date') date: string) {
+    return this.repasService.journal(ecoleId, date);
+  }
+
+  @Get('etats')
+  @Roles(Role.ADMIN, Role.DIRECTEUR, Role.ATSEM)
+  async states(
+    @CurrentEcole() ecoleId: string,
+    @Query('date') date: string,
+    @Request() req: AuthRequest,
+  ) {
+    const allowed = await this.sectionAccess.getSectionIdsForUser(
+      req.user.userId,
+      req.user.roles,
+      ecoleId,
+    );
+    const rows = await this.repasService.getBySection(
+      ecoleId,
+      undefined,
+      date,
+      allowed,
+    );
+    return rows.map(({ eleveId, etat, revision }) => ({
+      eleveId,
+      etat,
+      revision,
+    }));
+  }
 
   @Get()
   async getBySection(

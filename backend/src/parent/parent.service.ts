@@ -24,6 +24,7 @@ type EventLike = {
   titre?: string;
 };
 type CantineLike = {
+  cantineEtat?: string;
   date: string;
   repas?: string | null;
   menuCantine?: string[] | string | null;
@@ -351,6 +352,7 @@ export class ParentService {
     return entries
       .filter(
         (entry) =>
+          entry.cantineEtat ||
           entry.repas ||
           this.normalizeMenuCantine(entry.menuCantine).length > 0 ||
           entry.platPrincipal ||
@@ -361,7 +363,7 @@ export class ParentService {
       .slice(0, 10)
       .map((entry) => ({
         date: entry.date,
-        repas: entry.repas ?? null,
+        repas: entry.cantineEtat ?? entry.repas ?? null,
         menuCantine: this.normalizeMenuCantine(entry.menuCantine),
         platPrincipal: entry.platPrincipal ?? null,
         accompagnement: entry.accompagnement ?? null,

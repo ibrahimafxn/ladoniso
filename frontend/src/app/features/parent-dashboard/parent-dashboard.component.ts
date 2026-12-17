@@ -1,3 +1,4 @@
+import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
 import { todayPresenceLabelKey } from './today-presence-label';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
@@ -179,6 +180,10 @@ export class ParentDashboardComponent implements OnInit {
       void this.router.navigate(['/eleves']);
       return;
     }
+    onVisibleRefresh(this.destroyRef, () => {
+      const child = this.selectedChildId();
+      if (child && !this.summaryLoading()) this.loadChildSummary(child, true);
+    });
     // Prendre en compte un lien vers un enfant sans recréer la page.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const eleveId = params.get('eleveId');
@@ -363,9 +368,9 @@ export class ParentDashboardComponent implements OnInit {
     else this.load();
   }
 
-  private loadChildSummary(childId: string): void {
+  private loadChildSummary(childId: string, background = false): void {
     this.summaryError.set(false);
-    const cached = this.loadSummaryFromCache(childId);
+    const cached = background ? this.selectedChildSummary() : this.loadSummaryFromCache(childId);
     this.selectedChildSummary.set(cached);
     this.summaryLoading.set(!cached);
     if (cached) this.updateChildBadge(childId, cached.notificationCount);

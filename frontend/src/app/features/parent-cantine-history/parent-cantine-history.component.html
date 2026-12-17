@@ -46,12 +46,16 @@
           <span>repas suivis</span>
         </article>
         <article>
-          <strong>{{ stats().tout + stats().bien }}</strong>
-          <span>bien ou tout mangé</span>
+          <strong>{{ stats().tout + stats().bien + stats().mange }}</strong>
+          <span>{{ ts.t('cantineRepas.etats.mange') }}</span>
         </article>
         <article>
-          <strong>{{ stats().peu + stats().rien }}</strong>
+          <strong>{{ stats().peu + stats().rien + stats().partiel + stats().non_mange }}</strong>
           <span>à surveiller</span>
+        </article>
+        <article>
+          <strong>{{ stats().absent }}</strong
+          ><span>{{ ts.t('cantineRepas.absences') }}</span>
         </article>
       </section>
 
@@ -63,10 +67,10 @@
       } @else {
         <section class="pc-list">
           @for (entry of cantineEntries().slice(0, visibleCount()); track entry._id) {
-            <article class="pc-meal pc-meal--{{ repasClass(entry.repas) }}">
+            <article class="pc-meal pc-meal--{{ repasClass(entry.cantineEtat ?? entry.repas) }}">
               <div class="pc-meal__date">
                 <span>{{ formatDate(entry.date) }}</span>
-                <strong>{{ repasLabel(entry.repas) }}</strong>
+                <strong>{{ repasLabel(entry.cantineEtat ?? entry.repas) }}</strong>
               </div>
               <div class="pc-meal__body">
                 <h2>{{ menuLabel(entry) }}</h2>

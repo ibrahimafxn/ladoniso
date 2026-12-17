@@ -17,67 +17,66 @@
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header data-school-surface="hero" class="pr-hero">
     <div class="pr-hero__row pr-session-animated">
-      <div class="pr-hero__heading">
-        <h1 class="pr-hero__title">✅ {{ ts.t('presences.gestion') }}</h1>
-        <div class="pr-session-pill">
-          <span class="pr-session-pill__label">{{ ts.t('presences.sessionActive') }}</span>
-          <strong class="pr-session-pill__value"
-            >{{ sessionMeta().icon }} {{ sessionMeta().label }}</strong
-          >
-        </div>
-      </div>
-      <div class="pr-hero__controls">
-        <input
-          type="date"
-          class="pr-date-input"
-          [value]="selectedDate()"
-          (input)="onDateChange($any($event.target).value)"
-        />
-        <div class="pr-session-toggle">
-          <button
-            class="pr-session-btn"
-            data-button-action-ignore
-            [class.pr-session-btn--active]="selectedSession() === 'matin'"
-            (click)="setSession('matin')"
-          >
-            🌅 {{ ts.t('presences.matin') }}
-          </button>
-          <button
-            class="pr-session-btn"
-            data-button-action-ignore
-            [class.pr-session-btn--active]="selectedSession() === 'apres_midi'"
-            (click)="setSession('apres_midi')"
-          >
-            🌤 {{ ts.t('presences.apresMidi') }}
-          </button>
-        </div>
-      </div>
+      <h1 class="pr-hero__title">{{ ts.t('presences.gestion') }}</h1>
+      <input
+        type="date"
+        class="pr-date-input"
+        [attr.aria-label]="ts.t('presences.date')"
+        [value]="selectedDate()"
+        (input)="onDateChange($any($event.target).value)"
+      />
+    </div>
+    <div class="pr-session-toggle" role="group" [attr.aria-label]="ts.t('presences.sessionActive')">
+      <button
+        type="button"
+        class="pr-session-btn"
+        data-button-action-ignore
+        [attr.aria-pressed]="selectedSession() === 'matin'"
+        (click)="setSession('matin')"
+      >
+        <span aria-hidden="true">🌅</span> <span>{{ ts.t('presences.matin') }}</span>
+      </button>
+      <button
+        type="button"
+        class="pr-session-btn"
+        data-button-action-ignore
+        [attr.aria-pressed]="selectedSession() === 'apres_midi'"
+        (click)="setSession('apres_midi')"
+      >
+        <span aria-hidden="true">🌤</span> <span>{{ ts.t('presences.apresMidi') }}</span>
+      </button>
     </div>
   </header>
 
   <div class="pr-body">
     <!-- ── Onglets ──────────────────────────────────────────────────────────── -->
-    <div class="pr-tabs">
+    <div class="pr-tabs" role="group" [attr.aria-label]="ts.t('presences.title')">
       <button
+        type="button"
         class="pr-tab"
-        [class.pr-tab--active]="activeTab() === 'saisie'"
+        data-button-action-ignore
+        [attr.aria-pressed]="activeTab() === 'saisie'"
         (click)="activeTab.set('saisie')"
       >
-        ✅ {{ ts.t('presences.saisie') }}
+        <span aria-hidden="true">✅</span> <span>{{ ts.t('presences.saisie') }}</span>
       </button>
       <button
+        type="button"
         class="pr-tab"
-        [class.pr-tab--active]="activeTab() === 'historique'"
+        data-button-action-ignore
+        [attr.aria-pressed]="activeTab() === 'historique'"
         (click)="activeTab.set('historique')"
       >
-        📋 {{ ts.t('presences.tabHistorique') }}
+        <span aria-hidden="true">📋</span> <span>{{ ts.t('presences.tabHistorique') }}</span>
       </button>
       <button
+        type="button"
         class="pr-tab"
-        [class.pr-tab--active]="activeTab() === 'stats'"
+        data-button-action-ignore
+        [attr.aria-pressed]="activeTab() === 'stats'"
         (click)="activeTab.set('stats')"
       >
-        📊 {{ ts.t('presences.statistiques') }}
+        <span aria-hidden="true">📊</span> <span>{{ ts.t('presences.statistiques') }}</span>
       </button>
     </div>
 

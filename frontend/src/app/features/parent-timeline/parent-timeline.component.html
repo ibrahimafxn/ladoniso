@@ -201,7 +201,9 @@
                           {{ humeurIcon(item.vq.humeur) }} {{ humeurLabel(item.vq.humeur) }}
                         </span>
                       }
-                      @if (item.vq.repas) {
+                      @if (item.vq.cantineEtat) {
+                        <span class="j-vq-chip j-vq-chip--repas">🍽️ {{ts.t('cantineRepas.etats.' + item.vq.cantineEtat)}}</span>
+                      } @else if (item.vq.repas) {
                         <span class="j-vq-chip j-vq-chip--repas">
                           {{ repasIcon(item.vq.repas) }} {{ repasLabel(item.vq.repas) }}
                         </span>

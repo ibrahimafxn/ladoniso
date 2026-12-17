@@ -1,3 +1,8 @@
+import { DestroyRef } from '@angular/core';
+import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
+import { localDateKey } from '../../shared/utils/date-format';
+import { MealDayComponent } from '../../shared/meal-day/meal-day.component';
+import { mealLabel } from '../../shared/utils/parent-meal';
 import { Component, inject, signal, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -6,7 +11,6 @@ import { TranslationService } from '../../core/services/translation.service';
 import {
   VieQuotidienneApiService,
   VieQuotidienne,
-  Repas,
   Sieste,
   Humeur,
 } from '../../core/services/vie-quotidienne-api.service';
@@ -16,7 +20,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-vie-quotidienne',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [MealDayComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './vie-quotidienne.component.html',
   styleUrls: ['./vie-quotidienne.component.scss'],
 })
@@ -30,23 +34,21 @@ export class VieQuotidienneComponent implements OnInit {
   private toast = inject(ToastService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-  readonly today = new Date().toISOString().slice(0, 10);
+  readonly today = localDateKey(new Date());
 
   vq = signal<VieQuotidienne | null>(null);
   loading = signal(true);
   saving = signal(false);
 
-  repas = signal<Repas | null>(null);
+  readonly closed = signal(false);
+  readonly dirty = signal(false);
+  readonly destroy = inject(DestroyRef);
+  readonly showMeals = !this.auth.hasRole('ENSEIGNANT');
+  readonly mealLabel = mealLabel;
   sieste = signal<Sieste | null>(null);
   humeur = signal<Humeur | null>(null);
   commentaire = signal('');
 
-  readonly REPAS_OPTIONS: { value: Repas; icon: string }[] = [
-    { value: 'rien', icon: '😞' },
-    { value: 'peu', icon: '😐' },
-    { value: 'bien', icon: '😊' },
-    { value: 'tout', icon: '😄' },
-  ];
   readonly SIESTE_OPTIONS: { value: Sieste; icon: string }[] = [
     { value: 'aucune', icon: '😵' },
     { value: 'courte', icon: '😴' },
@@ -62,13 +64,23 @@ export class VieQuotidienneComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    onVisibleRefresh(this.destroy, () => {
+      if (!this.showMeals || this.loading() || this.saving()) return;
+      const child = this.eleveId;
+      this.api.getByEleveDate(child, this.today).subscribe({
+        next: (row) => {
+          if (child === this.eleveId) this.vq.set(row);
+        },
+        error: () => this.vq.set(null),
+      });
+    });
     this.api.getByEleveDate(this.eleveId, this.today).subscribe({
       next: (data) => {
         if (data) {
           this.vq.set(data);
-          this.repas.set(data.repas);
-          this.sieste.set(data.sieste);
-          this.humeur.set(data.humeur);
+
+          this.sieste.set(data.sieste ?? null);
+          this.humeur.set(data.humeur ?? null);
           this.commentaire.set(data.commentaire ?? '');
         }
         this.loading.set(false);
@@ -78,20 +90,22 @@ export class VieQuotidienneComponent implements OnInit {
   }
 
   save(): void {
+    if (this.closed() || this.saving()) return;
     this.saving.set(true);
     this.api
       .upsert({
         ecoleId: this.ecoleId,
         eleveId: this.eleveId,
         date: this.today,
-        repas: this.repas(),
+
         sieste: this.sieste(),
         humeur: this.humeur(),
         commentaire: this.commentaire() || null,
       })
       .subscribe({
         next: (saved) => {
-          this.vq.set(saved);
+          this.dirty.set(false);
+          this.vq.set({ ...saved, cantineEtat: this.vq()?.cantineEtat });
           this.saving.set(false);
           this.toast.success(this.ts.t('vieQuotidienne.succes'));
         },

@@ -1,6 +1,14 @@
+import { TestBed } from '@angular/core/testing';
+import { version } from '../../../../package.json';
 import { FooterComponent } from './footer.component';
 
 describe('FooterComponent — connexion passive', () => {
+  it('affiche la version publiée à côté de la connexion', () => {
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.footer-version').textContent).toBe('v' + version);
+  });
+
   it('ne télécharge aucun fichier et ne lance aucun polling pour mesurer le débit', () => {
     const previousFetch = globalThis.fetch;
     const fetch = jest.fn();

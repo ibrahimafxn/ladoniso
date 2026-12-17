@@ -579,22 +579,37 @@ export class DashboardService {
     ]);
 
     const avecAllergie = elevesAvecSante.filter((eleve) =>
-      this.hasMeaningfulEncryptedValue(eleve.sante?.allergies),
+      this.hasDeclaredAllergy(eleve.sante?.allergies),
     ).length;
     const avecTraitement = elevesAvecSante.filter((eleve) =>
-      this.hasMeaningfulEncryptedValue(eleve.sante?.traitements),
+      this.readHealthText(eleve.sante?.traitements),
     ).length;
 
     return { avecAllergie, avecTraitement, sansSortieAutorisee };
   }
 
-  private hasMeaningfulEncryptedValue(value?: string | null): boolean {
-    if (!value) return false;
+  private hasDeclaredAllergy(value?: string | null): boolean {
+    const text = this.readHealthText(value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .replace(/[.! ]+$/, '');
+    // Comme dans Santé classe, conserver les précisions (« Aucune sauf … »).
+    if (!text || /^(r\.? ?a\.? ?s|rien a signaler|non|neant)$/.test(text))
+      return false;
+    return !/^aucune?(?: allergie)?(?: (?:signale|declare|connu)e?| en cours)?$/.test(
+      text,
+    );
+  }
+
+  private readHealthText(value?: string | null): string {
+    if (!value) return '';
     try {
-      return !!this.crypto.decryptIfPresent(value)?.trim();
+      return this.crypto.decryptIfPresent(value)?.trim() ?? '';
     } catch {
       // Une donnée chiffrée invalide ne doit pas devenir une fausse alerte santé.
-      return false;
+      return '';
     }
   }
 

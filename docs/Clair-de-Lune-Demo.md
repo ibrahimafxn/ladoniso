@@ -4,7 +4,7 @@
 
 [Présentation illustrée hors ligne](../frontend/src/assets/demo-tps.html) · [Fiche des indicateurs](Clair-de-Lune-KPI.pdf) · [Exemple de bulletin TPS](Clair-de-Lune-Bulletin-TPS.pdf)
 
-Pour projeter la démo, ouvrir le fichier HTML dans un navigateur. Les onglets **Direction**, **Enseignant** et **Parent** montrent les mêmes situations sous trois angles. Les indicateurs sont figés au dernier contrôle. Les dialogues sont reconstitués. Le fichier est un support public anonyme en lecture seule et fonctionne sans connexion. Le lien **Présenter TPS Démo** dans le tableau de bord de Clair de Lune, le nouveau bulletin et le contrôle manuel des frais nécessitent la version mise à jour de DONISO.
+Pour projeter la démo, ouvrir le fichier HTML dans un navigateur. Les onglets **Direction**, **Enseignant** et **Parent** montrent les mêmes situations sous trois angles. Les indicateurs sont figés au dernier contrôle. Les dialogues sont reconstitués. Le fichier est un support public anonyme en lecture seule et fonctionne sans connexion. Le nouveau bulletin et le contrôle manuel des frais nécessitent la version mise à jour de DONISO.
 
 > « Prenons une absence signalée par une famille. Où la retrouve-t-on dans l’appel, le déjeuner et le tableau de bord ? »
 

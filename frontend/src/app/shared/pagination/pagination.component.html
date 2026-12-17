@@ -1,9 +1,18 @@
 @if (total > pageSize) {
-  <div class="pagination">
-    <span class="pagination-info">{{ from }}–{{ to }} de {{ total }}</span>
+  <nav class="pagination" aria-label="Pagination">
+    <span class="pagination-info" aria-live="polite" aria-atomic="true"
+      ><bdi dir="ltr">{{ from }}–{{ to }} / {{ total }}</bdi></span
+    >
 
-    <div class="pagination-controls">
-      <button class="pg-btn" data-button-action-ignore [disabled]="page === 1" (click)="prev()">
+    <div class="pagination-controls" [class.pg-many]="totalPages > 3">
+      <button
+        type="button"
+        class="pg-btn pg-step"
+        [attr.aria-label]="ts.t('common.pagePrecedente')"
+        data-button-action-ignore
+        [disabled]="page === 1"
+        (click)="prev()"
+      >
         ‹
       </button>
 
@@ -12,7 +21,9 @@
           <span class="pg-ellipsis">…</span>
         } @else {
           <button
-            class="pg-btn"
+            type="button"
+            class="pg-btn pg-number"
+            [attr.aria-current]="p === page ? 'page' : null"
             data-button-action-ignore
             [class.pg-btn--active]="p === page"
             (click)="go(p)"
@@ -23,7 +34,9 @@
       }
 
       <button
-        class="pg-btn"
+        type="button"
+        class="pg-btn pg-step"
+        [attr.aria-label]="ts.t('common.pageSuivante')"
         data-button-action-ignore
         [disabled]="page === totalPages"
         (click)="next()"
@@ -31,5 +44,5 @@
         ›
       </button>
     </div>
-  </div>
+  </nav>
 }

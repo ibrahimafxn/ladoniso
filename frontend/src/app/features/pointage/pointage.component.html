@@ -20,30 +20,32 @@
       </div>
       <div class="pt-clock">{{ clock() }}</div>
     </div>
+    @if (canViewHistory) {
+      <div class="pt-mode-tabs" role="group" [attr.aria-label]="ts.t('pointage.titre')">
+        <button
+          class="pt-mode-tab"
+          type="button"
+          data-button-action-ignore
+          [attr.aria-pressed]="activeTab() === 'pointage'"
+          (click)="activeTab.set('pointage')"
+        >
+          🕐 {{ ts.t('pointage.pointageDuJour') }}
+        </button>
+        <button
+          class="pt-mode-tab"
+          type="button"
+          data-button-action-ignore
+          [attr.aria-pressed]="activeTab() === 'historique'"
+          (click)="activeTab.set('historique')"
+        >
+          📋 {{ ts.t('presences.tabHistorique') }}
+        </button>
+      </div>
+    }
   </div>
 
   @if (error()) {
     <div class="error-message" role="alert">{{ error() }}</div>
-  }
-
-  <!-- ── Mode tabs ── -->
-  @if (canViewHistory) {
-    <div class="pt-mode-tabs">
-      <button
-        class="pt-mode-tab"
-        [class.pt-mode-tab--active]="activeTab() === 'pointage'"
-        (click)="activeTab.set('pointage')"
-      >
-        🕐 {{ ts.t('pointage.pointageDuJour') }}
-      </button>
-      <button
-        class="pt-mode-tab"
-        [class.pt-mode-tab--active]="activeTab() === 'historique'"
-        (click)="activeTab.set('historique')"
-      >
-        📋 {{ ts.t('presences.tabHistorique') }}
-      </button>
-    </div>
   }
 
   <!-- ── Onglets sections ── -->
@@ -51,7 +53,9 @@
     @if (isGateAgent) {
       <button
         class="pt-tab"
-        [class.pt-tab--active]="selectedSectionId() === null"
+        type="button"
+        data-button-action-ignore
+        [attr.aria-pressed]="selectedSectionId() === null"
         (click)="selectSection(null)"
       >
         Tous les élèves
@@ -60,7 +64,9 @@
     @for (s of sections(); track s._id) {
       <button
         class="pt-tab"
-        [class.pt-tab--active]="selectedSectionId() === s._id"
+        type="button"
+        data-button-action-ignore
+        [attr.aria-pressed]="selectedSectionId() === s._id"
         (click)="selectSection(s._id)"
       >
         {{ s.nom }} <span class="pt-tab-niv">{{ s.niveau }}</span>

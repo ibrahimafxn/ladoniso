@@ -15,7 +15,11 @@ export function loadApplicationEnv(
   const rootFile = resolve(backendDirectory, '../.env');
   const mountedFile = resolve(secretsDirectory, '.env');
   const file = production && existsSync(mountedFile) ? mountedFile : rootFile;
-  if (!existsSync(file)) return;
+  if (!existsSync(file)) {
+    // Render peut injecter directement les variables sans monter de fichier.
+    if (render) env.NODE_ENV = 'production';
+    return;
+  }
   const values = parse(readFileSync(file));
   const selected: Record<string, string> = Object.fromEntries(
     Object.entries(values).filter(([key]) => !key.startsWith('LOCAL_')),
@@ -26,8 +30,6 @@ export function loadApplicationEnv(
       APP_API_URL: 'http://localhost:3000',
       ALLOWED_ORIGINS:
         'http://localhost:4200,http://localhost:4201,http://127.0.0.1:4200,http://127.0.0.1:4201',
-      REDIS_ENABLED: 'false',
-      REDIS_URL: 'redis://localhost:6379',
       SMTP_PORT: '587',
       BACKUP_DIR: resolve(backendDirectory, 'backups'),
     });

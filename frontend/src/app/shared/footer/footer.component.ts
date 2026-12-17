@@ -1,3 +1,4 @@
+import { version } from '../../../../package.json';
 import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -15,7 +16,7 @@ type NetworkInformation = EventTarget & { downlink?: number };
           📶 {{ speed() }}
         </span>
         <span class="footer-sep">·</span>
-        <span class="footer-version">v0.0.1</span>
+        <span class="footer-version">v{{ version }}</span>
         <span class="footer-sep">·</span>
         <span class="footer-credit">ADAMAS ©2026 🌍</span>
       </div>
@@ -23,6 +24,7 @@ type NetworkInformation = EventTarget & { downlink?: number };
   `,
 })
 export class FooterComponent implements OnInit, OnDestroy {
+  readonly version = version;
   speed = signal('—');
   speedGood = signal(false);
   speedBad = signal(false);

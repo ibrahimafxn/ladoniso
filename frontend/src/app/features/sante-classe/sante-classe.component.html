@@ -1,4 +1,4 @@
-<div class="sc-page">
+<div class="sc-page" data-school-surface="page">
   <header class="np-appbar">
     <div class="np-appbar__row">
       <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
@@ -9,7 +9,7 @@
     </div>
   </header>
 
-  <div class="sc-header">
+  <div class="sc-header" data-school-surface="hero">
     <h2 class="sc-title">⚕️ {{ ts.t('santeClasse.titre') }}</h2>
     <p class="sc-subtitle">{{ ts.t('santeClasse.sousTitre') }}</p>
   </div>
@@ -43,10 +43,10 @@
   }
 
   @if (!loading() && eleves().length > 0) {
-    <div class="sc-alerte-banner" [class.sc-alerte-banner--ok]="nbAlertesSection === 0">
-      @if (nbAlertesSection > 0) {
+    <div class="sc-alerte-banner" [class.sc-alerte-banner--ok]="nombreAlertes() === 0">
+      @if (nombreAlertes() > 0) {
         <span>
-          ⚠️ <strong>{{ nbAlertesSection }}</strong> {{ ts.t('santeClasse.elevesAvecInfos') }}
+          ⚠️ <strong>{{ nombreAlertes() }}</strong> {{ ts.t('santeClasse.elevesAvecInfos') }}
         </span>
       } @else {
         <span>✅ {{ ts.t('santeClasse.aucuneAlerteClasse') }}</span>
@@ -64,8 +64,8 @@
     <p class="sc-empty">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
   } @else {
     <div class="sc-list">
-      @for (e of eleves(); track e._id) {
-        <div class="sc-card" [class.sc-card--alerte]="hasAlert(e)">
+      @for (e of fiches(); track e._id) {
+        <div class="sc-card" [class.sc-card--alerte]="e.alertes.active">
           <!-- En-tête cliquable -->
           <div class="sc-card-header" (click)="toggleExpand(e._id)">
             <div class="sc-avatar" [class.sc-avatar--fille]="e.genre === 'Fille'">
@@ -78,26 +78,26 @@
 
             <!-- Badges alertes -->
             <div class="sc-badges">
-              @if (e.sante?.allergies) {
+              @if (e.alertes.allergies) {
                 <span
                   class="sc-badge sc-badge--allergie"
                   [title]="ts.t('santeClasse.allergieDeclaree')"
                   >🚨 {{ ts.t('santeClasse.allergie') }}</span
                 >
               }
-              @if (e.sante?.traitements) {
+              @if (e.alertes.traitements) {
                 <span
                   class="sc-badge sc-badge--traitement"
                   [title]="ts.t('santeClasse.traitementEnCours')"
                   >💊 {{ ts.t('santeClasse.traitementEnCours') }}</span
                 >
               }
-              @if (e.sante?.pathologies) {
+              @if (e.alertes.pathologie) {
                 <span class="sc-badge sc-badge--pathologie" [title]="ts.t('santeClasse.pathologie')"
                   >🏥 {{ ts.t('santeClasse.pathologie') }}</span
                 >
               }
-              @if (!hasAlert(e)) {
+              @if (!e.alertes.active) {
                 <span class="sc-badge sc-badge--ok">✅ {{ ts.t('santeClasse.aucuneAlerte') }}</span>
               }
             </div>
@@ -112,7 +112,7 @@
             <div class="sc-detail">
               <h3 class="sc-detail-title">{{ ts.t('santeClasse.infosEleve') }}</h3>
               @if (e.sante) {
-                @if (e.sante.allergies) {
+                @if (e.alertes.allergies) {
                   <div class="sc-detail-row sc-detail-row--allergie">
                     <span class="sc-detail-icon">🚨</span>
                     <div>
@@ -121,7 +121,7 @@
                     </div>
                   </div>
                 }
-                @if (e.sante.traitements) {
+                @if (e.alertes.traitements) {
                   <div class="sc-detail-row sc-detail-row--traitement">
                     <span class="sc-detail-icon">💊</span>
                     <div>
@@ -130,12 +130,20 @@
                     </div>
                   </div>
                 }
-                @if (e.sante.pathologies) {
+                @if (e.alertes.pathologie) {
                   <div class="sc-detail-row sc-detail-row--pathologie">
                     <span class="sc-detail-icon">🏥</span>
                     <div>
                       <strong>{{ ts.t('sante.pathologies') }}</strong>
-                      <p>{{ e.sante.pathologies }}</p>
+                      @if (e.alertes.pathologies) {
+                        <p>{{ e.sante.pathologies }}</p>
+                      }
+                      @if (e.sante.asthme) {
+                        <p>{{ ts.t('santeClasse.asthme') }}</p>
+                      }
+                      @if (e.sante.eczema) {
+                        <p>{{ ts.t('santeClasse.eczema') }}</p>
+                      }
                     </div>
                   </div>
                 }

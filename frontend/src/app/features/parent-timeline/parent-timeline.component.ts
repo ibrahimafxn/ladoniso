@@ -257,7 +257,7 @@ export class ParentTimelineComponent implements OnInit {
           }
 
           for (const v of vq) {
-            if (!v.repas && !v.sieste && !v.humeur && !v.commentaire && !v.activites?.length)
+            if (!v.cantineEtat && !v.repas && !v.sieste && !v.humeur && !v.commentaire && !v.activites?.length)
               continue;
             const humeurIc = v.humeur ? (HUMEUR_ICON[v.humeur] ?? '📋') : '📋';
             all.push({

@@ -28,6 +28,8 @@ describe('Source unique .env en local et sur Render', () => {
         'APP_URL=https://app.example.invalid',
         'SMTP_PORT=2525',
         'REDIS_ENABLED=true',
+        'REDIS_URL=redis://private:6379',
+        'LOCAL_REDIS_URL=redis://localhost:6379',
         'LOCAL_JWT_SECRET=local-fixture',
         'LOCAL_SMTP_PORT=587',
         'LOCAL_CINETPAY_API_KEY=local-provider-fixture',
@@ -44,7 +46,8 @@ describe('Source unique .env en local et sur Render', () => {
     expect(env.SMTP_PASS).toBe('shared-fixture');
     expect(env.SMTP_PORT).toBe('587');
     expect(env.APP_URL).toBe('http://localhost:4200');
-    expect(env.REDIS_ENABLED).toBe('false');
+    expect(env.REDIS_ENABLED).toBe('true');
+    expect(env.REDIS_URL).toBe('redis://localhost:6379');
     expect(env.CINETPAY_API_KEY).toBe('local-provider-fixture');
   });
   it('utilise le même fichier en production sans appliquer les valeurs LOCAL_*', () => {
@@ -54,6 +57,7 @@ describe('Source unique .env en local et sur Render', () => {
     expect(env.SMTP_PORT).toBe('2525');
     expect(env.SMTP_PASS).toBe('shared-fixture');
     expect(env.CINETPAY_API_KEY).toBeUndefined();
+    expect(env.REDIS_URL).toBe('redis://private:6379');
     expect(env.LOCAL_JWT_SECRET).toBeUndefined();
   });
   it('lit le fichier secret monté sur Render et impose son mode production', () => {
@@ -76,6 +80,19 @@ describe('Source unique .env en local et sur Render', () => {
     expect(env.JWT_SECRET).toBe('production-fixture');
     expect(env.PORT).toBe('10000');
     expect(env.RENDER).toBe('true');
+  });
+  it('conserve les variables injectées sur Render sans fichier monté', () => {
+    unlinkSync(join(dir, '.env'));
+    const env: NodeJS.ProcessEnv = {
+      RENDER: 'true',
+      REDIS_ENABLED: 'true',
+      LOCAL_REDIS_ENABLED: 'false',
+      REDIS_URL: 'redis://private:6379',
+    };
+    loadApplicationEnv(backend, env, secrets);
+    expect(env.NODE_ENV).toBe('production');
+    expect(env.REDIS_ENABLED).toBe('true');
+    expect(env.REDIS_URL).toBe('redis://private:6379');
   });
   it('ne revient jamais à un ancien backend/.env si la source unique est absente', () => {
     unlinkSync(join(dir, '.env'));

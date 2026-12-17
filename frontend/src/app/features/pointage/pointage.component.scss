@@ -25,7 +25,7 @@
 
 .pt-header {
   background: linear-gradient(135deg, #134e4a 0%, #0d9488 60%, #0891b2 100%);
-  padding: 1.5rem 1.5rem 2.5rem;
+  padding: 1.5rem;
   color: #fff;
   position: relative;
   overflow: hidden;
@@ -52,79 +52,6 @@
   &:hover {
     color: #fff;
   }
-}
-
-.pt-header-main {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  position: relative;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.pt-title {
-  font-size: 1.5rem;
-  font-weight: 900;
-  margin: 0 0 0.2rem;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-
-.pt-date {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.65);
-  margin: 0;
-}
-
-.pt-clock {
-  font-size: 2.4rem;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.9;
-}
-
-.pt-tabs {
-  display: flex;
-  gap: 0.5rem;
-  padding: 1rem 1.5rem 0;
-  flex-wrap: wrap;
-  max-width: var(--page-max-width-narrow);
-  margin: -1.25rem auto 0;
-  position: relative;
-}
-
-.pt-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.5rem 1.1rem;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-  backdrop-filter: blur(6px);
-
-  &--active {
-    background: var(--dark-surface, #fff);
-    border-color: var(--dark-border, #fff);
-    color: var(--op-teal);
-  }
-  &:not(.pt-tab--active):hover {
-    background: rgba(255, 255, 255, 0.25);
-  }
-}
-
-.pt-tab-niv {
-  font-size: 0.68rem;
-  opacity: 0.7;
-  font-weight: 600;
 }
 
 .pt-stats {
@@ -464,71 +391,75 @@
 }
 
 .pt-header-main {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .pt-title {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.25rem;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .pt-date {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-text-light);
+  font-size: 0.9rem;
+  color: inherit;
 }
 
 .pt-clock {
-  font-size: 2.5rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--color-primary) 40%, black);
+  color: white;
+  font-size: 2rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
-  letter-spacing: -1px;
 }
 
-// ── Onglets ────────────────────────────────────────────────────────────────────
 .pt-tabs {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
-  margin: 1.25rem 0;
+  margin: 1rem 0;
 }
 
 .pt-tab {
-  display: flex;
+  --dn-btn-neutral-bg: var(--color-surface);
+  --dn-btn-neutral-text: var(--color-text);
+  --dn-btn-neutral-border: var(--color-border);
+  --dn-btn-neutral-active-bg: color-mix(in srgb, var(--color-primary) 45%, black);
+  --dn-btn-neutral-active-text: white;
+  --dn-btn-neutral-active-border: var(--dn-btn-neutral-active-bg);
+  display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
-  border: 2px solid var(--color-border);
-  border-radius: 20px;
-  background: transparent;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid;
+  border-radius: 1.5rem;
   cursor: pointer;
   font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-light);
-  transition: all 0.15s;
+  font-weight: 600;
 
-  &:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-  }
-
-  &--active {
-    background: var(--color-primary);
-    border-color: var(--color-primary);
-    color: var(--dark-on-primary, #fff);
+  &[aria-pressed='true'] {
+    --dn-btn-neutral-bg: var(--dn-btn-neutral-active-bg);
+    --dn-btn-neutral-text: white;
+    --dn-btn-neutral-border: var(--dn-btn-neutral-active-border);
+    &::before {
+      content: '✓';
+    }
   }
 }
 
 .pt-tab-niv {
-  font-size: 0.7rem;
-  background: rgba(255, 255, 255, 0.25);
-  padding: 0.1rem 0.3rem;
-  border-radius: 4px;
+  font-size: 0.75rem;
+  color: inherit;
 }
 
 // ── Stats ──────────────────────────────────────────────────────────────────────
@@ -782,34 +713,38 @@
 
 // ── Mode tabs (Pointage / Historique) ─────────────────────────────────────────
 .pt-mode-tabs {
-  display: flex;
-  max-width: var(--page-max-width-narrow);
-  margin: 1rem auto 0;
-  padding: 0 1.5rem;
-  gap: 0.5rem;
+  position: relative;
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1rem;
 }
 
 .pt-mode-tab {
-  flex: 1;
-  padding: 0.6rem 1rem;
-  border: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 0.84rem;
+  --dn-btn-neutral-bg: var(--banner-action-bg);
+  --dn-btn-neutral-text: var(--banner-action-text);
+  --dn-btn-neutral-border: rgb(255 255 255 / 80%);
+  --dn-btn-neutral-active-bg: var(--banner-action-bg);
+  --dn-btn-neutral-active-text: var(--banner-action-text);
+  --dn-btn-neutral-active-border: var(--dn-btn-neutral-border);
+  border: 1px solid;
+
+  &:hover {
+    --dn-btn-neutral-bg: var(--banner-action-hover);
+  }
+  min-height: 46px;
+  min-width: 0;
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  border-bottom: 3px solid transparent;
-  transition: all 0.15s;
-  backdrop-filter: blur(6px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
-  &--active {
-    background: var(--dark-surface, #fff);
-    color: var(--op-teal);
-    border-bottom-color: var(--op-teal);
-  }
-  &:not(.pt-mode-tab--active):hover {
-    background: rgba(255, 255, 255, 0.25);
+@container school-page (min-width: 27rem) {
+  .pt-mode-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -982,7 +917,7 @@
   }
 
   .pt-header {
-    padding: 1rem 0.75rem 1.75rem;
+    padding: 1rem;
   }
 
   .pt-header-main {
@@ -999,16 +934,14 @@
     font-size: 1.5rem;
   }
 
-  .pt-tabs,
-  .pt-mode-tabs {
+  .pt-tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 0.25rem;
   }
 
-  .pt-tab,
-  .pt-mode-tab {
+  .pt-tab {
     flex: 0 0 auto;
     white-space: nowrap;
   }
@@ -1117,7 +1050,7 @@
   }
 
   .pt-header {
-    padding: 0.9rem 0.6rem 1.5rem;
+    padding: 0.9rem;
   }
 
   .pt-title {
@@ -1128,14 +1061,12 @@
     font-size: 1.35rem;
   }
 
-  .pt-tabs,
-  .pt-mode-tabs {
+  .pt-tabs {
     padding-left: 0.1rem;
     padding-right: 0.1rem;
   }
 
-  .pt-tab,
-  .pt-mode-tab {
+  .pt-tab {
     padding: 0.45rem 0.85rem;
     font-size: 0.78rem;
   }

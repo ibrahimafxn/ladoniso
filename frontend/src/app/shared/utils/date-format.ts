@@ -26,3 +26,11 @@ export function formatDateNumerique(
   if (Number.isNaN(date.getTime())) return fallback;
   return `${pad2(date.getDate())}-${pad2(date.getMonth() + 1)}-${date.getFullYear()}`;
 }
+
+/** Jour civil du poste, commun à la cantine et au suivi journalier. */
+export function localDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = pad2(date.getMonth() + 1);
+  const day = pad2(date.getDate());
+  return `${year}-${month}-${day}`;
+}

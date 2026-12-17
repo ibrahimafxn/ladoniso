@@ -24,6 +24,7 @@
 
 // ── Layout ────────────────────────────────────────────────────────────────────
 .d-page {
+  container-type: inline-size;
   background-color: var(--d-slate-100);
   min-height: 100vh;
   padding: 0 0 4rem;
@@ -33,7 +34,12 @@
       radial-gradient(circle at 12% 6%, rgba(255, 214, 0, 0.14), transparent 22rem),
       radial-gradient(circle at 92% 2%, rgba(227, 6, 19, 0.07), transparent 20rem),
       radial-gradient(circle at 88% 86%, rgba(0, 166, 81, 0.05), transparent 18rem),
-      linear-gradient(180deg, var(--dark-raised, #fffaf0) 0%, var(--dark-raised, #fffdf7) 48%, var(--dark-warning-bg, #fff5d4) 100%);
+      linear-gradient(
+        180deg,
+        var(--dark-raised, #fffaf0) 0%,
+        var(--dark-raised, #fffdf7) 48%,
+        var(--dark-warning-bg, #fff5d4) 100%
+      );
   }
 }
 
@@ -42,7 +48,8 @@
   background-color: #0f5f46;
   background-image: linear-gradient(135deg, #0b4f3a 0%, #176b49 55%, #e7a91a 100%);
   color: #fff;
-  padding: 2.25rem 2rem 3.5rem;
+  padding: 1.35rem 1.5rem 2.75rem;
+  border-radius: 20px;
   position: relative;
   overflow: hidden;
 
@@ -105,82 +112,35 @@
   }
 
   &__top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.75rem;
     position: relative;
     z-index: 1;
-  }
-
-  &__meta {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.6rem;
     flex-wrap: wrap;
-  }
-
-  :host-context(.app-body--ladoniso-school) &__meta {
-    display: none;
-  }
-
-  &__year {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    padding: 0.35rem 0.75rem;
-    border-radius: 999px;
-    backdrop-filter: blur(8px);
-
-    strong {
-      font-size: 0.94rem;
-      letter-spacing: 0.02em;
-    }
-  }
-
-  :host-context(.app-body--ladoniso-school) &__year,
-  :host-context(.app-body--ladoniso-school) &__date {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.24);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  }
-
-  &__year-label {
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.68);
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
   }
 
   &__title {
-    font-size: 1.55rem;
-    font-weight: 800;
     margin: 0;
+    font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+    line-height: 1.25;
+    font-weight: 800;
     letter-spacing: -0.02em;
-    white-space: nowrap;
   }
 
-  &__date {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.55);
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    padding: 0.35rem 0.75rem;
-    border-radius: 999px;
-    white-space: nowrap;
-    backdrop-filter: blur(8px);
+  a:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
   }
 
   &__stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @container (min-width: 760px) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
     gap: 0.75rem;
     position: relative;
     z-index: 1;
@@ -188,7 +148,9 @@
 
   &__stat {
     min-width: 0;
-    min-height: 8.25rem;
+    position: relative;
+    min-height: 7.5rem;
+    container-type: inline-size;
     padding: 1rem;
     border-radius: 16px;
     background: rgba(255, 255, 255, 0.08);
@@ -229,6 +191,12 @@
   }
 
   &__stat-icon {
+    @container (max-width: 145px) {
+      display: none;
+    }
+    position: absolute;
+    inset-inline-end: 0.65rem;
+    top: 0.65rem;
     width: 2rem;
     height: 2rem;
     border-radius: 999px;
@@ -248,7 +216,8 @@
   }
 
   &__stat-value {
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: clamp(1.5rem, 19cqi, 2.4rem);
+    font-variant-numeric: tabular-nums;
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -269,94 +238,59 @@
 
   &__stat-label {
     font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: #fff;
+    font-weight: 600;
     margin-top: 0.3rem;
     letter-spacing: 0.02em;
   }
 
   &__stat-sub {
     min-height: 1rem;
-    color: rgba(255, 255, 255, 0.48);
+    color: #e4eff5;
     font-size: 0.7rem;
     line-height: 1.25;
     margin-top: 0.25rem;
   }
-
-  &__stat-divider {
-    display: none;
-  }
 }
 
 .d-school-year {
-  position: relative;
-  z-index: 1;
   display: flex;
+  flex: 1 1 17rem;
+  max-width: 21rem;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin: -0.35rem 0 1.1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 16px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07)),
-    radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.24), transparent 34%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 16px 40px rgba(4, 47, 46, 0.18);
-  backdrop-filter: blur(14px);
-
-  :host-context(.app-body--ladoniso-school) & {
-    background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)),
-      radial-gradient(circle at 92% 18%, rgba(255, 214, 0, 0.18), transparent 18rem),
-      rgba(6, 52, 31, 0.28);
-    border-color: rgba(255, 255, 255, 0.24);
-    box-shadow:
-      0 22px 54px rgba(4, 23, 14, 0.18),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  }
+  flex-wrap: wrap;
+  gap: 0.5rem;
 
   &__main {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    min-width: 0;
-
-    strong {
-      font-size: 1.4rem;
-      letter-spacing: -0.02em;
-      color: #fff;
-      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-    }
+    gap: 0.1rem 0.5rem;
+    flex: 1 1 9rem;
+    font-size: 1rem;
   }
 
   &__eyebrow {
-    font-size: 0.64rem;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.7);
     flex-basis: 100%;
+    font-size: 0.78rem;
+    color: #e4eff5;
   }
 
   &__status {
-    width: fit-content;
-    padding: 0.16rem 0.5rem;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.2);
-    border: 1px solid rgba(167, 243, 208, 0.3);
-    color: var(--school-banner-muted-text, #d1fae5);
-    font-size: 0.66rem;
-    font-weight: 900;
-  }
-
-  :host-context(.app-body--ladoniso-school) &__status {
-    background: rgba(0, 166, 81, 0.28);
-    border-color: rgba(126, 247, 176, 0.34);
-    color: var(--school-banner-muted-text, #eaffef);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: white;
+    padding: 0.1rem 0.45rem;
+    background: rgba(0, 0, 0, 0.23);
+    border-radius: 6px;
   }
 
   &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
     flex-shrink: 0;
     color: #fff;
     font-size: 0.78rem;
@@ -377,7 +311,7 @@
   &__error {
     position: relative;
     z-index: 1;
-    margin: -0.75rem 0 1.1rem;
+    margin: 0 0 1rem;
     padding: 0.75rem 0.9rem;
     border-radius: 14px;
     background: var(--dark-danger-bg, rgba(254, 226, 226, 0.94));
@@ -453,41 +387,6 @@
     padding: 1rem 1rem 0.9rem;
     border-radius: 16px;
 
-    &__top {
-      display: grid;
-      gap: 0.5rem;
-      margin-bottom: 0.7rem;
-    }
-
-    &__meta {
-      justify-content: flex-start;
-      gap: 0.45rem;
-    }
-
-    &__year {
-      padding: 0.32rem 0.62rem;
-
-      strong {
-        font-size: 0.84rem;
-      }
-    }
-
-    &__year-label {
-      font-size: 0.6rem;
-    }
-
-    &__title {
-      font-size: clamp(1.05rem, 5.6vw, 1.45rem);
-      line-height: 1.18;
-      white-space: nowrap;
-    }
-
-    &__date {
-      width: fit-content;
-      font-size: 0.74rem;
-      padding: 0.32rem 0.65rem;
-    }
-
     &__stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.5rem;
@@ -511,84 +410,18 @@
     }
 
     &__stat-label {
-      font-size: 0.66rem;
-      margin-top: 0.1rem;
+      font-size: 0.78rem;
+      margin-top: 0.5rem;
     }
 
     &__stat-sub {
-      display: none;
+      font-size: 0.72rem;
     }
   }
 
   .d-body {
     margin-top: 0.6rem;
     padding: 0 0.9rem;
-  }
-
-  .d-school-year {
-    gap: 0.5rem;
-    margin: 0 0 0.6rem;
-    padding: 0.55rem 0.7rem;
-    border-radius: 13px;
-
-    &__main {
-      gap: 0.35rem;
-
-      strong {
-        font-size: 1.1rem;
-      }
-    }
-
-    &__eyebrow {
-      font-size: 0.56rem;
-    }
-
-    &__status {
-      padding: 0.14rem 0.42rem;
-      font-size: 0.6rem;
-    }
-
-    &__link {
-      font-size: 0.7rem;
-      padding: 0.32rem 0.55rem;
-    }
-  }
-
-  .d-kpi-row {
-    gap: 0.5rem;
-    margin-bottom: 0.85rem;
-  }
-
-  .d-kpi {
-    min-height: 0;
-    padding: 0.6rem 0.6rem;
-    align-items: center;
-    flex-direction: row;
-    gap: 0.55rem;
-    border-radius: 12px;
-
-    &__icon {
-      width: 1.9rem;
-      height: 1.9rem;
-      border-radius: 9px;
-      font-size: 0.85rem;
-    }
-
-    &__value {
-      font-size: 1.1rem;
-      letter-spacing: -0.02em;
-    }
-
-    &__label {
-      font-size: 0.6rem;
-      margin-top: 0.05rem;
-      line-height: 1.1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-    }
   }
 
   .d-rentree-alerte {
@@ -699,25 +532,6 @@
   .d-body {
     padding-inline: 0.65rem;
   }
-
-  .d-kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .d-kpi {
-    padding: 0.6rem 0.55rem;
-
-    &__icon {
-      width: 1.8rem;
-      height: 1.8rem;
-      font-size: 0.82rem;
-    }
-
-    &__value {
-      font-size: 1.02rem;
-    }
-  }
 }
 
 // ── Alertes critiques ─────────────────────────────────────────────────────────
@@ -741,7 +555,11 @@
   font-weight: 500;
   text-decoration: none;
   color: inherit;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--d-accent) 12%, var(--dark-surface, #fff)), var(--dark-surface, #fff) 70%);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--d-accent) 12%, var(--dark-surface, #fff)),
+    var(--dark-surface, #fff) 70%
+  );
   border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
   box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--d-accent) 60%, transparent);
   transition:
@@ -817,91 +635,6 @@
   &--indigo {
     --d-accent: var(--d-indigo);
     color: var(--dark-info, #312e81);
-  }
-}
-
-// ── KPI cards row ─────────────────────────────────────────────────────────────
-.d-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  @media (max-width: 540px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-}
-
-.d-kpi {
-  background: var(--dark-surface, #fff);
-  border-radius: var(--d-radius);
-  padding: 1.25rem 1.5rem;
-  box-shadow: var(--d-shadow);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  text-decoration: none;
-  color: inherit;
-  transition:
-    box-shadow 0.2s,
-    transform 0.2s;
-  cursor: default;
-
-  &[routerLink] {
-    cursor: pointer;
-  }
-  &[routerLink]:hover {
-    box-shadow: var(--d-shadow-md);
-    transform: translateY(-2px);
-  }
-
-  &__icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.35rem;
-    flex-shrink: 0;
-  }
-
-  &__body {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__value {
-    font-size: 1.75rem;
-    font-weight: 800;
-    color: var(--d-slate-900);
-    line-height: 1;
-    letter-spacing: -0.03em;
-  }
-
-  &__label {
-    font-size: 0.75rem;
-    color: var(--d-slate-400);
-    margin-top: 0.2rem;
-    line-height: 1.25;
-  }
-
-  &--pulse .d-kpi__value {
-    animation: kpi-pulse 2s ease-in-out infinite;
-  }
-}
-
-@keyframes kpi-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.65;
   }
 }
 

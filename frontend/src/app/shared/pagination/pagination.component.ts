@@ -1,5 +1,7 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { inject, Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-pagination',
@@ -8,6 +10,7 @@ import { CommonModule } from '@angular/common';
   templateUrl: './pagination.component.html',
 })
 export class PaginationComponent {
+  readonly ts = inject(TranslationService);
   @Input() total = 0;
   @Input() page = 1;
   @Input() pageSize = 10;

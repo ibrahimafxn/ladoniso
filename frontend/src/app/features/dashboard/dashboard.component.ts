@@ -55,12 +55,6 @@ export class DashboardComponent implements OnInit {
     return 'Active';
   });
 
-  readonly today = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
   data = signal<VueEnsemble | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);

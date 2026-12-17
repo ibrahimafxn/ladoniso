@@ -1,3 +1,4 @@
+import { Agent as HttpsAgent } from 'node:https';
 import {
   Injectable,
   OnModuleInit,
@@ -22,6 +23,9 @@ export class UploadService implements OnModuleInit {
       endPoint: endpoint.endPoint,
       ...(endpoint.port ? { port: endpoint.port } : {}),
       useSSL: endpoint.useSSL,
+      ...(endpoint.useSSL && this.config.get('MINIO_FORCE_IPV4') === 'true'
+        ? { transportAgent: new HttpsAgent({ family: 4, keepAlive: true }) }
+        : {}),
       accessKey: this.config.getOrThrow<string>('MINIO_ACCESS_KEY'),
       secretKey: this.config.getOrThrow<string>('MINIO_SECRET_KEY'),
       region: this.config.get<string>('MINIO_REGION') ?? 'auto',

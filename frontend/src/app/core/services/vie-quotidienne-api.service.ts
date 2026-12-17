@@ -1,3 +1,4 @@
+import type { EtatRepas } from './cantine-repas-api.service';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -7,6 +8,8 @@ export type Sieste = 'aucune' | 'courte' | 'normale' | 'longue';
 export type Humeur = 'triste' | 'neutre' | 'heureux' | 'excite' | 'fatigue';
 
 export interface VieQuotidienne {
+  cantineEtat?: EtatRepas;
+  mealOnly?: boolean;
   _id: string;
   eleveId: string;
   ecoleId: string;

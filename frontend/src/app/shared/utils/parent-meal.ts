@@ -18,6 +18,8 @@ export function mealMenu(item: Meal): string {
 }
 
 export function mealLabel(ts: TranslationService, value: Meal['repas']): string {
+  if (value === 'mange' || value === 'non_mange' || value === 'absent' || value === 'partiel')
+    return ts.t('cantineRepas.etats.' + value);
   const labels = { rien: 'Rien', peu: 'Peu', bien: 'Bien', tout: 'Tout' };
   return ts.t('parentDashboard.repas' + ((value && labels[value]) || 'NonRenseigne'));
 }

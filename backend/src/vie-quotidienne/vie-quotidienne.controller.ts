@@ -55,7 +55,12 @@ export class VieQuotidienneController {
       req.user.roles,
       ecoleId,
     );
-    return this.service.getByEcoleDate(ecoleId, date, allowedSectionIds);
+    const rows = await this.service.getByEcoleDate(
+      ecoleId,
+      date,
+      allowedSectionIds,
+    );
+    return rows.map((row) => ({ ...row, repas: null }));
   }
 
   /** GET /historique — historique complet par période, restreint à la section de l'enseignant si besoin. */
@@ -68,15 +73,17 @@ export class VieQuotidienneController {
     @Query('sectionId') sectionId: string | undefined,
     @Request() req: AuthRequest,
   ) {
-    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
       req.user.userId,
       req.user.roles,
       ecoleId,
+      sectionId,
     );
 
     return this.service.getHistorique(ecoleId, {
       dateDebut,
       dateFin,
+      includeMeals: !req.user.roles.includes(Role.ENSEIGNANT),
       sectionId,
       allowedSectionIds,
     });

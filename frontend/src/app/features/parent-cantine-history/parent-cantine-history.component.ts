@@ -1,3 +1,6 @@
+import { DestroyRef } from '@angular/core';
+import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
+import { localDateKey } from '../../shared/utils/date-format';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { mealLabel, mealMenu } from '../../shared/utils/parent-meal';
@@ -14,7 +17,7 @@ import {
   VieQuotidienneApiService,
 } from '../../core/services/vie-quotidienne-api.service';
 
-type RepasKey = 'rien' | 'peu' | 'bien' | 'tout';
+type RepasKey = NonNullable<VieQuotidienne['repas'] | VieQuotidienne['cantineEtat']>;
 
 @Component({
   selector: 'app-parent-cantine-history',
@@ -35,7 +38,7 @@ export class ParentCantineHistoryComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly startDate = schoolYearBounds(currentSchoolYear()).dateDebut;
-  readonly endDate = new Date().toISOString().slice(0, 10);
+  readonly endDate = localDateKey(new Date());
 
   enfants = signal<Eleve[]>([]);
   selectedChildId = signal('');
@@ -49,15 +52,25 @@ export class ParentCantineHistoryComponent implements OnInit {
 
   cantineEntries = computed(() =>
     this.entries()
-      .filter((entry) => entry.repas || !!mealMenu(entry))
+      .filter((entry) => entry.cantineEtat || entry.repas || !!mealMenu(entry))
       .sort((a, b) => b.date.localeCompare(a.date)),
   );
 
   stats = computed(() => {
     const entries = this.cantineEntries();
-    const counts = { total: entries.length, tout: 0, bien: 0, peu: 0, rien: 0 };
+    const counts = {
+      total: entries.length,
+      tout: 0,
+      bien: 0,
+      peu: 0,
+      rien: 0,
+      mange: 0,
+      partiel: 0,
+      non_mange: 0,
+      absent: 0,
+    };
     for (const entry of entries) {
-      const repas = entry.repas as RepasKey | null;
+      const repas = entry.cantineEtat ?? entry.repas;
       if (repas && repas in counts) counts[repas]++;
     }
     return counts;
@@ -67,7 +80,12 @@ export class ParentCantineHistoryComponent implements OnInit {
     this.location.back();
   }
 
+  private readonly destroy = inject(DestroyRef);
   ngOnInit(): void {
+    onVisibleRefresh(this.destroy, () => {
+      const child = this.selectedChildId();
+      if (child && !this.loading()) this.loadHistory(child, true);
+    });
     this.loadChildren();
   }
 
@@ -98,12 +116,14 @@ export class ParentCantineHistoryComponent implements OnInit {
     this.loadHistory(childId);
   }
 
-  loadHistory(childId: string): void {
+  loadHistory(childId: string, background = false): void {
     this.childReads.cancel();
-    this.visibleCount.set(15);
-    this.entries.set([]);
-    this.loading.set(true);
-    this.error.set(null);
+    if (!background) {
+      this.visibleCount.set(15);
+      this.entries.set([]);
+      this.loading.set(true);
+    }
+    if (!background) this.error.set(null);
     this.vqApi
       .getByEleve(childId, {
         dateDebut: this.startDate,
@@ -113,6 +133,7 @@ export class ParentCantineHistoryComponent implements OnInit {
       .pipe(this.childReads.untilCancelled())
       .subscribe({
         next: (entries) => {
+          this.error.set(null);
           this.entries.set(entries);
           this.loading.set(false);
         },
@@ -128,11 +149,11 @@ export class ParentCantineHistoryComponent implements OnInit {
     return mealMenu(entry) || 'Menu non renseigné';
   }
 
-  repasLabel(value: VieQuotidienne['repas']): string {
+  repasLabel(value: RepasKey | null): string {
     return mealLabel(this.ts, value);
   }
 
-  repasClass(value: VieQuotidienne['repas']): string {
+  repasClass(value: RepasKey | null): string {
     return value ?? 'none';
   }
 

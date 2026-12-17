@@ -1,3 +1,4 @@
+import type { EtatRepas } from './cantine-repas-api.service';
 import { sharedRead } from '../interceptors/shared-read.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -29,7 +30,7 @@ export interface ParentAlert {
 
 export interface CantineHistoryItem {
   date: string;
-  repas: 'rien' | 'peu' | 'bien' | 'tout' | null;
+  repas: EtatRepas | 'rien' | 'peu' | 'bien' | 'tout' | null;
   menuCantine: string[] | string | null;
   platPrincipal: string | null;
   accompagnement: string | null;

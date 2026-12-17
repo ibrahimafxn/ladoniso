@@ -1,3 +1,4 @@
+import { MealDayModule } from '../cantine/meal-day.service';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CantineMenu, CantineMenuSchema } from './cantine.schema';
@@ -11,6 +12,7 @@ import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
+    MealDayModule,
     MongooseModule.forFeature([
       { name: CantineMenu.name, schema: CantineMenuSchema },
       { name: CantineRepas.name, schema: CantineRepasSchema },

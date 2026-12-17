@@ -109,24 +109,46 @@ describe('SanteClasseComponent', () => {
     expect(fixture.componentInstance.loading()).toBe(false);
   });
 
-  it("ignore les alertes santé vides ou constituées d'espaces", () => {
-    const fixture = TestBed.createComponent(SanteClasseComponent);
-    const component = fixture.componentInstance;
-    const eleve = {
-      _id: 'e1',
-      ecoleId: 'e1',
-      prenom: 'Awa',
-      nom: 'Kone',
-      actif: true,
-      sante: {
-        allergies: '   ',
-        traitements: '',
-        pathologies: null,
-        medecinContact: null,
-      },
-    } as never;
+  it.each(['   ', 'Aucune signalée', 'R.A.S.', 'Rien à signaler', 'Aucune allergie connue'])(
+    'ne déclenche aucune alerte pour « %s »',
+    (allergies) => {
+      elevesApi.getEleves.mockReturnValue(
+        of([{ _id: 'e1', prenom: 'Awa', nom: 'Kone', sectionId: 's1', actif: true }]),
+      );
+      santeApi.getSante.mockReturnValue(
+        of({ allergies, traitements: 'Aucun', pathologies: 'Aucune signalée' }),
+      );
+      const fixture = TestBed.createComponent(SanteClasseComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.toggleExpand('e1');
+      fixture.detectChanges();
+      expect(fixture.componentInstance.nombreAlertes()).toBe(0);
+      expect(fixture.nativeElement.querySelector('.sc-badge--ok')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.sc-detail-row, .sc-card--alerte')).toBeNull();
+    },
+  );
 
-    expect(component.hasAlert(eleve)).toBe(false);
+  it('garde les précisions et compte chaque enfant concerné une seule fois', () => {
+    elevesApi.getEleves.mockReturnValue(
+      of(
+        ['a', 'b', 'c'].map((_id) => ({
+          _id,
+          prenom: 'Awa',
+          nom: 'Kone',
+          sectionId: 's1',
+          actif: true,
+        })),
+      ),
+    );
+    santeApi.getSante
+      .mockReturnValueOnce(of({ allergies: 'Arachide', traitements: 'Aucun sauf en cas de crise' }))
+      .mockReturnValueOnce(of({ asthme: true, pathologies: 'RAS' }))
+      .mockReturnValueOnce(of({ eczema: true }));
+    const fixture = TestBed.createComponent(SanteClasseComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.nombreAlertes()).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.sc-badge--traitement')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('.sc-badge--pathologie')).toHaveLength(2);
   });
 
   it('rétablit les accents des anciennes données de démonstration', () => {

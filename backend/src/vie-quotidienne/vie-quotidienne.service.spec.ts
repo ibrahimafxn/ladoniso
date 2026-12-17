@@ -1,3 +1,5 @@
+import { MealDayService } from '../cantine/meal-day.service';
+import { CantineRepas } from '../cantine/cantine-repas.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
@@ -50,6 +52,27 @@ describe('VieQuotidienneService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         VieQuotidienneService,
+        {
+          provide: MealDayService,
+          useValue: {
+            write: (
+              _school: string,
+              _date: string,
+              _key: string,
+              work: () => Promise<unknown>,
+            ) => work(),
+          },
+        },
+        {
+          provide: getModelToken(CantineRepas.name),
+          useValue: {
+            find: () => ({
+              select: () => ({
+                sort: () => ({ limit: jest.fn(), ...leanExec([]) }),
+              }),
+            }),
+          },
+        },
         { provide: getModelToken(VieQuotidienne.name), useValue: model },
         { provide: getModelToken(Eleve.name), useValue: eleveModel },
         { provide: SectionAccessService, useValue: sectionAccess },
@@ -115,7 +138,7 @@ describe('VieQuotidienneService', () => {
 
   // ── upsert ──────────────────────────────────────────────────────────────────
 
-  it('upsert applique les valeurs par défaut et l’auteur', async () => {
+  it('upsert préserve les champs omis et enregistre l’auteur', async () => {
     eleveModel.findById.mockReturnValue(selLeanExec(eleveFixture()));
     model.findOneAndUpdate.mockReturnValue(leanExec({ _id: 'vq1' }));
 
@@ -127,11 +150,10 @@ describe('VieQuotidienneService', () => {
 
     const [, update, options] = model.findOneAndUpdate.mock.calls[0];
     expect(options).toEqual({ upsert: true, returnDocument: 'after' });
+    expect(update.$set).not.toHaveProperty('repas');
     expect(update.$set).toMatchObject({
       humeur: 'joyeux',
-      repas: null,
-      activites: [],
-      medicamentAdministre: false,
+
       auteurId: 'teacher-1',
     });
   });

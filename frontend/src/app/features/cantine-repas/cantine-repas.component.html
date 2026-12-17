@@ -1,4 +1,4 @@
-<div class="cr-page">
+<div class="cr-page" data-school-surface="page">
   <header class="np-appbar">
     <div class="np-appbar__row">
       @if (!isLandingPage) {
@@ -13,16 +13,20 @@
     </div>
   </header>
 
-  <div class="cr-header">
+  <div class="cr-header" data-school-surface="hero">
     <div class="cr-header-main">
       <div class="cr-header-copy">
         <p class="cr-kicker">{{ ts.t('menu.cantineRepas') }}</p>
         <h2 class="cr-title">
           <span class="cr-title-icon" aria-hidden="true">🍽️</span>
-          {{ ts.t('cantineRepas.saisieDuJour') }}
+          {{
+            ts.t(
+              activeTab() === 'saisie' ? 'cantineRepas.saisieDuJour' : 'cantineRepas.tabHistorique'
+            )
+          }}
         </h2>
         <p class="cr-date">
-          <span>{{ today() }}</span>
+          <span>{{ today() | date: 'dd/MM/yyyy' }}</span>
           @if (selectedSection(); as section) {
             <span class="cr-date-section">{{ section.nom }} · {{ section.niveau }}</span>
           }
@@ -52,33 +56,35 @@
         </div>
       }
     </div>
+    <!-- ── Mode tabs ── -->
+    <div class="cr-mode-tabs">
+      <button
+        type="button"
+        class="cr-mode-tab"
+        data-button-action-ignore
+        [class.cr-mode-tab--active]="activeTab() === 'saisie'"
+        [attr.aria-pressed]="activeTab() === 'saisie'"
+        (click)="setActiveTab('saisie')"
+      >
+        🍽️ {{ ts.t('cantineRepas.saisieDuJour') }}
+      </button>
+      <button
+        type="button"
+        class="cr-mode-tab"
+        data-button-action-ignore
+        [class.cr-mode-tab--active]="activeTab() === 'historique'"
+        [attr.aria-pressed]="activeTab() === 'historique'"
+        (click)="setActiveTab('historique')"
+      >
+        📋 {{ ts.t('cantineRepas.tabHistorique') }}
+      </button>
+    </div>
   </div>
 
+  <app-meal-day [date]="today()" [(closed)]="closed" [blocked]="hasUnsaved" />
   @if (error()) {
     <div class="error-message" role="alert">{{ error() }}</div>
   }
-
-  <!-- ── Mode tabs ── -->
-  <div class="cr-mode-tabs">
-    <button
-      type="button"
-      class="cr-mode-tab"
-      [class.cr-mode-tab--active]="activeTab() === 'saisie'"
-      [attr.aria-pressed]="activeTab() === 'saisie'"
-      (click)="setActiveTab('saisie')"
-    >
-      🍽️ {{ ts.t('cantineRepas.saisieDuJour') }}
-    </button>
-    <button
-      type="button"
-      class="cr-mode-tab"
-      [class.cr-mode-tab--active]="activeTab() === 'historique'"
-      [attr.aria-pressed]="activeTab() === 'historique'"
-      (click)="setActiveTab('historique')"
-    >
-      📋 {{ ts.t('cantineRepas.tabHistorique') }}
-    </button>
-  </div>
 
   <!-- ── Onglets sections ── -->
   <div class="cr-tabs">
@@ -86,6 +92,7 @@
       <button
         type="button"
         class="cr-tab"
+        data-button-action-ignore
         [class.cr-tab--active]="selectedSectionId() === s._id"
         [attr.aria-pressed]="selectedSectionId() === s._id"
         (click)="selectSection(s._id)"
@@ -101,7 +108,7 @@
       <div class="cr-histo-header">
         <div class="cr-histo-controls">
           <label class="cr-histo-field">
-            <span class="cr-sr-only">Date début</span>
+            <span class="cr-histo-label">{{ ts.t('presences.dateDebut') }}</span>
             <input
               type="date"
               class="cr-histo-input"
@@ -111,7 +118,7 @@
           </label>
           <span class="cr-histo-sep">→</span>
           <label class="cr-histo-field">
-            <span class="cr-sr-only">Date fin</span>
+            <span class="cr-histo-label">{{ ts.t('presences.dateFin') }}</span>
             <input
               type="date"
               class="cr-histo-input"
@@ -129,7 +136,14 @@
             {{ ts.t('presences.charger') }}
           </button>
           @if (hRecords().length > 0) {
-            <button type="button" class="cr-histo-btn" (click)="exportHistorique()">📥 CSV</button>
+            <button
+              type="button"
+              class="cr-histo-btn"
+              dnActionButton="export"
+              (click)="exportHistorique()"
+            >
+              📥 CSV
+            </button>
           }
         </div>
         <span class="cr-histo-count"
@@ -145,7 +159,7 @@
       }
 
       @if (!hLoading() && hRecords().length > 0) {
-        <div class="cr-histo-table-wrap">
+        <div class="cr-histo-table-wrap" #history tabindex="-1">
           <table class="cr-histo-table">
             <thead>
               <tr>
@@ -156,9 +170,11 @@
               </tr>
             </thead>
             <tbody>
-              @for (r of hRecords(); track r._id) {
+              @for (r of visibleRecords(); track r._id) {
                 <tr>
-                  <td [attr.data-label]="ts.t('presences.colDate')">{{ r.date }}</td>
+                  <td [attr.data-label]="ts.t('presences.colDate')">
+                    {{ r.date | date: 'dd/MM/yyyy' }}
+                  </td>
                   <td [attr.data-label]="ts.t('presences.eleve')">
                     <strong>{{ r.prenom }} {{ r.nom }}</strong>
                   </td>
@@ -180,6 +196,12 @@
             </tbody>
           </table>
         </div>
+        <app-pagination
+          [page]="historyPage()"
+          [total]="hRecords().length"
+          [pageSize]="pageSize"
+          (pageChange)="changePage($event, history)"
+        />
       } @else if (!hLoading() && !hError() && hRecords().length === 0) {
         <p class="cr-empty">
           {{
@@ -197,42 +219,79 @@
     <!-- ── Stats rapides ── -->
     @if (!loading() && entries().length > 0) {
       <div class="cr-stats">
-        <div class="cr-stat cr-stat--mange">
-          <span class="cr-stat-val">{{ nbMange }}</span>
-          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.mange') }}</span>
-        </div>
-        <div class="cr-stat cr-stat--partiel">
-          <span class="cr-stat-val">{{ nbPartiel }}</span>
-          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.partiel') }}</span>
-        </div>
-        <div class="cr-stat cr-stat--nonmange">
-          <span class="cr-stat-val">{{ nbNonMange }}</span>
-          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.non_mange') }}</span>
-        </div>
-        <div class="cr-stat cr-stat--absent">
-          <span class="cr-stat-val">{{ nbAbsent }}</span>
-          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.absent') }}</span>
-        </div>
-        <div class="cr-stat cr-stat--attente">
-          <span class="cr-stat-val">{{ nbNonSaisis }}</span>
-          <span class="cr-stat-label">{{ ts.t('acquis.nonSaisi') }}</span>
-        </div>
-      </div>
-
-      <div class="cr-mark-all">
         <button
           type="button"
-          class="cr-mark-all-btn"
-          dnActionButton="validate"
-          (click)="marquerTousMange()"
-          [disabled]="markingAll() || nbNonSaisis === 0"
+          class="cr-stat cr-stat--mange"
+          data-button-action-ignore
+          [attr.aria-pressed]="statusFilter() === 'mange'"
+          (click)="toggleFilter('mange')"
         >
-          🍽️ {{ ts.t('cantineRepas.tousOntBienMange') }}
-          @if (nbNonSaisis > 0) {
-            <span class="cr-mark-all-count">({{ nbNonSaisis }})</span>
-          }
+          <span class="cr-stat-val">{{ nbMange }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.mange') }}</span>
+        </button>
+        <button
+          type="button"
+          class="cr-stat cr-stat--partiel"
+          data-button-action-ignore
+          [attr.aria-pressed]="statusFilter() === 'partiel'"
+          (click)="toggleFilter('partiel')"
+        >
+          <span class="cr-stat-val">{{ nbPartiel }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.partiel') }}</span>
+        </button>
+        <button
+          type="button"
+          class="cr-stat cr-stat--nonmange"
+          data-button-action-ignore
+          [attr.aria-pressed]="statusFilter() === 'non_mange'"
+          (click)="toggleFilter('non_mange')"
+        >
+          <span class="cr-stat-val">{{ nbNonMange }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.non_mange') }}</span>
+        </button>
+        <button
+          type="button"
+          class="cr-stat cr-stat--absent"
+          data-button-action-ignore
+          [attr.aria-pressed]="statusFilter() === 'absent'"
+          (click)="toggleFilter('absent')"
+        >
+          <span class="cr-stat-val">{{ nbAbsent }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.absent') }}</span>
+        </button>
+        <button
+          type="button"
+          class="cr-stat cr-stat--attente"
+          data-button-action-ignore
+          [attr.aria-pressed]="statusFilter() === 'pending'"
+          (click)="toggleFilter('pending')"
+        >
+          <span class="cr-stat-val">{{ nbNonSaisis }}</span>
+          <span class="cr-stat-label">{{ ts.t('acquis.nonSaisi') }}</span>
         </button>
       </div>
+
+      @if (statusFilter() || search()) {
+        <button type="button" class="cr-show-all" (click)="statusFilter.set(null); search.set('')">
+          {{ ts.t('cantineRepas.clearFilter') }} · {{ filteredEntries().length }} /
+          {{ totalEntries() }}
+        </button>
+      } @else {
+        <div class="cr-mark-all">
+          <button
+            type="button"
+            class="cr-mark-all-btn"
+            dnActionButton="validate"
+            (click)="marquerTousMange()"
+            [disabled]="bulkBlocked || nbNonSaisis === 0"
+          >
+            🍽️ {{ ts.t('cantineRepas.tousOntBienMange') }}
+            @if (nbNonSaisis > 0) {
+              <span class="cr-mark-all-count">({{ nbNonSaisis }})</span>
+            }
+          </button>
+        </div>
+      }
     }
 
     <div class="cr-search">
@@ -241,7 +300,8 @@
         class="cr-search-input"
         [value]="search()"
         (input)="search.set($any($event.target).value)"
-        [placeholder]="ts.t('cantineRepas.tousLesEleves')"
+        [placeholder]="ts.t('cantineRepas.search')"
+        [attr.aria-label]="ts.t('cantineRepas.search')"
         autocomplete="off"
       />
       @if (search()) {
@@ -264,8 +324,11 @@
         }
       </div>
     } @else if (filteredEntries().length === 0) {
-      <p class="cr-empty">{{ ts.t('cantineRepas.aucunEleve') }}</p>
+      <p class="cr-empty">
+        {{ ts.t(entries().length ? 'cantineRepas.noMatch' : 'cantineRepas.aucunEleve') }}
+      </p>
     } @else {
+      <p class="cr-hint">{{ ts.t('cantineRepas.noteHint') }}</p>
       <div class="cr-list">
         @for (e of filteredEntries(); track e.eleveId) {
           <div
@@ -310,6 +373,8 @@
                 <button
                   type="button"
                   class="cr-btn"
+                  data-button-action-ignore
+                  [attr.aria-pressed]="e.etat === etat"
                   [class.cr-btn--mange]="etat === 'mange'"
                   [class.cr-btn--partiel]="etat === 'partiel'"
                   [class.cr-btn--non_mange]="etat === 'non_mange'"
@@ -317,7 +382,7 @@
                   [class.cr-btn--active]="e.etat === etat"
                   [class.cr-btn--long]="etat === 'partiel' || etat === 'non_mange'"
                   (click)="saisir(e.eleveId, etat)"
-                  [disabled]="isSaving(e.eleveId)"
+                  [disabled]="closed() || isSaving(e.eleveId) || markingAll()"
                   [attr.aria-label]="etatLabel(etat)"
                   [title]="etatLabel(etat)"
                 >
@@ -333,13 +398,32 @@
               }
             </div>
 
-            <input
-              type="text"
-              class="cr-notes-input"
-              [value]="noteFor(e.eleveId)"
-              (input)="setNote(e.eleveId, $any($event.target).value)"
-              [placeholder]="ts.t('cantineRepas.notesPlaceholder')"
-            />
+            <div class="cr-note">
+              <input
+                type="text"
+                class="cr-notes-input"
+                [disabled]="closed() || isSaving(e.eleveId) || markingAll()"
+                [attr.aria-label]="ts.t('cantine.notes') + ' · ' + e.prenom + ' ' + e.nom"
+                [value]="noteFor(e.eleveId)"
+                (input)="setNote(e.eleveId, $any($event.target).value)"
+                [placeholder]="ts.t('cantineRepas.notesPlaceholder')"
+              />
+              @if (hasDraft(e)) {
+                @if (e.etat; as state) {
+                  <button
+                    type="button"
+                    class="cr-save-note"
+                    dnActionButton="save"
+                    [disabled]="closed() || isSaving(e.eleveId)"
+                    (click)="saisir(e.eleveId, state)"
+                  >
+                    {{ ts.t('cantineRepas.saveNote') }}
+                  </button>
+                } @else {
+                  <small>{{ ts.t('cantineRepas.chooseStatus') }}</small>
+                }
+              }
+            </div>
           </div>
         }
       </div>

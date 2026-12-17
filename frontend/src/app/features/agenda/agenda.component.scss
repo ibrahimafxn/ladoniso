@@ -63,16 +63,9 @@
   --ag-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
 }
 
-.page-container.agenda {
-  width: 100%;
-  max-width: var(--page-max-width);
+.np-page > .agenda {
   min-width: 0;
-  margin-inline: auto;
-  padding: var(--page-gutter);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  padding-inline: var(--school-gutter, 1rem);
 }
 
 // ── Hero ──────────────────────────────────────────────────────────────────────
@@ -1211,10 +1204,6 @@
  *   - Inputs 16px (anti-zoom iOS), hauteur 40-44px
  * ════════════════════════════════════════════════════════════════ */
 @media (max-width: 768px) {
-  .page-container.agenda {
-    padding: 0 0 4.5rem;
-  }
-
   .agenda-hero {
     align-items: stretch;
     gap: 1rem;

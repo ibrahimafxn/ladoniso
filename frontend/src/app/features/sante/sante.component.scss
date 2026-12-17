@@ -299,19 +299,9 @@
   --sante-compact-radius: 10px;
   --sante-compact-gap: 0.5rem;
 
-  .np-appbar__row {
-    min-height: 48px;
-  }
-
   .np-large-title {
     padding-top: 0.55rem;
     padding-bottom: 0.65rem;
-  }
-
-  /* Le padding-left réservé à l'icône (data-page-icon) ne doit jamais être
-     écrasé par le mode compact : sinon l'icône chevauche le titre. */
-  .np-large-title.premium-page-header[data-page-icon] {
-    padding-left: clamp(5.7rem, 7vw, 6.35rem);
   }
 
   .np-large-title h1 {
@@ -557,8 +547,6 @@
 
 @media (min-width: 760px) {
   .sante-page {
-    max-width: 920px;
-
     .np-large-title {
       padding-top: 0.8rem;
     }

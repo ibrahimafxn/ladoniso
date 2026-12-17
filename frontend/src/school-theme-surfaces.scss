@@ -107,3 +107,293 @@
     box-shadow: var(--school-brand-shadow);
   }
 }
+
+/* Même cadre pour les pages de gestion, quelle que soit la palette. */
+@media screen {
+  .app-route-frame--authenticated {
+    --school-gutter: clamp(0.75rem, 2.2vw, 1.5rem);
+    --page-max-width: 100%;
+    --page-max-width-narrow: var(--page-max-width);
+    --page-gutter: var(--school-gutter);
+
+    /* Une seule gouttière autour de la barre Retour et de la bannière. */
+    > router-outlet
+      + *
+      > :has(> .np-appbar, > .premium-page-header, > [data-school-surface='hero']) {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      margin-inline: auto;
+      padding-inline: var(--school-gutter);
+      container: school-page / inline-size;
+
+      > :is(.np-appbar, .premium-page-header, [data-school-surface='hero']) {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        margin-inline: 0;
+      }
+
+      > :is(.premium-page-header, [data-school-surface='hero']) {
+        border-radius: clamp(1rem, 2.2vw, 1.375rem);
+      }
+
+      > :is(.eleves-list, .sections, .messages, .u-content, .np-body, .pr-body, .agenda) {
+        min-width: 0;
+        padding-inline: 0;
+      }
+    }
+
+    /* Le menu latéral peut réduire la place disponible même sur ordinateur. */
+    @container school-page (max-width: 48rem) {
+      .premium-page-header[data-page-icon]:has(> .header-actions) {
+        grid-template-columns: 3rem minmax(0, 1fr);
+        align-items: center;
+        gap: 1rem 0.75rem;
+        padding: 1rem;
+
+        &::before {
+          position: static;
+          grid-column: 1;
+          grid-row: 1;
+          width: 3rem;
+          height: 3rem;
+          transform: none;
+        }
+
+        > :is(h1, h2) {
+          grid-column: 2;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        > .header-actions {
+          grid-column: 1 / -1;
+          display: flex;
+          flex-wrap: wrap;
+          min-width: 0;
+          width: 100%;
+          gap: 0.5rem;
+
+          > :is(button, a) {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            min-height: 44px;
+            white-space: normal;
+          }
+        }
+      }
+    }
+
+    .np-appbar {
+      container: appbar / inline-size;
+    }
+
+    .np-appbar__title {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    > router-outlet + * > :is(.page-container, .np-page, [data-school-surface='page']) {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      margin-inline: auto;
+    }
+
+    > router-outlet + * > .np-page {
+      border: 0;
+      box-shadow: none;
+      margin-bottom: 0;
+    }
+
+    .np-appbar > .np-appbar__row {
+      height: auto;
+      min-height: 3.75rem;
+      padding: 0.5rem var(--school-gutter);
+    }
+
+    :is(.np-appbar__back, .np-nav-btn--back, .dn-retour) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      justify-self: start;
+      min-height: 44px;
+      min-width: 44px;
+      max-width: 100%;
+      padding-inline: 0.875rem;
+      gap: 0.4rem;
+      border-radius: 999px;
+      --dn-btn-back-border: color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
+      --dn-btn-back-bg: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+      --dn-btn-back-text: color-mix(in srgb, var(--color-primary) 45%, var(--color-text));
+      --dn-btn-neutral-bg: var(--dn-btn-back-bg);
+      --dn-btn-neutral-border: var(--dn-btn-back-border);
+      --dn-btn-neutral-text: var(--dn-btn-back-text);
+      border: 1px solid var(--dn-btn-back-border);
+      background: var(--dn-btn-back-bg);
+      color: var(--dn-btn-back-text);
+      box-shadow: none;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover {
+        --dn-btn-back-border: var(--color-primary);
+        --dn-btn-back-bg: color-mix(in srgb, var(--color-primary) 13%, var(--color-surface));
+      }
+    }
+
+    @container appbar (max-width: 30rem) {
+      :is(.np-appbar__back, .np-nav-btn--back) {
+        width: 44px;
+        padding: 0;
+        gap: 0;
+        font-size: 0;
+      }
+    }
+  }
+}
+
+app-pagination {
+  display: block;
+  min-width: 0;
+  container: pager / inline-size;
+
+  .pagination {
+    margin-top: 1rem;
+    padding: 0.875rem clamp(0.375rem, 3cqi, 1.25rem);
+    gap: 0.625rem 1rem;
+    border-top: 1px solid var(--color-border);
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pagination-info {
+    width: 100%;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-text-light);
+  }
+
+  .pagination-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(0.25rem, 1cqi, 0.5rem);
+  }
+
+  .pg-btn {
+    --dn-btn-neutral-bg: var(--color-surface);
+    --dn-btn-neutral-text: var(--color-text);
+    --dn-btn-neutral-border: var(--color-border);
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border-radius: 0.75rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    &:hover:not(:disabled, .pg-btn--active) {
+      --dn-btn-neutral-bg: var(--color-primary-light);
+      --dn-btn-neutral-border: var(--color-primary);
+    }
+    &.pg-btn--active {
+      --dn-btn-neutral-active-bg: var(--color-primary);
+      --dn-btn-neutral-active-text: var(--color-on-primary);
+      --dn-btn-neutral-active-border: var(--color-primary);
+      --dn-btn-neutral-bg: var(--dn-btn-neutral-active-bg);
+      --dn-btn-neutral-text: var(--dn-btn-neutral-active-text);
+      --dn-btn-neutral-border: var(--dn-btn-neutral-active-border);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      border-color: var(--color-primary);
+      box-shadow: 0 3px 8px color-mix(in srgb, var(--color-primary) 22%, transparent);
+    }
+  }
+
+  .pg-step {
+    font-size: 1.5rem;
+  }
+
+  @container pager (width < 17rem) {
+    .pg-number:not(.pg-btn--active),
+    .pg-ellipsis {
+      display: none;
+    }
+  }
+  @container pager (width < 33rem) {
+    .pg-many :is(.pg-number:not(.pg-btn--active), .pg-ellipsis) {
+      display: none;
+    }
+  }
+  @container pager (min-width: 40rem) {
+    .pagination {
+      justify-content: space-between;
+    }
+    .pagination > * {
+      width: auto;
+    }
+  }
+}
+
+:is(app-pagination .pg-btn, .np-appbar__back, .np-nav-btn--back, .dn-retour):focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Le fond et le texte des actions de bannière doivent changer ensemble. */
+.app-body .app-route-frame--authenticated .premium-page-header.sj-header .sj-header-right,
+.app-body .app-route-frame--authenticated .pt-header .pt-mode-tabs {
+  .sj-btn-history,
+  .sj-btn-save,
+  .pt-mode-tab {
+    --banner-action-ink: color-mix(in srgb, var(--color-primary) 45%, black);
+    background: var(--banner-action-bg) !important;
+    color: var(--banner-action-text) !important;
+    border: 1px solid rgb(255 255 255 / 80%) !important;
+
+    &:hover:not(:disabled) {
+      background: var(--banner-action-hover) !important;
+      color: var(--banner-action-text) !important;
+    }
+
+    &:focus-visible {
+      outline: 3px solid white !important;
+      outline-offset: 3px;
+    }
+  }
+
+  .sj-btn-history,
+  .pt-mode-tab[aria-pressed='false'] {
+    --banner-action-bg: var(--banner-action-ink);
+    --banner-action-text: white;
+    --banner-action-hover: color-mix(in srgb, var(--color-primary) 35%, black);
+  }
+
+  .sj-btn-save,
+  .pt-mode-tab[aria-pressed='true'] {
+    --banner-action-bg: white;
+    --banner-action-text: var(--banner-action-ink);
+    --banner-action-hover: color-mix(in srgb, var(--color-primary) 8%, white);
+  }
+}

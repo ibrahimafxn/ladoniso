@@ -20,6 +20,15 @@ function sortLeanExec<T>(value: T) {
   return { sort: jest.fn().mockReturnValue(leanExec(value)) };
 }
 
+const openDay = {
+  write: (
+    _school: string,
+    _date: string,
+    _key: string,
+    work: () => Promise<unknown>,
+  ) => work(),
+} as never;
+
 describe('CantineRepasService', () => {
   describe('saisir()', () => {
     it('rejette un eleveId invalide sans interroger la base', async () => {
@@ -28,6 +37,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -49,6 +59,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -70,6 +81,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -92,6 +104,7 @@ describe('CantineRepasService', () => {
         findOne: jest.fn().mockReturnValue(leanExec(eleve)),
       };
       const repasModel = {
+        findOne: jest.fn().mockReturnValue(leanExec(null)),
         findOneAndUpdate: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue({ etat: EtatRepas.MANGE }),
         }),
@@ -99,6 +112,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await service.saisir(
@@ -120,6 +134,7 @@ describe('CantineRepasService', () => {
         findOne: jest.fn().mockReturnValue(leanExec(eleve)),
       };
       const repasModel = {
+        findOne: jest.fn().mockReturnValue(leanExec(null)),
         findOneAndUpdate: jest
           .fn()
           .mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
@@ -127,6 +142,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await service.saisir(
@@ -147,6 +163,7 @@ describe('CantineRepasService', () => {
         findOne: jest.fn().mockReturnValue(leanExec(eleve)),
       };
       const repasModel = {
+        findOne: jest.fn().mockReturnValue(leanExec(null)),
         findOneAndUpdate: jest
           .fn()
           .mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
@@ -154,6 +171,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await service.saisir(
@@ -176,6 +194,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -191,6 +210,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -206,6 +226,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       const result = await service.getBySection(
@@ -226,6 +247,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -249,6 +271,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       const result = await service.marquerSectionMange(
@@ -280,6 +303,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       const result = await service.marquerSectionMange(
@@ -306,11 +330,12 @@ describe('CantineRepasService', () => {
         find: jest
           .fn()
           .mockReturnValue(selectLeanExec([{ eleveId: dejaSaisi._id }])),
-        bulkWrite: jest.fn().mockResolvedValue({}),
+        bulkWrite: jest.fn().mockResolvedValue({ upsertedCount: 2 }),
       };
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       const result = await service.marquerSectionMange(
@@ -334,7 +359,7 @@ describe('CantineRepasService', () => {
         ]),
       );
       expect(eleveIdsEcrits).not.toContain(dejaSaisi._id.toString());
-      expect(ops[0].updateOne.update.$set).toEqual({
+      expect(ops[0].updateOne.update.$setOnInsert).toMatchObject({
         etat: EtatRepas.MANGE,
         sectionId: expect.any(Types.ObjectId),
         saisiParId: USER.userId,
@@ -351,6 +376,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -366,6 +392,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       await expect(
@@ -381,6 +408,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       const result = await service.getHistorique(
@@ -401,6 +429,7 @@ describe('CantineRepasService', () => {
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
+        openDay,
       );
 
       const result = await service.getHistorique(

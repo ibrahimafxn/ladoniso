@@ -90,6 +90,23 @@ describe('PresencesComponent', () => {
     }).compileComponents();
   });
 
+  it('identifie la période et la vue choisies après chaque clic', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    for (const selector of ['.pr-session-btn', '.pr-tab']) {
+      const buttons = root.querySelectorAll<HTMLButtonElement>(selector);
+      expect(buttons.length).toBe(selector === '.pr-tab' ? 3 : 2);
+      buttons.forEach((button) => {
+        button.click();
+        fixture.detectChanges();
+        const pressed = root.querySelectorAll(selector + '[aria-pressed="true"]');
+        expect(pressed).toHaveLength(1);
+        expect(pressed[0]).toBe(button);
+      });
+    }
+  });
+
   it('crée le composant', () => {
     const fixture = TestBed.createComponent(PresencesComponent);
     expect(fixture.componentInstance).toBeTruthy();
