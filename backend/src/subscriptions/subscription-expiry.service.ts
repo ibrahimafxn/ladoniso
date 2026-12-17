@@ -41,7 +41,7 @@ export class SubscriptionExpiryService {
         await this.subscriptionsService.expireTrialCoverage(
           school._id.toString(),
         );
-      } catch (error) {
+      } catch {
         this.logger.error(
           `Expiration d’essai interrompue : ${school._id.toString()}`,
         );

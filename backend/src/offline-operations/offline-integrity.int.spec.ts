@@ -4,7 +4,6 @@ import {
   Post,
   UploadedFile,
   UseInterceptors,
-  INestApplication,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { FileInterceptor } from '@nestjs/platform-express';

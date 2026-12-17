@@ -1720,7 +1720,7 @@ export class DossiersService {
     return {
       ...clair,
       justificatifsVersement: (dossier.justificatifsVersement ?? []).map(
-        ({ cheminObjet, ...preuve }) => preuve,
+        ({ cheminObjet: _cheminObjet, ...preuve }) => preuve,
       ),
       grillePubliee,
       anneeScolaireActive: contexte?.active,

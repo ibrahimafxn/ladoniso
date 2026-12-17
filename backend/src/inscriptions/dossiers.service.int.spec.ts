@@ -5373,7 +5373,7 @@ describe('DossiersService — intégration MongoDB', () => {
       });
 
       it('R07 conserve le compte du déclarant lorsqu’une faute de nom est corrigée', async () => {
-        const { parent, payload, compte } = await parentDeclarant();
+        const { payload, compte } = await parentDeclarant();
         payload.parents.pere.email = 'contact.different@example.ml';
         const depot = await dossierAccepte(25, payload, compte);
         await service.mettreAJourFiche(String(ECOLE_A), depot.id, 'audit', {
