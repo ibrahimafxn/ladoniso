@@ -429,7 +429,7 @@ Sous `/api/v1/cantine/repas`, les dates suivent le format `AAAA-MM-JJ`. L’éco
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
 _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-19._
 
-**Synthèse** : 134 endpoints répartis sur 28 controllers.
+**Synthèse** : 142 endpoints répartis sur 29 controllers.
 
 ### AdminController
 
@@ -554,6 +554,19 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `PATCH` | `/api/v1/dsar/:id` | `traiter` | — | — |
 | `GET` | `/api/v2/dsar` | `liste` | — | — |
 | `PATCH` | `/api/v2/dsar/:id` | `traiter` | — | — |
+
+### EmploiDuTempsController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/emploi-du-temps` | `findBySection` | — | — |
+| `POST` | `/api/v1/emploi-du-temps` | `create` | — | — |
+| `PATCH` | `/api/v1/emploi-du-temps/:id` | `update` | — | — |
+| `DELETE` | `/api/v1/emploi-du-temps/:id` | `remove` | — | — |
+| `GET` | `/api/v1/emploi-du-temps/conformite` | `getConformite` | — | — |
+| `PATCH` | `/api/v1/emploi-du-temps/propositions/:id` | `decider` | — | — |
+| `PATCH` | `/api/v1/emploi-du-temps/reglages/mode` | `mode` | — | — |
+| `GET` | `/api/v1/emploi-du-temps/suivi` | `suivi` | — | — |
 
 ### ExtraScolaireController
 

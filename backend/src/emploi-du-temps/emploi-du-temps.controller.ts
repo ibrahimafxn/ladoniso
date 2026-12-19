@@ -1,3 +1,4 @@
+import { PlanningWorkflow } from './emploi-du-temps.workflow';
 import {
   Controller,
   Get,
@@ -26,10 +27,13 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 @Controller('api/v1/emploi-du-temps')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class EmploiDuTempsController {
-  constructor(private readonly svc: EmploiDuTempsService) {}
+  constructor(
+    private readonly svc: EmploiDuTempsService,
+    private readonly workflow: PlanningWorkflow,
+  ) {}
 
-  @Get()
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  @Get()
   findBySection(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
@@ -39,8 +43,8 @@ export class EmploiDuTempsController {
     return this.svc.findBySection(ecoleId, sectionId, req.user, semaine);
   }
 
-  @Get('conformite')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
+  @Get('conformite')
   getConformite(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
@@ -55,37 +59,89 @@ export class EmploiDuTempsController {
     );
   }
 
-  @Post()
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
+  @Get('suivi')
+  suivi(
+    @CurrentEcole() e: string,
+    @Request() req: AuthRequest,
+    @Query('sectionId') s: string,
+  ) {
+    return this.workflow.suivi(e, req.user, s);
+  }
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Patch('reglages/mode')
+  mode(
+    @CurrentEcole() e: string,
+    @Request() req: AuthRequest,
+    @Body('mode') mode: 'collaboratif' | 'centralise' | 'autonome',
+  ) {
+    return this.workflow.regler(e, req.user, mode);
+  }
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Patch('propositions/:id')
+  decider(
+    @CurrentEcole() e: string,
+    @Request() req: AuthRequest,
+    @Param('id') id: string,
+    @Body('accepter') accepter: boolean,
+  ) {
+    return this.workflow.decider(e, req.user, id, accepter);
+  }
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.CREATED)
+  @Post()
   create(
     @Body() dto: CreateCreneauDto,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
+    @Query('proposer') proposer?: string,
   ) {
-    return this.svc.create({ ...dto, ecoleId }, req.user);
+    return this.workflow.ecrire(
+      ecoleId,
+      req.user,
+      'creation',
+      dto,
+      undefined,
+      proposer === 'true',
+    );
   }
 
-  @Patch(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.OK)
+  @Patch(':id')
   update(
     @Param('id') id: string,
     @Body() dto: Partial<CreateCreneauDto>,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
+    @Query('proposer') proposer?: string,
   ) {
-    return this.svc.update(id, dto, ecoleId, req.user);
+    return this.workflow.ecrire(
+      ecoleId,
+      req.user,
+      'modification',
+      dto,
+      id,
+      proposer === 'true',
+    );
   }
 
-  @Delete(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.OK)
+  @Delete(':id')
   remove(
     @Param('id') id: string,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
+    @Query('proposer') proposer?: string,
   ) {
-    return this.svc.remove(id, ecoleId, req.user);
+    return this.workflow.ecrire(
+      ecoleId,
+      req.user,
+      'suppression',
+      {},
+      id,
+      proposer === 'true',
+    );
   }
 }

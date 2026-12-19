@@ -36,6 +36,16 @@ export interface CreateCreneauDto {
   couleur?: string;
 }
 
+export type ModePlanning = 'centralise' | 'collaboratif' | 'autonome';
+export interface PropositionPlanning {
+  _id: string;
+  auteur: string;
+  action: 'creation' | 'modification' | 'suppression';
+  etat: 'attente' | 'validee' | 'refusee';
+  avant?: Creneau;
+  apres?: Creneau;
+  createdAt: string;
+}
 @Injectable({ providedIn: 'root' })
 export class EmploiDuTempsApiService {
   private http = inject(HttpClient);
@@ -48,7 +58,8 @@ export class EmploiDuTempsApiService {
    * Créneaux d'une section pour une semaine donnée (lundi ISO 'YYYY-MM-DD').
    * Le serveur renvoie le modèle récurrent + les séances propres à la semaine.
    */
-  getBySection(ecoleId: string, sectionId: string, semaine?: string) {
+  getBySection(ecoleId: string, sectionId: string, semaine?: string, frais = false) {
+    if (frais) this.invalidateSection(ecoleId, sectionId);
     const key = `${ecoleId}:${sectionId}:${semaine ?? ''}`;
     const cached = this.cache.get(key);
     if (cached && cached.expiresAt > Date.now()) {
@@ -60,15 +71,42 @@ export class EmploiDuTempsApiService {
 
     let params = new HttpParams().set('ecoleId', ecoleId).set('sectionId', sectionId);
     if (semaine) params = params.set('semaine', semaine);
-    const request$ = this.http.get<Creneau[]>(this.base, { params }).pipe(
-      tap((data) => this.cache.set(key, { data, expiresAt: Date.now() + this.cacheTtlMs })),
-      finalize(() => this.inFlight.delete(key)),
+    const request$: Observable<Creneau[]> = this.http.get<Creneau[]>(this.base, { params }).pipe(
+      tap((data) => {
+        if (this.inFlight.get(key) === request$)
+          this.cache.set(key, { data, expiresAt: Date.now() + this.cacheTtlMs });
+      }),
+      finalize(() => {
+        if (this.inFlight.get(key) === request$) this.inFlight.delete(key);
+      }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     this.inFlight.set(key, request$);
     return request$;
   }
 
+  suivi(sectionId: string) {
+    return this.http.get<{
+      mode: ModePlanning;
+      classes: string[];
+      propositions: PropositionPlanning[];
+    }>(this.base + '/suivi', { params: { sectionId } });
+  }
+  regler(mode: ModePlanning) {
+    return this.http.patch(this.base + '/reglages/mode', { mode });
+  }
+  decider(id: string, accepter: boolean) {
+    return this.http
+      .patch(this.base + '/propositions/' + id, { accepter })
+      .pipe(tap(() => this.cache.clear()));
+  }
+  proposer(id: string | null, dto?: Partial<CreateCreneauDto>) {
+    const options = { params: { proposer: 'true' } };
+    if (!id) return this.http.post(this.base, dto, options);
+    return dto
+      ? this.http.patch(this.base + '/' + id, dto, options)
+      : this.http.delete(this.base + '/' + id, options);
+  }
   create(dto: CreateCreneauDto) {
     return this.http
       .post<Creneau>(this.base, dto)

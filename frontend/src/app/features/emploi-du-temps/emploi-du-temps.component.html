@@ -19,6 +19,98 @@
       }
     </div>
 
+    @if (personnel()) {
+      <section class="gestion no-print" aria-label="Gestion des horaires">
+        @if (direction()) {
+          <strong>Gestion des horaires de l’établissement</strong>
+          <div class="choix">
+            @for (m of modes; track m.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="mode() === m.id"
+                [disabled]="saving() || !mode()"
+                (click)="changer(m.id)"
+              >
+                {{ m.label }}
+              </button>
+            }
+          </div>
+        }
+        @if (suiviErreur()) {
+          <p role="alert">
+            Droits et demandes indisponibles. <button (click)="actualiser()">Réessayer</button>
+          </p>
+        }
+        @switch (mode()) {
+          @case ('centralise') {
+            <p>Seule la direction modifie les horaires.</p>
+          }
+          @case ('autonome') {
+            <p>Les enseignants publient directement dans leurs classes.</p>
+          }
+          @case ('collaboratif') {
+            <p>
+              Chaque proposition d’enseignant doit être validée par la direction avant publication.
+            </p>
+          }
+        }
+        @if (info()) {
+          <p role="status">{{ info() }}</p>
+        }
+        @if (selectedSection(); as classe) {
+          @if (mode() === 'collaboratif' || propositions().length) {
+            <details>
+              <summary>
+                {{ direction() ? 'Demandes' : 'Mes demandes' }} · {{ classe.nom }} ·
+                {{ attente() }} en attente
+              </summary>
+              @for (p of propositions(); track p._id) {
+                <article>
+                  <strong
+                    >{{
+                      p.action === 'creation'
+                        ? 'Ajout'
+                        : p.action === 'modification'
+                          ? 'Modification'
+                          : 'Suppression'
+                    }}
+                    ·
+                    {{
+                      p.etat === 'attente'
+                        ? 'En attente'
+                        : p.etat === 'validee'
+                          ? 'Validée'
+                          : 'Refusée'
+                    }}</strong
+                  >
+                  <p>
+                    {{ p.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                    @if (direction()) {
+                      · {{ enseignantNom(p.auteur) }}
+                    }
+                  </p>
+                  @if (p.avant; as a) {
+                    <p>Actuel à la demande · {{ resume(a) }}</p>
+                  }
+                  @if (p.apres; as b) {
+                    <p>Proposé · {{ resume(b) }}</p>
+                  }
+                  @if (direction() && p.etat === 'attente') {
+                    <div class="choix">
+                      <button [disabled]="saving()" (click)="decider(p, true)">
+                        Valider et publier</button
+                      ><button [disabled]="saving()" (click)="decider(p, false)">Refuser</button>
+                    </div>
+                  }
+                </article>
+              } @empty {
+                <p>Aucune proposition pour cette classe.</p>
+              }
+            </details>
+          }
+        }
+      </section>
+    }
     @if (error()) {
       <div class="error-message">{{ error() }}</div>
     }
@@ -33,6 +125,9 @@
         >
           <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
           {{ s.nom }}
+          @if (direction() && classesEnAttente().includes(s._id)) {
+            <strong> · En attente</strong>
+          }
         </button>
       }
     </div>
@@ -207,7 +302,7 @@
     }
 
     <!-- Formulaire ajout/édition -->
-    @if (showForm()) {
+    @if (showForm() && isEditor()) {
       <div class="form-card edt-form">
         <h3>
           {{
@@ -315,9 +410,11 @@
             {{
               saving()
                 ? ts.t('emploiDuTemps.enregistrement')
-                : editingId()
-                  ? ts.t('emploiDuTemps.mettreAJour')
-                  : ts.t('emploiDuTemps.ajouter')
+                : proposition()
+                  ? 'Envoyer à la direction'
+                  : editingId()
+                    ? ts.t('emploiDuTemps.mettreAJour')
+                    : ts.t('emploiDuTemps.ajouter')
             }}
           </button>
           <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">

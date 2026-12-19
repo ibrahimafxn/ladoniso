@@ -2,9 +2,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { finalize, Subscription, timeout } from 'rxjs';
+import { finalize, Observable, Subscription, timeout } from 'rxjs';
 import {
   EmploiDuTempsApiService,
+  ModePlanning,
+  PropositionPlanning,
   Creneau,
   CreateCreneauDto,
 } from '../../core/services/emploi-du-temps-api.service';
@@ -109,12 +111,134 @@ export class EmploiDuTempsComponent implements OnInit {
   }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly direction = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
+  readonly personnel = computed(() => this.direction() || this.auth.hasRole('ENSEIGNANT'));
+  readonly modes = [
+    { id: 'centralise', label: 'Centralisé' },
+    { id: 'collaboratif', label: 'Collaboratif' },
+    { id: 'autonome', label: 'Autonome' },
+  ] as const;
+  readonly attente = computed(() => this.propositions().filter((p) => p.etat === 'attente').length);
+  mode = signal<ModePlanning | null>(null);
+  propositions = signal<PropositionPlanning[]>([]);
+  info = signal('');
+  classesEnAttente = signal<string[]>([]);
+  suiviErreur = signal(false);
+  private suiviSub?: Subscription;
+  readonly proposition = computed(
+    () => !this.direction() && this.auth.hasRole('ENSEIGNANT') && this.mode() === 'collaboratif',
+  );
   readonly isEditor = computed(
     () =>
-      this.auth.hasRole('DIRECTEUR') ||
-      this.auth.hasRole('ADMIN') ||
-      this.auth.hasRole('ENSEIGNANT'),
+      this.direction() ||
+      this.proposition() ||
+      (this.auth.hasRole('ENSEIGNANT') && this.mode() === 'autonome'),
   );
+  actualiser() {
+    const classe = this.selectedSection();
+    if (!this.personnel() || !classe) return;
+    this.suiviSub?.unsubscribe();
+    this.suiviSub = this.edtApi
+      .suivi(classe._id)
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          if (this.mode() && this.mode() !== r.mode) this.showForm.set(false);
+          this.mode.set(r.mode);
+          this.classesEnAttente.set(r.classes);
+          this.propositions.set(r.propositions);
+          this.suiviErreur.set(false);
+        },
+        error: () => {
+          this.suiviErreur.set(true);
+          this.mode.set(null);
+          this.classesEnAttente.set([]);
+          this.showForm.set(false);
+          this.propositions.set([]);
+        },
+      });
+  }
+  private envoyer(obs: Observable<unknown>, message: string) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set(null);
+    this.info.set('');
+    const generation = this.generation;
+    obs
+      .pipe(
+        timeout(25000),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          if (generation === this.generation) {
+            this.info.set(message);
+            this.showForm.set(false);
+            this.editingId.set(null);
+            this.reloadCurrentSection();
+          }
+          this.actualiser();
+        },
+        error: (e) => {
+          if (generation === this.generation)
+            this.error.set(
+              typeof e?.error?.message === 'string'
+                ? e.error.message
+                : 'Action non confirmée. Actualisez le planning avant de réessayer.',
+            );
+          this.actualiser();
+        },
+      });
+  }
+  async changer(mode: ModePlanning) {
+    if (!this.direction() || this.mode() === mode || this.saving()) return;
+    if (
+      await this.confirmSvc.confirm({
+        title: 'Modifier les droits de tout l’établissement ?',
+        message:
+          mode === 'autonome'
+            ? 'Chaque enseignant pourra publier, modifier et supprimer les créneaux de ses classes directement.'
+            : mode === 'centralise'
+              ? 'Seule la direction pourra modifier les horaires.'
+              : 'La direction devra valider chaque proposition des enseignants.',
+        confirmLabel: 'Appliquer',
+        type: 'danger',
+      })
+    )
+      this.envoyer(this.edtApi.regler(mode), 'Mode mis à jour pour tout l’établissement.');
+  }
+  async decider(p: PropositionPlanning, ok: boolean) {
+    if (!this.direction() || this.saving()) return;
+    const section = this.selectedSection();
+    if (
+      (await this.confirmSvc.confirm({
+        title: ok ? 'Publier ce changement ?' : 'Refuser cette proposition ?',
+        message: ok ? 'Le planning des familles sera mis à jour.' : 'Le planning restera inchangé.',
+        confirmLabel: ok ? 'Publier' : 'Refuser',
+        type: 'danger',
+      })) &&
+      this.selectedSection() === section
+    )
+      this.envoyer(
+        this.edtApi.decider(p._id, ok),
+        ok ? 'Changement publié.' : 'Proposition refusée.',
+      );
+  }
+  resume(c: Creneau) {
+    return [
+      this.ts.t('emploiDuTemps.' + JOURS_KEYS[c.jour]),
+      c.heureDebut + '–' + c.heureFin,
+      c.matiere,
+      c.salle,
+      c.enseignantId ? this.enseignantNom(c.enseignantId) : '',
+      c.semaine ? 'Semaine du ' + c.semaine : 'Chaque semaine',
+      c.semainesAnnulees?.length ? 'Annulé les semaines du ' + c.semainesAnnulees.join(', ') : '',
+      c.description,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
 
   readonly JOURS_KEYS = JOURS_KEYS;
   readonly SLOTS = SLOTS;
@@ -426,7 +550,9 @@ export class EmploiDuTempsComponent implements OnInit {
   ngOnInit(): void {
     onSchoolUpdate(this.destroyRef, () => {
       const s = this.selectedSection();
-      if (s && !this.isEditor() && !this.loading()) this.loadCreneaux(s._id, true);
+      if (this.saving()) return;
+      this.actualiser();
+      if (s && !this.showForm() && !this.loading() && !this.error()) this.loadCreneaux(s._id, true);
     });
     this.loadSections();
     // Liste des enseignants : alimente le sélecteur du formulaire et la
@@ -495,6 +621,9 @@ export class EmploiDuTempsComponent implements OnInit {
 
   selectSection(s: Section): void {
     this.selectedSection.set(s);
+    this.info.set('');
+    this.propositions.set([]);
+    this.actualiser();
     this.loadCreneaux(s._id);
   }
 
@@ -509,7 +638,7 @@ export class EmploiDuTempsComponent implements OnInit {
     this.error.set(null);
     this.loading.set(!background);
     this.lecture = this.edtApi
-      .getBySection(this.ecoleId, sectionId, this.currentMonday())
+      .getBySection(this.ecoleId, sectionId, this.currentMonday(), true)
       .pipe(
         timeout(18000),
         takeUntilDestroyed(this.destroyRef),
@@ -556,7 +685,6 @@ export class EmploiDuTempsComponent implements OnInit {
 
   async saveCreneau(): Promise<void> {
     const section = this.selectedSection();
-    const generation = this.generation;
     if (
       !this.isEditor() ||
       this.saving() ||
@@ -578,69 +706,44 @@ export class EmploiDuTempsComponent implements OnInit {
       salle: this.formSalle() || null,
       // Séance exceptionnelle → rattachée à la semaine affichée ; sinon modèle récurrent.
       semaine: this.formExceptionnel() ? this.currentMonday() : null,
-      description: this.formDesc() || undefined,
+      description: this.formDesc(),
       couleur: this.formCouleur(),
     };
 
-    this.saving.set(true);
-    const editId = this.editingId();
-
-    const obs = editId ? this.edtApi.update(editId, dto) : this.edtApi.create(dto);
-
-    obs.pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: (saved) => {
-        if (generation !== this.generation) {
-          this.reloadCurrentSection();
-          return;
-        }
-        if (editId) {
-          this.creneaux.update((list) => list.map((c) => (c._id === editId ? saved : c)));
-        } else {
-          this.creneaux.update((list) => [...list, saved]);
-        }
-        this.showForm.set(false);
-        this.editingId.set(null);
-      },
-      error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
-    });
+    if (dto.heureFin <= dto.heureDebut) {
+      this.error.set('La fin doit suivre le début.');
+      return;
+    }
+    const id = this.editingId();
+    if (this.proposition())
+      this.envoyer(this.edtApi.proposer(id, dto), 'Proposition envoyée à la direction.');
+    else
+      this.envoyer(id ? this.edtApi.update(id, dto) : this.edtApi.create(dto), 'Créneau publié.');
   }
-
   /** Annule / rétablit un créneau récurrent pour la semaine affichée. */
   toggleAnnulation(c: Creneau): void {
     if (!this.isEditor()) return;
-    const generation = this.generation;
     const wk = this.currentMonday();
     const current = c.semainesAnnulees ?? [];
     const next = current.includes(wk) ? current.filter((w) => w !== wk) : [...current, wk];
-    this.edtApi
-      .update(c._id, {
-        semainesAnnulees: next,
-        ecoleId: c.ecoleId,
-        sectionId: c.sectionId,
-      })
-      .subscribe({
-        next: (saved) => {
-          if (generation === this.generation)
-            this.creneaux.update((list) => list.map((x) => (x._id === c._id ? saved : x)));
-          else this.reloadCurrentSection();
-        },
-        error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
-      });
+    const dto = { semainesAnnulees: next, ecoleId: c.ecoleId, sectionId: c.sectionId };
+    if (this.proposition())
+      this.envoyer(this.edtApi.proposer(c._id, dto), 'Proposition envoyée à la direction.');
+    else this.envoyer(this.edtApi.update(c._id, dto), 'Semaine mise à jour.');
   }
-
   async deleteCreneau(c: Creneau): Promise<void> {
     if (!this.isEditor()) return;
+    const gen = this.generation;
+    const proposer = this.proposition();
     const jourLabel = this.ts.t(`emploiDuTemps.${JOURS_KEYS[c.jour]}`);
     const ok = await this.confirmSvc.confirm({
-      title: this.ts.t('emploiDuTemps.supprimerCreneau'),
+      title: proposer ? 'Proposer la suppression ?' : this.ts.t('emploiDuTemps.supprimerCreneau'),
       message: `${this.ts.t('common.delete')} "${c.matiere}" (${jourLabel} ${c.heureDebut}–${c.heureFin}) ?`,
-      confirmLabel: this.ts.t('common.delete'),
+      confirmLabel: proposer ? 'Proposer' : this.ts.t('common.delete'),
       type: 'danger',
     });
-    if (!ok) return;
-    this.edtApi.delete(c._id).subscribe({
-      next: () => this.creneaux.update((list) => list.filter((x) => x._id !== c._id)),
-      error: () => this.error.set('Suppression impossible. Réessayez.'),
-    });
+    if (!ok || gen !== this.generation || proposer !== this.proposition()) return;
+    if (proposer) this.envoyer(this.edtApi.proposer(c._id), 'Suppression proposée à la direction.');
+    else this.envoyer(this.edtApi.delete(c._id), 'Créneau supprimé.');
   }
 }
