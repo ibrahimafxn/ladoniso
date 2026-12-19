@@ -348,3 +348,18 @@ describe('ParentService', () => {
     expect(result.presences).toEqual({ present: 2, absent: 1, total: 3 });
   });
 });
+
+it('signale une lecture de présences indisponible dans le résumé', async () => {
+  const { service, deps } = makeService();
+  deps.presencesService.findByEleveMonth.mockRejectedValueOnce(
+    new Error('indisponible'),
+  );
+  const result = await service.getChildSummary(
+    ELEVE_ID,
+    PARENT_ID,
+    ECOLE_ID,
+    2026,
+    5,
+  );
+  expect(result.indisponibles).toContain('présences');
+});

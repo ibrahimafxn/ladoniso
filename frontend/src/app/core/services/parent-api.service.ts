@@ -40,6 +40,7 @@ export interface CantineHistoryItem {
 }
 
 export interface ParentSummary {
+  indisponibles?: string[];
   eleve: Eleve;
   child: Eleve;
   responsables: ResponsableLegal[];
@@ -77,11 +78,7 @@ export interface ParentSummary {
 }
 
 export type AssistantIaObjectif =
-  | 'aide_parent'
-  | 'analyse_bulletin'
-  | 'plan_etude'
-  | 'resume_enseignant'
-  | 'priorites_direction';
+  'aide_parent' | 'analyse_bulletin' | 'plan_etude' | 'resume_enseignant' | 'priorites_direction';
 
 export interface AssistantIaResponseBody {
   resume: string;

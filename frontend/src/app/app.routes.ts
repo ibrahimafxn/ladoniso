@@ -742,7 +742,9 @@ export const routes: Routes = [
       {
         path: 'grilles-tarifaires',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        canDeactivate: [(page: { peutQuitter(): boolean | Promise<boolean> }) => page.peutQuitter()],
+        canDeactivate: [
+          (page: { peutQuitter(): boolean | Promise<boolean> }) => page.peutQuitter(),
+        ],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/grilles-tarifaires/grilles-tarifaires.component').then(
@@ -789,6 +791,13 @@ export const routes: Routes = [
           import('./features/mon-activite/mon-activite.component').then(
             (m) => m.MonActiviteComponent,
           ),
+      },
+      {
+        path: 'cahier',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/cahier/cahier.component').then((m) => m.CahierComponent),
       },
       {
         path: 'emploi-du-temps',

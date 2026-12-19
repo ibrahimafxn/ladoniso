@@ -1,3 +1,6 @@
+import { CahierController } from './cahier.controller';
+import { LeconSchema, CopieSchema } from './cahier.schema';
+import { UploadModule } from '../upload/upload.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { EvaluationsService } from './evaluations.service';
@@ -15,7 +18,10 @@ import { PeriodeClotureService } from './periode-cloture.service';
 
 @Module({
   imports: [
+    UploadModule,
     MongooseModule.forFeature([
+      { name: 'LeconCahier', schema: LeconSchema },
+      { name: 'CopieCahier', schema: CopieSchema },
       { name: Evaluation.name, schema: EvaluationSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
@@ -31,7 +37,7 @@ import { PeriodeClotureService } from './periode-cloture.service';
     BulletinPdfService,
     PeriodeClotureService,
   ],
-  controllers: [EvaluationsController],
+  controllers: [EvaluationsController, CahierController],
   exports: [EvaluationsService],
 })
 export class EvaluationsModule {}

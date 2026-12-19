@@ -1,0 +1,193 @@
+<main>
+  <header>
+    <button type="button" (click)="location.back()">Retour</button
+    ><a routerLink="/emploi-du-temps">Emploi du temps</a>
+  </header>
+  <h1>Cours et devoirs</h1>
+  @if (parent) {
+    <label
+      >Enfant<select [disabled]="ecriture()" [ngModel]="enfant()" (ngModelChange)="choisir($event)">
+        @for (e of eleves(); track e._id) {
+          <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+        }
+      </select></label
+    >
+  } @else {
+    <label
+      >Classe<select [disabled]="ecriture()" [ngModel]="classe()" (ngModelChange)="choisir($event)">
+        @for (s of classes(); track s._id) {
+          <option [value]="s._id">{{ s.nom }} · {{ s.anneeScol }}</option>
+        }
+      </select></label
+    >
+  }
+  @if (erreur()) {
+    <p role="alert">{{ erreur() }}</p>
+  }
+  @if (succes()) {
+    <p role="status">{{ succes() }}</p>
+  }
+  @if (attente()) {
+    <p role="status">Chargement…</p>
+  }
+  @if (classe()) {
+    <header>
+      <button (click)="lire()" [disabled]="attente() || ecriture()">Actualiser</button>
+      @if (!parent) {
+        <button class="primary" [disabled]="ecriture()" (click)="compose.set(!compose())">
+          {{ compose() ? 'Fermer' : 'Nouveau cours' }}
+        </button>
+      }
+    </header>
+    @if (compose() && !parent) {
+      <form #form="ngForm" (ngSubmit)="publier()">
+        <label
+          >Date du cours<input required type="date" name="date" [(ngModel)]="brouillon.date"
+        /></label>
+        <label
+          >Matière<input required maxlength="100" name="matiere" [(ngModel)]="brouillon.matiere"
+        /></label>
+        <label
+          >Titre<input required maxlength="160" name="titre" [(ngModel)]="brouillon.titre"
+        /></label>
+        <label
+          >Objectif<input maxlength="500" name="objectif" [(ngModel)]="brouillon.objectif"
+        /></label>
+        <label
+          >Contenu<textarea
+            required
+            rows="6"
+            name="contenu"
+            maxlength="12000"
+            [(ngModel)]="brouillon.contenu"
+          ></textarea>
+        </label>
+        <label
+          >Support PDF facultatif · 5 Mo maximum<input
+            type="file"
+            accept="application/pdf"
+            (change)="fichier = $any($event.target).files[0]"
+        /></label>
+        @if (fichier) {
+          <small>{{ fichier.name }}</small>
+        }
+        <label
+          >Travail à rendre, facultatif<textarea
+            name="devoir"
+            maxlength="4000"
+            [(ngModel)]="brouillon.devoir"
+          ></textarea>
+        </label>
+        <label
+          >Remise avant la fin de journée (UTC)<input
+            type="date"
+            [min]="brouillon.date"
+            [required]="!!brouillon.devoir.trim()"
+            name="echeance"
+            [(ngModel)]="brouillon.echeance"
+        /></label>
+        <button
+          class="primary"
+          [disabled]="
+            !form.valid ||
+            ecriture() ||
+            !!brouillon.echeance !== !!brouillon.devoir.trim() ||
+            (fichier?.size ?? 0) > 5242880
+          "
+        >
+          Publier pour la classe
+        </button>
+      </form>
+    }
+    @if (page(); as data) {
+      @if (direction && data.primaire) {
+        <details>
+          <summary>Bulletin primaire · {{ data.notes ? 'Notes' : 'Compétences' }}</summary>
+          <p>
+            Ce réglage concerne toute la classe. Il est verrouillé dès la première clôture
+            trimestrielle.
+          </p>
+          <button [disabled]="ecriture()" (click)="format(!data.notes)">
+            Passer aux {{ data.notes ? 'compétences' : 'notes' }}
+          </button>
+        </details>
+      }
+      @for (c of data.cours; track c.id) {
+        <article>
+          <small>{{ c.date | date: 'dd/MM/yyyy' : 'UTC' }} · {{ c.matiere }}</small>
+          <h2>{{ c.titre }}</h2>
+          @if (c.objectif) {
+            <strong>Objectif</strong>
+            <p>{{ c.objectif }}</p>
+          }
+          <p>{{ c.contenu }}</p>
+          @if (c.support) {
+            <button (click)="support(c)">Télécharger le PDF</button>
+          }
+          @if (c.devoir) {
+            <h3>Devoir pour le {{ c.echeance | date: 'dd/MM/yyyy' : 'UTC' }}</h3>
+            <p>{{ c.devoir }}</p>
+            @for (copie of c.copies; track copie._id) {
+              <section>
+                <strong
+                  >{{ parent ? 'Votre réponse' : nom(copie.eleveId) }} ·
+                  {{ copie.remise | date: 'dd/MM à HH:mm' }}</strong
+                >
+                <p>{{ copie.reponse }}</p>
+                @if (copie.correction) {
+                  <strong>Correction</strong>
+                  <p>{{ copie.correction }}</p>
+                }
+                @if (!parent) {
+                  <label
+                    >Commentaire de correction<textarea
+                      maxlength="8000"
+                      [(ngModel)]="textes[copie._id]"
+                    ></textarea>
+                  </label>
+                  <button
+                    [disabled]="ecriture() || !textes[copie._id]?.trim()"
+                    (click)="enregistrer(c, copie)"
+                  >
+                    Envoyer la correction
+                  </button>
+                }
+              </section>
+            } @empty {
+              <p>Aucune réponse remise.</p>
+            }
+            @if (parent && !c.copies[0]?.correction) {
+              <label
+                >Réponse de l’élève<textarea
+                  maxlength="8000"
+                  rows="4"
+                  [(ngModel)]="textes[c.id]"
+                ></textarea>
+              </label>
+              <button
+                class="primary"
+                [disabled]="ecriture() || !textes[c.id]?.trim()"
+                (click)="enregistrer(c)"
+              >
+                {{ c.copies.length ? 'Remplacer la réponse' : 'Remettre le devoir' }}
+              </button>
+            }
+          }
+        </article>
+      } @empty {
+        <p>Aucun cours publié.</p>
+      }
+      <header>
+        @if (historique().length) {
+          <button (click)="tourner()" [disabled]="ecriture()">Plus récents</button>
+        }
+        @if (data.suivant) {
+          <button (click)="tourner(data.suivant)" [disabled]="ecriture()">Plus anciens</button>
+        }
+      </header>
+    }
+  } @else if (!attente()) {
+    <p>Aucune classe disponible.</p>
+    <button (click)="initialiser()">Réessayer</button>
+  }
+</main>

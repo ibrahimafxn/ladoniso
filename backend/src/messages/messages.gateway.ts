@@ -1,3 +1,8 @@
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { schoolUpdates } from '../common/school-updates';
+import { Subscription } from 'rxjs';
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -48,6 +53,7 @@ export class MessagesGateway
     private jwtService: JwtService,
     private config: ConfigService,
     private strategy: JwtStrategy,
+    @InjectModel(Eleve.name) private eleves?: Model<EleveDocument>,
   ) {
     this.sessions = new RealtimeSessions((token) =>
       verifyWsAccessToken(
@@ -55,6 +61,32 @@ export class MessagesGateway
         this.config.getOrThrow<string>('JWT_SECRET'),
         this.strategy,
         token,
+      ),
+    );
+  }
+
+  private updates?: Subscription;
+  onModuleInit(): void {
+    this.updates = schoolUpdates.subscribe((event) => {
+      void this.actualiserFamilles(event).catch(() => undefined);
+    });
+  }
+
+  private async actualiserFamilles(event: {
+    ecoleId: string;
+    eleves?: string[];
+    sectionId?: string;
+  }) {
+    if (!this.eleves || (!event.eleves?.length && !event.sectionId)) return;
+    const filtre = event.eleves?.length
+      ? { _id: { $in: event.eleves } }
+      : { sectionId: event.sectionId };
+    const parents = await this.eleves
+      .distinct('parentIds', { ecoleId: event.ecoleId, actif: true, ...filtre })
+      .exec();
+    await Promise.allSettled(
+      parents.map((parent) =>
+        this.sessions.emit(String(parent), 'school_update', {}),
       ),
     );
   }
@@ -71,6 +103,7 @@ export class MessagesGateway
   }
 
   onModuleDestroy(): void {
+    this.updates?.unsubscribe();
     this.sessions.close();
   }
 

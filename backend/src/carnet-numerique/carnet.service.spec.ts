@@ -1,5 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { EvaluationsService } from '../evaluations/evaluations.service';
+import { Trimestre, TypeEvaluation } from '../evaluations/evaluation.schema';
 import { CarnetService } from './carnet.service';
 import { CycleScolaire } from '../sections/section.schema';
 import { Role } from '../common/enums/roles.enum';
@@ -198,4 +200,80 @@ describe('CarnetService.getDossier', () => {
     expect(d.parcours).toEqual([]);
     expect(d.eleve.cycleActuel).toBeNull();
   });
+});
+
+it('recalcule le carnet famille après correction sans créer une note supplémentaire', async () => {
+  const section = new Types.ObjectId(),
+    parent = new Types.ObjectId();
+  const eleve = {
+    _id: ELEVE,
+    sectionId: section,
+    ecoleId: ECOLE,
+    parentIds: [parent],
+    actif: true,
+  };
+  const enseignant = {
+    userId: String(new Types.ObjectId()),
+    roles: [Role.ENSEIGNANT],
+  };
+  const famille = { userId: String(parent), roles: [Role.PARENT] };
+  const query = (value: unknown) => ({
+    select: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  });
+  const eleves = { findById: () => query(eleve), find: () => query([eleve]) };
+  const notes: Record<string, unknown>[] = [];
+  const modele = {
+    create: (ligne: Record<string, unknown>) => notes.push(ligne),
+    find: () => query(notes),
+    findById: () => query(notes[0]),
+    findByIdAndUpdate: (_id: string, patch: Record<string, unknown>) =>
+      query(Object.assign(notes[0], patch)),
+  };
+  const evaluations = new EvaluationsService(
+    modele as never,
+    eleves as never,
+    {
+      assertSectionAllowed: jest.fn(),
+      getSectionIdsForUser: jest.fn().mockResolvedValue(null),
+    } as never,
+    { assertPeriodeOuverte: jest.fn() } as never,
+  );
+  const vide = { findByEleve: jest.fn().mockResolvedValue([]) };
+  const carnet = new CarnetService(
+    eleves as never,
+    {
+      findById: () => query({ niveau: '3e', anneeScol: '2026-2027' }),
+    } as never,
+    vide as never,
+    evaluations,
+    vide as never,
+  );
+  for (const note of [12, 16])
+    await evaluations.create(String(ECOLE), enseignant, {
+      sectionId: String(section),
+      eleveId: String(ELEVE),
+      matiere: 'Mathématiques',
+      type: TypeEvaluation.DEVOIR,
+      trimestre: Trimestre.T1,
+      anneeScol: '2026-2027',
+      note,
+      bareme: 20,
+      coefficient: 1,
+    });
+  const lire = () => carnet.getDossier(String(ELEVE), String(ECOLE), famille);
+  expect((await lire()).registreNotes.bulletins[0].moyenneGenerale).toBe(14);
+  await evaluations.update(
+    String(new Types.ObjectId()),
+    String(ECOLE),
+    enseignant,
+    { note: 18 },
+  );
+  const bulletin = (await lire()).registreNotes.bulletins[0];
+  expect(bulletin.moyenneGenerale).toBe(17);
+  expect(bulletin.details).toHaveLength(2);
+  expect(bulletin.details.map((n) => n.note)).toEqual(
+    expect.arrayContaining([18, 16]),
+  );
 });

@@ -184,3 +184,18 @@ describe('UserJourneyService — canonicalHomeRouteFor', () => {
     );
   });
 });
+
+it('ouvre les outils pédagogiques aux enseignants sans étendre les droits ATSEM', () => {
+  const service = new UserJourneyService();
+  const liens = (role: 'ENSEIGNANT' | 'ATSEM') =>
+    service.menuGroupsFor([role]).flatMap((g) => g.links.map((l) => l.route));
+  for (const route of [
+    '/evaluations',
+    '/bulletin-trimestre',
+    '/emploi-du-temps',
+    '/cahier',
+    '/aide-maison',
+  ])
+    expect(liens('ENSEIGNANT')).toContain(route);
+  expect(liens('ATSEM')).not.toContain('/evaluations');
+});

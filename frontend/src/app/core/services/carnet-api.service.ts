@@ -27,6 +27,14 @@ export interface RegistreCompetences {
 
 /** Une ligne de bulletin trimestriel (registre primaire→terminale). */
 export interface CarnetBulletin {
+  details?: Array<{
+    matiere: string;
+    type: string;
+    note: number;
+    bareme: number;
+    coefficient: number;
+    dateEval: string;
+  }>;
   anneeScol: string;
   trimestre: string;
   moyenneGenerale: number;

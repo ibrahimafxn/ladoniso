@@ -182,7 +182,7 @@ export class UserJourneyService {
       this.hasAny(roles, ['ENSEIGNANT', 'ATSEM']) &&
       !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
     ) {
-      return this.teacherGroups();
+      return this.teacherGroups(this.has(roles, 'ENSEIGNANT'), options);
     }
     if (this.has(roles, 'GESTIONNAIRE_CANTINE') && !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
       return this.cantineGroups();
@@ -237,6 +237,8 @@ export class UserJourneyService {
         labelKey: 'menu.vieScolaire',
         icon: '🎓',
         links: [
+          { route: '/emploi-du-temps', icon: '🗓️', label: 'Emploi du temps' },
+          { route: '/cahier', icon: '📚', label: 'Cours et devoirs' },
           { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
           { route: '/mon-dossier', icon: '📄', label: 'Dossier d’inscription' },
           { route: '/bulletins', icon: '🗂️', labelKey: 'menu.bulletins' },
@@ -274,8 +276,27 @@ export class UserJourneyService {
     ];
   }
 
-  private teacherGroups(): JourneyNavGroup[] {
+  private teacherGroups(enseignant: boolean, options: JourneyMenuOptions): JourneyNavGroup[] {
+    const pedagogie: JourneyNavGroup = {
+      id: 'classe-pedagogie',
+      label: 'Pédagogie',
+      icon: '📘',
+      links: [
+        { route: '/emploi-du-temps', icon: '🗓️', label: 'Emploi du temps' },
+        { route: '/cahier', icon: '📚', label: 'Cours et devoirs' },
+        ...(!options.preschoolOnly
+          ? [{ route: '/evaluations', icon: '📝', label: 'Évaluations' }]
+          : []),
+        {
+          route: options.preschoolOnly ? '/bulletins-section' : '/bulletin-trimestre',
+          icon: '📄',
+          label: 'Bulletins',
+        },
+        { route: '/aide-maison', icon: '🏠', label: 'Aide à la maison' },
+      ],
+    };
     return [
+      ...(enseignant ? [pedagogie] : []),
       {
         id: 'classe-quotidien',
         labelKey: 'menu.classe',
@@ -396,6 +417,8 @@ export class UserJourneyService {
           { route: '/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
           { route: '/evaluations', icon: '📝', labelKey: 'menu.evaluations' },
           bulletinLink,
+          { route: '/emploi-du-temps', icon: '🗓️', label: 'Emploi du temps' },
+          { route: '/cahier', icon: '📚', label: 'Cours et devoirs' },
           { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
         ],
       },

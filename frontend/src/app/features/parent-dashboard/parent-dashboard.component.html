@@ -88,6 +88,12 @@
   </section>
 </ng-template>
 
+@if (selectedChildSummary()?.indisponibles?.length) {
+  <div role="alert" class="p-retry">
+    Données indisponibles · {{ selectedChildSummary()?.indisponibles?.join(', ') }}
+    <button type="button" class="np-btn" (click)="retry()">Réessayer</button>
+  </div>
+}
 @if (childrenError() || summaryError()) {
   <div class="p-retry" role="alert">
     <span>{{ ts.t('common.loadFailed') }}</span>
@@ -103,6 +109,13 @@
   </div>
 }
 
+@if (selectedChildId()) {
+  <nav aria-label="Suivi scolaire" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
+    <a class="np-btn" routerLink="/parent/carnet">Notes et acquis</a
+    ><a class="np-btn" routerLink="/cahier">Cours et devoirs</a
+    ><a class="np-btn" routerLink="/emploi-du-temps">Planning</a>
+  </nav>
+}
 @if (auroreActive()) {
   @if (enfants().length > 1) {
     <div class="aurore-childrow">
@@ -115,7 +128,7 @@
     </div>
   }
   <app-aurore-dashboard-view
-    [summary]="selectedChildSummary()"
+    [summary]="selectedChildSummary()?.indisponibles?.length ? null : selectedChildSummary()"
     [enfant]="selectedChild"
     [loading]="loading() || summaryLoading()"
   />
@@ -220,20 +233,22 @@
               }
 
               <div class="p-critical-grid">
-                <article class="p-critical-card p-critical-card--status">
-                  <span class="p-critical-card__label">{{
-                    ts.t('parentDashboard.aujourdhui')
-                  }}</span>
-                  <strong>{{ todayPresenceLabel() }}</strong>
-                  <span
-                    >{{ summary.todayPresence.records.length }}
-                    {{
-                      summary.todayPresence.records.length > 1
-                        ? ts.t('parentDashboard.pointages')
-                        : ts.t('parentDashboard.pointage')
-                    }}</span
-                  >
-                </article>
+                @if (!summary.indisponibles?.includes('présences')) {
+                  <article class="p-critical-card p-critical-card--status">
+                    <span class="p-critical-card__label">{{
+                      ts.t('parentDashboard.aujourdhui')
+                    }}</span>
+                    <strong>{{ todayPresenceLabel() }}</strong>
+                    <span
+                      >{{ summary.todayPresence.records.length }}
+                      {{
+                        summary.todayPresence.records.length > 1
+                          ? ts.t('parentDashboard.pointages')
+                          : ts.t('parentDashboard.pointage')
+                      }}</span
+                    >
+                  </article>
+                }
 
                 <article class="p-critical-card p-critical-card--event">
                   @if (summary.nextEvent) {
@@ -395,7 +410,10 @@
               </div>
             </div>
 
-            @if (selectedChildSummary()) {
+            @if (
+              selectedChildSummary() &&
+              !selectedChildSummary()?.indisponibles?.includes('présences')
+            ) {
               <!-- Statut aujourd'hui -->
               <div
                 class="p-today-status"
@@ -429,7 +447,10 @@
               [ngTemplateOutletContext]="{ $implicit: enfant }"
             />
 
-            @if (selectedChildSummary()) {
+            @if (
+              selectedChildSummary() &&
+              !selectedChildSummary()?.indisponibles?.includes('présences')
+            ) {
               <!-- Semaine en cours -->
               <div class="p-week">
                 <div class="p-week__title">{{ ts.t('parentDashboard.cetteSemaine') }}</div>
@@ -469,7 +490,11 @@
             }
 
             <!-- KPIs du mois -->
-            @if (selectedChildSummary() && !isSecondaryChild(enfant._id)) {
+            @if (
+              selectedChildSummary() &&
+              !selectedChildSummary()?.indisponibles?.length &&
+              !isSecondaryChild(enfant._id)
+            ) {
               <div class="p-month-stats">
                 <div class="p-month-stats__item">
                   <span
@@ -820,7 +845,7 @@
 <!-- ══ PASSEPORT ÉLÈVE ════════════════════════════════════════════════════════ -->
 @defer (when passeportEleveId()) {
   @if (passeportEleveId()) {
-    @let pEnfant = enfants().find(e => e._id === passeportEleveId());
+    @let pEnfant = enfants().find((e) => e._id === passeportEleveId());
     @if (pEnfant) {
       <app-passeport-eleve
         [eleveId]="pEnfant._id"
@@ -837,7 +862,7 @@
 }
 <!-- ══ LIGHTBOX RADAR ══════════════════════════════════════════════════════════ -->
 @if (radarLightboxId()) {
-  @let lbEnfant = enfants().find(e => e._id === radarLightboxId());
+  @let lbEnfant = enfants().find((e) => e._id === radarLightboxId());
   @if (lbEnfant && getAcquisFor(lbEnfant._id).length > 0) {
     <div class="p-lightbox" (click)="radarLightboxId.set(null)">
       <div class="p-lightbox-card" (click)="$event.stopPropagation()">

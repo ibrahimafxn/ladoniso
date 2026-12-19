@@ -1,3 +1,4 @@
+import { schoolUpdates } from '../common/school-updates';
 import {
   BadRequestException,
   ForbiddenException,
@@ -30,10 +31,7 @@ export interface RequestUser {
 }
 
 export type EmploiDuTempsCategory =
-  | 'langues'
-  | 'mathsSciences'
-  | 'autres'
-  | 'inconnu';
+  'langues' | 'mathsSciences' | 'autres' | 'inconnu';
 
 export interface ConformiteDomain {
   label: string;
@@ -263,7 +261,7 @@ export class EmploiDuTempsService {
       dto.sectionId,
     );
 
-    return this.model.create({
+    const created = await this.model.create({
       ecoleId: new Types.ObjectId(dto.ecoleId),
       sectionId: new Types.ObjectId(dto.sectionId),
       jour: dto.jour,
@@ -282,6 +280,8 @@ export class EmploiDuTempsService {
       description: dto.description ?? null,
       couleur: dto.couleur ?? '#1565c0',
     });
+    schoolUpdates.next({ ecoleId: dto.ecoleId, sectionId: dto.sectionId });
+    return created;
   }
 
   private durationMinutes(heureDebut: string, heureFin: string): number {
@@ -477,6 +477,7 @@ export class EmploiDuTempsService {
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Créneau introuvable');
+    schoolUpdates.next({ ecoleId, sectionId: String(existing.sectionId) });
     return updated;
   }
 
@@ -493,6 +494,7 @@ export class EmploiDuTempsService {
     );
 
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
+    schoolUpdates.next({ ecoleId, sectionId: String(existing.sectionId) });
     return { deleted: true };
   }
 }

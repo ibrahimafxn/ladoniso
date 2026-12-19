@@ -1,6 +1,8 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { onSchoolUpdate } from '../../shared/utils/school-updates';
+import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { finalize } from 'rxjs';
+import { finalize, Subscription, timeout } from 'rxjs';
 import {
   EmploiDuTempsApiService,
   Creneau,
@@ -418,7 +420,14 @@ export class EmploiDuTempsComponent implements OnInit {
     return c.semaine == null && (c.semainesAnnulees ?? []).includes(this.currentMonday());
   }
 
+  private destroyRef = inject(DestroyRef);
+  private lecture?: Subscription;
+  private generation = 0;
   ngOnInit(): void {
+    onSchoolUpdate(this.destroyRef, () => {
+      const s = this.selectedSection();
+      if (s && !this.isEditor() && !this.loading()) this.loadCreneaux(s._id, true);
+    });
     this.loadSections();
     // Liste des enseignants : alimente le sélecteur du formulaire et la
     // résolution des noms (accessible aux directeurs, enseignants et parents).
@@ -480,6 +489,7 @@ export class EmploiDuTempsComponent implements OnInit {
         this.sections.set(sections);
         if (sections.length) this.selectSection(sections[0]);
       },
+      error: () => this.error.set('Classes indisponibles. Réessayez.'),
     });
   }
 
@@ -488,11 +498,23 @@ export class EmploiDuTempsComponent implements OnInit {
     this.loadCreneaux(s._id);
   }
 
-  loadCreneaux(sectionId: string): void {
-    this.loading.set(true);
-    this.edtApi
+  loadCreneaux(sectionId: string, background = false): void {
+    this.lecture?.unsubscribe();
+    this.generation++;
+    if (!background) {
+      this.creneaux.set([]);
+      this.showForm.set(false);
+      this.editingId.set(null);
+    }
+    this.error.set(null);
+    this.loading.set(!background);
+    this.lecture = this.edtApi
       .getBySection(this.ecoleId, sectionId, this.currentMonday())
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        timeout(18000),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: (data) => this.creneaux.set(data),
         error: () => this.error.set(this.ts.t('emploiDuTemps.erreurChargement')),
@@ -534,7 +556,16 @@ export class EmploiDuTempsComponent implements OnInit {
 
   async saveCreneau(): Promise<void> {
     const section = this.selectedSection();
-    if (!section || !this.formDebut() || !this.formFin() || !this.formMatiere()) return;
+    const generation = this.generation;
+    if (
+      !this.isEditor() ||
+      this.saving() ||
+      !section ||
+      !this.formDebut() ||
+      !this.formFin() ||
+      !this.formMatiere()
+    )
+      return;
 
     const dto: CreateCreneauDto = {
       ecoleId: this.ecoleId,
@@ -558,6 +589,10 @@ export class EmploiDuTempsComponent implements OnInit {
 
     obs.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (saved) => {
+        if (generation !== this.generation) {
+          this.reloadCurrentSection();
+          return;
+        }
         if (editId) {
           this.creneaux.update((list) => list.map((c) => (c._id === editId ? saved : c)));
         } else {
@@ -572,6 +607,8 @@ export class EmploiDuTempsComponent implements OnInit {
 
   /** Annule / rétablit un créneau récurrent pour la semaine affichée. */
   toggleAnnulation(c: Creneau): void {
+    if (!this.isEditor()) return;
+    const generation = this.generation;
     const wk = this.currentMonday();
     const current = c.semainesAnnulees ?? [];
     const next = current.includes(wk) ? current.filter((w) => w !== wk) : [...current, wk];
@@ -582,13 +619,17 @@ export class EmploiDuTempsComponent implements OnInit {
         sectionId: c.sectionId,
       })
       .subscribe({
-        next: (saved) =>
-          this.creneaux.update((list) => list.map((x) => (x._id === c._id ? saved : x))),
+        next: (saved) => {
+          if (generation === this.generation)
+            this.creneaux.update((list) => list.map((x) => (x._id === c._id ? saved : x)));
+          else this.reloadCurrentSection();
+        },
         error: () => this.error.set(this.ts.t('emploiDuTemps.erreurSauvegarde')),
       });
   }
 
   async deleteCreneau(c: Creneau): Promise<void> {
+    if (!this.isEditor()) return;
     const jourLabel = this.ts.t(`emploiDuTemps.${JOURS_KEYS[c.jour]}`);
     const ok = await this.confirmSvc.confirm({
       title: this.ts.t('emploiDuTemps.supprimerCreneau'),
@@ -599,6 +640,7 @@ export class EmploiDuTempsComponent implements OnInit {
     if (!ok) return;
     this.edtApi.delete(c._id).subscribe({
       next: () => this.creneaux.update((list) => list.filter((x) => x._id !== c._id)),
+      error: () => this.error.set('Suppression impossible. Réessayez.'),
     });
   }
 }

@@ -23,12 +23,18 @@ function query(result: unknown) {
   };
 }
 
-function makeService(niveau: string, acquis: unknown[] = []) {
+function makeService(
+  niveau: string,
+  acquis: unknown[] = [],
+  bulletinNotesPrimaire = false,
+) {
   const eleveModel = {
     findById: jest.fn().mockReturnValue(query({ sectionId: SECTION_ID })),
   };
   const sectionModel = {
-    findOne: jest.fn().mockReturnValue(query({ niveau })),
+    findOne: jest
+      .fn()
+      .mockReturnValue(query({ niveau, bulletinNotesPrimaire })),
   };
   const acquisModel = { find: jest.fn().mockReturnValue(query(acquis)) };
   const evaluationsService = {
@@ -219,5 +225,22 @@ describe('Référentiel primaire Côte d’Ivoire', () => {
     expect(mathematiques.CE2).toContain('0 à 1 000 000');
     expect(mathematiques.CM1).toContain('milliard');
     expect(mathematiques.CM2).toContain('décimaux');
+  });
+});
+
+it('génère un bulletin chiffré au primaire sur choix explicite de la direction', async () => {
+  const { service } = makeService(NIVEAUX_PRIMAIRE[0], [], true);
+  const bulletin = await service.getBulletinTrimestre(
+    ELEVE_ID,
+    ECOLE_ID,
+    '2025-2026',
+    Trimestre.T1,
+    true,
+    USER,
+  );
+  expect(bulletin).toMatchObject({
+    cycle: 'primaire',
+    format: 'notes',
+    moyenneGenerale: 14,
   });
 });

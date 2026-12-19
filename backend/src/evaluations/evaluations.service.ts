@@ -1,3 +1,4 @@
+import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
   NotFoundException,
@@ -22,6 +23,14 @@ export interface MoyenneMatiere {
 }
 
 export interface BulletinTrimestriel {
+  details?: Array<{
+    matiere: string;
+    type: string;
+    note: number;
+    bareme: number;
+    coefficient: number;
+    dateEval: Date;
+  }>;
   eleveId: string;
   trimestre: Trimestre;
   anneeScol: string;
@@ -93,7 +102,7 @@ export class EvaluationsService {
       throw new BadRequestException('La note ne peut pas dépasser le barème');
     }
 
-    return this.evalModel.create({
+    const created = await this.evalModel.create({
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(dto.eleveId),
       sectionId: new Types.ObjectId(sectionEleve),
@@ -108,6 +117,8 @@ export class EvaluationsService {
       commentaire: dto.commentaire ?? null,
       saisiPar: new Types.ObjectId(user.userId),
     });
+    schoolUpdates.next({ ecoleId, eleves: [dto.eleveId] });
+    return created;
   }
 
   async update(
@@ -150,16 +161,19 @@ export class EvaluationsService {
     if (newNote > newBareme) {
       throw new BadRequestException('La note ne peut pas dépasser le barème');
     }
-    return this.evalModel
+    const updated = await this.evalModel
       .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
       .lean()
       .exec();
+    if (updated?.eleveId)
+      schoolUpdates.next({ ecoleId, eleves: [String(updated.eleveId)] });
+    return updated;
   }
 
   async remove(id: string, ecoleId: string) {
     const evalu = await this.evalModel
       .findById(id)
-      .select('ecoleId anneeScol trimestre')
+      .select('ecoleId eleveId anneeScol trimestre')
       .lean()
       .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
@@ -174,6 +188,8 @@ export class EvaluationsService {
       evalu.trimestre,
     );
     await this.evalModel.findByIdAndDelete(id).exec();
+    if (evalu.eleveId)
+      schoolUpdates.next({ ecoleId, eleves: [String(evalu.eleveId)] });
     return { deleted: true };
   }
 
@@ -248,6 +264,16 @@ export class EvaluationsService {
       trimestre,
       anneeScol,
       parMatiere,
+      details: evals
+        .map(({ matiere, type, note, bareme, coefficient, dateEval }) => ({
+          matiere,
+          type,
+          note,
+          bareme,
+          coefficient,
+          dateEval,
+        }))
+        .sort((a, b) => Number(b.dateEval) - Number(a.dateEval)),
       moyenneGenerale,
       rang,
       effectifClasse,

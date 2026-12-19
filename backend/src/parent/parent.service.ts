@@ -69,6 +69,7 @@ export class ParentService {
     const in30 = new Date(today);
     in30.setDate(today.getDate() + 30);
 
+    const indisponibles: string[] = [];
     const [
       responsables,
       acquis,
@@ -95,6 +96,7 @@ export class ParentService {
           roles: [Role.PARENT],
         }),
         [],
+        indisponibles,
       ),
       this.optional(
         'présences',
@@ -106,6 +108,7 @@ export class ParentService {
           ecoleId,
         ),
         [],
+        indisponibles,
       ),
       this.optional(
         'galerie',
@@ -209,6 +212,7 @@ export class ParentService {
     return {
       eleve,
       child: eleve,
+      indisponibles,
       responsables,
       acquis,
       presences,
@@ -336,6 +340,7 @@ export class ParentService {
     label: string,
     promise: Promise<T>,
     fallback: T,
+    indisponibles?: string[],
   ): Promise<T> {
     try {
       return await promise;
@@ -344,6 +349,7 @@ export class ParentService {
       this.logger.warn(
         `Résumé parent partiel : ${label} indisponible (${message}).`,
       );
+      indisponibles?.push(label);
       return fallback;
     }
   }

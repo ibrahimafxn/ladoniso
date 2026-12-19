@@ -130,4 +130,35 @@ describe('CarnetNumeriqueComponent', () => {
 
     expect(component.registre()).toBe('competences');
   });
+  it('actualise le détail sans changer de registre', () => {
+    const id = 'child-a';
+    const bulletin = {
+      anneeScol: '2026-2027',
+      trimestre: 'T1',
+      moyenneGenerale: 15,
+      rang: null,
+      effectifClasse: null,
+      details: [
+        {
+          matiere: 'Calcul',
+          note: 15,
+          bareme: 20,
+          coefficient: 1,
+          type: 'devoir',
+          dateEval: '2026-12-01',
+        },
+      ],
+    };
+    pending[id].next(dossier(id, 'Test', { registreNotes: { bulletins: [bulletin] } }));
+    pending[id].complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Calcul');
+    component.actualiser();
+    pending[id].next(
+      dossier(id, 'Test', { registreNotes: { bulletins: [{ ...bulletin, moyenneGenerale: 18 }] } }),
+    );
+    pending[id].complete();
+    expect(component.dossier()?.registreNotes.bulletins[0].moyenneGenerale).toBe(18);
+    expect(component.registre()).toBe('notes');
+  });
 });

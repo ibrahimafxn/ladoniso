@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subscription, catchError, finalize, forkJoin, of, type Observable } from 'rxjs';
+import { Subscription, finalize, forkJoin, type Observable } from 'rxjs';
 import {
   EvaluationsApiService,
   Evaluation,
@@ -102,6 +102,33 @@ export class EvaluationsComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
   showForm = signal(false);
+  readonly editingId = signal<string | null>(null);
+  readonly statutDisponible = signal(false);
+  private requeteMatieres?: Subscription;
+  editEvaluation(ev: Evaluation): void {
+    if (
+      !this.canEdit() ||
+      this.saving() ||
+      !this.statutDisponible() ||
+      this.periodeCloturee() ||
+      ev.eleveId !== this.selectedEleve()
+    )
+      return;
+    const { eleveId, matiere, type, note, bareme, coefficient, commentaire } = ev;
+    this.form.set({
+      eleveId,
+      matiere,
+      type,
+      note,
+      bareme,
+      coefficient,
+      commentaire: commentaire ?? '',
+    });
+    this.editingId.set(ev._id);
+    this.showForm.set(true);
+    this.error.set(null);
+    this.success.set(null);
+  }
 
   // Formulaire saisie
   form = signal<{
@@ -210,25 +237,34 @@ export class EvaluationsComponent implements OnInit {
 
   changerAnnee(annee: string): void {
     if (!annee.trim() || annee.trim() === this.anneeScol()) return;
+    this.sections.set([]);
+    this.eleves.set([]);
     this.anneeScol.set(annee.trim());
     this.onSectionChange('');
     this.loadStatutPeriode();
     this.loadReferentiels();
   }
 
-  private loadStatutPeriode(): void {
+  loadStatutPeriode(): void {
     this.requeteStatut?.unsubscribe();
+    this.statutDisponible.set(false);
     this.requeteStatut = this.api
       .statutPeriode(this.anneeScol(), this.selectedTrimestre())
-      .pipe(
-        catchError(() =>
-          of({ anneeScol: this.anneeScol(), trimestre: this.selectedTrimestre(), cloturee: false }),
-        ),
-      )
-      .subscribe((statut) => this.periodeCloturee.set(statut.cloturee));
+      .subscribe({
+        next: (statut) => {
+          this.periodeCloturee.set(statut.cloturee);
+          this.statutDisponible.set(true);
+        },
+        error: () =>
+          this.error.set('Statut du trimestre indisponible. Réessayez avant de saisir une note.'),
+      });
   }
 
   async toggleCloturePeriode(): Promise<void> {
+    if (!this.canGererCloture() || !this.statutDisponible() || this.cloturePending()) return;
+    const annee = this.anneeScol(),
+      trimestre = this.selectedTrimestre(),
+      fermer = !this.periodeCloturee();
     if (!this.periodeCloturee()) {
       const ok = await this.confirm.confirm({
         title: this.tOr('evaluations.cloturerTrimestre', 'Clôturer le trimestre'),
@@ -240,6 +276,7 @@ export class EvaluationsComponent implements OnInit {
       });
       if (!ok) return;
     }
+    if (annee !== this.anneeScol() || trimestre !== this.selectedTrimestre()) return;
     this.cloturePending.set(true);
     this.error.set(null);
     const action$: Observable<unknown> = this.periodeCloturee()
@@ -247,7 +284,9 @@ export class EvaluationsComponent implements OnInit {
       : this.api.cloturerPeriode(this.anneeScol(), this.selectedTrimestre());
     action$.pipe(finalize(() => this.cloturePending.set(false))).subscribe({
       next: () => {
-        this.periodeCloturee.set(!this.periodeCloturee());
+        if (annee !== this.anneeScol() || trimestre !== this.selectedTrimestre()) return;
+        this.periodeCloturee.set(fermer);
+        if (fermer) this.closeForm();
         this.success.set(
           this.periodeCloturee()
             ? this.tOr(
@@ -272,10 +311,8 @@ export class EvaluationsComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     this.requeteClasses = forkJoin({
-      sections: this.sectionsApi
-        .getByEcole(this.ecoleId, this.anneeScol())
-        .pipe(catchError(() => of<Section[]>([]))),
-      eleves: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
+      sections: this.sectionsApi.getByEcole(this.ecoleId, this.anneeScol()),
+      eleves: this.elevesApi.getEleves(this.ecoleId),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -307,25 +344,32 @@ export class EvaluationsComponent implements OnInit {
   }
 
   private loadMatieresForSection(sid: string): void {
+    this.requeteMatieres?.unsubscribe();
     const section = this.sections().find((s) => s._id === sid);
     if (!section || this.maternelle()) {
       this.matieresDisponibles.set([]);
       this.sourceMatieres.set(null);
       return;
     }
-    this.refCiApi.resolveMatieres(section.niveau, section.serie ?? null).subscribe({
-      next: (res) => {
-        this.matieresDisponibles.set(res.matieres);
-        this.sourceMatieres.set(res.source);
-      },
-      error: () => {
-        this.matieresDisponibles.set([]);
-        this.sourceMatieres.set(null);
-      },
-    });
+    this.matieresDisponibles.set([]);
+    this.requeteMatieres = this.refCiApi
+      .resolveMatieres(section.niveau, section.serie ?? null)
+      .subscribe({
+        next: (res) => {
+          this.matieresDisponibles.set(res.matieres);
+          this.sourceMatieres.set(res.source);
+        },
+        error: () => {
+          this.matieresDisponibles.set([]);
+          this.sourceMatieres.set(null);
+        },
+      });
   }
 
   /** Auto-remplit le coefficient quand l'utilisateur choisit une matière. */
+  codeMatiere(): string {
+    return this.matieresDisponibles().find((m) => m.libelle === this.form().matiere)?.code ?? '';
+  }
   onMatiereChange(code: string): void {
     const m = this.matieresDisponibles().find((mat) => mat.code === code);
     this.form.update((f) => ({
@@ -336,12 +380,14 @@ export class EvaluationsComponent implements OnInit {
   }
 
   onTrimestreChange(t: Trimestre): void {
+    this.closeForm();
     this.selectedTrimestre.set(t);
     this.loadStatutPeriode();
     if (this.selectedEleve()) this.loadEvaluations();
   }
 
   selectEleve(eleveId: string): void {
+    this.closeForm();
     this.selectedEleve.set(eleveId);
     this.loadEvaluations();
   }
@@ -363,7 +409,14 @@ export class EvaluationsComponent implements OnInit {
   }
 
   openForm(): void {
-    if (!this.selectedEleve() || this.periodeCloturee()) return;
+    if (
+      !this.statutDisponible() ||
+      this.saving() ||
+      !this.selectedEleve() ||
+      this.periodeCloturee()
+    )
+      return;
+    this.editingId.set(null);
     this.form.set({
       eleveId: this.selectedEleve(),
       matiere: this.suggestedMatiere(),
@@ -379,6 +432,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   closeForm(): void {
+    this.editingId.set(null);
     this.showForm.set(false);
   }
 
@@ -398,7 +452,24 @@ export class EvaluationsComponent implements OnInit {
 
   saveEvaluation(): void {
     const f = this.form();
-    if (!f.eleveId || !f.matiere || f.note === null) {
+    if (
+      this.saving() ||
+      !this.canEdit() ||
+      this.periodeCloturee() ||
+      !this.statutDisponible() ||
+      f.eleveId !== this.selectedEleve()
+    )
+      return;
+    if (
+      !f.eleveId ||
+      !f.matiere.trim() ||
+      f.note === null ||
+      !Number.isFinite(f.note) ||
+      !Number.isFinite(f.bareme) ||
+      f.bareme < 1 ||
+      !Number.isFinite(f.coefficient) ||
+      f.coefficient < 0
+    ) {
       this.error.set(this.ts.t('evaluations.errObligatoires'));
       return;
     }
@@ -408,32 +479,49 @@ export class EvaluationsComponent implements OnInit {
     }
     this.saving.set(true);
     this.error.set(null);
-    this.api
-      .create({
-        eleveId: f.eleveId,
-        sectionId: this.selectedSection(),
-        matiere: f.matiere.trim(),
-        type: f.type,
-        note: f.note,
-        bareme: f.bareme,
-        coefficient: f.coefficient,
-        trimestre: this.selectedTrimestre(),
-        anneeScol: this.anneeScol(),
-        commentaire: f.commentaire.trim() || undefined,
-      })
-      .pipe(finalize(() => this.saving.set(false)))
-      .subscribe({
-        next: () => {
-          this.success.set(this.ts.t('evaluations.succesEnregistree'));
-          this.showForm.set(false);
-          this.loadEvaluations();
-        },
-        error: () => this.error.set("Échec de l'enregistrement de la note."),
-      });
+    const id = this.editingId();
+    const champs = {
+      matiere: f.matiere.trim(),
+      type: f.type,
+      note: f.note,
+      bareme: f.bareme,
+      coefficient: f.coefficient,
+      commentaire: f.commentaire.trim(),
+    };
+    const trimestre = this.selectedTrimestre(),
+      anneeScol = this.anneeScol();
+    const action = id
+      ? this.api.update(id, champs)
+      : this.api.create({
+          ...champs,
+          eleveId: f.eleveId,
+          sectionId: this.selectedSection(),
+          trimestre,
+          anneeScol,
+        });
+    action.pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: () => {
+        if (
+          f.eleveId !== this.selectedEleve() ||
+          trimestre !== this.selectedTrimestre() ||
+          anneeScol !== this.anneeScol()
+        )
+          return;
+        this.success.set(id ? 'Note corrigée.' : this.ts.t('evaluations.succesEnregistree'));
+        this.showForm.set(false);
+        this.loadEvaluations();
+      },
+      error: (err) => {
+        if (err?.status === 403) this.loadStatutPeriode();
+        this.error.set(
+          "Échec de l'enregistrement de la note. Vérifiez le trimestre et les valeurs saisies.",
+        );
+      },
+    });
   }
 
   async deleteEvaluation(ev: Evaluation): Promise<void> {
-    if (this.periodeCloturee()) return;
+    if (!this.canGererCloture() || !this.statutDisponible() || this.periodeCloturee()) return;
     const ok = await this.confirm.confirm({
       title: this.ts.t('evaluations.supprimerNote'),
       message: `${this.ts.t('evaluations.confirmSupprimer')} ${ev.note}/${ev.bareme} ${this.ts.t('evaluations.enMatiere')} ${ev.matiere} ?`,

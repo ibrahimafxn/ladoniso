@@ -118,6 +118,9 @@ export class Section {
   @Prop({ default: true })
   active: boolean;
 
+  @Prop({ type: Boolean, default: false })
+  bulletinNotesPrimaire?: boolean;
+
   @Prop({ type: Number, default: 0 })
   affectationVersion: number;
 }

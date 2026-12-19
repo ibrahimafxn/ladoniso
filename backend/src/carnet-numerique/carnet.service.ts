@@ -98,6 +98,7 @@ export class CarnetService {
           anneeScol: b.anneeScol,
           trimestre: b.trimestre,
           moyenneGenerale: b.moyenneGenerale,
+          details: b.details ?? [],
           rang: b.rang,
           effectifClasse: b.effectifClasse,
         })),

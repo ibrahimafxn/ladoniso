@@ -1,3 +1,4 @@
+import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
   NotFoundException,
@@ -224,6 +225,7 @@ export class PresencesService {
     }));
 
     const result = await this.presenceModel.bulkWrite(ops);
+    schoolUpdates.next({ ecoleId: dto.ecoleId, eleves: eleveIds });
 
     const presents = dto.presences.filter(
       (p) => p.statut === StatutPresence.PRESENT,
@@ -662,6 +664,8 @@ export class PresencesService {
       )
       .lean()
       .exec();
+    if (presence)
+      schoolUpdates.next({ ecoleId, eleves: [String(existing.eleveId)] });
     return presence;
   }
 
@@ -1198,9 +1202,7 @@ export class PresencesService {
       docs.map(async (demande) => {
         let pieceUrl: string | null = null;
         const piece = demande.piece as
-          | { objectPath?: string }
-          | null
-          | undefined;
+          { objectPath?: string } | null | undefined;
         if (includePieceUrl && piece?.objectPath) {
           try {
             pieceUrl = await this.getUploadService().getSignedUrl(
@@ -1233,11 +1235,9 @@ export class PresencesService {
     const parentId = demande.parentId?.toString() ?? '';
     const decidedBy = demande.decidedBy?.toString() ?? null;
     const eleve = context.eleves.get(eleveId) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     const parent = context.users.get(parentId) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     const decideur = decidedBy
       ? (context.users.get(decidedBy) as Record<string, unknown> | undefined)
       : undefined;

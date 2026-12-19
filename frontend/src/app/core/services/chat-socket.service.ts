@@ -1,3 +1,4 @@
+import { schoolUpdate } from '../../shared/utils/school-updates';
 import { Injectable, inject, OnDestroy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { TokenStorageService } from '../auth/token-storage.service';
@@ -50,6 +51,7 @@ export class ChatSocketService implements OnDestroy {
   }
 
   private registerHandlers(socket: import('socket.io-client').Socket): void {
+    socket.on('school_update', () => schoolUpdate.next());
     socket.on('new_message', (msg: SocketNewMessage) => {
       this.newMessage$.next(msg);
     });

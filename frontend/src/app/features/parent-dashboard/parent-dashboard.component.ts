@@ -1,4 +1,4 @@
-import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
+import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { todayPresenceLabelKey } from './today-presence-label';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
@@ -8,7 +8,7 @@ import { Component, DestroyRef, inject, signal, computed, effect, OnInit } from 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { PreferencesService } from '../../core/services/preferences.service';
@@ -180,7 +180,7 @@ export class ParentDashboardComponent implements OnInit {
       void this.router.navigate(['/eleves']);
       return;
     }
-    onVisibleRefresh(this.destroyRef, () => {
+    onSchoolUpdate(this.destroyRef, () => {
       const child = this.selectedChildId();
       if (child && !this.summaryLoading()) this.loadChildSummary(child, true);
     });
@@ -368,15 +368,18 @@ export class ParentDashboardComponent implements OnInit {
     else this.load();
   }
 
+  private summaryRequest?: Subscription;
   private loadChildSummary(childId: string, background = false): void {
+    this.summaryRequest?.unsubscribe();
     this.summaryError.set(false);
     const cached = background ? this.selectedChildSummary() : this.loadSummaryFromCache(childId);
     this.selectedChildSummary.set(cached);
     this.summaryLoading.set(!cached);
     if (cached) this.updateChildBadge(childId, cached.notificationCount);
-    this.parentApi
+    this.summaryRequest = this.parentApi
       .getSummary(childId, this.anneeActuelle, this.moisActuel)
       .pipe(
+        timeout(18000),
         this.childReads.untilCancelled(),
         finalize(() => {
           if (this.selectedChildId() === childId) this.summaryLoading.set(false);
@@ -386,7 +389,8 @@ export class ParentDashboardComponent implements OnInit {
         next: (summary) => {
           if (this.selectedChildId() === childId) this.selectedChildSummary.set(summary);
           this.updateChildBadge(childId, summary.notificationCount);
-          this.saveSummaryToCache(childId, summary);
+          if (!summary.indisponibles?.length) this.saveSummaryToCache(childId, summary);
+          else this.invalidateSelectedChildSummaryCache();
         },
         error: (err) => {
           this.summaryError.set(true);

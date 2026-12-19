@@ -37,6 +37,21 @@
     </app-child-switcher>
   }
 
+  @if (selectedChildId()) {
+    <button
+      class="np-btn np-btn--ghost"
+      type="button"
+      (click)="actualiser()"
+      [disabled]="loadingDossier()"
+    >
+      Actualiser le carnet
+    </button>
+  }
+  @if (refreshFailed()) {
+    <p role="alert">
+      Actualisation impossible. Les résultats affichés datent de la dernière lecture.
+    </p>
+  }
   @if (loadingDossier()) {
     <p class="np-loading">{{ ts.t('common.loading') }}</p>
   }
@@ -177,6 +192,21 @@
                   >
                 </div>
               </div>
+              @if (b.details?.length) {
+                <details>
+                  <summary style="padding: 12px 0; cursor: pointer">
+                    Détail des évaluations · {{ b.details?.length }}
+                  </summary>
+                  @for (ligne of b.details; track $index) {
+                    <p>
+                      <strong>{{ ligne.matiere }} · {{ ligne.note }}/{{ ligne.bareme }}</strong
+                      ><br />
+                      {{ ligne.dateEval | date: 'dd/MM/yyyy' : 'UTC' }} · {{ ligne.type }} · Coef.
+                      {{ ligne.coefficient }}
+                    </p>
+                  }
+                </details>
+              }
             }
           </article>
         }

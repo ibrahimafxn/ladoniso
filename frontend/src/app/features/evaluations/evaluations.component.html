@@ -16,8 +16,7 @@
     } @else {
       <p class="hint">
         {{ ts.t('evaluations.hint1') }}
-        <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a
-        >{{ ts.t('evaluations.hint2') }}
+        <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a>{{ ts.t('evaluations.hint2') }}
       </p>
     }
   </header>
@@ -68,7 +67,9 @@
     <!-- Statut de clôture du trimestre -->
     <section class="card cloture-banner" [class.cloture-banner--fermee]="periodeCloturee()">
       <span class="cloture-banner__statut">
-        @if (periodeCloturee()) {
+        @if (!statutDisponible()) {
+          <button type="button" (click)="loadStatutPeriode()">Vérifier le trimestre</button>
+        } @else if (periodeCloturee()) {
           🔒 {{ ts.t('evaluations.trimestreClotureStatut') }}
         } @else {
           🔓 {{ ts.t('evaluations.trimestreOuvertStatut') }}
@@ -78,7 +79,7 @@
         <button
           class="btn btn-sm"
           [class.btn-danger]="!periodeCloturee()"
-          [disabled]="cloturePending()"
+          [disabled]="!statutDisponible() || cloturePending()"
           (click)="toggleCloturePeriode()"
         >
           {{
@@ -144,7 +145,7 @@
               class="btn btn-primary"
               dnActionButton="new"
               (click)="openForm()"
-              [disabled]="periodeCloturee()"
+              [disabled]="!statutDisponible() || periodeCloturee()"
               [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ''"
             >
               {{ ts.t('evaluations.saisirNote') }}
@@ -173,13 +174,23 @@
                       }
                       @if (canEdit()) {
                         <button
-                          class="btn btn-danger btn-sm"
-                          dnActionButton="delete"
-                          [disabled]="periodeCloturee()"
-                          (click)="deleteEvaluation(ev)"
+                          class="btn btn-sm"
+                          type="button"
+                          [disabled]="!statutDisponible() || periodeCloturee() || saving()"
+                          (click)="editEvaluation(ev)"
                         >
-                          {{ ts.t('common.delete') }}
+                          Corriger
                         </button>
+                        @if (canGererCloture()) {
+                          <button
+                            class="btn btn-danger btn-sm"
+                            dnActionButton="delete"
+                            [disabled]="!statutDisponible() || periodeCloturee()"
+                            (click)="deleteEvaluation(ev)"
+                          >
+                            {{ ts.t('common.delete') }}
+                          </button>
+                        }
                       }
                     </div>
                   }
@@ -230,19 +241,29 @@
                             @if (canEdit()) {
                               <td class="action-col">
                                 <button
-                                  class="btn btn-danger btn-sm icon-btn"
-                                  dnActionButton="delete"
-                                  (click)="deleteEvaluation(ev)"
-                                  [disabled]="periodeCloturee()"
-                                  [title]="
-                                    periodeCloturee()
-                                      ? ts.t('evaluations.trimestreClotureStatut')
-                                      : ts.t('common.delete')
-                                  "
-                                  [attr.aria-label]="ts.t('evaluations.supprimerNote')"
+                                  class="btn btn-sm"
+                                  type="button"
+                                  [disabled]="!statutDisponible() || periodeCloturee() || saving()"
+                                  (click)="editEvaluation(ev)"
                                 >
-                                  🗑
+                                  Corriger
                                 </button>
+                                @if (canGererCloture()) {
+                                  <button
+                                    class="btn btn-danger btn-sm icon-btn"
+                                    dnActionButton="delete"
+                                    (click)="deleteEvaluation(ev)"
+                                    [disabled]="!statutDisponible() || periodeCloturee()"
+                                    [title]="
+                                      periodeCloturee()
+                                        ? ts.t('evaluations.trimestreClotureStatut')
+                                        : ts.t('common.delete')
+                                    "
+                                    [attr.aria-label]="ts.t('evaluations.supprimerNote')"
+                                  >
+                                    🗑
+                                  </button>
+                                }
                               </td>
                             }
                           </tr>
@@ -262,14 +283,17 @@
     @if (showForm()) {
       <div class="modal-backdrop" (click)="closeForm()">
         <div class="modal" (click)="$event.stopPropagation()">
-          <h2>{{ ts.t('evaluations.nouvelleNote') }} — {{ eleveLabel(form().eleveId) }}</h2>
+          <h2>
+            {{ editingId() ? 'Corriger la note' : ts.t('evaluations.nouvelleNote') }} —
+            {{ eleveLabel(form().eleveId) }}
+          </h2>
 
           <div class="form-grid">
             <label>
               {{ ts.t('bulletinTrimestre.matiere') }}
               @if (matieresDisponibles().length > 0) {
                 <select
-                  [value]="form().matiere"
+                  [value]="codeMatiere()"
                   (change)="onMatiereChange($any($event.target).value)"
                 >
                   <option value="">{{ ts.t('evaluations.choisirMatiere') }}</option>
@@ -283,15 +307,16 @@
                 @if (sourceMatieres() === 'catalogue') {
                   <small class="hint-source"
                     >{{ ts.t('evaluations.programmeOfficiel') }}
-                    <a routerLink="/config-ecole">{{ ts.t('evaluations.personnaliser') }}</a
-                    >.</small
+                    <a routerLink="/config-ecole">{{
+                      ts.t('evaluations.personnaliser')
+                    }}</a>.</small
                   >
                 }
               } @else {
                 <input
                   type="text"
                   [value]="form().matiere"
-                  (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
+                  (input)="form.update((f) => ({ ...f, matiere: $any($event.target).value }))"
                   [placeholder]="ts.t('evaluations.matierePlaceholder')"
                 />
                 <small class="hint-source">{{ ts.t('evaluations.aucunProgramme') }}</small>
@@ -302,7 +327,7 @@
               {{ ts.t('evaluations.type') }}
               <select
                 [value]="form().type"
-                (change)="form.update(f => ({ ...f, type: $any($event.target).value }))"
+                (change)="form.update((f) => ({ ...f, type: $any($event.target).value }))"
               >
                 @for (t of types; track t) {
                   <option [value]="t">{{ typeLabel(t) }}</option>
@@ -318,7 +343,12 @@
                 [max]="form().bareme"
                 step="0.25"
                 [value]="form().note"
-                (input)="form.update(f => ({ ...f, note: +$any($event.target).value }))"
+                (input)="
+                  form.update((f) => ({
+                    ...f,
+                    note: $any($event.target).value === '' ? null : +$any($event.target).value,
+                  }))
+                "
               />
             </label>
 
@@ -328,7 +358,7 @@
                 type="number"
                 min="1"
                 [value]="form().bareme"
-                (input)="form.update(f => ({ ...f, bareme: +$any($event.target).value || 20 }))"
+                (input)="form.update((f) => ({ ...f, bareme: +$any($event.target).value }))"
               />
             </label>
 
@@ -339,7 +369,7 @@
                 min="0"
                 step="0.5"
                 [value]="form().coefficient"
-                (input)="form.update(f => ({ ...f, coefficient: +$any($event.target).value || 1 }))"
+                (input)="form.update((f) => ({ ...f, coefficient: +$any($event.target).value }))"
               />
             </label>
 
@@ -348,7 +378,7 @@
               <textarea
                 rows="2"
                 [value]="form().commentaire"
-                (input)="form.update(f => ({ ...f, commentaire: $any($event.target).value }))"
+                (input)="form.update((f) => ({ ...f, commentaire: $any($event.target).value }))"
               ></textarea>
             </label>
           </div>

@@ -70,7 +70,9 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   quickEleveId = signal('');
   quickCompId = signal('');
   quickNiveau = signal<NiveauMaitrise>('acquis');
-  quickPeriode = signal(currentSchoolYearForContext(this.auth.currentUser()));
+  quickAnnee = signal(currentSchoolYearForContext(this.auth.currentUser()));
+  quickTrimestre = signal('T1');
+  quickPeriode = computed(() => this.quickAnnee() + '-' + this.quickTrimestre());
   quickSaving = signal(false);
   quickSuccess = signal<string | null>(null);
   quickError = signal<string | null>(null);
@@ -132,7 +134,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.anneeActive.resolve().subscribe((code) => this.quickPeriode.set(code));
+    this.anneeActive.resolve().subscribe((code) => this.quickAnnee.set(code));
     this.chargerTableau();
   }
 
@@ -201,7 +203,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   async saveQuickAcquis(): Promise<void> {
     const eleveId = this.quickEleveId();
     const compId = this.quickCompId();
-    if (!eleveId || !compId) return;
+    if (this.quickSaving() || !eleveId || !compId) return;
 
     const comp = this.competencesDisponibles().find((c) => c._id === compId);
     if (!comp) return;

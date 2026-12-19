@@ -1,3 +1,4 @@
+import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
   ForbiddenException,
@@ -82,6 +83,7 @@ export class AcquisService {
     }
     await this.assertAccesEleve(acquis.eleveId.toString(), ecoleId, user);
     await this.acquisModel.findByIdAndDelete(id).exec();
+    schoolUpdates.next({ ecoleId, eleves: [String(acquis.eleveId)] });
     return { deleted: true };
   }
 
@@ -161,6 +163,7 @@ export class AcquisService {
       }
     }
 
+    schoolUpdates.next({ ecoleId: dto.ecoleId, eleves: [dto.eleveId] });
     return result;
   }
 

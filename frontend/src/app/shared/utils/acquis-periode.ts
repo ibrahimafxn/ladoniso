@@ -7,7 +7,7 @@ export function acquisPeriodesAnnee(annee: string): string[] {
 
 export function acquisAnnee(all: Acquis[], annee: string): Acquis[] {
   const trimestres = acquisPeriodesAnnee(annee);
-  const rang = new Map<string, number>([[annee, 99], ...trimestres.map((p, i) => [p, i] as const)]);
+  const rang = new Map<string, number>([[annee, -1], ...trimestres.map((p, i) => [p, i] as const)]);
   const parCompetence = new Map<string, Acquis>();
 
   for (const acquis of all) {

@@ -1,9 +1,10 @@
+import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { downloadBlob } from '../../shared/utils/download-blob';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { finalize } from 'rxjs';
+import { finalize, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -71,7 +72,11 @@ export class CarnetNumeriqueComponent implements OnInit {
     this.location.back();
   }
 
+  private destroy = inject(DestroyRef);
+  private refreshing = false;
+  readonly refreshFailed = signal(false);
   ngOnInit(): void {
+    onSchoolUpdate(this.destroy, () => this.actualiser());
     this.loadChildren();
   }
 
@@ -105,28 +110,45 @@ export class CarnetNumeriqueComponent implements OnInit {
     this.selectedChildId.set(id);
     // Réinitialise pour éviter d'afficher le dossier de l'enfant précédent.
     this.dossier.set(null);
+    this.refreshFailed.set(false);
     this.errorDossier.set(false);
     this.loadDossier(id);
   }
 
-  loadDossier(eleveId: string): void {
+  actualiser(): void {
+    const id = this.selectedChildId();
+    if (id && !this.loadingDossier() && !this.refreshing) this.loadDossier(id, !!this.dossier());
+  }
+  loadDossier(eleveId: string, background = false): void {
+    this.refreshing = true;
     this.errorDossier.set(false);
-    this.loadingDossier.set(true);
+    this.loadingDossier.set(!background);
     this.carnetApi
       .getDossier(eleveId)
       .pipe(
         this.childReads.untilCancelled(),
-        finalize(() => this.loadingDossier.set(false)),
+        timeout(18000),
+        finalize(() => {
+          this.refreshing = false;
+          this.loadingDossier.set(false);
+        }),
       )
       .subscribe({
         next: (dossier) => {
           // Garde anti-course : ignore une réponse tardive d'un enfant désélectionné.
           if (eleveId !== this.selectedChildId()) return;
+          this.refreshFailed.set(false);
           this.dossier.set(dossier);
+          if (background) return;
           this.registre.set(this.registreParDefaut(dossier));
         },
-        error: () => {
+        error: (err) => {
           if (eleveId !== this.selectedChildId()) return;
+          if (background && ![401, 403, 404].includes(err?.status)) {
+            this.refreshFailed.set(true);
+            return;
+          }
+          this.dossier.set(null);
           this.errorDossier.set(true);
         },
       });

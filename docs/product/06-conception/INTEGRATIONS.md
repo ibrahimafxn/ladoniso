@@ -427,9 +427,9 @@ Sous `/api/v1/cantine/repas`, les dates suivent le format `AAAA-MM-JJ`. L’éco
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-17._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-19._
 
-**Synthèse** : 122 endpoints répartis sur 27 controllers.
+**Synthèse** : 134 endpoints répartis sur 28 controllers.
 
 ### AdminController
 
@@ -479,6 +479,23 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `POST` | `/api/v1/breach-notifications` | `declarer` | — | — |
 | `GET` | `/api/v1/breach-notifications` | `lister` | — | — |
 | `PATCH` | `/api/v1/breach-notifications/:id/notifier-personnes` | `notifierPersonnes` | — | — |
+
+### CahierController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/cahier/classe/:id` | `liste` | — | — |
+| `PUT` | `/api/v1/cahier/classe/:id/format` | `format` | — | — |
+| `POST` | `/api/v1/cahier/cours` | `publier` | — | — |
+| `PUT` | `/api/v1/cahier/cours/:id/correction/:copieId` | `corriger` | — | — |
+| `PUT` | `/api/v1/cahier/cours/:id/remise/:eleveId` | `remettre` | — | — |
+| `GET` | `/api/v1/cahier/cours/:id/support` | `support` | — | — |
+| `GET` | `/api/v2/cahier/classe/:id` | `liste` | — | — |
+| `PUT` | `/api/v2/cahier/classe/:id/format` | `format` | — | — |
+| `POST` | `/api/v2/cahier/cours` | `publier` | — | — |
+| `PUT` | `/api/v2/cahier/cours/:id/correction/:copieId` | `corriger` | — | — |
+| `PUT` | `/api/v2/cahier/cours/:id/remise/:eleveId` | `remettre` | — | — |
+| `GET` | `/api/v2/cahier/cours/:id/support` | `support` | — | — |
 
 ### CantineController
 

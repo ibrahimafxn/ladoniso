@@ -71,7 +71,7 @@ export interface BulletinCompetences {
 
 export interface BulletinNotes extends BulletinTrimestriel {
   format: 'notes';
-  cycle: 'college' | 'lycee';
+  cycle: 'primaire' | 'college' | 'lycee';
   niveau: string;
 }
 
@@ -116,7 +116,7 @@ export class BulletinScolaireService {
         anneeScol,
         active: true,
       })
-      .select('niveau')
+      .select('niveau bulletinNotesPrimaire')
       .lean()
       .exec();
     if (!section) {
@@ -128,7 +128,9 @@ export class BulletinScolaireService {
     const cycle = NIVEAU_TO_CYCLE[section.niveau];
     if (
       cycle === CycleScolaire.MATERNELLE ||
-      (cycle === CycleScolaire.PRIMAIRE && isNiveauPrimaire(section.niveau))
+      (cycle === CycleScolaire.PRIMAIRE &&
+        !section.bulletinNotesPrimaire &&
+        isNiveauPrimaire(section.niveau))
     ) {
       return this.getBulletinCompetences(
         eleveId,
@@ -140,7 +142,11 @@ export class BulletinScolaireService {
       );
     }
 
-    if (cycle === CycleScolaire.COLLEGE || cycle === CycleScolaire.LYCEE) {
+    if (
+      (cycle === CycleScolaire.PRIMAIRE && section.bulletinNotesPrimaire) ||
+      cycle === CycleScolaire.COLLEGE ||
+      cycle === CycleScolaire.LYCEE
+    ) {
       const bulletin = await this.evaluationsService.getBulletinTrimestre(
         eleveId,
         ecoleId,
@@ -152,7 +158,12 @@ export class BulletinScolaireService {
       return {
         ...bulletin,
         format: 'notes',
-        cycle: cycle === CycleScolaire.COLLEGE ? 'college' : 'lycee',
+        cycle:
+          cycle === CycleScolaire.PRIMAIRE
+            ? 'primaire'
+            : cycle === CycleScolaire.COLLEGE
+              ? 'college'
+              : 'lycee',
         niveau: section.niveau,
       };
     }
