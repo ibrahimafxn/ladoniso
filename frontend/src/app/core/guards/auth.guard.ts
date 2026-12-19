@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { schoolLoginParams } from '../auth/login-audience';
 import { needsMfaChallenge } from '../auth/mfa-policy';
 
 export const authGuard: CanActivateFn = (route, state: RouterStateSnapshot) => {
@@ -37,19 +38,10 @@ export const authGuard: CanActivateFn = (route, state: RouterStateSnapshot) => {
   const cible = state?.url;
   if (!cible) return router.createUrlTree(commands);
 
-  const queryParams: Record<string, string> = { returnUrl: cible };
-  if (isFamilyRoute(cible)) {
-    queryParams['audience'] = 'family';
-  }
-
+  const queryParams = schoolLoginParams(
+    route?.queryParamMap?.get('audience'),
+    cible,
+    router.config,
+  );
   return router.createUrlTree(commands, { queryParams });
 };
-
-function isFamilyRoute(url: string): boolean {
-  const path = url.split('?')[0] ?? url;
-  return (
-    /\/logiciel\/(?:inscription|mon-dossier)(?:\/|$)/.test(path) ||
-    /\/logiciel\/parent(?:\/|$)/.test(path) ||
-    /\/logiciel\/mes-(?:dossiers|paiements)(?:\/|$)/.test(path)
-  );
-}

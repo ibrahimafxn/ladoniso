@@ -7,7 +7,7 @@ const SHELL_PATHS = ['', 'ministere', ':schoolSlug/logiciel'];
  * Vrai si `pattern` (ex. `eleves/:id`) décrit `segments` (ex. `['eleves','42']`).
  * Un segment `:param` accepte n'importe quelle valeur.
  */
-function patternMatches(pattern: string, segments: readonly string[]): boolean {
+export function patternMatches(pattern: string, segments: readonly string[]): boolean {
   const attendus = pattern.split('/').filter(Boolean);
   if (attendus.length !== segments.length) return false;
   return attendus.every((att, i) => att.startsWith(':') || att === segments[i]);

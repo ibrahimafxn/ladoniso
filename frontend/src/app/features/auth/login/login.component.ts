@@ -11,7 +11,13 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, skip, Subscription } from 'rxjs';
+import {
+  destinationAudience,
+  loginAudience,
+  LoginAudience,
+} from '../../../core/auth/login-audience';
 import { AuthService } from '../../../core/auth/auth.service';
 import { needsMfaChallenge } from '../../../core/auth/mfa-policy';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -21,8 +27,6 @@ import { UserJourneyService } from '../../../core/services/user-journey.service'
 import { sanitizeReturnUrl } from '../../../core/auth/return-url';
 import { synchroniserDialogueModal } from '../../../core/model/dialogue-modal';
 import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
-
-type LoginAudience = 'institution' | 'family';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -56,7 +60,9 @@ export class LoginComponent {
   loading = signal(false);
   error = signal<string | null>(null);
   showPassword = signal(false);
-  audience = signal<LoginAudience>(this.readAudienceFromRoute());
+  audience = signal<LoginAudience>(
+    loginAudience(this.route.snapshot.queryParamMap.get('audience')),
+  );
   schoolBranding = signal<SchoolLoginBranding | null>(null);
   brandingLoading = signal(false);
   pwaInstalled = signal(false);
@@ -84,7 +90,11 @@ export class LoginComponent {
       : ['login.pwa.androidStepMenu', 'login.pwa.androidStepHome'],
   );
   /** Slug lisible du portail (`/login/:slug`), le cas échéant. */
-  readonly slug = this.route.snapshot.paramMap.get('slug');
+  private readonly routeSlug = signal(this.route.snapshot.paramMap.get('slug'));
+  get slug(): string | null {
+    return this.routeSlug();
+  }
+  private brandingRequest?: Subscription;
   private readonly slugBranding = computed<SchoolLoginBranding | null>(() =>
     /ladoni-?s[oô]|ladoniso/i.test(this.slug ?? '')
       ? {
@@ -211,7 +221,7 @@ export class LoginComponent {
     const slug = this.resolvedSchoolSlug() || 'ladoniso';
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { returnUrl: `/${slug}/logiciel/inscription` },
+      queryParams: { audience: 'family', returnUrl: `/${slug}/logiciel/inscription` },
       queryParamsHandling: 'merge',
     });
     const emailEl = this.document.querySelector<HTMLInputElement>('input[type="email"]');
@@ -221,6 +231,34 @@ export class LoginComponent {
   }
 
   constructor() {
+    this.bindPwaInstallEvents();
+    this.initialiserEcole();
+    // Angular réutilise le composant lorsque seuls les paramètres changent.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const audience = loginAudience(params.get('audience'));
+      if (audience === this.audience()) return;
+      this.reinitialiserFormulaire();
+      this.audience.set(audience);
+    });
+    this.route.paramMap.pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.brandingRequest?.unsubscribe();
+      this.reinitialiserFormulaire();
+      this.routeSlug.set(params.get('slug'));
+      this.schoolId.set(params.get('schoolId'));
+      this.schoolBranding.set(null);
+      this.initialiserEcole();
+    });
+  }
+
+  private reinitialiserFormulaire(): void {
+    this.email.set('');
+    this.password.set('');
+    this.showPassword.set(false);
+    this.error.set(null);
+    if (this.invitationModalOuverte()) this.fermerModalInvitation();
+  }
+
+  private initialiserEcole(): void {
     const cacheKey = this.schoolId() ?? this.slug;
     if (cacheKey) {
       const cachedBranding = this.pwaBranding.getCachedLoginBranding(cacheKey);
@@ -229,17 +267,16 @@ export class LoginComponent {
       }
     }
     this.refreshPwaInstalledState();
-    this.bindPwaInstallEvents();
     this.loadSchoolBranding();
   }
 
   setAudience(audience: LoginAudience): void {
-    this.audience.set(audience);
+    if (this.loading() || audience === this.audience()) return;
+    // Un changement volontaire d’espace abandonne la destination précédente.
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { audience: audience === 'family' ? 'family' : null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
+      queryParams: audience === 'family' ? { audience: 'family' } : {},
+      queryParamsHandling: 'replace',
     });
   }
 
@@ -409,9 +446,13 @@ export class LoginComponent {
 
   private landingRouteForUser(): string {
     const demande = sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-    if (demande) return demande;
-
     const user = this.auth.currentUser();
+    if (demande) {
+      const cible = destinationAudience(demande, this.router.config);
+      const ecole = demande.match(/^\/([^/]+)\/logiciel(?:\/|$)/)?.[1];
+      const memeEcole = !ecole || !user?.ecoleSlug || ecole === encodeURIComponent(user.ecoleSlug);
+      if (memeEcole && (!cible || cible === this.audience())) return demande;
+    }
     if (!user) return '/login';
     return this.journey.canonicalHomeRouteFor(user);
   }
@@ -523,20 +564,6 @@ export class LoginComponent {
     return parts.join(' - ');
   }
 
-  private readAudienceFromRoute(): LoginAudience {
-    const rawAudience = this.route.snapshot.queryParamMap.get('audience')?.toLowerCase();
-    if (
-      rawAudience === 'family' ||
-      rawAudience === 'parent' ||
-      rawAudience === 'parents' ||
-      rawAudience === 'eleve' ||
-      rawAudience === 'student'
-    ) {
-      return 'family';
-    }
-    return 'institution';
-  }
-
   private refreshPwaInstalledState(): void {
     this.pwaInstalled.set(
       this.pwaBranding.hasInstalledPwaForSchool(this.schoolId(), this.resolvedSchoolSlug()),
@@ -597,17 +624,22 @@ export class LoginComponent {
     knownSchoolId: string | null,
   ): void {
     this.brandingLoading.set(true);
-    source.pipe(finalize(() => this.brandingLoading.set(false))).subscribe({
-      next: (branding) => {
-        this.failedLogoUrl.set(null);
-        this.failedVisualUrl.set(null);
-        this.adoptSchoolBranding(branding, knownSchoolId, knownSchoolId ?? this.slug);
-      },
-      error: () => {
-        this.schoolBranding.set(null);
-        if (knownSchoolId) this.pwaBranding.applySchoolBranding(knownSchoolId);
-      },
-    });
+    this.brandingRequest = source
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.brandingLoading.set(false)),
+      )
+      .subscribe({
+        next: (branding) => {
+          this.failedLogoUrl.set(null);
+          this.failedVisualUrl.set(null);
+          this.adoptSchoolBranding(branding, knownSchoolId, knownSchoolId ?? this.slug);
+        },
+        error: () => {
+          this.schoolBranding.set(null);
+          if (knownSchoolId) this.pwaBranding.applySchoolBranding(knownSchoolId);
+        },
+      });
   }
 
   private adoptSchoolBranding(

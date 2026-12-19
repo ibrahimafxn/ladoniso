@@ -38,6 +38,17 @@
           <span>{{ displaySubtext() }}</span>
         </div>
 
+        <div class="school-space-choice">
+          <strong>{{ audienceIsFamily() ? 'Espace famille' : 'Direction et personnel' }}</strong>
+          <button
+            type="button"
+            [disabled]="loading()"
+            (click)="setAudience(audienceIsFamily() ? 'institution' : 'family')"
+          >
+            {{ audienceIsFamily() ? 'Accès direction et personnel' : 'Accéder à l’espace famille' }}
+          </button>
+        </div>
+
         <!-- DONISO_FAMILY_INSCRIPTION_PRIORITY -->
         @if (showLadonisoInscription()) {
           <!--

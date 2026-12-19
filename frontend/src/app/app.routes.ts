@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { rolesGuard } from './core/guards/roles.guard';
 import { schoolOnlyGuard } from './core/guards/school-only.guard';
@@ -14,7 +15,12 @@ import { parentDossierAccessGuard } from './core/guards/parent-dossier-access.gu
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: ({ queryParams, fragment }) =>
+      inject(Router).createUrlTree(['/login'], { queryParams, fragment: fragment ?? undefined }),
+  },
 
   {
     path: 'login',

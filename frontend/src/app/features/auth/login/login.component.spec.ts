@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, ParamMap, convertToParamMap } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of, throwError, Subject } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
@@ -16,6 +16,8 @@ describe('LoginComponent', () => {
   let authService: { login: jest.Mock; hasRole: jest.Mock; currentUser: jest.Mock };
   let router: Router;
   let activatedRoute: {
+    queryParamMap: Subject<ParamMap>;
+    paramMap: Subject<ParamMap>;
     snapshot: { queryParamMap: { get: jest.Mock }; paramMap: { get: jest.Mock } };
   };
 
@@ -26,6 +28,8 @@ describe('LoginComponent', () => {
       currentUser: jest.fn().mockReturnValue({ roles: ['DIRECTEUR'] }),
     };
     activatedRoute = {
+      queryParamMap: new Subject<ParamMap>(),
+      paramMap: new Subject<ParamMap>(),
       snapshot: {
         queryParamMap: {
           get: jest.fn().mockReturnValue(null),
@@ -84,6 +88,33 @@ describe('LoginComponent', () => {
       ],
     }).compileComponents();
     router = TestBed.inject(Router);
+  });
+
+  it('revient à la direction quand le paramètre disparaît sur la même école', () => {
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
+    const comp = TestBed.createComponent(LoginComponent).componentInstance;
+    activatedRoute.queryParamMap.next(convertToParamMap({ audience: 'family' }));
+    expect(comp.audience()).toBe('family');
+    comp.password.set('test');
+    activatedRoute.queryParamMap.next(convertToParamMap({}));
+    expect(comp.audience()).toBe('institution');
+    expect(comp.password()).toBe('');
+  });
+
+  it('abandonne le lien de retour lors d’un changement volontaire d’espace', () => {
+    const nav = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const comp = TestBed.createComponent(LoginComponent).componentInstance;
+    activatedRoute.queryParamMap.next(
+      convertToParamMap({ audience: 'family', returnUrl: '/mon-dossier' }),
+    );
+    comp.setAudience('institution');
+    expect(nav).toHaveBeenCalledWith([], {
+      relativeTo: activatedRoute,
+      queryParams: {},
+      queryParamsHandling: 'replace',
+    });
   });
 
   it('crée le composant', () => {
@@ -473,9 +504,9 @@ describe('LoginComponent', () => {
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;
 
+    activatedRoute.queryParamMap.next(convertToParamMap({ audience: 'family' }));
     comp.email.set('parent@test.com');
     comp.password.set('pass');
-    comp.setAudience('family');
     comp.onSubmit();
 
     expect(authService.login).toHaveBeenCalledWith('parent@test.com', 'pass', {
@@ -622,7 +653,7 @@ describe('LoginComponent', () => {
 
       expect(navigateSpy).toHaveBeenCalledWith([], {
         relativeTo: activatedRoute,
-        queryParams: { returnUrl: '/ladoniso/logiciel/inscription' },
+        queryParams: { audience: 'family', returnUrl: '/ladoniso/logiciel/inscription' },
         queryParamsHandling: 'merge',
       });
       expect(comp.invitationModalOuverte()).toBe(false);

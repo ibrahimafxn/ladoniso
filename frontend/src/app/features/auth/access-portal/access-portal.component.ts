@@ -1,3 +1,6 @@
+import { environment } from '../../../../environments/environment';
+import { isNativePlatform } from '../../../shared/utils/capacitor-platform';
+import { schoolLoginParams } from '../../../core/auth/login-audience';
 import { APP_TAGLINE } from '../../../core/branding/app-brand';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -80,7 +83,7 @@ export class AccessPortalComponent {
 
   goToSchoolLogin(schoolId: string): void {
     this.pwaBranding.rememberSchoolContext(schoolId);
-    void this.router.navigate(['/login/ecole', schoolId]);
+    this.openSchool(['/login/ecole', schoolId], false);
   }
 
   typeLabel(type: string): string {
@@ -103,16 +106,31 @@ export class AccessPortalComponent {
     return this.ts.t('accessPortal.errIndispo');
   }
 
+  private openSchool(commands: string[], replaceUrl: boolean): void {
+    const query = this.route.snapshot.queryParamMap;
+    const queryParams = schoolLoginParams(
+      query?.get('audience'),
+      query?.get('returnUrl'),
+      this.router.config,
+    );
+    void this.router.navigate(commands, { queryParams, replaceUrl });
+  }
+
   private redirectFromGeneralLogin(): void {
     if (this.route.snapshot.data['skipGeneralLoginRedirect']) return;
-    const schoolId = this.pwaBranding.preferredSchoolId();
-    if (schoolId) {
-      void this.router.navigate(['/login/ecole', schoolId], {
-        queryParams: { audience: 'family' },
-        replaceUrl: true,
-      });
+    const nativeSlug = environment.nativeSchoolSlug?.trim();
+    if (nativeSlug && isNativePlatform()) {
+      this.openSchool(['/login', nativeSlug], true);
       return;
     }
+    const schoolId = this.pwaBranding.preferredSchoolId();
+    if (schoolId) {
+      this.openSchool(['/login/ecole', schoolId], true);
+      return;
+    }
+    // Une demande d'accès école sans établissement ouvre l'annuaire.
+    const query = this.route.snapshot.queryParamMap;
+    if (query?.get('audience') || query?.get('returnUrl')) return;
     void this.router.navigate(['/login/ministere'], { replaceUrl: true });
   }
 }

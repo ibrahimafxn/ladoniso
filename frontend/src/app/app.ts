@@ -37,7 +37,6 @@ import { TenantThemeService } from './core/services/tenant-theme.service';
 import { NativeUiService } from './core/services/native-ui.service';
 import { AuroreTopbarComponent } from './features/aurore-parent-shell/aurore-topbar.component';
 import { AuroreNavComponent } from './features/aurore-parent-shell/aurore-nav.component';
-import { isNativePlatform } from './shared/utils/capacitor-platform';
 
 @Component({
   selector: 'app-root',
@@ -188,11 +187,9 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    this.redirectInstalledAppToSchoolLogin(this.router.url);
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.currentUrl.set(event.urlAfterRedirects);
-        this.redirectInstalledAppToSchoolLogin(event.urlAfterRedirects);
       }
     });
 
@@ -202,27 +199,5 @@ export class App implements OnInit {
           this.injector.get(PushNotificationsService).init(this.auth.currentUser()?.userId),
       );
     }
-  }
-
-  private redirectInstalledAppToSchoolLogin(url: string): void {
-    const nativePlatform = isNativePlatform();
-    const isInstalledApp = this.pwaBranding.isStandaloneApp() || nativePlatform;
-    if (this.auth.isAuthenticated() || !isInstalledApp) return;
-    const path = url.split('?')[0].split('#')[0];
-    if (!['/', '/login', '/login/ministere'].includes(path)) return;
-    const nativeSchoolSlug = environment.nativeSchoolSlug?.trim();
-    if (nativePlatform && nativeSchoolSlug) {
-      void this.router.navigate(['/login', nativeSchoolSlug], {
-        queryParams: { audience: 'family' },
-        replaceUrl: true,
-      });
-      return;
-    }
-    const schoolId = this.pwaBranding.preferredSchoolId();
-    if (!schoolId) return;
-    void this.router.navigate(['/login/ecole', schoolId], {
-      queryParams: { audience: 'family' },
-      replaceUrl: true,
-    });
   }
 }
