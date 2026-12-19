@@ -14,7 +14,7 @@
       <div class="t-hero__greeting">
         <h1 class="t-hero__title">{{ ts.t('tdb.bonjour') }}, {{ prenomLabel }} 👋</h1>
         <p class="t-hero__date">{{ dateLabel }}</p>
-        @if (mesSections().length > 0) {
+        @if (disponible('Classes et élèves') && mesSections().length > 0) {
           @for (s of mesSections(); track s._id) {
             <span class="t-hero__section"
               >🏛️ {{ s.nom }} · {{ mesEleves().length }} {{ ts.t('tdb.eleves') }}</span
@@ -22,7 +22,7 @@
           }
         }
       </div>
-      @if (messagesNonLus() > 0) {
+      @if (disponible('Messages') && messagesNonLus() > 0) {
         <a routerLink="/messages" class="t-hero__msg-badge t-hero__msg-badge--pulse">
           ✉️ {{ messagesNonLus() }} {{ ts.t('tdb.messagesNonLus') }}
         </a>
@@ -34,13 +34,29 @@
 
   <div class="t-body">
     <!-- ══ LOADING ═══════════════════════════════════════════════════════════════ -->
+    @if (erreurs().length) {
+      <div role="alert" data-school-surface="panel">
+        Données indisponibles · {{ erreurs().join(', ') }}
+        <button
+          type="button"
+          class="t-presence-cta"
+          [disabled]="enCours().length > 0"
+          (click)="chargerTableau()"
+        >
+          Réessayer
+        </button>
+      </div>
+    }
+    @if (!loading() && enCours().length) {
+      <p role="status">Chargement en cours · {{ enCours().join(', ') }}</p>
+    }
     @if (loading()) {
       <div class="t-loading">{{ ts.t('tdb.chargement') }}</div>
     }
 
     @if (!loading()) {
       <!-- ══ PRÉSENCES DU JOUR ══════════════════════════════════════════════════ -->
-      @if (mesEleves().length > 0) {
+      @if (disponible('Classes et élèves') && disponible('Présences') && mesEleves().length > 0) {
         <div data-school-surface="panel" class="t-presence-card">
           <div class="t-presence-header">
             <span class="t-presence-title">✅ {{ ts.t('tdb.presencesAujourdhui') }}</span>
@@ -135,14 +151,14 @@
         <a routerLink="/messages" class="t-cmd t-cmd--messages">
           <span class="t-cmd__icon">✉️</span>
           <span class="t-cmd__label">{{ ts.t('nav.messages') }}</span>
-          @if (messagesNonLus() > 0) {
+          @if (disponible('Messages') && messagesNonLus() > 0) {
             <span class="t-cmd__badge">{{ messagesNonLus() }}</span>
           }
         </a>
       </div>
 
       <!-- ══ ALERTES ABSENCES ═══════════════════════════════════════════════════ -->
-      @if (mesEleves().length > 0) {
+      @if (disponible('Classes et élèves') && disponible('Alertes') && mesEleves().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
             <h2 class="t-section__title">⚠️ {{ ts.t('tdb.alertesAbsences') }}</h2>
@@ -175,7 +191,12 @@
       }
 
       <!-- ══ SAISIE RAPIDE ACQUIS ═══════════════════════════════════════════════ -->
-      @if (mesEleves().length > 0 && competencesDisponibles().length > 0) {
+      @if (
+        disponible('Classes et élèves') &&
+        mesEleves().length > 0 &&
+        disponible('Compétences') &&
+        competencesDisponibles().length > 0
+      ) {
         <div class="t-section">
           <div class="t-section__header">
             <h2 class="t-section__title">🎯 {{ ts.t('tdb.saisieRapideCompetence') }}</h2>
@@ -255,7 +276,7 @@
       }
 
       <!-- ══ MES CLASSES ════════════════════════════════════════════════════════ -->
-      @if (mesSections().length > 0) {
+      @if (disponible('Classes et élèves') && mesSections().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
             <h2 class="t-section__title">🏛️ {{ ts.t('tdb.mesClasses') }}</h2>
@@ -278,7 +299,7 @@
       }
 
       <!-- ══ DÉTECTION PRÉCOCE DIFFICULTÉS ════════════════════════════════════════ -->
-      @if (mesSections().length > 0) {
+      @if (disponible('Classes et élèves') && mesSections().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
             <h2 class="t-section__title">🔍 {{ ts.t('tdb.elevesASuivre') }}</h2>
@@ -289,7 +310,7 @@
       }
 
       <!-- ══ RADAR DE LA CLASSE ══════════════════════════════════════════════════ -->
-      @if (mesSections().length > 0) {
+      @if (disponible('Classes et élèves') && mesSections().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
             <h2 class="t-section__title">🕸️ {{ ts.t('tdb.radarClasse') }}</h2>
@@ -300,7 +321,7 @@
       }
 
       <!-- ══ PROCHAINS ÉVÉNEMENTS ═══════════════════════════════════════════════ -->
-      @if (evenements().length > 0) {
+      @if (disponible('Agenda') && evenements().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
             <h2 class="t-section__title">📅 {{ ts.t('tdb.prochainsEvenements') }}</h2>

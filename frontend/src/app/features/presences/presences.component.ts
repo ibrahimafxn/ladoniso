@@ -243,6 +243,7 @@ export class PresencesComponent implements OnInit {
   loading = signal(false);
   sectionSavingId = signal<string | null>(null);
   sectionActionsDisabled = computed(() => this.loading() || this.sectionSavingId() !== null);
+  readonly enAttente = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
@@ -685,6 +686,7 @@ export class PresencesComponent implements OnInit {
     this.sectionSavingId.set(group.id);
     this.error.set(null);
     this.success.set(null);
+    this.enAttente.set(false);
 
     this.presencesApi
       .saveBulk({
@@ -695,7 +697,11 @@ export class PresencesComponent implements OnInit {
       })
       .pipe(finalize(() => this.sectionSavingId.set(null)))
       .subscribe({
-        next: () => {
+        next: (resultat) => {
+          if (resultat?.queued) {
+            this.enAttente.set(true);
+            return;
+          }
           this.recorded.update((previous) => new Set([...previous, ...ids]));
           this.setAllStatut(statut, ids);
           this.success.set(`${this.ts.t('presences.succesClasseEnregistree')} ${group.label}.`);
@@ -727,6 +733,7 @@ export class PresencesComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     this.success.set(null);
+    this.enAttente.set(false);
 
     const dateEnregistree = this.selectedDate();
     this.presencesApi
@@ -738,7 +745,11 @@ export class PresencesComponent implements OnInit {
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => {
+        next: (resultat) => {
+          if (resultat?.queued) {
+            this.enAttente.set(true);
+            return;
+          }
           this.recorded.set(new Set(entries.map((entry) => entry.eleveId)));
           this.success.set(this.ts.t('presences.succesEnregistre'));
           void this.nativeUi.success();

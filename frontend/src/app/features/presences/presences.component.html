@@ -474,6 +474,12 @@
       @if (error()) {
         <div class="pr-feedback pr-feedback--error">{{ error() }}</div>
       }
+      @if (enAttente()) {
+        <div class="pr-feedback" role="status">
+          Appel placé en attente de synchronisation. Après reconnexion, vérifiez l’historique
+          avant de le renvoyer.
+        </div>
+      }
       @if (success()) {
         <div class="pr-feedback pr-feedback--success">{{ success() }}</div>
       }

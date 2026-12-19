@@ -466,18 +466,41 @@ export class DossiersService {
     compte: CompteDeposant,
   ) {
     const cles = dto.dossiers.map((d) => d.idempotencyKey?.trim());
-    if (new Set(cles).size !== cles.length) {
+    if (cles.some((cle) => !cle) || new Set(cles).size !== cles.length) {
       throw new BadRequestException(
         "Chaque enfant du lot doit porter une clé d'idempotence distincte.",
       );
     }
 
+    // Vérifier tout le lot avant la première écriture. Les clés permettent
+    // de reprendre les dépôts déjà confirmés si la base devient indisponible.
+    const school = await this.findSchoolBySlug(slug);
+    const ecoleId = new Types.ObjectId(school._id.toString());
+    if (compte.ecoleId && compte.ecoleId !== ecoleId.toString()) {
+      throw new BadRequestException(
+        'Établissement différent de celui du compte.',
+      );
+    }
+    const campagne = await this.assertCampagneOuverte(ecoleId);
+    this.assertTypeOuvert(campagne, 'INSCRIPTION');
+    for (const enfant of dto.dossiers) {
+      this.assertNiveauOuvert(campagne, enfant.niveauDemande);
+      DossiersService.assertParentsRenseignes(enfant);
+    }
+
     const groupeFratrieId = `FRT-${new Types.ObjectId().toHexString()}`;
 
-    const resultats = [];
+    const resultats: Awaited<ReturnType<DossiersService['deposer']>>[] = [];
     for (const enfantDto of dto.dossiers) {
-      const reponse = await this.deposer(slug, enfantDto, compte);
-      resultats.push(reponse);
+      try {
+        resultats.push(await this.deposer(slug, enfantDto, compte));
+      } catch (cause) {
+        if (!resultats.length) throw cause;
+        throw new ConflictException({
+          message: `Envoi interrompu au dossier n° ${resultats.length + 1}. Dossiers confirmés : ${resultats.length}. Vérifiez le suivi puis reprenez ce même formulaire sans le recharger pour terminer les dépôts et envoyer les pièces.`,
+          confirmes: resultats.map((r) => r.numeroDossier),
+        });
+      }
     }
 
     // Rattacher le groupe fratrie sur tous les dossiers créés.

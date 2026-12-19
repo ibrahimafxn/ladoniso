@@ -844,4 +844,19 @@ describe('DossiersComponent', () => {
       'REINSCRIPTION',
     );
   });
+  it('ignore une erreur tardive de la campagne précédente', () => {
+    const { comp } = creer();
+    const ancienne = new Subject<never>();
+    const actuelle = new Subject<never>();
+    api.lister.mockReturnValueOnce(ancienne).mockReturnValueOnce(actuelle);
+    comp.charger();
+    comp.charger();
+    toast.error.mockClear();
+    ancienne.error(new Error('ancienne'));
+    expect(comp.chargement()).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+    actuelle.error(new Error('actuelle'));
+    expect(comp.chargement()).toBe(false);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
 });

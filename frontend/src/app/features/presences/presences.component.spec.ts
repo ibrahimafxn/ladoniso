@@ -672,4 +672,14 @@ describe('PresencesComponent', () => {
     component.onSessionPointerCancel();
     expect(component.sessionSwipePreview()).toBe(0);
   });
+  it('distingue la mise en file de la confirmation serveur', async () => {
+    presencesApi.saveBulk.mockReturnValueOnce(of({ queued: true }));
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const comp = fixture.componentInstance;
+    await comp.submitPresences();
+    expect(comp.enAttente()).toBe(true);
+    expect(comp.success()).toBeNull();
+    expect(comp.loading()).toBe(false);
+  });
 });

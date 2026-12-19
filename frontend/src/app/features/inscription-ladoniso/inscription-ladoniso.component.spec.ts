@@ -2,7 +2,7 @@ import { FamilleApiService } from '../../core/services/famille-api.service';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { InscriptionLadonisoComponent } from './inscription-ladoniso.component';
 import { InscriptionsPubliquesApiService } from '../../core/services/inscriptions-publiques-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -1198,5 +1198,22 @@ describe('InscriptionLadonisoComponent', () => {
     remplirDossierComplet(component, 'PS', '2023-04-12');
     component.submit();
     expect(api.submitReinscription).not.toHaveBeenCalled();
+  });
+  it('libère le formulaire après un délai dépassé sans répéter la demande', () => {
+    jest.useFakeTimers();
+    try {
+      const comp = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      api.submit.mockReturnValueOnce(NEVER);
+      comp.submit();
+      comp.submit();
+      expect(comp.loading()).toBe(true);
+      jest.advanceTimersByTime(45001);
+      expect(comp.loading()).toBe(false);
+      expect(comp.error()).toContain('à vérifier');
+      expect(api.submit).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

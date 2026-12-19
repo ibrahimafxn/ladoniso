@@ -1,3 +1,4 @@
+import { finalize, timeout, TimeoutError } from 'rxjs';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -799,10 +800,13 @@ export class InscriptionLadonisoComponent {
     const etat = (valeur: 'envoi' | 'recu' | 'erreur') =>
       this.envoisPreuves.update((liste) => ({ ...liste, [dossier.numeroDossier]: valeur }));
     etat('envoi');
-    this.dossiersApi.uploaderJustificatifVersement(dossier.id, fichier).subscribe({
-      next: () => etat('recu'),
-      error: () => etat('erreur'),
-    });
+    this.dossiersApi
+      .uploaderJustificatifVersement(dossier.id, fichier)
+      .pipe(timeout(90000))
+      .subscribe({
+        next: () => etat('recu'),
+        error: () => etat('erreur'),
+      });
   }
 
   retirerPieceIdentite(): void {
@@ -810,6 +814,15 @@ export class InscriptionLadonisoComponent {
     this.pieceIdentiteNom.set(null);
     this.pieceIdentiteEnvoyee.set(null);
     this.pieceIdentiteErreur.set(null);
+  }
+
+  private messageDepot(erreur: unknown, defaut: string): string {
+    const reponse = erreur as { status?: number; error?: { message?: unknown } };
+    if (erreur instanceof TimeoutError || reponse?.status === 0 || (reponse?.status ?? 0) >= 500) {
+      return 'Enregistrement à vérifier. Consultez le suivi avant de réessayer depuis ce formulaire, sans recharger la page.';
+    }
+    const message = reponse?.error?.message;
+    return typeof message === 'string' ? message : defaut;
   }
 
   submit(): void {
@@ -852,6 +865,10 @@ export class InscriptionLadonisoComponent {
           idempotencyKey: this.idempotencyFratrieKey,
           dossiers: payloads,
         })
+        .pipe(
+          timeout(45000),
+          finalize(() => this.loading.set(false)),
+        )
         .subscribe({
           next: (reponse) => {
             this.inscriptionsConfirmees.set(
@@ -869,7 +886,6 @@ export class InscriptionLadonisoComponent {
               `${reponse.dossiers.length} dossiers ont bien été transmis à l’école.`,
             );
             this.submitted.set(true);
-            this.loading.set(false);
 
             reponse.dossiers.forEach((dossier, index) => {
               const brouillon = brouillons[index];
@@ -890,10 +906,11 @@ export class InscriptionLadonisoComponent {
           },
           error: (reponse: { error?: { message?: string } }) => {
             this.error.set(
-              reponse?.error?.message ??
+              this.messageDepot(
+                reponse,
                 "Les dossiers n'ont pas pu être envoyés. Vérifiez les champs puis réessayez.",
+              ),
             );
-            this.loading.set(false);
           },
         });
       return;
@@ -907,33 +924,39 @@ export class InscriptionLadonisoComponent {
           ? this.api.submitConnecte(this.slug, payload)
           : this.api.submit(this.slug, payload);
 
-    envoi.subscribe({
-      next: (res) => {
-        this.numeroDossier.set(res.numeroDossier);
-        this.confirmation.set(res.message);
-        this.inscriptionsConfirmees.set([
-          {
-            prenom: brouillons[0].form.enfant.prenom,
-            nom: brouillons[0].form.enfant.nom,
-            niveau: brouillons[0].form.niveauDemande,
-            numeroDossier: res.numeroDossier,
-            pieceNom: brouillons[0].pieceNom,
-            pieceEnvoyee: null,
-          },
-        ]);
-        this.submitted.set(true);
-        this.loading.set(false);
-        this.envoyerPreuve(res, brouillons[0].preuve);
-        this.envoyerPieceIdentite(res.numeroDossier);
-      },
-      error: (reponse: { error?: { message?: string } }) => {
-        this.error.set(
-          reponse?.error?.message ??
-            "Le dossier n'a pas pu être envoyé. Vérifiez les champs puis réessayez.",
-        );
-        this.loading.set(false);
-      },
-    });
+    envoi
+      .pipe(
+        timeout(45000),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: (res) => {
+          this.numeroDossier.set(res.numeroDossier);
+          this.confirmation.set(res.message);
+          this.inscriptionsConfirmees.set([
+            {
+              prenom: brouillons[0].form.enfant.prenom,
+              nom: brouillons[0].form.enfant.nom,
+              niveau: brouillons[0].form.niveauDemande,
+              numeroDossier: res.numeroDossier,
+              pieceNom: brouillons[0].pieceNom,
+              pieceEnvoyee: null,
+            },
+          ]);
+          this.submitted.set(true);
+
+          this.envoyerPreuve(res, brouillons[0].preuve);
+          this.envoyerPieceIdentite(res.numeroDossier);
+        },
+        error: (reponse: { error?: { message?: string } }) => {
+          this.error.set(
+            this.messageDepot(
+              reponse,
+              "Le dossier n'a pas pu être envoyé. Vérifiez les champs puis réessayez.",
+            ),
+          );
+        },
+      });
   }
 
   private envoyerPieceIdentite(
@@ -951,23 +974,27 @@ export class InscriptionLadonisoComponent {
     const notifier =
       options.onEtat ?? ((envoyee: boolean) => this.pieceIdentiteEnvoyee.set(envoyee));
 
-    this.api.suivi(this.slug, numeroDossier, dateNaissance).subscribe({
-      next: (suivi) => {
-        const acte = (suivi.pieces ?? []).find((piece) => piece.code === 'EXTRAIT_NAISSANCE');
-        if (!acte) {
-          notifier(false);
-          return;
-        }
+    this.api
+      .suivi(this.slug, numeroDossier, dateNaissance)
+      .pipe(timeout(30000))
+      .subscribe({
+        next: (suivi) => {
+          const acte = (suivi.pieces ?? []).find((piece) => piece.code === 'EXTRAIT_NAISSANCE');
+          if (!acte) {
+            notifier(false);
+            return;
+          }
 
-        this.api
-          .deposerPiece(this.slug, acte.id, { numeroDossier, dateNaissance }, fichier)
-          .subscribe({
-            next: () => notifier(true),
-            error: () => notifier(false),
-          });
-      },
-      error: () => notifier(false),
-    });
+          this.api
+            .deposerPiece(this.slug, acte.id, { numeroDossier, dateNaissance }, fichier)
+            .pipe(timeout(90000))
+            .subscribe({
+              next: () => notifier(true),
+              error: () => notifier(false),
+            });
+        },
+        error: () => notifier(false),
+      });
   }
 
   private crecheParDefaut(): NonNullable<FormModel['creche']> {

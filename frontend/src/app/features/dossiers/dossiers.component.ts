@@ -480,6 +480,7 @@ export class DossiersComponent {
           this.chargement.set(false);
         },
         error: (e: { error?: { message?: string } }) => {
+          if (request !== this.listRequest) return;
           this.toast.error(messageErreurApi(e, 'Impossible de charger les dossiers.'));
           this.chargement.set(false);
         },

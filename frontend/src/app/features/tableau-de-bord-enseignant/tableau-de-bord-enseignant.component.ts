@@ -1,8 +1,8 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { catchError, of, finalize } from 'rxjs';
+import { forkJoin, Observable, timeout } from 'rxjs';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -108,20 +108,55 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     () => this.mesEleves().find((e) => e._id === this.quickEleveId()) ?? null,
   );
 
+  readonly erreurs = signal<string[]>([]);
+  readonly enCours = signal<string[]>([]);
+
+  disponible(bloc: string): boolean {
+    return !this.enCours().includes(bloc) && !this.erreurs().includes(bloc);
+  }
+
+  private lire<T>(bloc: string, source: Observable<T>, appliquer: (valeur: T) => void): void {
+    this.enCours.update((liste) => [...liste, bloc]);
+    source
+      .pipe(
+        timeout(30000),
+        finalize(() => {
+          this.enCours.update((liste) => liste.filter((item) => item !== bloc));
+          if (bloc === 'Classes et élèves') this.loading.set(false);
+        }),
+      )
+      .subscribe({
+        next: appliquer,
+        error: () => this.erreurs.update((liste) => [...liste, bloc]),
+      });
+  }
+
   ngOnInit(): void {
     this.anneeActive.resolve().subscribe((code) => this.quickPeriode.set(code));
+    this.chargerTableau();
+  }
 
+  chargerTableau(): void {
+    if (this.enCours().length) return;
+    this.loading.set(true);
+    this.erreurs.set([]);
     const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
-
-    forkJoin({
-      sections: this.sectionsApi.getByEcole(this.ecoleId),
-      eleves: this.elevesApi.getEleves(this.ecoleId),
-      evenements: this.agendaApi
-        .getByEcole(this.ecoleId, this.today, in30)
-        .pipe(catchError(() => of([]))),
-      competences: this.referentielApi.getAll(this.ecoleId).pipe(catchError(() => of([]))),
-    }).subscribe({
-      next: ({ sections, eleves, evenements, competences }) => {
+    this.lire('Agenda', this.agendaApi.getByEcole(this.ecoleId, this.today, in30), (events) =>
+      this.evenements.set(events.slice(0, 5)),
+    );
+    this.lire('Compétences', this.referentielApi.getAll(this.ecoleId), (items) =>
+      this.competencesDisponibles.set(items as CompetenceRef[]),
+    );
+    this.lire('Messages', this.messagesApi.countUnread(this.ecoleId), (r) =>
+      this.messagesNonLus.set(r.nonLus),
+    );
+    this.lire(
+      'Classes et élèves',
+      forkJoin({
+        sections: this.sectionsApi.getByEcole(this.ecoleId),
+        eleves: this.elevesApi.getEleves(this.ecoleId),
+      }),
+      ({ sections, eleves }) => {
         const mes = sections.filter((s) => s.enseignantId === this.userId);
         this.mesSections.set(mes);
 
@@ -130,56 +165,37 @@ export class TableauDeBordEnseignantComponent implements OnInit {
           (e) => e.actif && e.sectionId && mySectionIds.has(e.sectionId),
         );
         this.mesEleves.set(actifs);
-        this.evenements.set(evenements.slice(0, 5));
-        this.competencesDisponibles.set(competences as CompetenceRef[]);
 
-        if (actifs.length > 0) {
-          const myEleveIds = new Set(actifs.map((e) => e._id));
-
-          this.presencesApi.getByDate(this.ecoleId, this.today).subscribe({
-            next: (records) => {
-              const myRec = records.filter((r) => myEleveIds.has(r.eleveId));
-              const present = myRec.filter(
-                (r) => r.statut === 'present' || r.statut === 'cantine',
-              ).length;
-              const absent = myRec.filter(
-                (r) => r.statut === 'absent' || r.statut === 'justifie',
-              ).length;
-              const nonSaisi = actifs.length - myRec.length;
-              this.presencesStats.set({ present, absent, nonSaisi, total: actifs.length });
-            },
-            error: () => {},
-          });
-
-          this.presencesApi.getAlertes(this.ecoleId).subscribe({
-            next: (rows) => {
-              const enriched = rows
-                .filter((r) => myEleveIds.has(r.eleveId))
-                .map((r) => {
-                  const eleve = actifs.find((e) => e._id === r.eleveId);
-                  return {
-                    eleveId: r.eleveId,
-                    prenom: eleve?.prenom ?? '—',
-                    nom: eleve?.nom ?? '',
-                    absences: r.absences,
-                  };
-                })
-                .sort((a, b) => b.absences - a.absences);
-              this.alertes.set(enriched);
-            },
-            error: () => {},
-          });
-        }
-
-        this.loading.set(false);
+        if (!actifs.length) return;
+        const myEleveIds = new Set(actifs.map((e) => e._id));
+        this.lire('Présences', this.presencesApi.getByDate(this.ecoleId, this.today), (records) => {
+          const myRec = records.filter((r) => myEleveIds.has(r.eleveId));
+          const present = myRec.filter(
+            (r) => r.statut === 'present' || r.statut === 'cantine',
+          ).length;
+          const absent = myRec.filter(
+            (r) => r.statut === 'absent' || r.statut === 'justifie',
+          ).length;
+          const nonSaisi = actifs.length - myRec.length;
+          this.presencesStats.set({ present, absent, nonSaisi, total: actifs.length });
+        });
+        this.lire('Alertes', this.presencesApi.getAlertes(this.ecoleId), (rows) => {
+          const enriched = rows
+            .filter((r) => myEleveIds.has(r.eleveId))
+            .map((r) => {
+              const eleve = actifs.find((e) => e._id === r.eleveId);
+              return {
+                eleveId: r.eleveId,
+                prenom: eleve?.prenom ?? '—',
+                nom: eleve?.nom ?? '',
+                absences: r.absences,
+              };
+            })
+            .sort((a, b) => b.absences - a.absences);
+          this.alertes.set(enriched);
+        });
       },
-      error: () => this.loading.set(false),
-    });
-
-    this.messagesApi.countUnread(this.ecoleId).subscribe({
-      next: (r) => this.messagesNonLus.set(r.nonLus),
-      error: () => {},
-    });
+    );
   }
 
   async saveQuickAcquis(): Promise<void> {

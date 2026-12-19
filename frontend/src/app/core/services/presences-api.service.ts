@@ -100,7 +100,7 @@ export class PresencesApiService {
   }
 
   saveBulk(dto: BulkPresenceDto) {
-    return this.http.post<void>(`${this.base}/bulk`, dto);
+    return this.http.post<void | { queued: true }>(`${this.base}/bulk`, dto);
   }
 
   declarerAbsenceJustifiee(formData: FormData, eleveNom?: string) {

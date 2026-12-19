@@ -1809,3 +1809,24 @@ describe('DossiersService — correction de la fiche', () => {
     ).rejects.toThrow(NotFoundException);
   });
 });
+
+describe('DossiersService — fratrie', () => {
+  it('valide aussi le deuxième enfant avant la première écriture', async () => {
+    const service = makeService();
+    const depot = jest.spyOn(service, 'deposer');
+    await expect(
+      service.deposerFratrie(
+        'ladoniso',
+        {
+          idempotencyKey: 'lot-test-00000001',
+          dossiers: [
+            dossierPS({ idempotencyKey: 'enfant-test-000001' }),
+            dossierPS({ idempotencyKey: 'enfant-test-000002', parents: {} }),
+          ],
+        },
+        { userId: String(new Types.ObjectId()) },
+      ),
+    ).rejects.toThrow(/mère/);
+    expect(depot).not.toHaveBeenCalled();
+  });
+});
