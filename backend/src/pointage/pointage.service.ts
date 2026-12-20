@@ -1,3 +1,4 @@
+import { linkedParents } from '../eleves/student-scope';
 import {
   ForbiddenException,
   BadRequestException,
@@ -124,7 +125,7 @@ export class PointageService {
         _id: studentId,
         ecoleId: schoolId,
         actif: true,
-      })
+      }, '_id sectionId prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
@@ -186,7 +187,7 @@ export class PointageService {
         _id: studentId,
         ecoleId: schoolId,
         actif: true,
-      })
+      }, '_id sectionId prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
@@ -345,13 +346,14 @@ export class PointageService {
       prenom: string;
       nom: string;
       parentIds?: Types.ObjectId[];
+      parentIdsRevoques?: Types.ObjectId[];
     },
     date: string,
     type: NotificationBusinessEventType,
     action: 'arrivee' | 'depart',
     message: string,
   ) {
-    const parentIds = (eleve.parentIds ?? []).map((parentId) =>
+    const parentIds = linkedParents(eleve).map((parentId) =>
       parentId.toString(),
     );
     if (parentIds.length === 0) return;

@@ -1091,8 +1091,16 @@ describe('PresencesService', () => {
         2026,
         3,
         PARENT_ID.toHexString(),
+        ECOLE_ID,
       );
       expect(result).toHaveLength(1);
+      expect(eleveModel.findOne).toHaveBeenCalledWith(expect.objectContaining({
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        parentIdsRevoques: { $ne: PARENT_ID },
+      }));
+      await expect(service.findByEleveMonth(ELEVE_ID, 2026, 3, PARENT_ID.toHexString()))
+        .rejects.toThrow(ForbiddenException);
+      expect(presenceModel.find).toHaveBeenCalledTimes(1);
     });
 
     it("lève ForbiddenException si l'enfant n'appartient pas au parent", async () => {
@@ -1116,6 +1124,7 @@ describe('PresencesService', () => {
           new Date('2026-03-01'),
           new Date('2026-03-31'),
           PARENT_ID.toHexString(),
+          ECOLE_ID,
         ),
       ).rejects.toThrow(ForbiddenException);
     });

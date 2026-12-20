@@ -1,4 +1,4 @@
-import { STUDENT_SCOPE_FIELDS } from './student-scope';
+import { parentLinkFilter, STUDENT_SCOPE_FIELDS } from './student-scope';
 import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import {
   Injectable,
@@ -135,7 +135,7 @@ export class ElevesService {
 
     // PARENT ne voit que ses propres enfants
     if (user.roles.includes(Role.PARENT)) {
-      filter.parentIds = new Types.ObjectId(user.userId);
+      Object.assign(filter, parentLinkFilter(new Types.ObjectId(user.userId)));
     }
 
     // ENSEIGNANT / ATSEM : limité aux élèves de ses sections
@@ -267,7 +267,7 @@ export class ElevesService {
     const existing = await this.eleveModel
       .findById(id)
       .select(
-        STUDENT_SCOPE_FIELDS + ' parentIdsRevoques responsablesLegaux personnesAutorisees contactsUrgence creche autorisations __v',
+        STUDENT_SCOPE_FIELDS + ' responsablesLegaux personnesAutorisees contactsUrgence creche autorisations __v',
       )
       .lean()
       .exec();

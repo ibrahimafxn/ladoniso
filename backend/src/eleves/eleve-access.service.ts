@@ -14,6 +14,7 @@ export interface EleveScopeFields {
   ecoleId: Types.ObjectId;
   sectionId?: Types.ObjectId | null;
   actif?: boolean;
+  parentIdsRevoques?: Types.ObjectId[];
   parentIds?: Types.ObjectId[];
 }
 

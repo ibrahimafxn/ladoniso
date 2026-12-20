@@ -1,3 +1,4 @@
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import {
   Injectable,
   Logger,
@@ -112,7 +113,7 @@ export class GalerieService {
           .find({
             ecoleId: new Types.ObjectId(ecoleId),
             actif: true,
-            parentIds: new Types.ObjectId(userId),
+            ...parentLinkFilter(new Types.ObjectId(userId)),
           })
           .select('_id sectionId')
           .lean()
@@ -490,14 +491,14 @@ export class GalerieService {
 
     const eleves = await this.eleveModel
       .find(filter)
-      .select('parentIds')
+      .select('parentIds parentIdsRevoques')
       .lean()
       .exec();
 
     return [
       ...new Set(
         eleves.flatMap((eleve) =>
-          (eleve.parentIds ?? []).map((id) => id.toString()),
+          linkedParents(eleve).map((id) => id.toString()),
         ),
       ),
     ];
@@ -532,7 +533,7 @@ export class GalerieService {
         .find({
           ecoleId: new Types.ObjectId(ecoleId),
           actif: true,
-          parentIds: new Types.ObjectId(user.userId),
+          ...parentLinkFilter(new Types.ObjectId(user.userId)),
         })
         .select('_id sectionId')
         .lean()

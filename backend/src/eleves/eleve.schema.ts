@@ -448,6 +448,8 @@ export class Eleve {
 export const EleveSchema = SchemaFactory.createForClass(Eleve);
 
 // Index composites pour performance + isolation multi-tenant
+// Listes familiales et classes des enfants. Seul parentIds est multivalué dans cet index.
+EleveSchema.index({ ecoleId: 1, parentIds: 1, actif: 1 });
 EleveSchema.index({ ecoleId: 1, actif: 1 });
 EleveSchema.index({ actif: 1, ecoleId: 1 });
 EleveSchema.index({ ecoleId: 1, sectionId: 1 });

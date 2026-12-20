@@ -1,3 +1,4 @@
+import { parentLinkFilter } from '../eleves/student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -90,7 +91,7 @@ export class SectionsService {
       const enfants = await this.eleveModel
         .find({
           ecoleId: schoolId,
-          parentIds: new Types.ObjectId(parentId),
+          ...parentLinkFilter(new Types.ObjectId(parentId)),
           actif: true,
           sectionId: { $exists: true, $ne: null },
         })

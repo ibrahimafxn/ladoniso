@@ -78,6 +78,15 @@ describe('EleveAccessService — cloisonnement par élève', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
+  it('fait primer la révocation sur un ancien rattachement encore présent', async () => {
+    const service = buildService({ ...eleveEcoleA, parentIdsRevoques: [PARENT_A] });
+    await expect(service.assertCanAccessEleve(
+      new Types.ObjectId().toString(),
+      { userId: PARENT_A.toString(), roles: [Role.PARENT] },
+      ECOLE_A.toString(),
+    )).rejects.toThrow(ForbiddenException);
+  });
+
   it('AUTORISE un PARENT sur son propre enfant', async () => {
     const service = buildService(eleveEcoleA);
 

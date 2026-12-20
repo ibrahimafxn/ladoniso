@@ -1,9 +1,23 @@
+import type { Types } from 'mongoose';
 import { ForbiddenException } from '@nestjs/common';
 import type { EleveScopeFields, ScopedCaller } from './eleve-access.service';
 import type { SectionAccessService } from '../sections/section-access.service';
 
 // Projection commune aux contrôles sur le dossier et les modules pédagogiques.
-export const STUDENT_SCOPE_FIELDS = 'ecoleId sectionId actif parentIds';
+export const STUDENT_SCOPE_FIELDS = 'ecoleId sectionId actif parentIds parentIdsRevoques';
+
+/** Une révocation explicite prévaut même sur un rattachement ancien. */
+export function parentLinkFilter(id: Types.ObjectId) {
+  return { parentIds: id, parentIdsRevoques: { $ne: id } };
+}
+
+export function linkedParents<T>(student: {
+  parentIds?: T[];
+  parentIdsRevoques?: unknown[];
+}): T[] {
+  const revoked = new Set((student.parentIdsRevoques ?? []).map(String));
+  return (student.parentIds ?? []).filter((id) => id != null && !revoked.has(String(id)));
+}
 
 /** Vérifie un dossier déjà chargé et borne les lectures pédagogiques à sa classe. */
 export async function checkStudentScope(
@@ -18,7 +32,8 @@ export async function checkStudentScope(
     throw new ForbiddenException('Accès refusé : école non autorisée');
   }
   if (caller.roles.includes('PARENT') &&
-      !student.parentIds?.some((id) => id.toString() === caller.userId)) {
+      (student.parentIdsRevoques?.some((id) => id.toString() === caller.userId) ||
+       !student.parentIds?.some((id) => id.toString() === caller.userId))) {
     throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
   }
   const ids = await access.getSectionIdsForUser(

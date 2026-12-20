@@ -1,3 +1,4 @@
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -162,10 +163,12 @@ export class PresencesService {
     const eleveIds = [...new Set(dto.presences.map((p) => p.eleveId))];
     const eleves = await this.eleveModel
       .find({ _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) } })
-      .select('_id ecoleId sectionId prenom nom parentIds')
+      .select('_id ecoleId sectionId prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
-    const eleveMap = new Map(eleves.map((e) => [e._id.toString(), e]));
+    const eleveMap = new Map(eleves.map((e) => [
+      e._id.toString(), { ...e, parentIds: linkedParents(e) },
+    ] as const));
 
     // Chaque élève doit exister et appartenir à l'école du token (anti cross-tenant).
     for (const id of eleveIds) {
@@ -330,10 +333,10 @@ export class PresencesService {
       .findOne({
         _id: eleveObjectId,
         ecoleId: ecoleObjectId,
-        parentIds: parentObjectId,
+        ...parentLinkFilter(parentObjectId),
         actif: true,
       })
-      .select('_id prenom nom parentIds')
+      .select('_id prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
     if (!eleve) {
@@ -487,7 +490,7 @@ export class PresencesService {
         _id: demande.eleveId,
         ecoleId: ecoleObjectId,
       })
-      .select('_id prenom nom parentIds')
+      .select('_id prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
@@ -581,7 +584,7 @@ export class PresencesService {
         _id: demande.eleveId,
         ecoleId: ecoleObjectId,
       })
-      .select('_id prenom nom parentIds')
+      .select('_id prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
@@ -777,7 +780,7 @@ export class PresencesService {
       const enfants = await this.eleveModel
         .find({
           ecoleId: new Types.ObjectId(ecoleId),
-          parentIds: new Types.ObjectId(user.userId),
+          ...parentLinkFilter(new Types.ObjectId(user.userId)),
         })
         .select('_id')
         .lean()
@@ -929,25 +932,20 @@ export class PresencesService {
     parentId?: string,
     ecoleId?: string,
   ) {
-    const scopedEcoleId = ecoleId ? new Types.ObjectId(ecoleId) : undefined;
-    if (parentId) {
-      const eleveFilter: Record<string, unknown> = {
-        _id: new Types.ObjectId(eleveId),
-        parentIds: new Types.ObjectId(parentId),
-      };
-      if (scopedEcoleId) eleveFilter.ecoleId = scopedEcoleId;
-      const eleve = await this.eleveModel
-        .findOne(eleveFilter)
-        .select('_id')
-        .lean()
-        .exec();
-      if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
-    }
-    const filter: Record<string, unknown> = {
-      eleveId: new Types.ObjectId(eleveId),
+    if (!parentId || !ecoleId) throw new ForbiddenException('Contexte familial incomplet');
+    const school = this.toObjectId(ecoleId, 'École');
+    const child = this.toObjectId(eleveId, 'Élève');
+    const eleve = await this.eleveModel.findOne({
+      _id: child,
+      ecoleId: school,
+      ...parentLinkFilter(this.toObjectId(parentId, 'Parent')),
+    }).select('_id').lean().exec();
+    if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
+    const filter = {
+      ecoleId: school,
+      eleveId: child,
       date: { $gte: dateDebut, $lte: dateFin },
     };
-    if (scopedEcoleId) filter.ecoleId = scopedEcoleId;
     return this.presenceModel
       .find(filter)
       .select('date session statut enRetard note')
@@ -1110,7 +1108,7 @@ export class PresencesService {
       .findOne({
         _id: this.toObjectId(eleveId, 'Élève'),
         ecoleId: this.toObjectId(ecoleId, 'École'),
-        parentIds: this.toObjectId(parentId, 'Parent'),
+        ...parentLinkFilter(this.toObjectId(parentId, 'Parent')),
         actif: true,
       })
       .select('_id')
@@ -1399,11 +1397,11 @@ export class PresencesService {
   private async notifyParentsJustificationDecision(
     ecoleId: string,
     demandeId: string,
-    eleve: { parentIds?: unknown[]; prenom?: string; nom?: string },
+    eleve: { parentIdsRevoques?: unknown[]; parentIds?: unknown[]; prenom?: string; nom?: string },
     date: Date,
     accepted: boolean,
   ): Promise<void> {
-    const parentIds = (eleve.parentIds ?? [])
+    const parentIds = linkedParents(eleve)
       .map((id) => id?.toString())
       .filter((id): id is string => Boolean(id));
     if (parentIds.length === 0) return;

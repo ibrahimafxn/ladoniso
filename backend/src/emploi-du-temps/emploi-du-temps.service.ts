@@ -1,3 +1,4 @@
+import { parentLinkFilter } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   BadRequestException,
@@ -169,7 +170,7 @@ export class EmploiDuTempsService {
       .findOne({
         ecoleId: new Types.ObjectId(ecoleId),
         sectionId: new Types.ObjectId(sectionId),
-        parentIds: new Types.ObjectId(user.userId),
+        ...parentLinkFilter(new Types.ObjectId(user.userId)),
         actif: true,
       })
       .select('_id')

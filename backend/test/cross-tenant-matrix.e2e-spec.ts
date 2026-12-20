@@ -527,6 +527,35 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         });
     });
 
+    it('applique une révocation sans renouveler le jeton du parent', async () => {
+      const { Eleve } = require('./../src/eleves/eleve.schema');
+      const pupils = app.get<Model<{ _id: Types.ObjectId; ecoleId: Types.ObjectId; parentIdsRevoques: Types.ObjectId[] }>>(
+        getModelToken(Eleve.name),
+      );
+      const filter = { _id: eleveA, ecoleId: ecoleA };
+      const token = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const read = (url: string) => request(app.getHttpServer())
+        .get(url).set('Authorization', 'Bearer ' + token);
+      const summary = '/api/v1/parent/summary/' + eleveA.toHexString() + '?annee=2026&mois=5';
+      const presence = '/api/v1/presences/enfant/' + eleveA.toHexString() + '?annee=2026&mois=5';
+      await read(summary).expect(200);
+      await read(presence).expect(200);
+      try {
+        // Simulation d'un ancien rattachement subsistant malgré la révocation.
+        await pupils.updateOne(filter, { $addToSet: { parentIdsRevoques: parentA } }).exec();
+        await read(summary).expect(403);
+        await read(presence).expect(403);
+        const list = await read('/api/v1/eleves').expect(200);
+        expect(list.body).not.toContainEqual(expect.objectContaining({ _id: eleveA.toHexString() }));
+      } finally {
+        await pupils.updateOne(filter, { $pull: { parentIdsRevoques: parentA } }).exec();
+      }
+      await read(summary).expect(200);
+    });
+
     it('PARENT(A) ne peut PAS charger le résumé de l enfant B (403)', async () => {
       const t = tokenFor(['PARENT'], {
         userId: parentA.toHexString(),

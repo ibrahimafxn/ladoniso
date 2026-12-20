@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { ElevesService } from '../eleves/eleves.service';
 import { AcquisService } from '../acquis/acquis.service';
 import { FamilleService } from '../famille/famille.service';
@@ -345,6 +345,10 @@ export class ParentService {
     try {
       return await promise;
     } catch (error) {
+      // Ne pas présenter une suspension des droits comme une simple panne.
+      if (error instanceof HttpException && [401, 403].includes(error.getStatus())) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
         `Résumé parent partiel : ${label} indisponible (${message}).`,

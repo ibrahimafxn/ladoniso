@@ -118,6 +118,7 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
   });
 
   it("upsert l'heure d'arrivée", async () => {
+    const revoked = new Types.ObjectId();
     const eleveModel = {
       findOne: jest.fn().mockReturnValue(
         leanExec({
@@ -125,7 +126,8 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
           prenom: 'Aya',
           nom: 'Kouamé',
           sectionId: new Types.ObjectId(),
-          parentIds: [PARENT_ID],
+          parentIds: [PARENT_ID, revoked],
+          parentIdsRevoques: [revoked],
         }),
       ),
     };
@@ -147,7 +149,7 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
       _id: ELEVE_OID,
       ecoleId: new Types.ObjectId(ECOLE_ID),
       actif: true,
-    });
+    }, expect.stringContaining('parentIdsRevoques'));
     const [, update, opts] = pointageModel.findOneAndUpdate.mock.calls[0];
     expect(update.$set.arriveePar).toEqual(STAFF_USER.userId);
     expect(pointageModel.findOneAndUpdate.mock.calls[0][0]).toMatchObject({

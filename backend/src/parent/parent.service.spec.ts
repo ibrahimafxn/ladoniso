@@ -363,3 +363,13 @@ it('signale une lecture de présences indisponible dans le résumé', async () =
   );
   expect(result.indisponibles).toContain('présences');
 });
+
+it('interrompt le résumé et le bilan si les droits sont retirés pendant la lecture', async () => {
+  const { service, deps } = makeService();
+  deps.presencesService.findByEleveMonth.mockRejectedValueOnce(new ForbiddenException());
+  deps.presencesService.findByEleveRange.mockRejectedValueOnce(new ForbiddenException());
+  await expect(service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5))
+    .rejects.toThrow(ForbiddenException);
+  await expect(service.getBilanSemaine(ELEVE_ID, PARENT_ID, ECOLE_ID, '2026-05-04', '2026-05-10'))
+    .rejects.toThrow(ForbiddenException);
+});
