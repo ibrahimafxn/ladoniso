@@ -111,6 +111,7 @@ describe('ElevesService', () => {
         mockEcoleId,
       );
       expect(result[0].photoUrl).toBe('https://minio/signed-url');
+      expect(mockUploadService.getSignedUrl).toHaveBeenCalledWith('ecole/eleve/photo.jpg', 900);
     });
 
     it('filtre par parentIds pour PARENT', async () => {

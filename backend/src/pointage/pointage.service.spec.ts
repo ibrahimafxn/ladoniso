@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { PointageService } from './pointage.service';
 
@@ -70,13 +70,14 @@ describe('PointageService.getBySection', () => {
       eleveModel as never,
       makeNotificationRules() as never,
       makeSectionAccess() as never,
+      { find: () => ({ select: () => leanExec([{ eleveId: ELEVE_OID, session: 'matin' }]) }) } as never,
     );
-
     const res = await svc.getBySection(ECOLE_ID, SECTION_ID, '2026-06-03');
     expect(res).toHaveLength(1);
     expect(res[0]).toMatchObject({
       eleveId: ELEVE_ID,
       prenom: 'Aya',
+      absencesAVerifier: ['matin'],
       heureArrivee: '08:05',
     });
   });
@@ -148,6 +149,10 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
       actif: true,
     });
     const [, update, opts] = pointageModel.findOneAndUpdate.mock.calls[0];
+    expect(update.$set.arriveePar).toEqual(STAFF_USER.userId);
+    expect(pointageModel.findOneAndUpdate.mock.calls[0][0]).toMatchObject({
+      heureArrivee: null, heureDepart: null,
+    });
     expect(update.$set.heureArrivee).toMatch(/^\d{2}:\d{2}$/);
     expect(opts).toMatchObject({ upsert: true, returnDocument: 'after' });
     expect(notificationRules.dispatch).toHaveBeenCalledWith(
@@ -159,7 +164,24 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
     );
   });
 
-  it("upsert l'heure de départ", async () => {
+  it('refuse un départ sans arrivée et une arrivée en double sans notifier', async () => {
+    const notifications = makeNotificationRules();
+    const writes = jest.fn()
+      .mockReturnValueOnce({ exec: async () => null })
+      .mockReturnValueOnce({ exec: async () => { throw Object.assign(new Error(), { code: 11000 }); } });
+    const service = new PointageService(
+      { findOneAndUpdate: writes } as never,
+      { findOne: () => leanExec({ _id: ELEVE_OID, parentIds: [PARENT_ID] }) } as never,
+      notifications as never, makeSectionAccess() as never,
+    );
+    await expect(service.pointerDepart(ECOLE_ID, ELEVE_ID, '2026-06-03', STAFF_USER))
+      .rejects.toThrow(ConflictException);
+    await expect(service.pointerArrivee(ECOLE_ID, ELEVE_ID, '2026-06-03', STAFF_USER))
+      .rejects.toThrow(ConflictException);
+    expect(notifications.dispatch).not.toHaveBeenCalled();
+  });
+
+  it("enregistre l'heure de départ après une arrivée", async () => {
     const eleveModel = {
       findOne: jest.fn().mockReturnValue(
         leanExec({
@@ -186,6 +208,8 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
 
     await svc.pointerDepart(ECOLE_ID, ELEVE_ID, '2026-06-03', STAFF_USER);
     const [, update] = pointageModel.findOneAndUpdate.mock.calls[0];
+    expect(update.$set.departPar).toEqual(STAFF_USER.userId);
+    expect(pointageModel.findOneAndUpdate.mock.calls[0][2].upsert).toBe(false);
     expect(update.$set.heureDepart).toMatch(/^\d{2}:\d{2}$/);
     expect(notificationRules.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({

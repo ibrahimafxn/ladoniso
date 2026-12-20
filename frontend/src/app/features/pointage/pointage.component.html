@@ -239,6 +239,10 @@
             <!-- Nom -->
             <div class="pt-name">
               <strong>{{ e.prenom }} {{ e.nom }}</strong>
+              @for (session of e.absencesAVerifier ?? []; track session) {
+                <small class="pt-discrepancy">Entrée pointée · absence à vérifier
+                  ({{ session === 'matin' ? 'matin' : 'après-midi' }})</small>
+              }
               <span class="pt-genre-chip">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
             </div>
 

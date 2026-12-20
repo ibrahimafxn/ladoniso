@@ -126,7 +126,11 @@ export class PointageComponent implements OnInit, OnDestroy {
         this.saving.delete(eleveId + 'A');
         this.load();
       },
-      error: () => this.saving.delete(eleveId + 'A'),
+      error: (err) => {
+        this.saving.delete(eleveId + 'A');
+        this.error.set(err.status === 409 ? err.error?.message ?? 'Pointage à vérifier.'
+          : 'Pointage non enregistré. Vérifiez la connexion et réessayez.');
+      },
     });
   }
 
@@ -138,7 +142,11 @@ export class PointageComponent implements OnInit, OnDestroy {
         this.saving.delete(eleveId + 'D');
         this.load();
       },
-      error: () => this.saving.delete(eleveId + 'D'),
+      error: (err) => {
+        this.saving.delete(eleveId + 'D');
+        this.error.set(err.status === 409 ? err.error?.message ?? 'Pointage à vérifier.'
+          : 'Pointage non enregistré. Vérifiez la connexion et réessayez.');
+      },
     });
   }
 

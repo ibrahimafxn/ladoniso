@@ -126,6 +126,7 @@ export class Section {
 }
 
 export const SectionSchema = SchemaFactory.createForClass(Section);
+SectionSchema.index({ ecoleId: 1, enseignantId: 1, anneeScol: 1, active: 1 });
 SectionSchema.index({ ecoleId: 1, anneeScol: 1 });
 SectionSchema.index({ ecoleId: 1, anneeScol: 1, active: 1 });
 SectionSchema.index({ ecoleId: 1, nom: 1, anneeScol: 1 }, { unique: true });

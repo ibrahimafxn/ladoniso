@@ -1,10 +1,12 @@
 import {
   ForbiddenException,
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Presence, PresenceDocument, StatutPresence } from '../presences/presence.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Pointage, PointageDocument } from './pointage.schema';
@@ -30,6 +32,7 @@ export class PointageService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private readonly notificationRules: NotificationRulesService,
     private readonly sectionAccess: SectionAccessService,
+    @InjectModel(Presence.name) private readonly presences?: Model<PresenceDocument>,
   ) {}
 
   async getBySection(
@@ -46,6 +49,9 @@ export class PointageService {
       return [];
     }
 
+    if (sectionId && allowedSectionIds && !allowedSectionIds.includes(sectionId)) {
+      throw new ForbiddenException('Classe non attribuée');
+    }
     const schoolId = ecoleObjectId(ecoleId);
     const filter: Record<string, unknown> = {
       ecoleId: schoolId,
@@ -73,6 +79,21 @@ export class PointageService {
       .lean()
       .exec();
 
+    // L'appel et le passage au portail restent deux observations distinctes.
+    const onSite = pointages.filter((p) => p.heureArrivee && !p.heureDepart);
+    const sessions = new Map<string, string[]>();
+    if (onSite.length && this.presences) {
+      const absences = await this.presences.find({
+        ecoleId: schoolId,
+        date: new Date(date),
+        statut: StatutPresence.ABSENT,
+        eleveId: { $in: onSite.map((p) => p.eleveId) },
+      }).select('eleveId session').lean().exec();
+      for (const item of absences) {
+        const key = item.eleveId.toString();
+        sessions.set(key, [...(sessions.get(key) ?? []), item.session]);
+      }
+    }
     const map = new Map(pointages.map((p) => [p.eleveId.toString(), p]));
 
     return eleves.map((e) => ({
@@ -80,7 +101,8 @@ export class PointageService {
       prenom: e.prenom,
       nom: e.nom,
       genre: e.genre,
-      photoMinioPath: e.photoMinioPath ?? null,
+      photoMinioPath: null,
+      absencesAVerifier: sessions.get(e._id.toString()) ?? [],
       heureArrivee: map.get(e._id.toString())?.heureArrivee ?? null,
       heureDepart: map.get(e._id.toString())?.heureDepart ?? null,
     }));
@@ -114,10 +136,13 @@ export class PointageService {
           ecoleId: schoolId,
           eleveId: studentId,
           date,
+          heureArrivee: null,
+          heureDepart: null,
         },
         {
           $set: {
             heureArrivee: eventAt.toISOString().slice(11, 16),
+            arriveePar: user.userId,
             arriveeSaisieLe: eventAt,
             arriveeRecueLe: receivedAt,
             sectionId: eleve.sectionId ?? null,
@@ -125,7 +150,13 @@ export class PointageService {
         },
         { upsert: true, returnDocument: 'after', lean: true },
       )
-      .exec();
+      .exec()
+      .catch((error: unknown) => {
+        if ((error as { code?: number })?.code === 11000) {
+          throw new ConflictException('Arrivée déjà enregistrée. Actualisez le pointage.');
+        }
+        throw error;
+      });
     await this.notifyPointageParents(
       ecoleId,
       eleve,
@@ -167,18 +198,28 @@ export class PointageService {
           ecoleId: schoolId,
           eleveId: studentId,
           date,
+          heureArrivee: { $ne: null },
+          heureDepart: null,
+          $or: [
+            { arriveeSaisieLe: { $lte: eventAt } },
+            { arriveeSaisieLe: null, heureArrivee: { $lte: eventAt.toISOString().slice(11, 16) } },
+          ],
         },
         {
           $set: {
             heureDepart: eventAt.toISOString().slice(11, 16),
+            departPar: user.userId,
             departSaisieLe: eventAt,
             departRecueLe: receivedAt,
             sectionId: eleve.sectionId ?? null,
           },
         },
-        { upsert: true, returnDocument: 'after', lean: true },
+        { upsert: false, returnDocument: 'after', lean: true },
       )
       .exec();
+    if (!pointage) {
+      throw new ConflictException('Vérifiez l’arrivée, l’ordre des horaires et les départs déjà enregistrés.');
+    }
     await this.notifyPointageParents(
       ecoleId,
       eleve,

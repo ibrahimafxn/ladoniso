@@ -203,6 +203,7 @@ export class PresencesService {
     const ops = dto.presences.map((p) => ({
       updateOne: {
         filter: {
+          ecoleId,
           eleveId: new Types.ObjectId(p.eleveId),
           date,
           session: p.session ?? session,

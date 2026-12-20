@@ -4,6 +4,7 @@ import { HttpClient, HttpParams, HttpContext } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface PointageEntry {
+  absencesAVerifier?: string[];
   eleveId: string;
   prenom: string;
   nom: string;

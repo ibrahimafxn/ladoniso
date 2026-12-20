@@ -24,6 +24,8 @@ interface RequestUser {
   roles: string[];
 }
 
+const PHOTO_URL_TTL_SECONDS = 15 * 60;
+
 @Injectable()
 export class ElevesService {
   constructor(
@@ -508,7 +510,7 @@ export class ElevesService {
     eleve.photoMinioPath = objectPath;
     await eleve.save();
 
-    const photoUrl = await this.uploadService.getSignedUrl(objectPath);
+    const photoUrl = await this.uploadService.getSignedUrl(objectPath, PHOTO_URL_TTL_SECONDS);
     const plain =
       typeof (eleve as any).toObject === 'function'
         ? (eleve as any).toObject()
@@ -546,7 +548,7 @@ export class ElevesService {
       (eleve.personnesAutorisees ?? []).map(async (p) => ({
         ...p,
         photoUrl: p.photoMinioPath
-          ? await this.uploadService.getSignedUrl(p.photoMinioPath)
+          ? await this.uploadService.getSignedUrl(p.photoMinioPath, PHOTO_URL_TTL_SECONDS)
           : null,
       })),
     );
@@ -657,7 +659,7 @@ export class ElevesService {
     eleve.personnesAutorisees[idx].photoMinioPath = objectPath;
     await eleve.save();
 
-    const photoUrl = await this.uploadService.getSignedUrl(objectPath);
+    const photoUrl = await this.uploadService.getSignedUrl(objectPath, PHOTO_URL_TTL_SECONDS);
     const p = eleve.personnesAutorisees[idx] as unknown as Record<
       string,
       unknown
@@ -674,7 +676,7 @@ export class ElevesService {
       eleves.map(async (e) => {
         const eleve = e as EleveDocument;
         const photoUrl = eleve.photoMinioPath
-          ? await this.uploadService.getSignedUrl(eleve.photoMinioPath)
+          ? await this.uploadService.getSignedUrl(eleve.photoMinioPath, PHOTO_URL_TTL_SECONDS)
           : null;
         return { ...eleve, photoUrl };
       }),

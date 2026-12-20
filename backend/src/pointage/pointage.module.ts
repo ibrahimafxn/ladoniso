@@ -1,3 +1,4 @@
+import { Presence, PresenceSchema } from '../presences/presence.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PointageController } from './pointage.controller';
@@ -10,6 +11,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: Presence.name, schema: PresenceSchema },
       { name: Pointage.name, schema: PointageSchema },
       { name: Eleve.name, schema: EleveSchema },
     ]),

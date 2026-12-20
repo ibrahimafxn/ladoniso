@@ -1122,3 +1122,17 @@
     height: 36px;
   }
 }
+
+.pt-discrepancy {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: .35rem;
+  padding: .3rem .5rem;
+  border-radius: .4rem;
+  color: #713708;
+  background: #fff0c2;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
