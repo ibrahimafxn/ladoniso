@@ -242,18 +242,17 @@ export class PointageService {
   ) {
     if (currentRosterOnly && !sectionIds?.length) return [];
     const schoolId = ecoleObjectId(ecoleId);
-    const filter: Record<string, unknown> = {
+    const sectionObjectIds: Types.ObjectId[] = (sectionIds ?? []).map(
+      (id) => new Types.ObjectId(id),
+    );
+    const filter = {
       ecoleId: schoolId,
       date: { $gte: dateDebut, $lte: dateFin },
+      ...(sectionIds != null ? { sectionId: { $in: sectionObjectIds } } : {}),
     };
     // sectionIds === null/undefined → aucune restriction (staff non-enseignant)
     // sectionIds === []            → enseignant sans section → aucun résultat
-    if (sectionIds !== undefined && sectionIds !== null) {
-      if (sectionIds.length === 0) return [];
-      filter.sectionId = {
-        $in: sectionIds.map((id) => new Types.ObjectId(id)),
-      };
-    }
+    if (sectionIds != null && !sectionObjectIds.length) return [];
 
     const pointages = await this.pointageModel
       .find(filter)
@@ -269,7 +268,7 @@ export class PointageService {
         _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) },
         ecoleId: schoolId,
         // La classe du pointage ne suffit pas après une mutation de l'élève.
-        ...(currentRosterOnly ? { actif: true, sectionId: filter.sectionId } : {}),
+        ...(currentRosterOnly ? { actif: true, sectionId: { $in: sectionObjectIds } } : {}),
       })
       .select('prenom nom genre')
       .lean()
