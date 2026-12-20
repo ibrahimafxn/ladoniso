@@ -1,0 +1,60 @@
+name: Validation DONISÔ
+on:
+  push:
+    branches: [fix/doniso-parcours-demonstration]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: doniso-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Tests unitaires
+        run: npm test -- --runInBand
+        env:
+          CI: 'true'
+          NODE_ENV: test
+          MONGO_URI: mongodb://127.0.0.1:1/doniso-test-uninitialized
+          REDIS_ENABLED: "false"
+          SMS_ENABLED: "false"
+          JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
+          ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+          VAULT_ADDR: http://localhost:8200
+          VAULT_TOKEN: ci-test-token
+          MINIO_ENDPOINT: localhost
+          MINIO_PORT: "9000"
+          MINIO_USE_SSL: "false"
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: ci-test-secret
+          MINIO_BUCKET_PHOTOS: ent-photos-test
+      - name: Isolation multi-écoles
+        if: matrix.project == 'backend'
+        run: npm run test:e2e:isolation
+        env:
+          NODE_ENV: test
+          MONGO_URI: mongodb://127.0.0.1:1/doniso-test-uninitialized
+          REDIS_ENABLED: "false"
+          SMS_ENABLED: "false"
+          JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
+          ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
