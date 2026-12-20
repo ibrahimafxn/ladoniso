@@ -1,4 +1,4 @@
-import { checkStudentScope } from './student-scope';
+import { checkStudentScope, STUDENT_SCOPE_FIELDS } from './student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -13,6 +13,7 @@ import { SectionAccessService } from '../sections/section-access.service';
 export interface EleveScopeFields {
   ecoleId: Types.ObjectId;
   sectionId?: Types.ObjectId | null;
+  actif?: boolean;
   parentIds?: Types.ObjectId[];
 }
 
@@ -81,7 +82,7 @@ export class EleveAccessService {
     }
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');

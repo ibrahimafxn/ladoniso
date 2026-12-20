@@ -2,6 +2,9 @@ import { ForbiddenException } from '@nestjs/common';
 import type { EleveScopeFields, ScopedCaller } from './eleve-access.service';
 import type { SectionAccessService } from '../sections/section-access.service';
 
+// Projection commune aux contrôles sur le dossier et les modules pédagogiques.
+export const STUDENT_SCOPE_FIELDS = 'ecoleId sectionId actif parentIds';
+
 /** Vérifie un dossier déjà chargé et borne les lectures pédagogiques à sa classe. */
 export async function checkStudentScope(
   student: EleveScopeFields,
@@ -22,6 +25,9 @@ export async function checkStudentScope(
     caller.userId, caller.roles, school, ...(year === undefined ? [] : [year]),
   );
   if (ids === null) return {};
+  if (student.actif === false) {
+    throw new ForbiddenException('Élève inactif : accès pédagogique refusé');
+  }
   const id = student.sectionId;
   if (!id || !ids.includes(id.toString())) {
     throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');

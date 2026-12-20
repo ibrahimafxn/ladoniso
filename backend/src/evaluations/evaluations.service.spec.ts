@@ -29,6 +29,7 @@ function fakeEleve(overrides: Record<string, unknown> = {}) {
 /** SectionAccess factice — `null` = aucune restriction ; assert toujours OK. */
 function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    isTeacher: (roles: string[]) => roles.includes('ENSEIGNANT') || roles.includes('ATSEM'),
     getSectionIdsForUser: jest.fn().mockResolvedValue(null),
     assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -86,11 +87,11 @@ function makeEvalModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
         bareme: 20,
       }),
     }),
-    findByIdAndUpdate: jest.fn().mockReturnValue({
+    findOneAndUpdate: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
     }),
-    findByIdAndDelete: jest
+    findOneAndDelete: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
     ...overrides,
@@ -134,6 +135,42 @@ describe('EvaluationsService', () => {
     expect(model.find).toHaveBeenLastCalledWith({
       ecoleId: ECOLE_ID, eleveId: ELEVE_ID, anneeScol: '2025-2026',
     });
+  });
+
+  it.each(['ENSEIGNANT', 'ATSEM'])('élève désactivé : refuse lecture et écriture à %s', async (role) => {
+    const model = makeEvalModel();
+    const students = makeEleveModel();
+    students.findById().exec.mockResolvedValue(fakeEleve({ actif: false }));
+    const access = makeSectionAccess();
+    access.getSectionIdsForUser.mockResolvedValue([SECTION_ID.toString()]);
+    const service = new EvaluationsService(
+      model as never, students as never, access as never, makePeriodeCloture() as never,
+    );
+    const actor = { ...STAFF, roles: [role] };
+    const school = ECOLE_ID.toString();
+    await expect(service.findByEleve(ELEVE_ID.toString(), school, baseCreateDto.anneeScol, undefined, actor))
+      .rejects.toThrow(ForbiddenException);
+    await expect(service.create(school, actor, baseCreateDto)).rejects.toThrow(ForbiddenException);
+    await expect(service.update('id', school, actor, { note: 12 })).rejects.toThrow(ForbiddenException);
+    expect(model.find).not.toHaveBeenCalled();
+    expect(model.create).not.toHaveBeenCalled();
+    expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('borne chaque écriture à l’école et signale une disparition avant mutation', async () => {
+    const model = makeEvalModel();
+    model.findOneAndUpdate().exec.mockResolvedValue(null);
+    model.findOneAndUpdate.mockClear();
+    const service = new EvaluationsService(
+      model as never, makeEleveModel() as never, makeSectionAccess() as never,
+      makePeriodeCloture() as never,
+    );
+    const school = ECOLE_ID.toString();
+    await expect(service.update('id', school, STAFF, { note: 12 })).rejects.toThrow(NotFoundException);
+    await expect(service.remove('id', school)).rejects.toThrow(NotFoundException);
+    const filter = expect.objectContaining({ _id: 'id', ecoleId: ECOLE_ID });
+    expect(model.findOneAndUpdate.mock.calls[0][0]).toEqual(filter);
+    expect(model.findOneAndDelete.mock.calls[0][0]).toEqual(filter);
   });
 
   describe('create', () => {
@@ -258,9 +295,9 @@ describe('EvaluationsService', () => {
       const school = ECOLE_ID.toHexString();
       await expect(service.update(id, school, { ...STAFF, roles: ['ENSEIGNANT'] }, { note: 12 }))
         .rejects.toThrow(ForbiddenException);
-      expect(model.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(model.findOneAndUpdate).not.toHaveBeenCalled();
       await service.update(id, school, STAFF, { note: 12 });
-      expect(model.findByIdAndUpdate).toHaveBeenCalledTimes(1);
+      expect(model.findOneAndUpdate).toHaveBeenCalledTimes(1);
     });
 
     it('rejette la correction si le trimestre est clôturé', async () => {
@@ -333,7 +370,7 @@ describe('EvaluationsService', () => {
           { bareme: 10 },
         ),
       ).rejects.toThrow(BadRequestException);
-      expect(evalModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(evalModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
 
     it('accepte un PATCH du barème seul si la note existante reste dans les bornes', async () => {
@@ -365,7 +402,7 @@ describe('EvaluationsService', () => {
         STAFF,
         { bareme: 10 },
       );
-      expect(evalModel.findByIdAndUpdate).toHaveBeenCalled();
+      expect(evalModel.findOneAndUpdate).toHaveBeenCalled();
     });
   });
 

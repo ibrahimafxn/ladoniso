@@ -1,4 +1,4 @@
-import { checkStudentScope } from '../eleves/student-scope';
+import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -11,17 +11,10 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 
-interface RequestUser {
-  userId: string;
-  roles: string[];
-}
-
-/** Sous-ensemble d'un élève suffisant pour le contrôle de périmètre. */
-interface EleveScope {
-  ecoleId: Types.ObjectId;
-  sectionId?: Types.ObjectId | null;
-  parentIds?: Types.ObjectId[];
-}
+import type {
+  EleveScopeFields as EleveScope,
+  ScopedCaller as RequestUser,
+} from '../eleves/eleve-access.service';
 
 @Injectable()
 export class AppreciationsService {
@@ -50,7 +43,7 @@ export class AppreciationsService {
   private async loadEleveScope(eleveId: string): Promise<EleveScope> {
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');

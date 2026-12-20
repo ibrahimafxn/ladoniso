@@ -1,3 +1,4 @@
+import { STUDENT_SCOPE_FIELDS } from './student-scope';
 import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import {
   Injectable,
@@ -205,7 +206,7 @@ export class ElevesService {
   ) {
     const existing = await this.eleveModel
       .findById(id)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');
@@ -266,7 +267,7 @@ export class ElevesService {
     const existing = await this.eleveModel
       .findById(id)
       .select(
-        'ecoleId sectionId parentIds parentIdsRevoques responsablesLegaux personnesAutorisees contactsUrgence creche autorisations __v',
+        STUDENT_SCOPE_FIELDS + ' parentIdsRevoques responsablesLegaux personnesAutorisees contactsUrgence creche autorisations __v',
       )
       .lean()
       .exec();
@@ -424,7 +425,7 @@ export class ElevesService {
   ) {
     const existing = await this.eleveModel
       .findById(id)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');
@@ -460,7 +461,7 @@ export class ElevesService {
   ) {
     const existing = await this.eleveModel
       .findById(id)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!existing) throw new NotFoundException('Élève introuvable');

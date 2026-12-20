@@ -1,4 +1,4 @@
-import { checkStudentScope } from '../eleves/student-scope';
+import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -60,12 +60,16 @@ export class EvaluationsService {
   async create(ecoleId: string, user: RequestUser, dto: CreateEvaluationDto) {
     const eleve = await this.eleveModel
       .findById(dto.eleveId)
-      .select('ecoleId sectionId')
+      .select('ecoleId sectionId actif')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (eleve.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+
+    if (eleve.actif === false && this.sectionAccess.isTeacher(user.roles)) {
+      throw new ForbiddenException('Élève inactif : saisie refusée');
     }
 
     // Intégrité : la note doit être rattachée à la section réelle de l'élève,
@@ -148,15 +152,15 @@ export class EvaluationsService {
     );
 
     // Après transfert, seule la direction peut corriger la note d’origine.
-    if (user.roles.includes('ENSEIGNANT') || user.roles.includes('ATSEM')) {
+    if (this.sectionAccess.isTeacher(user.roles)) {
       const student = await this.eleveModel
         .findById(evalu.eleveId)
-        .select('ecoleId sectionId')
+        .select('ecoleId sectionId actif')
         .lean()
         .exec();
-      if (!student || student.ecoleId.toString() !== ecoleId ||
+      if (!student || student.actif === false || student.ecoleId.toString() !== ecoleId ||
           student.sectionId?.toString() !== evalu.sectionId.toString()) {
-        throw new ForbiddenException('Élève transféré. Correction réservée à la direction.');
+        throw new ForbiddenException('Élève transféré ou inactif. Correction réservée à la direction.');
       }
     }
 
@@ -177,10 +181,15 @@ export class EvaluationsService {
       throw new BadRequestException('La note ne peut pas dépasser le barème');
     }
     const updated = await this.evalModel
-      .findByIdAndUpdate(id, dto, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: id, ecoleId: evalu.ecoleId, eleveId: evalu.eleveId, sectionId: evalu.sectionId },
+        { $set: dto },
+        { returnDocument: 'after', runValidators: true },
+      )
       .lean()
       .exec();
-    if (updated?.eleveId)
+    if (!updated) throw new NotFoundException('Évaluation introuvable');
+    if (updated.eleveId)
       schoolUpdates.next({ ecoleId, eleves: [String(updated.eleveId)] });
     return updated;
   }
@@ -202,7 +211,10 @@ export class EvaluationsService {
       evalu.anneeScol,
       evalu.trimestre,
     );
-    await this.evalModel.findByIdAndDelete(id).exec();
+    const removed = await this.evalModel.findOneAndDelete({
+      _id: id, ecoleId: evalu.ecoleId, eleveId: evalu.eleveId,
+    }).exec();
+    if (!removed) throw new NotFoundException('Évaluation introuvable');
     if (evalu.eleveId)
       schoolUpdates.next({ ecoleId, eleves: [String(evalu.eleveId)] });
     return { deleted: true };
@@ -394,7 +406,7 @@ export class EvaluationsService {
   ) {
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
