@@ -149,6 +149,24 @@ describe('SectionsService', () => {
       expect(result).toHaveLength(1);
     });
 
+    it('écarte les anciennes classes du personnel pédagogique', async () => {
+      const model = makeSectionModel();
+      const service = makeService(model);
+      const school = ECOLE_ID.toHexString();
+      const teacher = TEACHER_USER.userId;
+      for (const scope of [teacher, { enseignantId: teacher }]) {
+        expect(await service.findByEcole(school, '2025-2026', scope)).toEqual([]);
+      }
+      expect(model.find).not.toHaveBeenCalled();
+      await service.findByEcole(school, undefined, teacher);
+      expect(model.find).toHaveBeenCalledWith({
+        ecoleId: ECOLE_ID,
+        active: true,
+        enseignantId: new Types.ObjectId(teacher),
+        anneeScol: '2026-2027',
+      });
+    });
+
     it('filtre par anneeScol si fournie', async () => {
       const model = makeSectionModel();
       const service = makeService(model);
@@ -375,6 +393,10 @@ describe('SectionsService', () => {
       );
       expect(result).toHaveLength(1);
       expect(result[0].prenom).toBe('Ami');
+      expect(eleveModel.find).toHaveBeenCalledWith(
+        { ecoleId: ECOLE_ID, sectionId: SECTION_ID, actif: true },
+        undefined,
+      );
     });
 
     it("refuse à un enseignant les élèves d'une section hors de son périmètre", async () => {

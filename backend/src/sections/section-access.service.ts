@@ -2,6 +2,8 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { Section, SectionDocument } from './section.schema';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { contexteScolaire } from '../schools/annee-active';
 import { Role } from '../common/enums/roles.enum';
 import { ecoleObjectId } from '../common/tenant-scope';
 
@@ -17,6 +19,7 @@ import { ecoleObjectId } from '../common/tenant-scope';
 export class SectionAccessService {
   constructor(
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
   ) {}
 
   private isTeacher(roles: string[]): boolean {
@@ -33,16 +36,21 @@ export class SectionAccessService {
     userId: string,
     roles: string[],
     ecoleId: string,
+    anneeScol?: string,
   ): Promise<string[] | null> {
     if (!this.isTeacher(roles)) return null;
     if (!isValidObjectId(userId) || !isValidObjectId(ecoleId)) return [];
 
     const schoolId = ecoleObjectId(ecoleId);
+    // Relire la configuration à chaque décision, y compris après une rentrée.
+    const { active } = await contexteScolaire(this.schoolModel, ecoleId);
+    if (anneeScol !== undefined && anneeScol !== active) return [];
     const sections = await this.sectionModel
       .find({
         ecoleId: schoolId,
         enseignantId: new Types.ObjectId(userId),
         active: true,
+        anneeScol: active,
       })
       .select('_id')
       .lean()
@@ -95,11 +103,17 @@ export class SectionAccessService {
     roles: string[],
     ecoleId: string,
     sectionId: string,
+    anneeScol?: string,
   ): Promise<void> {
-    await this.assertSectionBelongsToEcole(ecoleId, sectionId);
-
-    const owned = await this.getSectionIdsForUser(userId, roles, ecoleId);
-    if (owned === null) return;
+    const owned = await this.getSectionIdsForUser(
+      userId,
+      roles,
+      ecoleId,
+      anneeScol,
+    );
+    if (owned === null) {
+      return this.assertSectionBelongsToEcole(ecoleId, sectionId);
+    }
     if (!sectionId || !owned.includes(sectionId)) {
       throw new ForbiddenException(
         'Accès refusé : section hors de votre périmètre',

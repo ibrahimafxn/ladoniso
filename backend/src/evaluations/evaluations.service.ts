@@ -87,6 +87,7 @@ export class EvaluationsService {
       user.roles,
       ecoleId,
       sectionEleve,
+      dto.anneeScol,
     );
 
     // Le trimestre clôturé par le DIRECTEUR n'accepte plus de nouvelle note
@@ -143,6 +144,7 @@ export class EvaluationsService {
       user.roles,
       ecoleId,
       evalu.sectionId.toString(),
+      evalu.anneeScol,
     );
 
     // Une note d'un trimestre clôturé ne peut plus être corrigée.
@@ -200,8 +202,9 @@ export class EvaluationsService {
     trimestre: Trimestre | undefined,
     user: RequestUser,
   ) {
-    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const scope = await this.evaluationScope(eleveId, ecoleId, user, anneeScol);
     const filter: Record<string, unknown> = {
+      ...scope,
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(eleveId),
       anneeScol,
@@ -229,9 +232,10 @@ export class EvaluationsService {
     withRang: boolean,
     user: RequestUser,
   ): Promise<BulletinTrimestriel> {
-    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const scope = await this.evaluationScope(eleveId, ecoleId, user, anneeScol);
     const evals = await this.evalModel
       .find({
+        ...scope,
         ecoleId: new Types.ObjectId(ecoleId),
         eleveId: new Types.ObjectId(eleveId),
         anneeScol,
@@ -290,9 +294,10 @@ export class EvaluationsService {
     ecoleId: string,
     user: RequestUser,
   ): Promise<BulletinTrimestriel[]> {
-    await this.assertAccesEleve(eleveId, ecoleId, user);
+    const scope = await this.evaluationScope(eleveId, ecoleId, user);
     const evals = await this.evalModel
       .find({
+        ...scope,
         ecoleId: new Types.ObjectId(ecoleId),
         eleveId: new Types.ObjectId(eleveId),
         trimestre: { $in: [Trimestre.T1, Trimestre.T2, Trimestre.T3] },
@@ -347,6 +352,7 @@ export class EvaluationsService {
       user.roles,
       ecoleId,
       sectionId,
+      anneeScol,
     );
     return this.calculerRangSection(sectionId, ecoleId, anneeScol, trimestre);
   }
@@ -362,6 +368,17 @@ export class EvaluationsService {
     ecoleId: string,
     user: RequestUser,
   ): Promise<void> {
+    await this.evaluationScope(eleveId, ecoleId, user);
+  }
+
+  // Les archives des familles et de la direction restent accessibles.
+  // Une affectation actuelle ne donne pas accès aux notes des autres classes.
+  private async evaluationScope(
+    eleveId: string,
+    ecoleId: string,
+    user: RequestUser,
+    anneeScol?: string,
+  ) {
     const eleve = await this.eleveModel
       .findById(eleveId)
       .select('ecoleId sectionId parentIds')
@@ -384,6 +401,7 @@ export class EvaluationsService {
       user.userId,
       user.roles,
       ecoleId,
+      anneeScol,
     );
     if (sectionIds !== null) {
       const sid = eleve.sectionId?.toString();
@@ -392,7 +410,9 @@ export class EvaluationsService {
           'Accès refusé : élève hors de votre périmètre de section',
         );
       }
+      return { sectionId: new Types.ObjectId(sid) };
     }
+    return {};
   }
 
   private calculerMoyennesParMatiere(

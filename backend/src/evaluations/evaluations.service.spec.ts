@@ -110,6 +110,32 @@ const baseCreateDto = {
 };
 
 describe('EvaluationsService', () => {
+  it('borne les notes à la classe courante sans filtrer les archives de direction', async () => {
+    const model = makeEvalModel();
+    const access = makeSectionAccess();
+    const service = new EvaluationsService(
+      model as never,
+      makeEleveModel() as never,
+      access as never,
+      makePeriodeCloture() as never,
+    );
+    const school = ECOLE_ID.toHexString();
+    const child = ELEVE_ID.toHexString();
+    const teacher = { ...STAFF, roles: ['ENSEIGNANT'] };
+    access.getSectionIdsForUser.mockResolvedValueOnce([SECTION_ID.toHexString()]);
+    await service.findByEleve(child, school, '2026-2027', undefined, teacher);
+    expect(access.getSectionIdsForUser).toHaveBeenCalledWith(
+      teacher.userId, teacher.roles, school, '2026-2027',
+    );
+    expect(model.find).toHaveBeenCalledWith(
+      expect.objectContaining({ sectionId: SECTION_ID }),
+    );
+    await service.findByEleve(child, school, '2025-2026', undefined, STAFF);
+    expect(model.find).toHaveBeenLastCalledWith({
+      ecoleId: ECOLE_ID, eleveId: ELEVE_ID, anneeScol: '2025-2026',
+    });
+  });
+
   describe('create', () => {
     it('crée une évaluation valide', async () => {
       const evalModel = makeEvalModel();

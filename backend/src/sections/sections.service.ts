@@ -61,18 +61,26 @@ export class SectionsService {
     scope?: SectionListScope,
   ) {
     const schoolId = ecoleObjectId(ecoleId);
+    const teacherScope =
+      typeof scope === 'string' || (scope && 'enseignantId' in scope);
+    // Une année explicite reste consultable par la direction et les familles.
     const activeYear =
-      anneeScol ?? (await this.resolveActiveSchoolYear(ecoleId));
+      teacherScope || !anneeScol
+        ? await this.resolveActiveSchoolYear(ecoleId)
+        : anneeScol;
+    if (teacherScope && anneeScol !== undefined && anneeScol !== activeYear) {
+      return [];
+    }
     const filter: Record<string, unknown> = {
       ecoleId: schoolId,
-      anneeScol: anneeScol ?? activeYear,
+      anneeScol: activeYear,
     };
 
     const enseignantId =
       typeof scope === 'string' ? scope : scope?.enseignantId;
     const parentId = typeof scope === 'object' ? scope.parentId : undefined;
 
-    if (typeof scope === 'string' || (scope && 'enseignantId' in scope)) {
+    if (teacherScope) {
       if (!enseignantId || !Types.ObjectId.isValid(enseignantId)) return [];
       filter.enseignantId = new Types.ObjectId(enseignantId);
       filter.active = true;
@@ -517,7 +525,16 @@ export class SectionsService {
       id,
     );
     return this.eleveModel
-      .find({ sectionId: new Types.ObjectId(id), actif: true })
+      .find(
+        {
+          ecoleId: ecoleObjectId(ecoleId),
+          sectionId: new Types.ObjectId(id),
+          actif: true,
+        },
+        user.roles.includes(Role.ENSEIGNANT) || user.roles.includes(Role.ATSEM)
+          ? '_id ecoleId sectionId prenom nom actif genre dateNaissance inscritCantine'
+          : undefined,
+      )
       .lean()
       .exec();
   }
