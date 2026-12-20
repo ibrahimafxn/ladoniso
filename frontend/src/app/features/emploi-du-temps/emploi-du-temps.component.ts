@@ -1,3 +1,4 @@
+import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
@@ -612,8 +613,17 @@ export class EmploiDuTempsComponent implements OnInit {
   loadSections(): void {
     this.sectionsApi.getByEcole(this.ecoleId).subscribe({
       next: (sections) => {
-        this.sections.set(sections);
-        if (sections.length) this.selectSection(sections[0]);
+        const classes = activeClasses(sections, this.ecoleId);
+        this.sections.set(classes);
+        const current = chooseClass(classes, this.selectedSection()?._id);
+        if (current) this.selectSection(current);
+        else {
+          this.lecture?.unsubscribe();
+          this.selectedSection.set(null);
+          this.creneaux.set([]);
+          this.propositions.set([]);
+          this.error.set('Aucune classe active disponible.');
+        }
       },
       error: () => this.error.set('Classes indisponibles. Réessayez.'),
     });

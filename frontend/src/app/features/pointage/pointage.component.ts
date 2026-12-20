@@ -1,3 +1,5 @@
+import { Subscription } from 'rxjs';
+import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -44,6 +46,9 @@ export class PointageComponent implements OnInit, OnDestroy {
   hLoading = signal(false);
   hError = signal<string | null>(null);
 
+  readonly classesReady = signal(false);
+  private attendanceRequest?: Subscription;
+  private historyRequest?: Subscription;
   private clockTimer?: ReturnType<typeof setInterval>;
   private saving = new Set<string>();
 
@@ -61,23 +66,33 @@ export class PointageComponent implements OnInit, OnDestroy {
     if (!ecoleId) return;
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
-        this.sections.set(list.filter((s) => s.active));
+        this.sections.set(activeClasses(list, ecoleId));
+        this.classesReady.set(true);
+        const first = chooseClass(this.sections(), this.selectedSectionId());
         if (this.isGateAgent) {
           this.selectSection(null);
-        } else if (this.sections().length > 0) {
-          this.selectSection(this.sections()[0]._id);
+        } else if (first) {
+          this.selectSection(first._id);
         }
       },
+      error: () => this.error.set(this.ts.t('pointage.erreurChargement')),
     });
   }
 
   ngOnDestroy(): void {
+    this.attendanceRequest?.unsubscribe();
+    this.historyRequest?.unsubscribe();
     clearInterval(this.clockTimer);
   }
 
   selectSection(sectionId: string | null): void {
     this.selectedSectionId.set(sectionId);
+    this.entries.set([]);
+    this.hRecords.set([]);
+    this.historyRequest?.unsubscribe();
+    this.hLoading.set(false);
     this.load();
+    if (this.activeTab() === 'historique') this.loadHistorique();
   }
 
   load(): void {
@@ -85,7 +100,8 @@ export class PointageComponent implements OnInit, OnDestroy {
     if (!sectionId && !this.isGateAgent) return;
     this.loading.set(true);
     this.error.set(null);
-    this.pointageApi.getBySection(sectionId, this.today()).subscribe({
+    this.attendanceRequest?.unsubscribe();
+    this.attendanceRequest = this.pointageApi.getBySection(sectionId, this.today()).subscribe({
       next: (list) => {
         this.entries.set(list);
         this.loading.set(false);
@@ -196,7 +212,8 @@ export class PointageComponent implements OnInit, OnDestroy {
   loadHistorique(): void {
     this.hLoading.set(true);
     this.hError.set(null);
-    this.pointageApi
+    this.historyRequest?.unsubscribe();
+    this.historyRequest = this.pointageApi
       .getHistorique(this.hDateDebut(), this.hDateFin(), this.selectedSectionId() ?? undefined)
       .subscribe({
         next: (records) => {

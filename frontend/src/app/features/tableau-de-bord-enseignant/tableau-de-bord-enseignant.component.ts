@@ -1,3 +1,4 @@
+import { activeClasses } from '../../core/services/class-selection';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -159,7 +160,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
         eleves: this.elevesApi.getEleves(this.ecoleId),
       }),
       ({ sections, eleves }) => {
-        const mes = sections.filter((s) => s.enseignantId === this.userId);
+        const mes = activeClasses(sections, this.ecoleId, undefined, this.userId);
         this.mesSections.set(mes);
 
         const mySectionIds = new Set(mes.map((s) => s._id));

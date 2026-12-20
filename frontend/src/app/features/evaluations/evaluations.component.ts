@@ -1,3 +1,4 @@
+import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -176,13 +177,18 @@ export class EvaluationsComponent implements OnInit {
   }
 
   /** Sections filtrées : un enseignant ne voit que les siennes. */
+  readonly teacherView = computed(() =>
+    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN'),
+  );
+
   visibleSections = computed(() => {
-    const all = this.sections();
-    const scoped =
-      this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
-        ? all
-        : all.filter((s) => s.enseignantId === this.currentUserId);
-    return scoped.filter((s) => s.active && s.anneeScol === this.anneeScol());
+    const classes = activeClasses(
+      this.sections(),
+      this.ecoleId,
+      this.anneeScol(),
+      this.teacherView() ? (this.auth.currentUser()?.userId ?? '') : undefined,
+    );
+    return classes;
   });
 
   /** Élèves de la section sélectionnée. */
@@ -319,10 +325,9 @@ export class EvaluationsComponent implements OnInit {
         next: ({ sections, eleves }) => {
           this.sections.set(sections);
           this.eleves.set(eleves);
-          const first = this.visibleSections()[0];
-          if (first && !this.selectedSection()) {
-            this.selectedSection.set(first._id);
-            this.loadMatieresForSection(first._id);
+          const first = chooseClass(this.visibleSections(), this.selectedSection());
+          if ((first?._id ?? '') !== this.selectedSection()) {
+            this.onSectionChange(first?._id ?? '');
           }
         },
         error: () => this.error.set(this.ts.t('evaluations.erreurSections')),
@@ -342,6 +347,7 @@ export class EvaluationsComponent implements OnInit {
     this.evaluations.set([]);
     this.loadMatieresForSection(sid);
   }
+
 
   private loadMatieresForSection(sid: string): void {
     this.requeteMatieres?.unsubscribe();

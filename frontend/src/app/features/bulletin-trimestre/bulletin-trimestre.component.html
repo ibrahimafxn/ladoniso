@@ -33,8 +33,8 @@
     <div class="bt-select__grid">
       <label class="bt-field">
         <span class="bt-field__label">{{ ts.t('bulletin.section') }}</span>
-        @if (auth.hasRole('ENSEIGNANT') && !auth.hasRole('DIRECTEUR') && !auth.hasRole('ADMIN') && visibleSections().length <= 1) {
-          <strong>{{ visibleSections().at(0)?.nom ?? 'Aucune classe active' }}</strong>
+        @if (teacherView() && visibleSections().length <= 1) {
+          <strong>{{ visibleSections().at(0)?.nom ?? (loading() ? 'Chargement…' : 'Aucune classe active') }}</strong>
         } @else {
           <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
             <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
@@ -73,6 +73,7 @@
         <span class="bt-field__label">{{ ts.t('bulletin.annee') }}</span>
         <input
           type="text"
+          [readonly]="teacherView()"
           [value]="anneeScol()"
           (change)="onAnneeChange($any($event.target).value)"
           placeholder="2026-2027"
