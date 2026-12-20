@@ -51,6 +51,11 @@ describe('SectionAccessService', () => {
     await expect(
       service.getSectionIdsForUser(userId, ['ENSEIGNANT'], ecoleId),
     ).resolves.toEqual([expect.any(String)]);
+    expect(model.find).toHaveBeenCalledWith({
+      ecoleId: new Types.ObjectId(ecoleId),
+      enseignantId: new Types.ObjectId(userId),
+      active: true,
+    });
   });
 
   it('résout les sections pour un non enseignant', async () => {

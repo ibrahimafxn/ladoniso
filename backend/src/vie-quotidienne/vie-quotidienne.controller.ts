@@ -41,10 +41,8 @@ export class VieQuotidienneController {
     return this.service.upsert(dto, ecoleId, req.user);
   }
 
-  /** GET /ecole?ecoleId=&date= — toute l'école pour une date (STAFF).
-   *  ENSEIGNANT/ATSEM : automatiquement filtré sur leur section. */
   @Get('ecole')
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   async getByEcoleDate(
     @CurrentEcole() ecoleId: string,
     @Query('date') date: string,
@@ -63,9 +61,8 @@ export class VieQuotidienneController {
     return rows.map((row) => ({ ...row, repas: null }));
   }
 
-  /** GET /historique — historique complet par période, restreint à la section de l'enseignant si besoin. */
   @Get('historique')
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
   async getHistorique(
     @CurrentEcole() ecoleId: string,
     @Query('dateDebut') dateDebut: string | undefined,

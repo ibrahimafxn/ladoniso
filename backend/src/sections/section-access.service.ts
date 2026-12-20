@@ -42,6 +42,7 @@ export class SectionAccessService {
       .find({
         ecoleId: schoolId,
         enseignantId: new Types.ObjectId(userId),
+        active: true,
       })
       .select('_id')
       .lean()

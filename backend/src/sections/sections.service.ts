@@ -72,7 +72,11 @@ export class SectionsService {
       typeof scope === 'string' ? scope : scope?.enseignantId;
     const parentId = typeof scope === 'object' ? scope.parentId : undefined;
 
-    if (enseignantId) filter.enseignantId = new Types.ObjectId(enseignantId);
+    if (typeof scope === 'string' || (scope && 'enseignantId' in scope)) {
+      if (!enseignantId || !Types.ObjectId.isValid(enseignantId)) return [];
+      filter.enseignantId = new Types.ObjectId(enseignantId);
+      filter.active = true;
+    }
     if (parentId) {
       if (!Types.ObjectId.isValid(parentId)) return [];
       const enfants = await this.eleveModel

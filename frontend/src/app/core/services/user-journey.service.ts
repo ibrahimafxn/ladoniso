@@ -304,8 +304,9 @@ export class UserJourneyService {
         links: [
           { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
           { route: '/pointage', icon: '🕐', labelKey: 'menu.pointage' },
-          { route: '/gestion-sorties', icon: '🚸', labelKey: 'menu.sorties' },
-          { route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' },
+          ...(!enseignant
+            ? [{ route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' }]
+            : []),
           { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
           { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
           { route: '/sante-classe', icon: '🏥', labelKey: 'menu.santeClasse' },
@@ -399,7 +400,6 @@ export class UserJourneyService {
         links: [
           { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
           { route: '/pointage', icon: '🕐', labelKey: 'menu.pointage' },
-          { route: '/gestion-sorties', icon: '🚸', labelKey: 'menu.sorties' },
           { route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' },
           { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
           { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },

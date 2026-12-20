@@ -54,6 +54,9 @@
       <div class="t-loading">{{ ts.t('tdb.chargement') }}</div>
     }
 
+    @if (!loading() && disponible('Classes et élèves') && !mesSections().length) {
+      <p role="status">Aucune classe active ne vous est attribuée. Contactez la direction.</p>
+    }
     @if (!loading()) {
       <!-- ══ PRÉSENCES DU JOUR ══════════════════════════════════════════════════ -->
       @if (disponible('Classes et élèves') && disponible('Présences') && mesEleves().length > 0) {
@@ -139,14 +142,12 @@
           <span class="t-cmd__icon">🕐</span>
           <span class="t-cmd__label">{{ ts.t('menu.pointage') }}</span>
         </a>
-        <a routerLink="/suivi-journalier" class="t-cmd t-cmd--photo">
-          <span class="t-cmd__icon">📸</span>
-          <span class="t-cmd__label">{{ ts.t('menu.suiviJournalier') }}</span>
-        </a>
-        <a routerLink="/gestion-sorties" class="t-cmd t-cmd--sorties">
-          <span class="t-cmd__icon">🚪</span>
-          <span class="t-cmd__label">{{ ts.t('menu.sorties') }}</span>
-        </a>
+        @if (auth.hasRole('ATSEM') && !auth.hasRole('ENSEIGNANT')) {
+          <a routerLink="/suivi-journalier" class="t-cmd t-cmd--photo">
+            <span class="t-cmd__icon">📸</span>
+            <span class="t-cmd__label">{{ ts.t('menu.suiviJournalier') }}</span>
+          </a>
+        }
         <a routerLink="/sante-classe" class="t-cmd t-cmd--sante">
           <span class="t-cmd__icon">⚕️</span>
           <span class="t-cmd__label">{{ ts.t('nav.sante') }}</span>

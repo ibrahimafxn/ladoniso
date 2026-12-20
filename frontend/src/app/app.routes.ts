@@ -882,7 +882,7 @@ export const routes: Routes = [
       {
         path: 'suivi-journalier',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
+        data: { roles: ['ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/suivi-journalier/suivi-journalier.component').then(
             (m) => m.SuiviJournalierComponent,
@@ -890,12 +890,8 @@ export const routes: Routes = [
       },
       {
         path: 'gestion-sorties',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
-        loadComponent: () =>
-          import('./features/gestion-sorties/gestion-sorties.component').then(
-            (m) => m.GestionSortiesComponent,
-          ),
+        redirectTo: 'pointage',
+        pathMatch: 'full',
       },
       {
         path: 'surveillance',

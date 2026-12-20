@@ -197,5 +197,10 @@ it('ouvre les outils pédagogiques aux enseignants sans étendre les droits ATSE
     '/aide-maison',
   ])
     expect(liens('ENSEIGNANT')).toContain(route);
+  expect(liens('ENSEIGNANT')).not.toContain('/suivi-journalier');
+  for (const role of ['ENSEIGNANT', 'ATSEM'] as const) {
+    expect(liens(role)).toContain('/pointage');
+    expect(liens(role)).not.toContain('/gestion-sorties');
+  }
   expect(liens('ATSEM')).not.toContain('/evaluations');
 });

@@ -64,8 +64,8 @@ export class PointageComponent implements OnInit, OnDestroy {
         this.sections.set(list.filter((s) => s.active));
         if (this.isGateAgent) {
           this.selectSection(null);
-        } else if (list.length > 0) {
-          this.selectSection(list[0]._id);
+        } else if (this.sections().length > 0) {
+          this.selectSection(this.sections()[0]._id);
         }
       },
     });

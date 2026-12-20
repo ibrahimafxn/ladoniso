@@ -33,14 +33,18 @@
     <div class="bt-select__grid">
       <label class="bt-field">
         <span class="bt-field__label">{{ ts.t('bulletin.section') }}</span>
-        <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
-          <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
-          @for (s of visibleSections(); track s._id) {
-            <option [value]="s._id">
-              {{ s.nom }} ({{ s.niveau }}) — {{ effectifSection(s._id) }} élève(s)
-            </option>
-          }
-        </select>
+        @if (auth.hasRole('ENSEIGNANT') && !auth.hasRole('DIRECTEUR') && !auth.hasRole('ADMIN') && visibleSections().length <= 1) {
+          <strong>{{ visibleSections().at(0)?.nom ?? 'Aucune classe active' }}</strong>
+        } @else {
+          <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
+            <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
+            @for (s of visibleSections(); track s._id) {
+              <option [value]="s._id">
+                {{ s.nom }} ({{ s.niveau }}) — {{ effectifSection(s._id) }} élève(s)
+              </option>
+            }
+          </select>
+        }
       </label>
 
       <label class="bt-field">

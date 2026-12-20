@@ -33,12 +33,16 @@
     <section class="filters card">
       <label>
         {{ ts.t('evaluations.section') }}
-        <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
-          <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
-          @for (s of visibleSections(); track s._id) {
-            <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
-          }
-        </select>
+        @if (auth.hasRole('ENSEIGNANT') && !auth.hasRole('DIRECTEUR') && !auth.hasRole('ADMIN') && visibleSections().length <= 1) {
+          <strong>{{ visibleSections().at(0)?.nom ?? 'Aucune classe active' }}</strong>
+        } @else {
+          <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
+            <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
+            @for (s of visibleSections(); track s._id) {
+              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+            }
+          </select>
+        }
       </label>
 
       <label>

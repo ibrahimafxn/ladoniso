@@ -116,21 +116,23 @@
     }
 
     <!-- Sélecteur de section -->
-    <div class="filter-tabs" style="margin-bottom: 1rem">
-      @for (s of sections(); track s._id) {
-        <button
-          class="tab-btn"
-          [class.active]="selectedSection()?._id === s._id"
-          (click)="selectSection(s)"
-        >
-          <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
-          {{ s.nom }}
-          @if (direction() && classesEnAttente().includes(s._id)) {
-            <strong> · En attente</strong>
-          }
-        </button>
-      }
-    </div>
+    @if (sections().length > 1 || direction()) {
+      <div class="filter-tabs" style="margin-bottom: 1rem">
+        @for (s of sections(); track s._id) {
+          <button
+            class="tab-btn"
+            [class.active]="selectedSection()?._id === s._id"
+            (click)="selectSection(s)"
+          >
+            <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
+            {{ s.nom }}
+            @if (direction() && classesEnAttente().includes(s._id)) {
+              <strong> · En attente</strong>
+            }
+          </button>
+        }
+      </div>
+    }
 
     <!-- Bandeau : classe + enseignant principal -->
     @if (selectedSection(); as section) {
