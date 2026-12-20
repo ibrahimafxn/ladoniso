@@ -1,3 +1,4 @@
+import { SectionAccessService } from '../sections/section-access.service';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { EvaluationsService } from '../evaluations/evaluations.service';
@@ -224,17 +225,26 @@ it('recalcule le carnet famille après correction sans créer une note suppléme
   });
   const eleves = { findById: () => query(eleve), find: () => query([eleve]) };
   const notes: Record<string, unknown>[] = [];
+  const noteId = new Types.ObjectId().toHexString();
   const modele = {
     create: (ligne: Record<string, unknown>) => notes.push(ligne),
     find: () => query(notes),
     findById: () => query(notes[0]),
-    findByIdAndUpdate: (_id: string, patch: Record<string, unknown>) =>
-      query(Object.assign(notes[0], patch)),
+    findOneAndUpdate: (
+      filter: Record<string, unknown>,
+      patch: { $set: Record<string, unknown> },
+    ) => {
+      expect(filter).toEqual({
+        _id: noteId, ecoleId: new Types.ObjectId(ECOLE), eleveId: ELEVE, sectionId: section,
+      });
+      return query(Object.assign(notes[0], patch.$set));
+    },
   };
   const evaluations = new EvaluationsService(
     modele as never,
     eleves as never,
     {
+      isTeacher: SectionAccessService.prototype.isTeacher,
       assertSectionAllowed: jest.fn(),
       getSectionIdsForUser: jest.fn().mockResolvedValue(null),
     } as never,
@@ -265,7 +275,7 @@ it('recalcule le carnet famille après correction sans créer une note suppléme
   const lire = () => carnet.getDossier(String(ELEVE), String(ECOLE), famille);
   expect((await lire()).registreNotes.bulletins[0].moyenneGenerale).toBe(14);
   await evaluations.update(
-    String(new Types.ObjectId()),
+    noteId,
     String(ECOLE),
     enseignant,
     { note: 18 },
