@@ -6,10 +6,11 @@ function makeCtx(
   user: Record<string, unknown>,
   query: Record<string, string> = {},
   body: Record<string, unknown> = {},
+  params: Record<string, unknown> = {},
 ): ExecutionContext {
   return {
     switchToHttp: () => ({
-      getRequest: () => ({ user, query, body }),
+      getRequest: () => ({ user, query, body, params }),
     }),
   } as unknown as ExecutionContext;
 }
@@ -95,5 +96,20 @@ describe('TenantGuard', () => {
       { ecoleId: 'ecole-A' },
     );
     expect(guard.canActivate(ctx)).toBe(true);
+  });
+
+  it.each([null, '', ['A'], { toString: 'A' }, 0])(
+    'refuse un identifiant non canonique dans le corps (%j)',
+    (ecoleId) => {
+      const user = { roles: [Role.ADMIN], ecoleId: 'A' };
+      expect(() => guard.canActivate(makeCtx(user, {}, { ecoleId })))
+        .toThrow(ForbiddenException);
+    },
+  );
+
+  it('refuse une école différente dans le chemin malgré un corps conforme', () => {
+    const user = { roles: [Role.DIRECTEUR], ecoleId: 'A' };
+    const ctx = makeCtx(user, { ecoleId: 'A' }, { ecoleId: 'A' }, { ecoleId: 'B' });
+    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
   });
 });

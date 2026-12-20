@@ -13,7 +13,8 @@ export class TenantGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<
       AuthRequest & {
-        query: Record<string, string>;
+        params?: Record<string, unknown>;
+        query: Record<string, unknown>;
         body: Record<string, unknown>;
       }
     >();
@@ -35,24 +36,13 @@ export class TenantGuard implements CanActivate {
       throw new ForbiddenException('Aucune école associée à ce compte');
     }
 
-    const queryEcoleId = req.query?.ecoleId;
-    if (queryEcoleId && queryEcoleId !== jwtEcoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-
-    const bodyEcoleId = req.body?.ecoleId;
-    if (bodyEcoleId && bodyEcoleId.toString() !== jwtEcoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-
-    // Path params : /api/v1/logs/:ecoleId, /api/v1/eleves/by-ecole/:ecoleId, …
-    // Sans cette vérification, un DIRECTEUR de l'école A pouvait
-    // interroger /logs/<ecoleId_B> et lire les journaux d'audit d'une école tierce.
-    const params = (req as unknown as { params?: Record<string, string> })
-      .params;
-    const paramEcoleId = params?.ecoleId;
-    if (paramEcoleId && paramEcoleId !== jwtEcoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
+    // Les identifiants HTTP sont des chaînes scalaires. Aucun transtypage
+    // implicite de tableaux ou d'objets provenant du corps de la requête.
+    for (const source of [req.params, req.query, req.body]) {
+      const requested = source?.ecoleId;
+      if (requested !== undefined && requested !== jwtEcoleId) {
+        throw new ForbiddenException('Accès refusé : école non autorisée');
+      }
     }
 
     return true;
