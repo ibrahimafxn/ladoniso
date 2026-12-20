@@ -51,6 +51,7 @@ export class PointageController {
       dateDebut,
       dateFin,
       allowedSectionIds,
+      this.sectionAccess.isTeacher(req.user.roles),
     );
   }
 

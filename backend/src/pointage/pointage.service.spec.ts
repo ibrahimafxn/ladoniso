@@ -273,6 +273,29 @@ describe('PointageService.getHistorique', () => {
     expect(res[0]).toMatchObject({ prenom: 'Yao', nom: 'Bamba' });
   });
 
+  it('retire les élèves sortis du périmètre enseignant mais conserve les archives direction', async () => {
+    const records = pointageModelWith([{ eleveId: ELEVE_OID }]);
+    const pupils = {
+      find: jest.fn()
+        .mockReturnValueOnce({ select: () => leanExec([]) })
+        .mockReturnValueOnce({ select: () => leanExec([{ _id: ELEVE_OID, prenom: 'Aya' }]) }),
+    };
+    const svc = new PointageService(
+      records as never, pupils as never,
+      makeNotificationRules() as never, makeSectionAccess() as never,
+    );
+    const history = (restricted: boolean) =>
+      svc.getHistorique(ECOLE_ID, '2026-06-01', '2026-06-30', [SECTION_ID], restricted);
+    expect(await history(true)).toEqual([]);
+    expect(pupils.find).toHaveBeenCalledWith(expect.objectContaining({
+      ecoleId: new Types.ObjectId(ECOLE_ID),
+      actif: true,
+      sectionId: { $in: [new Types.ObjectId(SECTION_ID)] },
+    }));
+    expect(await history(false)).toMatchObject([{ prenom: 'Aya' }]);
+    expect(pupils.find.mock.calls[1][0]).not.toHaveProperty('sectionId');
+  });
+
   it('filtre par sectionIds fournis ($in)', async () => {
     const pointageModel = pointageModelWith([]);
     const eleveModel = {

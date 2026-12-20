@@ -22,7 +22,7 @@ export class SectionAccessService {
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
   ) {}
 
-  private isTeacher(roles: string[]): boolean {
+  isTeacher(roles: string[]): boolean {
     return roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
   }
 

@@ -238,7 +238,9 @@ export class PointageService {
     dateDebut: string,
     dateFin: string,
     sectionIds?: string[] | null,
+    currentRosterOnly = sectionIds != null,
   ) {
+    if (currentRosterOnly && !sectionIds?.length) return [];
     const schoolId = ecoleObjectId(ecoleId);
     const filter: Record<string, unknown> = {
       ecoleId: schoolId,
@@ -266,13 +268,18 @@ export class PointageService {
       .find({
         _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) },
         ecoleId: schoolId,
+        // La classe du pointage ne suffit pas après une mutation de l'élève.
+        ...(currentRosterOnly ? { actif: true, sectionId: filter.sectionId } : {}),
       })
       .select('prenom nom genre')
       .lean()
       .exec();
     const eleveMap = new Map(eleves.map((e) => [e._id.toString(), e]));
 
-    return pointages.map((p) => ({
+    const visible = currentRosterOnly
+      ? pointages.filter((p) => eleveMap.has(p.eleveId.toString()))
+      : pointages;
+    return visible.map((p) => ({
       ...p,
       prenom: eleveMap.get(p.eleveId.toString())?.prenom ?? '—',
       nom: eleveMap.get(p.eleveId.toString())?.nom ?? '—',
