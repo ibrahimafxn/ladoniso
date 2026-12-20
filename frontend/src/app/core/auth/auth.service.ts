@@ -13,6 +13,7 @@ import {
 import { environment } from '../../../environments/environment';
 import { TokenStorageService, ImpersonationContext } from './token-storage.service';
 import { LoginContext, User, TokenResponse } from './auth.models';
+import { schoolSpace, spaceRoles, switchSpace } from './school-space';
 import { jwtDecode } from 'jwt-decode';
 import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
@@ -226,6 +227,19 @@ export class AuthService {
     void this.router.navigate(['/supervision'], { replaceUrl: true });
   }
 
+  changeSchoolSpace(): User | null {
+    const current = this.currentUser();
+    if (!current?.schoolSpace) return null;
+    const token = this.tokenStorage.getAccessToken();
+    if (!token) return null;
+    const session = this.decodeUser(token);
+    if (!session || session.userId !== current.userId || session.ecoleId !== current.ecoleId) {
+      return null;
+    }
+    switchSpace(current.userId, current.ecoleId, current.schoolSpace === 'staff' ? 'family' : 'staff');
+    return this.decodeUser(token);
+  }
+
   hasRole(role: string): boolean {
     return this._currentUser()?.roles.includes(role as User['roles'][number]) ?? false;
   }
@@ -250,12 +264,15 @@ export class AuthService {
   private decodeUser(token: string): User | null {
     try {
       const payload = jwtDecode<JwtPayload>(token);
+      const roles = (payload.realm_access?.roles ?? []) as User['roles'];
+      const space = schoolSpace(payload);
       return {
         userId: payload.sub,
         email: payload.email,
         prenom: payload.prenom ?? null,
         nom: payload.nom ?? null,
-        roles: (payload.realm_access?.roles ?? []) as User['roles'],
+        roles: spaceRoles(roles, space),
+        schoolSpace: space,
         mfaRequired:
           payload.mfa_required ?? (payload.realm_access?.roles ?? []).includes('SUPER_ADMIN'),
         supervisionConsolePasswordRequired: payload.supervision_console_password_required !== false,

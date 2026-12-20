@@ -1,3 +1,4 @@
+import { schoolSpace } from '../auth/school-space';
 import {
   HttpErrorResponse,
   HttpHandlerFn,
@@ -74,6 +75,7 @@ function cacheScopeFromToken(token: string | null): string | null {
     payload['ecole_id'],
     roles,
     payload['impersonation_session_id'] ?? '',
+    ...(schoolSpace(payload) ? [schoolSpace(payload)] : []),
   ].join('|');
 }
 

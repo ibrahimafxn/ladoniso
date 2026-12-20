@@ -1,3 +1,4 @@
+import { checkStudentScope } from './student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -6,7 +7,6 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from './eleve.schema';
-import { Role } from '../common/enums/roles.enum';
 import { SectionAccessService } from '../sections/section-access.service';
 
 /** Sous-ensemble d'un élève suffisant pour le contrôle de périmètre. */
@@ -60,31 +60,7 @@ export class EleveAccessService {
     user: ScopedCaller,
     ecoleId?: string,
   ): Promise<void> {
-    if (!ecoleId) {
-      throw new ForbiddenException('Aucune école associée à ce compte');
-    }
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned) throw new ForbiddenException('Accès refusé');
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
+    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
   }
 
   /**
@@ -97,12 +73,6 @@ export class EleveAccessService {
     user: ScopedCaller,
     ecoleId?: string,
   ): Promise<void> {
-    // Fail-closed : un `ecoleId` absent REFUSE, il ne saute pas le contrôle.
-    // `assertScopedAccess` ignore silencieusement la vérification d'école quand
-    // l'argument est vide (comportement hérité) — un appelant qui oublierait de
-    // le transmettre rouvrirait donc la faille en croyant l'avoir fermée. Les
-    // routes concernées sont toutes scopées à une école ; seul le SUPER_ADMIN
-    // n'en a pas, et aucune ne lui est ouverte (cf. @Roles).
     if (!ecoleId) {
       throw new ForbiddenException('Aucune école associée à ce compte');
     }

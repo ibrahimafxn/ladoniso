@@ -28,6 +28,7 @@ export type Role =
   | 'DTSI';
 
 export interface User {
+  schoolSpace?: 'family' | 'staff';
   userId: string;
   email: string;
   prenom: string | null;

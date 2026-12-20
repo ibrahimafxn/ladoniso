@@ -1,3 +1,4 @@
+import { schoolSpace } from '../auth/school-space';
 import type { OfflineSummary } from './offline-db.service';
 import { HttpContextToken } from '@angular/common/http';
 
@@ -18,6 +19,7 @@ export function offlineSessionScope(token: string | null): string | null {
       payload.sub,
       payload.ecole_id,
       payload.impersonation_session_id ?? null,
+      ...(schoolSpace(payload) ? [schoolSpace(payload)] : []),
     ]);
   } catch {
     return null;

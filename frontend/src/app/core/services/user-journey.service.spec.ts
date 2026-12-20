@@ -204,3 +204,12 @@ it('ouvre les outils pédagogiques aux enseignants sans étendre les droits ATSE
   }
   expect(liens('ATSEM')).not.toContain('/evaluations');
 });
+
+it('aligne le menu initial sur l’accueil professionnel des comptes mixtes', () => {
+  const service = new UserJourneyService();
+  for (const role of ['ENSEIGNANT', 'DIRECTEUR'] as const) {
+    const roles = [role, 'PARENT'] as const;
+    expect(service.soloLinksFor(roles)[0].route).toBe(service.homeRouteFor(roles));
+    expect(service.menuGroupsFor(roles)).toEqual(service.menuGroupsFor([role]));
+  }
+});

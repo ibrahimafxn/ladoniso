@@ -221,6 +221,12 @@
       <span class="nav-profil__arrow" aria-hidden="true">›</span>
     </a>
 
+    @if (auth.currentUser()?.schoolSpace; as space) {
+      <button type="button" class="nav-profil" style="min-height: 48px; width: 100%"
+        data-button-action-ignore (click)="changeSpace()">
+        {{ space === 'staff' ? 'Passer à mon espace parent' : 'Passer à mon espace professionnel' }}
+      </button>
+    }
     <button type="button" class="nav-logout" data-button-action-ignore (click)="logout()">
       <span class="nav-icon nav-logout__icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" focusable="false">

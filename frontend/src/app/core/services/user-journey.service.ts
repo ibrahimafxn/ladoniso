@@ -145,7 +145,7 @@ export class UserJourneyService {
       return this.institutionLinksFor(roles);
     }
 
-    if (this.has(roles, 'PARENT')) {
+    if (this.homeRouteFor(roles) === '/parent/dashboard') {
       return [{ route: '/parent/dashboard', icon: '🏠', labelKey: 'menu.accueil' }];
     }
 
@@ -174,7 +174,7 @@ export class UserJourneyService {
 
   menuGroupsFor(roles: readonly Role[], options: JourneyMenuOptions = {}): JourneyNavGroup[] {
     if (this.hasAny(roles, INSTITUTION_ROLES)) return [];
-    if (this.has(roles, 'PARENT')) return this.parentGroups();
+    if (this.homeRouteFor(roles) === '/parent/dashboard') return this.parentGroups();
     if (this.has(roles, 'SURVEILLANT') && !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
       return this.gateAgentGroups();
     }

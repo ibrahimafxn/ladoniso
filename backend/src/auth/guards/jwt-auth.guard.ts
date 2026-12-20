@@ -3,6 +3,7 @@ import {
   Injectable,
   ForbiddenException,
 } from '@nestjs/common';
+import { schoolSpaceRoles } from '../school-space';
 import { AuthGuard } from '@nestjs/passport';
 import {
   RECENT_AUTH,
@@ -49,6 +50,10 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
         'Session d’assistance en lecture seule. Revenez en supervision pour demander un accès en modification.',
       );
     }
-    return authenticated;
+    const session = authenticated as { roles?: string[]; ecoleId?: string };
+    if (!session.ecoleId || !session.roles?.includes('PARENT')) return authenticated;
+    const request = context.switchToHttp().getRequest();
+    const roles = schoolSpaceRoles(session.roles, request.headers?.['x-doniso-space']);
+    return { ...authenticated, roles };
   }
 }

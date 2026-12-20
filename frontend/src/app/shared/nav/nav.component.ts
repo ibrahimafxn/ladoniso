@@ -371,6 +371,12 @@ export class NavComponent implements OnInit, OnDestroy {
     }
   }
 
+  changeSpace(): void {
+    const user = this.auth.changeSchoolSpace();
+    if (user) window.location.replace(this.journey.canonicalHomeRouteFor(user));
+    else window.location.reload();
+  }
+
   logout(): void {
     this.auth.logout();
   }

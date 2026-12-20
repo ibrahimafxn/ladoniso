@@ -83,6 +83,7 @@ async function bootstrap() {
       'Authorization',
       'X-Request-ID',
       'Idempotency-Key',
+      'X-Doniso-Space',
     ],
     exposedHeaders: ['Content-Disposition'],
     credentials: true,

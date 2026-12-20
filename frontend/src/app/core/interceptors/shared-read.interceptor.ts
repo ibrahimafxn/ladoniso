@@ -30,7 +30,7 @@ export const sharedReadInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
   if (!req.context.get(SHARE_READ)) return next(req);
-  const key = JSON.stringify([req.headers.get('Authorization'), req.urlWithParams]);
+  const key = JSON.stringify([req.headers.get('Authorization'), req.headers.get('X-Doniso-Space'), req.urlWithParams]);
   const existing = pending.get(key);
   if (existing) return existing;
   const remove = () => {

@@ -1,3 +1,4 @@
+import { checkStudentScope } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -12,7 +13,6 @@ import { UpsertAcquisDto } from './dto/upsert-acquis.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TypeNotification } from '../notifications/notification.schema';
 import { SectionAccessService } from '../sections/section-access.service';
-import { Role } from '../common/enums/roles.enum';
 import { assertAcquisPeriode } from './acquis-periode';
 
 interface RequestUser {
@@ -44,31 +44,7 @@ export class AcquisService {
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned)
-        throw new ForbiddenException(
-          'Accès refusé : élève hors périmètre parent',
-        );
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
+    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
   }
 
   async remove(id: string, ecoleId: string, user: RequestUser) {

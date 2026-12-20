@@ -1,0 +1,30 @@
+import { ForbiddenException } from '@nestjs/common';
+import type { EleveScopeFields, ScopedCaller } from './eleve-access.service';
+import type { SectionAccessService } from '../sections/section-access.service';
+
+/** Vérifie un dossier déjà chargé et borne les lectures pédagogiques à sa classe. */
+export async function checkStudentScope(
+  student: EleveScopeFields,
+  caller: ScopedCaller,
+  school: string | undefined,
+  access: Pick<SectionAccessService, 'getSectionIdsForUser'>,
+  year?: string,
+) {
+  if (!school) throw new ForbiddenException('Aucune école associée à ce compte');
+  if (student.ecoleId.toString() !== school) {
+    throw new ForbiddenException('Accès refusé : école non autorisée');
+  }
+  if (caller.roles.includes('PARENT') &&
+      !student.parentIds?.some((id) => id.toString() === caller.userId)) {
+    throw new ForbiddenException('Accès refusé : élève hors périmètre parent');
+  }
+  const ids = await access.getSectionIdsForUser(
+    caller.userId, caller.roles, school, ...(year === undefined ? [] : [year]),
+  );
+  if (ids === null) return {};
+  const id = student.sectionId;
+  if (!id || !ids.includes(id.toString())) {
+    throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+  }
+  return { sectionId: id };
+}

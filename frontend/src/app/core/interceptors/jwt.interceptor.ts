@@ -27,6 +27,10 @@ export const jwtInterceptor: HttpInterceptorFn = (
   }
 
   const token = tokenStorage.getAccessToken();
+  const space = authService.currentUser?.()?.schoolSpace;
+  if (space && req.url.startsWith(environment.apiUrl + '/')) {
+    req = req.clone({ setHeaders: { 'X-Doniso-Space': space } });
+  }
   const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE);
   const sessionChanged = () =>
     replayScope !== null && offlineSessionScope(tokenStorage.getAccessToken()) !== replayScope;
