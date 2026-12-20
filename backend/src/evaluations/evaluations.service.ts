@@ -458,7 +458,7 @@ export class EvaluationsService {
     anneeScol: string,
     trimestre: Trimestre,
   ): Promise<
-    Array<{ eleveId: string; moyenne: number; nbNotes: number; rang: number }>
+    Array<{ eleveId: string; moyenne: number; nbNotes: number; rang: number | null }>
   > {
     // 1. Tous les élèves actifs de la section
     const eleves = await this.eleveModel
@@ -483,11 +483,16 @@ export class EvaluationsService {
       .lean()
       .exec();
 
-    // 3. Calcul moyenne par élève
+    // Une seule passe sur les notes, même dans une classe nombreuse.
+    const byStudent = new Map<string, typeof evals>();
+    for (const note of evals) {
+      const key = note.eleveId.toString();
+      const group = byStudent.get(key);
+      if (group) group.push(note);
+      else byStudent.set(key, [note]);
+    }
     const moyennes = eleves.map((eleve) => {
-      const evalsEleve = evals.filter(
-        (e) => e.eleveId.toString() === eleve._id.toString(),
-      );
+      const evalsEleve = byStudent.get(eleve._id.toString()) ?? [];
       const parMat = this.calculerMoyennesParMatiere(evalsEleve);
       return {
         eleveId: eleve._id.toString(),
@@ -499,12 +504,16 @@ export class EvaluationsService {
     });
 
     // 4. Tri décroissant + rang (méthode dense : ex-aequo partagent le rang)
-    moyennes.sort((a, b) => b.moyenne - a.moyenne);
+    moyennes.sort((a, b) =>
+      Number(b.nbNotes > 0) - Number(a.nbNotes > 0) ||
+      b.moyenne - a.moyenne || a.eleveId.localeCompare(b.eleveId),
+    );
     let lastMoy: number | null = null;
     let rang = 0;
-    return moyennes.map((m, idx) => {
+    return moyennes.map((m) => {
+      if (!m.nbNotes) return { ...m, rang: null };
       if (lastMoy === null || m.moyenne !== lastMoy) {
-        rang = idx + 1;
+        rang += 1;
         lastMoy = m.moyenne;
       }
       return { ...m, rang };

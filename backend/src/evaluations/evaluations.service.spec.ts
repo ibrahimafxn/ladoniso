@@ -496,13 +496,15 @@ describe('EvaluationsService', () => {
       const e1 = new Types.ObjectId();
       const e2 = new Types.ObjectId();
       const e3 = new Types.ObjectId();
+      const zero = new Types.ObjectId();
+      const absent = new Types.ObjectId();
       const eleveModel = makeEleveModel({
         find: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest
             .fn()
-            .mockResolvedValue([{ _id: e1 }, { _id: e2 }, { _id: e3 }]),
+            .mockResolvedValue([e1, e2, e3, absent, zero].map((_id) => ({ _id }))),
         }),
       });
       const evals = [
@@ -530,6 +532,7 @@ describe('EvaluationsService', () => {
           eleveId: e3,
           sectionId: SECTION_ID,
         },
+        { matiere: 'M', note: 0, bareme: 20, coefficient: 1, eleveId: zero, sectionId: SECTION_ID },
       ];
       const evalModel = makeEvalModel({
         find: jest.fn().mockReturnValue({
@@ -551,7 +554,9 @@ describe('EvaluationsService', () => {
         Trimestre.T1,
         STAFF,
       );
-      expect(rangs).toHaveLength(3);
+      expect(rangs).toHaveLength(5);
+      expect(rangs[3]).toMatchObject({ eleveId: zero.toString(), rang: 3, moyenne: 0 });
+      expect(rangs[4]).toMatchObject({ eleveId: absent.toString(), rang: null, nbNotes: 0 });
       expect(rangs[0].rang).toBe(1);
       expect(rangs[0].moyenne).toBe(18);
       // Les deux suivants ex-aequo, même rang

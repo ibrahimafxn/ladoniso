@@ -99,7 +99,7 @@ export interface ClassementRow {
   moyenne: number;
   /** Nombre d'évaluations agrégées : 0 = élève non encore noté. */
   nbNotes: number;
-  rang: number;
+  rang: number | null;
 }
 
 export const TRIMESTRE_LABELS: Record<Trimestre, string> = {

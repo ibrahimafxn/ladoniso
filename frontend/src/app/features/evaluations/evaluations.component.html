@@ -31,19 +31,12 @@
 
     <!-- Sélecteurs -->
     <section class="filters card">
-      <label>
-        {{ ts.t('evaluations.section') }}
-        @if (teacherView() && visibleSections().length <= 1) {
-          <strong>{{ visibleSections().at(0)?.nom ?? (loading() ? 'Chargement…' : 'Aucune classe active') }}</strong>
-        } @else {
-          <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
-            <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
-            @for (s of visibleSections(); track s._id) {
-              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
-            }
-          </select>
-        }
-      </label>
+      <app-class-picker
+        [classes]="visibleSections()" [selected]="selectedSection()"
+        [teacher]="teacherView()" [loading]="loading()"
+        [label]="ts.t('evaluations.section')" [placeholder]="ts.t('bulletinTrimestre.choisir')"
+        (changed)="onSectionChange($event)"
+      />
 
       <label>
         {{ ts.t('bulletinTrimestre.trimestre') }}

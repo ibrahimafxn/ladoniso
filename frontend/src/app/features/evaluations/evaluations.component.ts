@@ -1,3 +1,4 @@
+import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
 import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
@@ -37,7 +38,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-evaluations',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
+  imports: [ClassPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
   templateUrl: './evaluations.component.html',
   styleUrls: ['./evaluations.component.scss'],
 })
