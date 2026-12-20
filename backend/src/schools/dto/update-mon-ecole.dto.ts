@@ -6,6 +6,8 @@ import {
   IsMongoId,
   IsEmail,
   IsArray,
+  IsBoolean,
+  ValidateIf,
   IsISO8601,
   IsNumber,
   IsOptional,
@@ -66,6 +68,10 @@ import type {
  * pas non plus changer `pays` (fixé à CI).
  */
 export class UpdateMonEcoleDto {
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  planningActif?: boolean;
+
   @IsOptional()
   @IsString()
   @Length(1, 200)

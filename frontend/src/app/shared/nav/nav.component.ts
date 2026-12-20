@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import {
   Component,
   computed,
@@ -78,6 +79,7 @@ const DIRECTION_CENTRALE_ROLES = [
   templateUrl: './nav.component.html',
 })
 export class NavComponent implements OnInit, OnDestroy {
+  readonly schoolModules = inject(SchoolModulesService);
   readonly auth = inject(AuthService);
   private elementRef = inject(ElementRef<HTMLElement>);
   private unreadMessages = inject(UnreadMessagesService);
@@ -244,9 +246,13 @@ export class NavComponent implements OnInit, OnDestroy {
   /** Groupes repliables — vide pour les autorités de tutelle. */
   readonly menuGroups = computed<JourneyNavGroup[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
-    return this.journey.menuGroupsFor(roles, {
+    const groups = this.journey.menuGroupsFor(roles, {
       preschoolOnly: this.preschoolOnly(),
     });
+    if (this.schoolModules.planning()) return groups;
+    return groups.map((group) => ({
+      ...group, links: group.links.filter((link) => link.route !== '/emploi-du-temps'),
+    })).filter((group) => group.links.length > 0);
   });
 
   /** URL courante — sert à détecter le groupe actif. */

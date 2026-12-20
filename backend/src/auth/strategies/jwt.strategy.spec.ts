@@ -47,6 +47,15 @@ describe('JwtStrategy', () => {
       expect(schoolModel.findById).toHaveBeenCalledWith('school-a');
     });
 
+    it('relit la configuration du planning sans nouvelle connexion', async () => {
+      const payload = {
+        sub: 'user-id', email: 'test@test.com', token_use: 'access' as const, ecole_id: 'school-a',
+      };
+      expect((await strategy.validate(payload)).planningActif).toBe(true);
+      schoolQuery.exec.mockResolvedValue({ statut: 'active', planningActif: false });
+      expect((await strategy.validate(payload)).planningActif).toBe(false);
+    });
+
     it.each(['active', 'trial'])('autorise une école %s', async (statut) => {
       schoolQuery.exec.mockResolvedValue({ statut });
       const result = await strategy.validate({
@@ -96,6 +105,7 @@ describe('JwtStrategy', () => {
 
       const result = await strategy.validate(payload);
       expect(result).toEqual({
+        planningActif: true,
         userId: 'user-id',
         authTime: 0,
         impersonationReadOnly: false,

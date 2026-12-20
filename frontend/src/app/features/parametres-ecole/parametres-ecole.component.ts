@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from '../../core/services/school-theme-catalog';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
@@ -85,6 +86,7 @@ type MenaRequirement =
   styleUrls: ['./parametres-ecole.component.scss'],
 })
 export class ParametresEcoleComponent implements OnInit {
+  readonly schoolModules = inject(SchoolModulesService);
   private api = inject(SchoolsApiService);
   private confirm = inject(ConfirmService);
   private toast = inject(ToastService);
@@ -554,6 +556,7 @@ export class ParametresEcoleComponent implements OnInit {
         next: (persisted) => {
           this.ecole.set(persisted);
           this.syncForm(persisted);
+          this.schoolModules.setPlanning(persisted._id, persisted.planningActif !== false);
           this.branding.applySchoolBranding(persisted._id, {
             _id: persisted._id,
             slug: this.auth.currentUser()?.ecoleSlug ?? null,
@@ -708,6 +711,7 @@ export class ParametresEcoleComponent implements OnInit {
     );
 
     this.form.set({
+      planningActif: data.planningActif !== false,
       nom: data.nom,
       ville: data.ville,
       telephone: data.telephone ?? '',

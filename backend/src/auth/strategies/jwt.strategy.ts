@@ -107,13 +107,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // Les comptes plateforme sans école restent utilisables pour réactiver.
     let policyRequiresMfa = false;
     let policySetupRequired = false;
+    let planningActif = true;
     if (payload.ecole_id) {
       const school = await this.schoolModel
         .findById(payload.ecole_id)
-        .select('statut provisioningStatus archivedAt mfaRequiredRoles')
+        .select('statut provisioningStatus archivedAt mfaRequiredRoles planningActif')
         .lean()
         .exec();
       assertSchoolNotSuspended(school);
+      planningActif = school?.planningActif !== false;
       // Une session d’assistance signée suit la politique plateforme du superadmin,
       // sans réclamer le téléphone personnel du directeur incarné.
       const supportSession =
@@ -139,6 +141,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     return {
+      planningActif,
       userId: payload.sub,
       email: payload.email,
       prenom: payload.prenom ?? null,

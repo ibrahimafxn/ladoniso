@@ -1,4 +1,5 @@
 export interface RequestUser {
+  planningActif?: boolean;
   userId: string;
   email?: string;
   prenom?: string | null;

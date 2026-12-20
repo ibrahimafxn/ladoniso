@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   ForbiddenException,
 } from '@nestjs/common';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { Role } from '../../common/enums/roles.enum';
 import type { AuthRequest } from '../interfaces/auth-request.interface';
 
@@ -19,6 +20,10 @@ export class TenantGuard implements CanActivate {
     const user = req.user;
 
     if (!user) return false;
+    if (user.planningActif === false &&
+        Reflect.getMetadata(PATH_METADATA, context.getClass()) === 'api/v1/emploi-du-temps') {
+      throw new ForbiddenException('Emploi du temps désactivé pour cet établissement.');
+    }
 
     // Seul le SUPER_ADMIN (concepteur SaaS) traverse les écoles librement.
     // Un Role.ADMIN n'est que l'administrateur d'UNE école et reste contraint

@@ -122,9 +122,11 @@
           <a routerLink="/bulletin-trimestre" class="t-cmd"
             ><span class="t-cmd__icon">📄</span><span class="t-cmd__label">Bulletins</span></a
           >
+          @if (schoolModules.planning()) {
           <a routerLink="/emploi-du-temps" class="t-cmd"
             ><span class="t-cmd__icon">🗓️</span><span class="t-cmd__label">Planning</span></a
           >
+          }
           <a routerLink="/cahier" class="t-cmd"
             ><span class="t-cmd__icon">📚</span
             ><span class="t-cmd__label">Cours et devoirs</span></a

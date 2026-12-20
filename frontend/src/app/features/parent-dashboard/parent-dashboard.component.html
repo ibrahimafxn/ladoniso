@@ -113,7 +113,8 @@
   <nav aria-label="Suivi scolaire" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
     <a class="np-btn" routerLink="/parent/carnet">Notes et acquis</a
     ><a class="np-btn" routerLink="/cahier">Cours et devoirs</a
-    ><a class="np-btn" routerLink="/emploi-du-temps">Planning</a>
+    >
+    @if (schoolModules.planning()) { <a class="np-btn" routerLink="/emploi-du-temps">Planning</a> }
   </nav>
 }
 @if (auroreActive()) {
@@ -560,12 +561,14 @@
                   >
                     📄 {{ ts.t('menu.bulletinTrimestriel') }}
                   </a>
+                  @if (schoolModules.planning()) {
                   <a
                     routerLink="/emploi-du-temps"
                     class="p-action-btn p-action-btn--outline"
                     data-button-action-ignore
                     >📝 {{ ts.t('nav.emploiDuTemps') }}</a
                   >
+                  }
                 </div>
               </div>
             }

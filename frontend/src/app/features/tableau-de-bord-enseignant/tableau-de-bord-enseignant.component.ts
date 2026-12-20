@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { activeClasses } from '../../core/services/class-selection';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -31,6 +32,7 @@ import { AlertesPedagogiquesComponent } from '../alertes-pedagogiques/alertes-pe
   styleUrls: ['./tableau-de-bord-enseignant.component.scss'],
 })
 export class TableauDeBordEnseignantComponent implements OnInit {
+  readonly schoolModules = inject(SchoolModulesService);
   readonly auth = inject(AuthService);
   private sectionsApi = inject(SectionsApiService);
   private elevesApi = inject(ElevesApiService);

@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { todayPresenceLabelKey } from './today-presence-label';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
@@ -59,6 +60,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
   styleUrls: ['./parent-dashboard.component.scss'],
 })
 export class ParentDashboardComponent implements OnInit {
+  readonly schoolModules = inject(SchoolModulesService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
   private readonly pwaBranding = inject(PwaBrandingService);

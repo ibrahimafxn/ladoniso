@@ -1,3 +1,4 @@
+import { schoolModulesGuard } from './core/services/school-modules.service';
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
@@ -330,7 +331,7 @@ export const routes: Routes = [
   },
   {
     path: ':schoolSlug/logiciel',
-    canActivate: [authGuard, schoolContextGuard, passwordChangeGuard, policiesGuard],
+    canActivate: [authGuard, schoolContextGuard, passwordChangeGuard, policiesGuard, schoolModulesGuard],
     children: [
       {
         path: 'inscription',
@@ -801,7 +802,7 @@ export const routes: Routes = [
       },
       {
         path: 'emploi-du-temps',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard, schoolModulesGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/emploi-du-temps/emploi-du-temps.component').then(

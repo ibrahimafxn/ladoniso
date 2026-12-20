@@ -21,6 +21,17 @@ describe('TenantGuard', () => {
     guard = new TenantGuard();
   });
 
+  it('désactive le planning uniquement pour l’école configurée', () => {
+    class Planning {}
+    Reflect.defineMetadata('path', 'api/v1/emploi-du-temps', Planning);
+    const context = (ecoleId: string, planningActif: boolean) => {
+      const ctx = makeCtx({ ecoleId, planningActif, roles: [Role.DIRECTEUR] });
+      return Object.assign(ctx, { getClass: () => Planning });
+    };
+    expect(() => guard.canActivate(context('A', false))).toThrow(ForbiddenException);
+    expect(guard.canActivate(context('B', true))).toBe(true);
+  });
+
   it('refuse si user absent', () => {
     const ctx = makeCtx(undefined as unknown as Record<string, unknown>);
     expect(guard.canActivate(ctx)).toBe(false);

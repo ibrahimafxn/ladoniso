@@ -60,6 +60,7 @@ export interface SchoolThemeConfig {
 }
 
 export interface SchoolProfile {
+  planningActif?: boolean;
   mfaRequiredRoles?: string[];
   slug?: string | null;
   drenaId?: string | null;
@@ -165,6 +166,7 @@ export interface SchoolLoginDirectoryItem {
 }
 
 export interface UpdateMonEcoleDto {
+  planningActif?: boolean;
   ieppId?: string | null;
   drenaId?: string | null;
   nom?: string;
@@ -213,6 +215,7 @@ export interface UpdateSchoolDto extends UpdateMonEcoleDto {
 }
 
 export interface SchoolProfileLeger {
+  planningActif?: boolean;
   _id: string;
   nom: string;
   ville: string;
