@@ -1,3 +1,4 @@
+import { checkStudentScope } from '../eleves/student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -42,28 +43,7 @@ export class AppreciationsService {
     ecoleId: string,
     user: RequestUser,
   ): Promise<void> {
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned) throw new ForbiddenException('Accès refusé');
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
+    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
   }
 
   /** Charge le périmètre d'un élève ou lève `NotFoundException`. */
@@ -87,6 +67,7 @@ export class AppreciationsService {
     await this.assertAccesEleve(eleve, ecoleId, user);
 
     const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(eleveId),
     };
     if (periode) filter.periode = periode;
@@ -105,7 +86,7 @@ export class AppreciationsService {
 
     return this.model
       .findOneAndUpdate(
-        { eleveId: new Types.ObjectId(eleveId), periode },
+        { ecoleId: new Types.ObjectId(ecoleId), eleveId: new Types.ObjectId(eleveId), periode },
         {
           $set: {
             eleveId: new Types.ObjectId(eleveId),
@@ -134,7 +115,14 @@ export class AppreciationsService {
     if (!isStaffAdmin && doc.auteurId !== user.userId) {
       throw new ForbiddenException();
     }
-    await this.model.deleteOne({ _id: new Types.ObjectId(id) });
+    if (!isStaffAdmin) {
+      const student = await this.loadEleveScope(doc.eleveId.toString());
+      await this.assertAccesEleve(student, ecoleId, user);
+    }
+    await this.model.deleteOne({
+      _id: new Types.ObjectId(id),
+      ecoleId: new Types.ObjectId(ecoleId),
+    });
     return { deleted: true };
   }
 }

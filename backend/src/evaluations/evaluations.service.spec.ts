@@ -242,6 +242,27 @@ describe('EvaluationsService', () => {
   });
 
   describe('update', () => {
+    it('réserve la correction après transfert à la direction', async () => {
+      const model = makeEvalModel();
+      const students = makeEleveModel();
+      students.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(fakeEleve({ sectionId: new Types.ObjectId() })),
+      });
+      const service = new EvaluationsService(
+        model as never, students as never, makeSectionAccess() as never,
+        makePeriodeCloture() as never,
+      );
+      const id = new Types.ObjectId().toHexString();
+      const school = ECOLE_ID.toHexString();
+      await expect(service.update(id, school, { ...STAFF, roles: ['ENSEIGNANT'] }, { note: 12 }))
+        .rejects.toThrow(ForbiddenException);
+      expect(model.findByIdAndUpdate).not.toHaveBeenCalled();
+      await service.update(id, school, STAFF, { note: 12 });
+      expect(model.findByIdAndUpdate).toHaveBeenCalledTimes(1);
+    });
+
     it('rejette la correction si le trimestre est clôturé', async () => {
       const evalModel = makeEvalModel({
         findById: jest.fn().mockReturnValue({

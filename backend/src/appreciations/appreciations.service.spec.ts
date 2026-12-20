@@ -163,12 +163,23 @@ describe('AppreciationsService', () => {
   it('remove autorise l’auteur enseignant à supprimer la sienne', async () => {
     const id = new Types.ObjectId().toString();
     model.findById.mockReturnValue(
-      leanExec({ ecoleId: { toString: () => ecoleId }, auteurId: 'teacher-1' }),
+      leanExec({ eleveId, ecoleId: { toString: () => ecoleId }, auteurId: 'teacher-1' }),
     );
+    eleveModel.findById.mockReturnValue(selLeanExec(eleveFixture()));
+    sectionAccess.getSectionIdsForUser.mockResolvedValue(['sec1']);
     await expect(service.remove(id, ecoleId, teacher)).resolves.toEqual({
       deleted: true,
     });
     expect(model.deleteOne).toHaveBeenCalled();
+  });
+
+  it('interdit la suppression après retrait de la classe', async () => {
+    model.findById.mockReturnValue(leanExec({ eleveId, ecoleId, auteurId: teacher.userId }));
+    eleveModel.findById.mockReturnValue(selLeanExec(eleveFixture()));
+    sectionAccess.getSectionIdsForUser.mockResolvedValue([]);
+    await expect(service.remove(new Types.ObjectId().toString(), ecoleId, teacher))
+      .rejects.toThrow(ForbiddenException);
+    expect(model.deleteOne).not.toHaveBeenCalled();
   });
 
   it('remove autorise un DIRECTEUR à supprimer celle d’un tiers de son école', async () => {

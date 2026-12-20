@@ -457,7 +457,7 @@ export class SectionsService {
   async update(id: string, dto: UpdateSectionDto, ecoleId: string) {
     const existing = await this.sectionModel
       .findById(id)
-      .select('ecoleId')
+      .select('ecoleId anneeScol active enseignantId')
       .lean()
       .exec();
     if (!existing) throw new NotFoundException('Section introuvable');
@@ -471,7 +471,11 @@ export class SectionsService {
     if (dto.serie !== undefined) update.serie = dto.serie ?? null;
 
     if (dto.enseignantId !== undefined) {
-      if (dto.enseignantId) {
+      if (dto.enseignantId && dto.enseignantId !== existing.enseignantId?.toString()) {
+        const year = await this.resolveActiveSchoolYear(ecoleId);
+        if (existing.anneeScol !== year || !(dto.active ?? existing.active)) {
+          throw new BadRequestException("Affectation réservée aux classes actives de l’année en cours.");
+        }
         await this.assertAssignableTeacher(ecoleId, dto.enseignantId);
       }
       update.enseignantId = dto.enseignantId

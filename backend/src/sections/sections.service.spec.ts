@@ -306,6 +306,20 @@ describe('SectionsService', () => {
   });
 
   describe('update', () => {
+    it('refuse une nouvelle affectation sur une classe archivée', async () => {
+      const model = makeSectionModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
+      });
+      await expect(makeService(model).update(
+        SECTION_ID.toHexString(), { enseignantId: TEACHER_USER.userId }, ECOLE_ID.toHexString(),
+      )).rejects.toThrow('Affectation réservée');
+      expect(model.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
     it('lève NotFoundException si section inexistante', async () => {
       const service = makeService();
       await expect(

@@ -1,3 +1,4 @@
+import { checkStudentScope } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -11,7 +12,6 @@ import { Evaluation, EvaluationDocument, Trimestre } from './evaluation.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { CreateEvaluationDto } from './dto/create-evaluation.dto';
 import { UpdateEvaluationDto } from './dto/update-evaluation.dto';
-import { Role } from '../common/enums/roles.enum';
 import { SectionAccessService } from '../sections/section-access.service';
 import { PeriodeClotureService } from './periode-cloture.service';
 
@@ -130,7 +130,7 @@ export class EvaluationsService {
   ) {
     const evalu = await this.evalModel
       .findById(id)
-      .select('ecoleId sectionId bareme note anneeScol trimestre')
+      .select('ecoleId eleveId sectionId bareme note anneeScol trimestre')
       .lean()
       .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
@@ -146,6 +146,19 @@ export class EvaluationsService {
       evalu.sectionId.toString(),
       evalu.anneeScol,
     );
+
+    // Après transfert, seule la direction peut corriger la note d’origine.
+    if (user.roles.includes('ENSEIGNANT') || user.roles.includes('ATSEM')) {
+      const student = await this.eleveModel
+        .findById(evalu.eleveId)
+        .select('ecoleId sectionId')
+        .lean()
+        .exec();
+      if (!student || student.ecoleId.toString() !== ecoleId ||
+          student.sectionId?.toString() !== evalu.sectionId.toString()) {
+        throw new ForbiddenException('Élève transféré. Correction réservée à la direction.');
+      }
+    }
 
     // Une note d'un trimestre clôturé ne peut plus être corrigée.
     await this.periodeCloture.assertPeriodeOuverte(
@@ -385,34 +398,7 @@ export class EvaluationsService {
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (pid) => pid.toString() === user.userId,
-      );
-      if (!owned)
-        throw new ForbiddenException(
-          'Accès refusé : élève hors périmètre parent',
-        );
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-      anneeScol,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-      return { sectionId: new Types.ObjectId(sid) };
-    }
-    return {};
+    return checkStudentScope(eleve, user, ecoleId, this.sectionAccess, anneeScol);
   }
 
   private calculerMoyennesParMatiere(

@@ -204,3 +204,20 @@ describe('Droits du planning', () => {
     ).toBe(false);
   });
 });
+
+it('revérifie l’affectation du professeur au moment de publier', async () => {
+  const { w, service, access } = setup('collaboratif');
+  await w.ecrire(e, prof, 'creation', slot, undefined, true);
+  access.assertSectionAllowed.mockRejectedValueOnce(new ForbiddenException());
+  await expect(w.decider(e, dir, id(), true)).rejects.toThrow(ForbiddenException);
+  expect(service.create).not.toHaveBeenCalled();
+});
+
+it('applique séparément deux politiques de planning', async () => {
+  const a = setup('autonome');
+  const b = setup('centralise');
+  await a.w.ecrire(e, prof, 'creation', slot);
+  await expect(b.w.ecrire(id(), prof, 'creation', slot)).rejects.toThrow(ForbiddenException);
+  expect(a.service.create).toHaveBeenCalledTimes(1);
+  expect(b.service.create).not.toHaveBeenCalled();
+});
