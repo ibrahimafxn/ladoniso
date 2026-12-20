@@ -649,7 +649,7 @@
                       @for (row of sec.rows; track row.eleveId) {
                         <tr [class.row-non-evalue]="!row.evalue">
                           <td class="col-rang">
-                            @if (row.evalue) {
+                            @if (row.evalue && row.rang !== null) {
                               <span class="rang-badge" [class.rang-badge--podium]="row.rang <= 3">{{
                                 row.rang
                               }}</span>

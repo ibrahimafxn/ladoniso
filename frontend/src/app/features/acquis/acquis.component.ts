@@ -64,7 +64,7 @@ export interface SyntheseSecondaireRow {
   eleveId: string;
   prenom: string;
   nom: string;
-  rang: number;
+  rang: ClassementRow['rang'];
   moyenne: number;
   nbNotes: number;
   evalue: boolean;
