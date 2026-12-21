@@ -1,4 +1,4 @@
-@if (total > pageSize) {
+@if (totalPages > 1) {
   <nav class="pagination" aria-label="Pagination">
     <span class="pagination-info" aria-live="polite" aria-atomic="true"
       ><bdi dir="ltr">{{ from }}–{{ to }} / {{ total }}</bdi></span
@@ -10,7 +10,7 @@
         class="pg-btn pg-step"
         [attr.aria-label]="ts.t('common.pagePrecedente')"
         data-button-action-ignore
-        [disabled]="page === 1"
+        [disabled]="currentPage === 1"
         (click)="prev()"
       >
         ‹
@@ -23,9 +23,9 @@
           <button
             type="button"
             class="pg-btn pg-number"
-            [attr.aria-current]="p === page ? 'page' : null"
+            [attr.aria-current]="p === currentPage ? 'page' : null"
             data-button-action-ignore
-            [class.pg-btn--active]="p === page"
+            [class.pg-btn--active]="p === currentPage"
             (click)="go(p)"
           >
             {{ p }}
@@ -38,7 +38,7 @@
         class="pg-btn pg-step"
         [attr.aria-label]="ts.t('common.pageSuivante')"
         data-button-action-ignore
-        [disabled]="page === totalPages"
+        [disabled]="currentPage === totalPages"
         (click)="next()"
       >
         ›

@@ -35,4 +35,22 @@ describe('Pagination', () => {
     expect(steps[1].disabled).toBe(true);
     expect(el.querySelector('button:not([type="button"])')).toBeNull();
   });
+
+  it('suit la dernière page disponible quand la liste rétrécit', () => {
+    const fixture = render(21);
+    const view = fixture.componentInstance;
+    view.page = 3;
+    fixture.detectChanges();
+    view.total = 12;
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[aria-live]')?.textContent).toContain('9–12 / 12');
+    expect(el.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('2');
+    view.prev();
+    expect(view.page).toBe(1);
+    view.go(0);
+    view.go(3);
+    view.go('…');
+    expect(view.page).toBe(1);
+  });
 });

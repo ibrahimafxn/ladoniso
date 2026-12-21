@@ -2,9 +2,9 @@ import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { finalize, Subscription } from 'rxjs';
+import { finalize, of, Subscription, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
-import { smartFilter, paginate } from '../../shared/utils/smart-filter';
+import { smartFilter, pageBounds, paginate } from '../../shared/utils/smart-filter';
 import { MessagesApiService, Message } from '../../core/services/messages-api.service';
 import { FamilleApiService } from '../../core/services/famille-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -494,35 +494,48 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   loadInbox(): void {
+    this.loadMailbox('inbox');
+  }
+
+  loadSent(): void {
+    this.loadMailbox('sent');
+  }
+
+  private loadMailbox(box: 'inbox' | 'sent'): void {
+    const inbox = box === 'inbox';
+    const current = inbox ? this.inboxPage : this.sentPage;
+    const searching = Boolean((inbox ? this.searchInbox() : this.searchSent()).trim());
+    const page = searching ? 1 : current();
+    const limit = searching ? this.SEARCH_FETCH_LIMIT : this.PAGE_SIZE;
+    const fetchPage = (n: number) =>
+      inbox
+        ? this.messagesApi.getInbox(this.ecoleId, n, limit)
+        : this.messagesApi.getSent(this.ecoleId, n, limit);
+
     this.loading.set(true);
     this.error.set(null);
-    const isSearching = Boolean(this.searchInbox().trim());
-    const page = isSearching ? 1 : this.inboxPage();
-    const limit = isSearching ? this.SEARCH_FETCH_LIMIT : this.PAGE_SIZE;
-
-    this.messagesApi
-      .getInbox(this.ecoleId, page, limit)
-      .pipe(finalize(() => this.loading.set(false)))
+    fetchPage(page)
+      .pipe(
+        switchMap((result) => {
+          // Une seule nouvelle requête si la dernière page vient de disparaître.
+          const last = pageBounds(result.total, page, this.PAGE_SIZE).page;
+          if (!searching && !result.items.length && result.total > 0 && last < page) {
+            current.set(last);
+            return fetchPage(last);
+          }
+          return of(result);
+        }),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: ({ items, total }) => {
-          // Page devenue hors bornes (ex: suppression du dernier message de la dernière
-          // page) : se recaler sur la dernière page réellement disponible.
-          if (!isSearching && items.length === 0 && total > 0 && page > 1) {
-            this.inboxPage.set(Math.max(1, Math.ceil(total / this.PAGE_SIZE)));
-            this.loadInbox();
-            return;
-          }
-          this.inbox.set(items);
-          if (!isSearching) {
-            this.inboxTotal.set(total);
-          } else {
-            // Idem en mode recherche : le total filtré peut avoir diminué (suppression).
-            const maxPage = Math.max(1, Math.ceil(this.filteredInbox().length / this.PAGE_SIZE));
-            if (this.inboxPage() > maxPage) this.inboxPage.set(maxPage);
-          }
-          this.scrollToPendingMessage();
+          this[box].set(items);
+          if (!searching) (inbox ? this.inboxTotal : this.sentTotal).set(total);
+          const count = searching ? (inbox ? this.filteredInbox() : this.filteredSent()).length : total;
+          current.set(pageBounds(count, current(), this.PAGE_SIZE).page);
+          if (inbox) this.scrollToPendingMessage();
         },
-        error: () => this.error.set(this.ts.t('messages.errBoite')),
+        error: () => this.error.set(this.ts.t(inbox ? 'messages.errBoite' : 'messages.errEnvoyes')),
       });
   }
 
@@ -563,35 +576,6 @@ export class MessagesComponent implements OnInit, OnDestroy {
       document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 0);
     setTimeout(() => this.openedMessageId.set(null), 2000);
-  }
-
-  loadSent(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    const isSearching = Boolean(this.searchSent().trim());
-    const page = isSearching ? 1 : this.sentPage();
-    const limit = isSearching ? this.SEARCH_FETCH_LIMIT : this.PAGE_SIZE;
-
-    this.messagesApi
-      .getSent(this.ecoleId, page, limit)
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: ({ items, total }) => {
-          if (!isSearching && items.length === 0 && total > 0 && page > 1) {
-            this.sentPage.set(Math.max(1, Math.ceil(total / this.PAGE_SIZE)));
-            this.loadSent();
-            return;
-          }
-          this.sent.set(items);
-          if (!isSearching) {
-            this.sentTotal.set(total);
-          } else {
-            const maxPage = Math.max(1, Math.ceil(this.filteredSent().length / this.PAGE_SIZE));
-            if (this.sentPage() > maxPage) this.sentPage.set(maxPage);
-          }
-        },
-        error: () => this.error.set(this.ts.t('messages.errEnvoyes')),
-      });
   }
 
   loadUnread(): void {

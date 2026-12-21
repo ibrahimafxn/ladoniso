@@ -135,4 +135,26 @@ describe('MessagesComponent', () => {
     fixture.componentInstance.switchTab('sent');
     expect(messagesApi.getSent).toHaveBeenCalledWith('e1', 1, 10);
   });
+
+  it('recharge la dernière page des envois après suppression', () => {
+    const view = TestBed.createComponent(MessagesComponent).componentInstance;
+    view.sentPage.set(3);
+    messagesApi.getSent
+      .mockReturnValueOnce(of({ items: [], total: 11 }))
+      .mockReturnValueOnce(of({ items: INBOX.slice(0, 1), total: 11 }));
+    view.loadSent();
+    expect(messagesApi.getSent.mock.calls).toEqual([['e1', 3, 10], ['e1', 2, 10]]);
+    expect(view.sentPage()).toBe(2);
+    expect(view.sent()).toHaveLength(1);
+    expect(view.inbox()).toHaveLength(0);
+  });
+
+  it('ne redemande pas en boucle une page vide encore valide', () => {
+    const view = TestBed.createComponent(MessagesComponent).componentInstance;
+    view.inboxPage.set(2);
+    messagesApi.getInbox.mockReturnValueOnce(of({ items: [], total: 11 }));
+    view.loadInbox();
+    expect(messagesApi.getInbox).toHaveBeenCalledTimes(1);
+    expect(view.loading()).toBe(false);
+  });
 });

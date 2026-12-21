@@ -21,7 +21,18 @@ export function smartFilter<T>(items: T[], query: string, fields: (keyof T)[]): 
   );
 }
 
-/** Découpe un tableau en page */
+// Même intervalle pour la liste et la navigation, même après une suppression.
+// start est inclus, end est exclu comme dans Array.slice.
+export function pageBounds(total: number, requested: number, pageSize: number) {
+  const count = Number.isSafeInteger(total) && total > 0 ? total : 0;
+  const size = Number.isSafeInteger(pageSize) && pageSize > 0 ? pageSize : 1;
+  const totalPages = Math.max(1, Math.ceil(count / size));
+  const page = Number.isSafeInteger(requested) ? Math.min(totalPages, Math.max(1, requested)) : 1;
+  const start = (page - 1) * size;
+  return { page, totalPages, start, end: Math.min(count, start + size) };
+}
+
 export function paginate<T>(items: T[], page: number, pageSize: number): T[] {
-  return items.slice((page - 1) * pageSize, page * pageSize);
+  const { start, end } = pageBounds(items.length, page, pageSize);
+  return items.slice(start, end);
 }

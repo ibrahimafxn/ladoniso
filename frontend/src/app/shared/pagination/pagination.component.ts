@@ -1,3 +1,4 @@
+import { pageBounds } from '../utils/smart-filter';
 import { inject, Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -16,19 +17,27 @@ export class PaginationComponent {
   @Input() pageSize = 10;
   @Output() pageChange = new EventEmitter<number>();
 
+  private get bounds() {
+    return pageBounds(this.total, this.page, this.pageSize);
+  }
+
+  get currentPage(): number {
+    return this.bounds.page;
+  }
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.total / this.pageSize));
+    return this.bounds.totalPages;
   }
   get from(): number {
-    return Math.min(this.total, (this.page - 1) * this.pageSize + 1);
+    const { start, end } = this.bounds;
+    return end ? start + 1 : 0;
   }
   get to(): number {
-    return Math.min(this.total, this.page * this.pageSize);
+    return this.bounds.end;
   }
 
   get pageNumbers(): (number | '…')[] {
     const t = this.totalPages;
-    const p = this.page;
+    const p = this.currentPage;
     if (t <= 7) return Array.from({ length: t }, (_, i) => i + 1);
     const pages: (number | '…')[] = [1];
     if (p > 3) pages.push('…');
@@ -39,12 +48,13 @@ export class PaginationComponent {
   }
 
   go(p: number | '…'): void {
-    if (typeof p === 'number' && p !== this.page) this.pageChange.emit(p);
+    if (typeof p !== 'number' || !Number.isInteger(p) || p < 1 || p > this.totalPages) return;
+    if (p !== this.currentPage) this.pageChange.emit(p);
   }
   prev(): void {
-    if (this.page > 1) this.pageChange.emit(this.page - 1);
+    this.go(this.currentPage - 1);
   }
   next(): void {
-    if (this.page < this.totalPages) this.pageChange.emit(this.page + 1);
+    this.go(this.currentPage + 1);
   }
 }
