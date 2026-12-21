@@ -1,4 +1,4 @@
-import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
+import { loadStudentScope } from '../eleves/student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -12,7 +12,6 @@ import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 
 import type {
-  EleveScopeFields as EleveScope,
   ScopedCaller as RequestUser,
 } from '../eleves/eleve-access.service';
 
@@ -24,40 +23,13 @@ export class AppreciationsService {
     private sectionAccess: SectionAccessService,
   ) {}
 
-  /**
-   * Vérifie que l'appelant est dans le périmètre de l'élève visé :
-   *  - bonne école (anti cross-tenant) ;
-   *  - PARENT : uniquement ses propres enfants ;
-   *  - ENSEIGNANT/ATSEM : uniquement les élèves de leurs sections.
-   * Lève `ForbiddenException` sinon.
-   */
-  private async assertAccesEleve(
-    eleve: EleveScope,
-    ecoleId: string,
-    user: RequestUser,
-  ): Promise<void> {
-    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
-  }
-
-  /** Charge le périmètre d'un élève ou lève `NotFoundException`. */
-  private async loadEleveScope(eleveId: string): Promise<EleveScope> {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select(STUDENT_SCOPE_FIELDS)
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    return eleve as EleveScope;
-  }
-
   async findByEleve(
     eleveId: string,
     ecoleId: string,
     user: RequestUser,
     periode?: string,
   ) {
-    const eleve = await this.loadEleveScope(eleveId);
-    await this.assertAccesEleve(eleve, ecoleId, user);
+    await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
 
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
@@ -74,8 +46,7 @@ export class AppreciationsService {
     texte: string,
     user: RequestUser,
   ) {
-    const eleve = await this.loadEleveScope(eleveId);
-    await this.assertAccesEleve(eleve, ecoleId, user);
+    await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
 
     return this.model
       .findOneAndUpdate(
@@ -109,8 +80,7 @@ export class AppreciationsService {
       throw new ForbiddenException();
     }
     if (!isStaffAdmin) {
-      const student = await this.loadEleveScope(doc.eleveId.toString());
-      await this.assertAccesEleve(student, ecoleId, user);
+      await loadStudentScope(this.eleveModel, this.sectionAccess, doc.eleveId.toString(), ecoleId, user);
     }
     await this.model.deleteOne({
       _id: new Types.ObjectId(id),

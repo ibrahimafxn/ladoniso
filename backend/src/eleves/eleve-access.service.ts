@@ -1,4 +1,4 @@
-import { checkStudentScope, STUDENT_SCOPE_FIELDS } from './student-scope';
+import { checkStudentScope, loadStudentScope } from './student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -9,19 +9,8 @@ import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from './eleve.schema';
 import { SectionAccessService } from '../sections/section-access.service';
 
-/** Sous-ensemble d'un élève suffisant pour le contrôle de périmètre. */
-export interface EleveScopeFields {
-  ecoleId: Types.ObjectId;
-  sectionId?: Types.ObjectId | null;
-  actif?: boolean;
-  parentIdsRevoques?: Types.ObjectId[];
-  parentIds?: Types.ObjectId[];
-}
-
-export interface ScopedCaller {
-  userId: string;
-  roles: string[];
-}
+import type { EleveScopeFields, ScopedCaller } from './student-scope';
+export type { EleveScopeFields, ScopedCaller } from './student-scope';
 
 /**
  * Contrôle de périmètre sur un élève, partagé par tous les modules qui
@@ -81,13 +70,6 @@ export class EleveAccessService {
     if (!Types.ObjectId.isValid(eleveId)) {
       throw new NotFoundException('Élève introuvable');
     }
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select(STUDENT_SCOPE_FIELDS)
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    const scopedEleve = eleve as EleveScopeFields;
-    await this.assertScopedAccess(scopedEleve, user, ecoleId);
+    await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
   }
 }

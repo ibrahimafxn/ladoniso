@@ -1,4 +1,4 @@
-import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
+import { loadStudentScope } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -404,13 +404,10 @@ export class EvaluationsService {
     user: RequestUser,
     anneeScol?: string,
   ) {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select(STUDENT_SCOPE_FIELDS)
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    return checkStudentScope(eleve, user, ecoleId, this.sectionAccess, anneeScol);
+    const { filter } = await loadStudentScope(
+      this.eleveModel, this.sectionAccess, eleveId, ecoleId, user, anneeScol,
+    );
+    return filter;
   }
 
   private calculerMoyennesParMatiere(

@@ -1,7 +1,21 @@
-import type { Types } from 'mongoose';
-import { ForbiddenException } from '@nestjs/common';
-import type { EleveScopeFields, ScopedCaller } from './eleve-access.service';
+import type { Model, Types } from 'mongoose';
+import type { EleveDocument } from './eleve.schema';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { SectionAccessService } from '../sections/section-access.service';
+
+/** Sous-ensemble d'un élève suffisant pour le contrôle de périmètre. */
+export interface EleveScopeFields {
+  ecoleId: Types.ObjectId;
+  sectionId?: Types.ObjectId | null;
+  actif?: boolean;
+  parentIdsRevoques?: Types.ObjectId[];
+  parentIds?: Types.ObjectId[];
+}
+
+export interface ScopedCaller {
+  userId: string;
+  roles: string[];
+}
 
 // Projection commune aux contrôles sur le dossier et les modules pédagogiques.
 export const STUDENT_SCOPE_FIELDS = 'ecoleId sectionId actif parentIds parentIdsRevoques';
@@ -48,4 +62,23 @@ export async function checkStudentScope(
     throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
   }
   return { sectionId: id };
+}
+
+/**
+ * Charge uniquement les champs d’autorisation, sans mettre en cache une décision.
+ * La classe réelle sert au dossier. Le filtre de lecture reste vide pour les archives
+ * accessibles aux parents et à la direction.
+ */
+export async function loadStudentScope(
+  students: Model<EleveDocument>,
+  access: Pick<SectionAccessService, 'getSectionIdsForUser'>,
+  studentId: string,
+  school: string,
+  caller: ScopedCaller,
+  year?: string,
+) {
+  const student = await students.findById(studentId).select(STUDENT_SCOPE_FIELDS).lean().exec();
+  if (!student) throw new NotFoundException('Élève introuvable');
+  const filter = await checkStudentScope(student, caller, school, access, year);
+  return { sectionId: student.sectionId?.toString() ?? null, filter };
 }

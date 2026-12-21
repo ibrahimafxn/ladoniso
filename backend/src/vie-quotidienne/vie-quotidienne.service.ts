@@ -1,9 +1,8 @@
-import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
+import { loadStudentScope } from '../eleves/student-scope';
 import { MealDayService } from '../cantine/meal-day.service';
 import { CantineRepas, EtatRepas } from '../cantine/cantine-repas.schema';
 import {
   Injectable,
-  NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -54,13 +53,7 @@ export class VieQuotidienneService {
     ecoleId: string,
     user: RequestUser,
   ): Promise<void> {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select(STUDENT_SCOPE_FIELDS)
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
+    await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
   }
 
   async upsert(

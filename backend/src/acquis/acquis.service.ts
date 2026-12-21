@@ -1,4 +1,4 @@
-import { checkStudentScope, linkedParents, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
+import { linkedParents, loadStudentScope } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -38,13 +38,7 @@ export class AcquisService {
     ecoleId: string,
     user: RequestUser,
   ): Promise<void> {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select(STUDENT_SCOPE_FIELDS)
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
+    await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
   }
 
   async remove(id: string, ecoleId: string, user: RequestUser) {

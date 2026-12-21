@@ -1,4 +1,4 @@
-import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
+import { loadStudentScope } from '../eleves/student-scope';
 import {
   ForbiddenException,
   Injectable,
@@ -43,14 +43,8 @@ export class ObservationsService {
     ecoleId: string,
     user: RequestUser,
   ): Promise<{ sectionId: string | null }> {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select(STUDENT_SCOPE_FIELDS)
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
-    return { sectionId: eleve.sectionId?.toString() ?? null };
+    const { sectionId } = await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
+    return { sectionId };
   }
 
   /** Dérive le cycle depuis la section de l'élève ; fallback sur le cycle fourni. */
