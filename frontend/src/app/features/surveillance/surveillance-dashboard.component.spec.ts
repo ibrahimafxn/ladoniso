@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -72,6 +73,18 @@ describe('SurveillanceDashboardComponent', () => {
         { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
+    TestBed.inject(SchoolModulesService).update('e1', { _id: 'e1' });
+  });
+
+  it('ne consulte ni ne saisit les pointages quand le module est désactivé', () => {
+    TestBed.inject(SchoolModulesService).update('e1', { _id: 'e1', pointageActif: false });
+    const fixture = TestBed.createComponent(SurveillanceDashboardComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.pointerArrivee('el1');
+    expect(pointageApi.getBySection).not.toHaveBeenCalled();
+    expect(pointageApi.pointerArrivee).not.toHaveBeenCalled();
+    expect(sectionsApi.getByEcole).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('pointage est indisponible');
   });
 
   it('charge les pointages globaux de l’école sans section imposée', () => {
