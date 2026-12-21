@@ -85,3 +85,22 @@ describe('Configuration production', () => {
   it('ne bloque pas les environnements de test', () =>
     expect(productionConfigErrors({ NODE_ENV: 'test' })).toEqual([]));
 });
+
+it.each(['https://[::1]', 'https://127.0.0.2', 'https://app.localhost', 'https://*.test'])(
+  'refuse une origine de production locale ou générique (%s)', (url) => {
+    const errors = productionConfigErrors({
+      ...valid, APP_URL: url, ALLOWED_ORIGINS: url, MINIO_SIGNING_ENDPOINT: url,
+    });
+    for (const field of ['APP_URL', 'ALLOWED_ORIGINS', 'MINIO_SIGNING_ENDPOINT']) {
+      expect(errors.some((e) => e.startsWith(field + ':'))).toBe(true);
+    }
+    expect(errors.join()).not.toContain(url);
+  },
+);
+
+it('refuse la même clé de sauvegarde écrite dans une casse différente', () => {
+  const errors = productionConfigErrors({
+    ...valid, BACKUP_ENCRYPTION_KEY: valid.ENCRYPTION_KEY.toUpperCase(),
+  });
+  expect(errors.some((e) => e.startsWith('BACKUP_ENCRYPTION_KEY:'))).toBe(true);
+});

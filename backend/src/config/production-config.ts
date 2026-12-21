@@ -1,6 +1,12 @@
 const PLACEHOLDER =
   /CHANGE_ME|GENERATE_WITH|REPLACE_ME|TODO|changeme|password123/i;
 
+function invalidPublicHost(url: URL): boolean {
+  const host = url.hostname.replace(/\.$/, '');
+  return host.includes('*') || host === 'localhost' || host.endsWith('.localhost') ||
+    host === '0.0.0.0' || host === '[::]' || host === '[::1]' || /^127(?:\.\d+){3}$/.test(host);
+}
+
 /** Returns field names and reasons only; never prints configuration values. */
 export function productionConfigErrors(
   env: Record<string, string | undefined>,
@@ -20,7 +26,7 @@ export function productionConfigErrors(
         url.protocol !== 'https:' ||
         url.username ||
         url.password ||
-        ['localhost', '127.0.0.1'].includes(url.hostname)
+        invalidPublicHost(url)
       )
         throw new Error();
     } catch {
@@ -36,7 +42,7 @@ export function productionConfigErrors(
       if (
         url.protocol !== 'https:' ||
         url.origin !== origin ||
-        ['localhost', '127.0.0.1'].includes(url.hostname)
+        invalidPublicHost(url)
       )
         throw new Error();
     } catch {
@@ -73,7 +79,7 @@ export function productionConfigErrors(
   if (
     !/^[a-f0-9]{64}$/i.test(backupKey) ||
     new Set(backupKey).size < 8 ||
-    backupKey === encryption
+    backupKey.toLowerCase() === encryption.toLowerCase()
   )
     errors.push('BACKUP_ENCRYPTION_KEY: clé distincte et aléatoire requise');
   const retention = Number(env.BACKUP_RETENTION_DAYS ?? 30);
@@ -107,6 +113,7 @@ export function productionConfigErrors(
       const url = new URL(env.MINIO_SIGNING_ENDPOINT);
       if (
         url.protocol !== 'https:' ||
+        invalidPublicHost(url) ||
         url.origin !== env.MINIO_SIGNING_ENDPOINT.replace(/\/$/, '')
       )
         throw new Error();
