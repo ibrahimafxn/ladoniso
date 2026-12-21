@@ -1,3 +1,4 @@
+import { arrondirNote } from './calcul-notes';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -429,7 +430,7 @@ export class BulletinPdfService {
         doc.rect(tableX, rowY, tableW, rowH).fill('#fafafa');
         doc.fillColor('black');
       }
-      const total = Math.round(m.moyenne * m.coefficient * 100) / 100;
+      const total = arrondirNote(m.moyenne * m.coefficient);
       doc.font('Helvetica').text(m.matiere, cols.matiere.x + 6, rowY + 5, {
         width: cols.matiere.w - 6,
       });

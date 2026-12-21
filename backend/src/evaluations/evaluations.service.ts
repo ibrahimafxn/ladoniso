@@ -15,12 +15,9 @@ import { UpdateEvaluationDto } from './dto/update-evaluation.dto';
 import { SectionAccessService } from '../sections/section-access.service';
 import { PeriodeClotureService } from './periode-cloture.service';
 
-export interface MoyenneMatiere {
-  matiere: string;
-  moyenne: number; // moyenne pondérée des notes ramenées sur 20
-  coefficient: number; // coef appliqué dans la moyenne générale
-  notes: number; // nombre d'évaluations agrégées
-}
+import { calculerMoyennes, classerEleves } from './calcul-notes';
+import type { LigneClassement, MoyenneMatiere } from './calcul-notes';
+export type { MoyenneMatiere } from './calcul-notes';
 
 export interface BulletinTrimestriel {
   details?: Array<{
@@ -269,8 +266,7 @@ export class EvaluationsService {
       .lean()
       .exec();
 
-    const parMatiere = this.calculerMoyennesParMatiere(evals);
-    const moyenneGenerale = this.calculerMoyenneGenerale(parMatiere);
+    const { parMatiere, moyenneGenerale } = calculerMoyennes(evals);
 
     let rang: number | null = null;
     let effectifClasse: number | null = null;
@@ -410,65 +406,12 @@ export class EvaluationsService {
     return filter;
   }
 
-  private calculerMoyennesParMatiere(
-    evals: Array<{
-      matiere: string;
-      note: number;
-      bareme: number;
-      coefficient: number;
-    }>,
-  ): MoyenneMatiere[] {
-    const groupes = new Map<
-      string,
-      Array<{ noteSur20: number; coef: number }>
-    >();
-
-    for (const e of evals) {
-      // Ramener systématiquement la note sur 20 (barème garanti >= 1 par le schéma)
-      const noteSur20 = (e.note / e.bareme) * 20;
-      if (!groupes.has(e.matiere)) groupes.set(e.matiere, []);
-      groupes.get(e.matiere)!.push({ noteSur20, coef: e.coefficient });
-    }
-
-    return Array.from(groupes.entries())
-      .map(([matiere, notes]) => {
-        const sommePond = notes.reduce(
-          (acc, n) => acc + n.noteSur20 * n.coef,
-          0,
-        );
-        const sommeCoef = notes.reduce((acc, n) => acc + n.coef, 0);
-        const moyenne = sommeCoef > 0 ? sommePond / sommeCoef : 0;
-        // Coef de la matière dans la moy générale = max coef trouvé pour cette matière
-        // (convention CI : on retient le coef officiel défini pour la matière).
-        const coefMatiere = Math.max(...notes.map((n) => n.coef));
-        return {
-          matiere,
-          moyenne: Math.round(moyenne * 100) / 100,
-          coefficient: coefMatiere,
-          notes: notes.length,
-        };
-      })
-      .sort((a, b) => a.matiere.localeCompare(b.matiere));
-  }
-
-  private calculerMoyenneGenerale(parMatiere: MoyenneMatiere[]): number {
-    const sommePond = parMatiere.reduce(
-      (acc, m) => acc + m.moyenne * m.coefficient,
-      0,
-    );
-    const sommeCoef = parMatiere.reduce((acc, m) => acc + m.coefficient, 0);
-    if (sommeCoef === 0) return 0;
-    return Math.round((sommePond / sommeCoef) * 100) / 100;
-  }
-
   private async calculerRangSection(
     sectionId: string,
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
-  ): Promise<
-    Array<{ eleveId: string; moyenne: number; nbNotes: number; rang: number | null }>
-  > {
+  ): Promise<LigneClassement[]> {
     // 1. Tous les élèves actifs de la section
     const eleves = await this.eleveModel
       .find({
@@ -492,40 +435,6 @@ export class EvaluationsService {
       .lean()
       .exec();
 
-    // Une seule passe sur les notes, même dans une classe nombreuse.
-    const byStudent = new Map<string, typeof evals>();
-    for (const note of evals) {
-      const key = note.eleveId.toString();
-      const group = byStudent.get(key);
-      if (group) group.push(note);
-      else byStudent.set(key, [note]);
-    }
-    const moyennes = eleves.map((eleve) => {
-      const evalsEleve = byStudent.get(eleve._id.toString()) ?? [];
-      const parMat = this.calculerMoyennesParMatiere(evalsEleve);
-      return {
-        eleveId: eleve._id.toString(),
-        moyenne: this.calculerMoyenneGenerale(parMat),
-        // Nombre d'évaluations agrégées — permet de distinguer un élève
-        // réellement noté d'un élève sans note (moyenne 0 par défaut).
-        nbNotes: evalsEleve.length,
-      };
-    });
-
-    // 4. Tri décroissant + rang (méthode dense : ex-aequo partagent le rang)
-    moyennes.sort((a, b) =>
-      Number(b.nbNotes > 0) - Number(a.nbNotes > 0) ||
-      b.moyenne - a.moyenne || a.eleveId.localeCompare(b.eleveId),
-    );
-    let lastMoy: number | null = null;
-    let rang = 0;
-    return moyennes.map((m) => {
-      if (!m.nbNotes) return { ...m, rang: null };
-      if (lastMoy === null || m.moyenne !== lastMoy) {
-        rang += 1;
-        lastMoy = m.moyenne;
-      }
-      return { ...m, rang };
-    });
+    return classerEleves(eleves.map((eleve) => eleve._id.toString()), evals);
   }
 }
