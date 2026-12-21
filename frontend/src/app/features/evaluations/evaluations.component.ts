@@ -1,6 +1,6 @@
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
 import { createClassRoster } from '../../core/services/class-roster';
-import { chooseClass } from '../../core/services/class-selection';
+import { PeriodPickerComponent, termLabel } from '../../shared/period-picker/period-picker.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +11,6 @@ import {
   Evaluation,
   TypeEvaluation,
   Trimestre,
-  TRIMESTRE_LABELS,
   TYPE_EVAL_LABELS,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -39,7 +38,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-evaluations',
   standalone: true,
-  imports: [ClassPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
+  imports: [ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
   templateUrl: './evaluations.component.html',
   styleUrls: ['./evaluations.component.scss'],
 })
@@ -108,15 +107,13 @@ export class EvaluationsComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   readonly statutDisponible = signal(false);
   private requeteMatieres?: Subscription;
+  private canWriteGrade(pupil: string): boolean {
+    return !!pupil && this.canEdit() && !this.saving() && this.statutDisponible() &&
+      !this.periodeCloturee() && pupil === this.roster.validPupil(this.selectedEleve());
+  }
+
   editEvaluation(ev: Evaluation): void {
-    if (
-      !this.canEdit() ||
-      this.saving() ||
-      !this.statutDisponible() ||
-      this.periodeCloturee() ||
-      ev.eleveId !== this.selectedEleve()
-    )
-      return;
+    if (!this.canWriteGrade(ev.eleveId)) return;
     const { eleveId, matiere, type, note, bareme, coefficient, commentaire } = ev;
     this.form.set({
       eleveId,
@@ -152,7 +149,6 @@ export class EvaluationsComponent implements OnInit {
     commentaire: '',
   });
 
-  readonly trimestres: Trimestre[] = ['T1', 'T2', 'T3'];
   readonly types: TypeEvaluation[] = [
     'interrogation',
     'devoir',
@@ -167,7 +163,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   trimestreLabel(t: Trimestre): string {
-    return this.tOr(`trimestres.${t}`, TRIMESTRE_LABELS[t]);
+    return termLabel(this.ts, t);
   }
 
   typeLabel(t: TypeEvaluation): string {
@@ -317,33 +313,31 @@ export class EvaluationsComponent implements OnInit {
         next: ({ sections, eleves }) => {
           this.sections.set(sections);
           this.eleves.set(eleves);
-          const first = chooseClass(this.visibleSections(), this.selectedSection());
-          if ((first?._id ?? '') !== this.selectedSection()) {
-            this.onSectionChange(first?._id ?? '');
-          }
+          const first = this.roster.initialClass();
+          if (first !== this.selectedSection()) this.onSectionChange(first);
         },
         error: () => this.error.set(this.ts.t('evaluations.erreurSections')),
       });
   }
 
   readonly maternelle = computed(() => {
-    const section = this.sections().find((s) => s._id === this.selectedSection());
+    const section = this.roster.currentClass();
     return !!section && NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
   });
 
   onSectionChange(sid: string): void {
     this.requeteNotes?.unsubscribe();
     this.closeForm();
-    this.selectedSection.set(sid);
+    this.selectedSection.set(this.roster.validClass(sid));
     this.selectedEleve.set('');
     this.evaluations.set([]);
-    this.loadMatieresForSection(sid);
+    this.loadMatieresForSection();
   }
 
 
-  private loadMatieresForSection(sid: string): void {
+  private loadMatieresForSection(): void {
     this.requeteMatieres?.unsubscribe();
-    const section = this.sections().find((s) => s._id === sid);
+    const section = this.roster.currentClass();
     if (!section || this.maternelle()) {
       this.matieresDisponibles.set([]);
       this.sourceMatieres.set(null);
@@ -407,13 +401,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   openForm(): void {
-    if (
-      !this.statutDisponible() ||
-      this.saving() ||
-      !this.selectedEleve() ||
-      this.periodeCloturee()
-    )
-      return;
+    if (!this.canWriteGrade(this.selectedEleve())) return;
     this.editingId.set(null);
     this.form.set({
       eleveId: this.selectedEleve(),
@@ -436,28 +424,21 @@ export class EvaluationsComponent implements OnInit {
 
   /** Suggère une matière par défaut selon le cycle de la section. */
   private suggestedMatiere(): string {
-    const section = this.sections().find((s) => s._id === this.selectedSection());
+    const section = this.roster.currentClass();
     if (!section) return '';
     const cycle = NIVEAU_TO_CYCLE[section.niveau];
     return cycle === 'maternelle' ? 'Langage' : 'Mathématiques';
   }
 
   cycleLabel(): string {
-    const section = this.sections().find((s) => s._id === this.selectedSection());
+    const section = this.roster.currentClass();
     if (!section) return '';
     return NIVEAU_TO_CYCLE[section.niveau];
   }
 
   saveEvaluation(): void {
     const f = this.form();
-    if (
-      this.saving() ||
-      !this.canEdit() ||
-      this.periodeCloturee() ||
-      !this.statutDisponible() ||
-      f.eleveId !== this.selectedEleve()
-    )
-      return;
+    if (!this.canWriteGrade(f.eleveId)) return;
     if (
       !f.eleveId ||
       !f.matiere.trim() ||
@@ -519,13 +500,16 @@ export class EvaluationsComponent implements OnInit {
   }
 
   async deleteEvaluation(ev: Evaluation): Promise<void> {
-    if (!this.canGererCloture() || !this.statutDisponible() || this.periodeCloturee()) return;
+    const canDelete = () => this.canGererCloture() && this.canWriteGrade(ev.eleveId) &&
+      ev.anneeScol === this.anneeScol() && ev.trimestre === this.selectedTrimestre() &&
+      this.evaluations().some((row) => row._id === ev._id);
+    if (!canDelete()) return;
     const ok = await this.confirm.confirm({
       title: this.ts.t('evaluations.supprimerNote'),
       message: `${this.ts.t('evaluations.confirmSupprimer')} ${ev.note}/${ev.bareme} ${this.ts.t('evaluations.enMatiere')} ${ev.matiere} ?`,
       type: 'danger',
     });
-    if (!ok) return;
+    if (!ok || !canDelete()) return;
     this.api.remove(ev._id).subscribe({
       next: () => {
         this.success.set(this.ts.t('evaluations.succesSupprimee'));

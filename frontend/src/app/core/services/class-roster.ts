@@ -2,7 +2,7 @@ import { computed, type Signal } from '@angular/core';
 import type { AuthService } from '../auth/auth.service';
 import type { Eleve } from './eleves-api.service';
 import type { Section } from './sections-api.service';
-import { activeClasses } from './class-selection';
+import { activeClasses, chooseClass } from './class-selection';
 
 interface ClassContext {
   auth: Pick<AuthService, 'currentUser' | 'hasRole'>;
@@ -36,7 +36,9 @@ export function createClassRoster(ctx: ClassContext) {
       teacherView() ? (user.userId ?? '') : undefined);
     return ctx.family?.() ? classes.filter((s) => bySection().has(s._id)) : classes;
   });
-  const currentClass = computed(() => visibleSections().find((s) => s._id === ctx.selected()));
+  const classesById = computed(() => new Map(visibleSections().map((s) => [s._id, s] as const)));
+  const validClass = (id: string) => classesById().has(id) ? id : '';
+  const currentClass = computed(() => classesById().get(ctx.selected()));
   const currentPupils = computed(() => {
     const id = currentClass()?._id;
     if (!id) return [];
@@ -55,5 +57,12 @@ export function createClassRoster(ctx: ClassContext) {
     return section && byId().has(id) ? `${section.nom} (${section.niveau})` : '—';
   };
   const validPupil = (id: string) => byId().has(id) ? id : '';
-  return { teacherView, visibleSections, currentPupils, counts, pupilLabel, sectionLabel, validPupil };
+  const initialClass = (preferPopulated = false) => chooseClass(
+    visibleSections(), ctx.selected(),
+    preferPopulated ? (s) => !!counts().get(s._id) : undefined,
+  )?._id ?? '';
+  return {
+    teacherView, visibleSections, currentClass, initialClass, validClass,
+    currentPupils, counts, pupilLabel, sectionLabel, validPupil,
+  };
 }

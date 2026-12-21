@@ -1,6 +1,6 @@
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
 import { createClassRoster } from '../../core/services/class-roster';
-import { chooseClass } from '../../core/services/class-selection';
+import { PeriodPickerComponent, termLabel } from '../../shared/period-picker/period-picker.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,6 @@ import {
   EvaluationsApiService,
   BulletinScolaire,
   Trimestre,
-  TRIMESTRE_LABELS,
   mentionKey,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -27,7 +26,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-bulletin-trimestre',
   standalone: true,
-  imports: [ClassPickerComponent, CommonModule, FormsModule, DecimalPipe, ActionButtonDirective],
+  imports: [ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, ActionButtonDirective],
   templateUrl: './bulletin-trimestre.component.html',
   styleUrls: ['./bulletin-trimestre.component.scss'],
 })
@@ -84,11 +83,8 @@ export class BulletinTrimestreComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
-  readonly trimestres: Trimestre[] = ['T1', 'T2', 'T3'];
   trimestreLabel(t: Trimestre): string {
-    const key = `trimestres.${t}`;
-    const label = this.ts.t(key);
-    return label === key ? TRIMESTRE_LABELS[t] : label;
+    return termLabel(this.ts, t);
   }
 
   readonly isParent = computed(
@@ -171,13 +167,7 @@ export class BulletinTrimestreComponent implements OnInit {
         this.loading.set(false);
         this.eleves.set(eleves);
         this.sections.set(sections);
-        // Pré-sélection utile : d'abord une classe qui a des élèves
-        // (sinon la liste « Élève » paraît vide alors que d'autres
-        // classes sont peuplées) ; à défaut, la première classe.
-        const firstSection = chooseClass(
-          this.visibleSections(), this.selectedSection(), (s) => !!this.classCounts().get(s._id),
-        );
-        this.onSectionChange(firstSection?._id ?? '');
+        this.onSectionChange(this.roster.initialClass(true));
       },
       error: () => {
         this.loading.set(false);
@@ -189,7 +179,7 @@ export class BulletinTrimestreComponent implements OnInit {
   onSectionChange(sectionId: string): void {
     this.chargement?.unsubscribe();
     this.loading.set(false);
-    this.selectedSection.set(sectionId);
+    this.selectedSection.set(this.roster.validClass(sectionId));
     this.selectedEleve.set('');
     this.bulletin.set(null);
     const firstEleve = this.elevesSection()[0];

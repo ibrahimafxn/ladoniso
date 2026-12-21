@@ -38,28 +38,11 @@
         (changed)="onSectionChange($event)"
       />
 
-      <label>
-        {{ ts.t('bulletinTrimestre.trimestre') }}
-        <select
-          [value]="selectedTrimestre()"
-          (change)="onTrimestreChange($any($event.target).value)"
-        >
-          @for (t of trimestres; track t) {
-            <option [value]="t">{{ trimestreLabel(t) }}</option>
-          }
-        </select>
-      </label>
-
-      <label>
-        {{ ts.t('bulletin.anneeScolaireLabel') }}
-        <input
-          type="text"
-          [readonly]="teacherView()"
-          [value]="anneeScol()"
-          (change)="changerAnnee($any($event.target).value)"
-          placeholder="2025-2026"
-        />
-      </label>
+      <app-period-picker
+        [term]="selectedTrimestre()" [year]="anneeScol()" [locked]="teacherView()"
+        [yearLabel]="ts.t('bulletin.anneeScolaireLabel')"
+        (termChange)="onTrimestreChange($event)" (yearChange)="changerAnnee($event)"
+      />
     </section>
 
     <!-- Statut de clôture du trimestre -->

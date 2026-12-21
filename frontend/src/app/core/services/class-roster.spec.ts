@@ -51,3 +51,24 @@ it('invalide la sélection si l’année ou l’école change', () => {
   expect(roster.currentPupils()).toEqual([]);
   expect(roster.counts().size).toBe(0);
 });
+
+it('préfère une classe peuplée uniquement si le choix précédent est indisponible', () => {
+  const { roster, sections, selected } = setup();
+  sections.set([{ ...cp, _id: 'vide' }, cp]);
+  selected.set('');
+  expect(roster.initialClass()).toBe('vide');
+  expect(roster.initialClass(true)).toBe('cp');
+  selected.set('vide');
+  expect(roster.initialClass(true)).toBe('vide');
+});
+
+it('refuse une classe hors affectation même si elle figure dans la réponse', () => {
+  const { roster, selected, currentUser } = setup();
+  selected.set('other');
+  expect(roster.validClass('other')).toBe('');
+  expect(roster.currentClass()).toBeUndefined();
+  expect(roster.initialClass()).toBe('cp');
+  currentUser.set(null);
+  expect(roster.initialClass()).toBe('');
+  expect(roster.validClass('cp')).toBe('');
+});

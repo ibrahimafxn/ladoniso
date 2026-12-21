@@ -48,28 +48,11 @@
         </select>
       </label>
 
-      <label class="bt-field">
-        <span class="bt-field__label">{{ ts.t('bulletinTrimestre.trimestre') }}</span>
-        <select
-          [value]="selectedTrimestre()"
-          (change)="onTrimestreChange($any($event.target).value)"
-        >
-          @for (t of trimestres; track t) {
-            <option [value]="t">{{ trimestreLabel(t) }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="bt-field">
-        <span class="bt-field__label">{{ ts.t('bulletin.annee') }}</span>
-        <input
-          type="text"
-          [readonly]="teacherView()"
-          [value]="anneeScol()"
-          (change)="onAnneeChange($any($event.target).value)"
-          placeholder="2026-2027"
-        />
-      </label>
+      <app-period-picker
+        [term]="selectedTrimestre()" [year]="anneeScol()" [locked]="teacherView()"
+        [yearLabel]="ts.t('bulletin.annee')"
+        (termChange)="onTrimestreChange($event)" (yearChange)="onAnneeChange($event)"
+      />
     </div>
 
     <button
