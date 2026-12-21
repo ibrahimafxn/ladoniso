@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
@@ -34,7 +35,7 @@ const CYCLES_COMPETENCES = new Set(['maternelle', 'prescolaire', 'préscolaire']
 @Component({
   selector: 'app-carnet-numerique',
   standalone: true,
-  imports: [CommonModule, ChildSwitcherComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ChildSwitcherComponent, ActionButtonDirective],
   templateUrl: './carnet-numerique.component.html',
   styleUrl: './carnet-numerique.component.scss',
 })

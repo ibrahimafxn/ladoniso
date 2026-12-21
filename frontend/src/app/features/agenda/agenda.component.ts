@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -38,7 +39,7 @@ type AgendaTemplate = {
 @Component({
   selector: 'app-agenda',
   standalone: true,
-  imports: [CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './agenda.component.html',
   styleUrls: ['./agenda.component.scss'],
 })

@@ -1,20 +1,13 @@
-<div class="page-container np-page bulletin-trimestre">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('bulletinTrimestre.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page class="page-container np-page bulletin-trimestre">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('bulletinTrimestre.titre')" (back)="goBack()"></header>
 
-  <div class="np-large-title premium-page-header no-print" data-page-icon="📊">
+  <header class="np-large-title premium-page-header no-print" data-page-icon="📊">
     <h1>{{ ts.t('bulletinTrimestre.titre') }}</h1>
     @if (bulletin()?.format === 'notes') {
       <p>{{ sousTitre() }}</p>
     }
-  </div>
+  </header>
 
   @if (error()) {
     <section class="np-section no-print">

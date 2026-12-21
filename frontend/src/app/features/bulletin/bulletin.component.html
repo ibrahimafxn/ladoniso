@@ -1,18 +1,13 @@
-<header class="np-appbar no-print">
-  <div class="np-appbar__row">
-    <button type="button" class="np-appbar__back" (click)="goBack()">
-      {{ ts.t('common.back') }}
-    </button>
-    <h1 class="np-appbar__title">{{ ts.t('bulletin.title') }}</h1>
-    <button
-      type="button"
-      class="np-appbar__action np-appbar__action--bold"
-      (click)="canEdit ? openExportModal() : print()"
-      [disabled]="loading() || printingPdf()"
-    >
-      {{ printingPdf() ? '⏳' : canEdit ? 'PDF' : '🖨' }}
-    </button>
-  </div>
+<header dnModuleBar class="np-appbar no-print"
+  [caption]="ts.t('bulletin.title')" (back)="goBack()" [primaryHeading]="true">
+  <button
+    type="button"
+    class="np-appbar__action np-appbar__action--bold"
+    (click)="canEdit ? openExportModal() : print()"
+    [disabled]="loading() || printingPdf()"
+  >
+    {{ printingPdf() ? '⏳' : canEdit ? 'PDF' : '🖨' }}
+  </button>
 </header>
 
 <section class="np-section no-print bulletin-toolbar-native">

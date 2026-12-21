@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
 import { createClassRoster } from '../../core/services/class-roster';
 import { PeriodPickerComponent, termLabel } from '../../shared/period-picker/period-picker.component';
@@ -26,7 +27,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-bulletin-trimestre',
   standalone: true,
-  imports: [ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, ActionButtonDirective],
+  imports: [ModuleBarComponent, ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, ActionButtonDirective],
   templateUrl: './bulletin-trimestre.component.html',
   styleUrls: ['./bulletin-trimestre.component.scss'],
 })

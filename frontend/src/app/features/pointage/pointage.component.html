@@ -1,15 +1,6 @@
-<div data-school-surface="page" class="pt-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      @if (!isGateAgent) {
-        <a [routerLink]="backRoute" class="np-appbar__back">{{ ts.t('common.back') }}</a>
-      } @else {
-        <span class="np-appbar__spacer" aria-hidden="true"></span>
-      }
-      <h1 class="np-appbar__title">{{ ts.t('pointage.titre') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+<div data-module-page data-school-surface="page" class="pt-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('pointage.titre')" [backLink]="backRoute" [hideBack]="isGateAgent" [primaryHeading]="true"></header>
 
   <!-- ── En-tête ── -->
   <div data-school-surface="hero" class="pt-header">

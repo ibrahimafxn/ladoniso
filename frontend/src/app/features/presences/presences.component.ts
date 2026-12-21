@@ -1,8 +1,8 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import {
   AbsenceJustification,
@@ -42,9 +42,8 @@ type PresenceStatut = PresenceEntry['statut'];
 @Component({
   selector: 'app-presences',
   standalone: true,
-  imports: [
+  imports: [ModuleBarComponent,
     CommonModule,
-    RouterLink,
     SectionAccordionComponent,
     ActionButtonDirective,
     SchoolAlertComponent,

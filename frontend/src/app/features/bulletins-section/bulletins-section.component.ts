@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -37,7 +38,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletins-section',
   standalone: true,
-  imports: [CommonModule, RouterLink, AppreciationEditorComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, RouterLink, AppreciationEditorComponent, ActionButtonDirective],
   templateUrl: './bulletins-section.component.html',
   styleUrl: './bulletins-section.component.scss',
 })

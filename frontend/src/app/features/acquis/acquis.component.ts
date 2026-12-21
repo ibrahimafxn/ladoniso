@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
@@ -85,7 +86,7 @@ export interface SyntheseSecondaire {
 @Component({
   selector: 'app-acquis',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, RouterLink, PaginationComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, DecimalPipe, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './acquis.component.html',
   styleUrls: ['./acquis.component.scss'],
 })

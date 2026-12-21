@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -17,7 +18,7 @@ import { SpreadsheetImport } from '../../shared/spreadsheet-import/spreadsheet-i
 @Component({
   selector: 'app-import-eleves',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective, PaginationComponent],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective, PaginationComponent],
   templateUrl: './import-eleves.component.html',
   styleUrls: ['./import-eleves.component.scss'],
 })

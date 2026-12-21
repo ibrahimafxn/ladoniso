@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { acquisAnnee } from '../../shared/utils/acquis-periode';
@@ -33,7 +34,7 @@ interface EnfantBulletin {
 @Component({
   selector: 'app-bulletins-parent',
   standalone: true,
-  imports: [CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './bulletins-parent.component.html',
   styleUrl: './bulletins-parent.component.scss',
 })

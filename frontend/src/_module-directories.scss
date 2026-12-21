@@ -1,0 +1,156 @@
+/* Annuaires élèves, classes et comptes. La largeur utile est celle du module,
+   même quand la navigation latérale est déployée. */
+@media screen {
+  .app-body .app-route-frame--authenticated [data-module-page] {
+    .premium-page-header.dn-directory[data-page-icon] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: .875rem;
+      padding: clamp(1rem, 3cqi, 1.75rem);
+      margin: 0 0 var(--module-gap);
+      border-radius: 1.125rem;
+
+      &::before { content: none; }
+      > :is(h1, .page-header-left) { grid-column: 2; min-width: 0; }
+      h1 {
+        font-size: clamp(1.35rem, 3.2cqi, 2rem);
+        letter-spacing: -.025em;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+
+      .dn-directory-icon {
+        display: grid;
+        place-items: center;
+        width: clamp(2.75rem, 5cqi, 3.5rem);
+        aspect-ratio: 1;
+        border-radius: .95rem;
+        border: 1px solid rgb(255 255 255 / 28%);
+        background: rgb(255 255 255 / 12%);
+        color: white;
+      }
+
+      .dn-actions {
+        display: flex;
+        flex-flow: row wrap;
+        align-items: center;
+        justify-content: flex-start;
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        gap: .5rem;
+        margin: 0;
+
+        > :is(a, button) {
+          display: inline-flex;
+          place-content: center;
+          align-items: center;
+          flex: 1 1 10rem;
+          box-sizing: border-box;
+          width: auto;
+          min-width: 0;
+          max-width: 100%;
+          min-height: 44px;
+          height: auto;
+          padding: .65rem .875rem;
+          border-radius: .8rem;
+          font: inherit;
+          font-size: .9rem;
+          font-weight: 650;
+          line-height: 1.35;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          text-align: center;
+          text-decoration: none;
+        }
+
+        > :focus-visible { outline: 3px solid white; outline-offset: 2px; }
+      }
+    }
+
+    .dn-tools {
+      display: flex;
+      flex-flow: row wrap;
+      align-items: center;
+      gap: .75rem;
+      margin: 0 0 var(--module-gap);
+      min-width: 0;
+
+      > :is(.niveau-pills, .filter-tabs) {
+        display: flex;
+        flex: 1 1 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+        gap: .375rem;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+
+        > button {
+          min-height: 44px;
+          max-width: 100%;
+          white-space: normal;
+          padding-inline: .85rem;
+          border-radius: .8rem;
+        }
+
+        > button[aria-pressed='true'] {
+          font-weight: 700;
+          box-shadow: inset 0 -3px currentColor;
+        }
+      }
+
+      .result-count {
+        color: var(--color-text);
+        background: var(--color-surface-alt);
+        font-size: .875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        padding: .5rem .75rem;
+        border-radius: .75rem;
+        white-space: normal;
+      }
+    }
+
+    .dn-directory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      gap: var(--module-gap);
+      min-width: 0;
+      &.sections-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); }
+      > * { min-width: 0; overflow-wrap: anywhere; }
+      > .scard--expanded { grid-column: 1 / -1; }
+    }
+
+    @container school-page (min-width: 58rem) {
+      .premium-page-header.dn-directory[data-page-icon] {
+        grid-template-columns: auto minmax(0, 1fr) fit-content(70%);
+        .dn-actions {
+          grid-column: 3;
+          justify-content: flex-end;
+          > :is(a, button) { flex: 0 1 auto; }
+        }
+      }
+    }
+  }
+
+  /* Le mode standard conserve les couleurs de l'établissement. Les autres
+     palettes gardent leur propre bannière, y compris le thème noir et or. */
+  .app-body:is([data-school-theme='standard-doniso'], :not([data-school-theme]))
+    :not(.app-main--aurore-chrome).app-main--chrome .app-route-frame--authenticated {
+    .premium-page-header.dn-directory {
+      background:
+        radial-gradient(ellipse at 92% 120%, rgb(255 255 255 / 12%), transparent 58%),
+        linear-gradient(115deg, var(--color-nav-bg-strong), var(--color-nav-bg));
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--color-text) 8%, transparent);
+    }
+    .dn-directory-grid > :is(.scard, .user-card, .eleve-card-v2) {
+      border-radius: 1rem;
+      box-shadow: 0 3px 12px color-mix(in srgb, var(--color-text) 6%, transparent);
+      &:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { ModuleSearchComponent } from '../../shared/module-search/module-search.component';
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
@@ -18,7 +20,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-utilisateurs',
   standalone: true,
-  imports: [CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
+  imports: [ModuleSearchComponent, ModuleBarComponent, CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './utilisateurs.component.html',
   styleUrl: './utilisateurs.component.scss',
 })

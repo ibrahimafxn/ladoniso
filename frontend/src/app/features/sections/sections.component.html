@@ -1,21 +1,20 @@
-<div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('sections.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('sections.title')" (back)="goBack()"></header>
 
   <!-- ── En-tête ── -->
-  <div class="np-large-title premium-page-header page-header no-print" data-page-icon="🏫">
+  <header class="np-large-title premium-page-header dn-directory page-header no-print" data-page-icon="🏫">
+    <span class="dn-directory-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21V8l9-5 9 5v13M2 21h20M10 21v-6h4v6M7 11h.1M17 11h.1" /><circle cx="12" cy="9" r="1.5" />
+      </svg>
+    </span>
     <div class="page-header-left">
       <h1>{{ ts.t('sections.title') }}</h1>
     </div>
-    <div class="page-header-actions">
-      <span class="sections-total-badge">{{ filteredSections().length }}</span>
+    <div class="page-header-actions dn-actions">
+      <span class="sections-total-badge" role="status">{{ filteredSections().length }}</span>
       <button
         class="btn-primary"
         [class.btn-action--new]="!showForm()"
@@ -26,7 +25,7 @@
         {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
       </button>
     </div>
-  </div>
+  </header>
 
   <div class="sections">
     @if (dossierId) {
@@ -196,24 +195,9 @@
     }
 
     <!-- ── Barre de recherche + filtres ── -->
-    <div class="sections-toolbar">
-      <div class="search-box">
-        <svg class="search-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
-          <path
-            d="M13.5 13.5L17 17"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-          />
-        </svg>
-        <input
-          type="text"
-          [value]="searchSections()"
-          (input)="onSearchSections($any($event.target).value)"
-          [placeholder]="ts.t('sections.rechercherSection')"
-        />
-      </div>
+    <div class="sections-toolbar dn-tools">
+      <label dnModuleSearch [label]="ts.t('sections.rechercherSection')" [query]="searchSections()"
+        (queryChange)="onSearchSections($event)"></label>
       <div class="niveau-pills">
         <button
           class="niveau-pill"
@@ -240,7 +224,7 @@
     </div>
 
     <!-- ── Grille des sections ── -->
-    <div class="sections-grid">
+    <div class="sections-grid dn-directory-grid">
       @for (section of filteredSections(); track section._id) {
         <div
           class="scard niveau-accent--{{ section.niveau | lowercase }}"

@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +51,7 @@ function colorFor(str: string): string {
 @Component({
   selector: 'app-annuaire',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './annuaire.component.html',
   styleUrls: ['./annuaire.component.scss'],
 })

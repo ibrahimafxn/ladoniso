@@ -1,13 +1,6 @@
-<div class="page-container np-page blp-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('nav.bulletin') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page class="page-container np-page blp-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('nav.bulletin')" (back)="goBack()"></header>
 
   <div class="np-large-title premium-page-header blp-hero" data-page-icon="📄">
     <span class="blp-hero-kicker">{{ ts.t('bulletins.anneeActive') }} {{ periode() }}</span>

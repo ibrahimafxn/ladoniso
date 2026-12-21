@@ -1,18 +1,11 @@
-<div class="page-container np-page cn-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('carnetNumerique.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page class="page-container np-page cn-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('carnetNumerique.titre')" (back)="goBack()"></header>
 
-  <div class="np-large-title premium-page-header" data-page-icon="📘">
+  <header class="np-large-title premium-page-header" data-page-icon="📘">
     <h1>{{ ts.t('carnetNumerique.titre') }}</h1>
     <p>{{ ts.t('carnetNumerique.sousTitre') }}</p>
-  </div>
+  </header>
 
   @if (loadingEnfants()) {
     <p class="np-loading">{{ ts.t('common.loading') }}</p>

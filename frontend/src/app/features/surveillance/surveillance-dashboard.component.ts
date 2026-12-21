@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { CommonModule, Location } from '@angular/common';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
@@ -10,7 +11,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-surveillance-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './surveillance-dashboard.component.html',
   styleUrl: './surveillance-dashboard.component.scss',
 })

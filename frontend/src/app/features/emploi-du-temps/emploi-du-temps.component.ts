@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
@@ -93,7 +94,7 @@ interface JourSemaine {
 @Component({
   selector: 'app-emploi-du-temps',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './emploi-du-temps.component.html',
   styleUrl: './emploi-du-temps.component.scss',
 })

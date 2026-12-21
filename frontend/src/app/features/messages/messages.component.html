@@ -1,17 +1,10 @@
-<div class="page-container np-page" [class.aurore-mode]="auroreActive()">
+<div data-module-page class="page-container np-page" [class.aurore-mode]="auroreActive()">
   @if (!auroreActive()) {
-    <header class="np-appbar no-print">
-      <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" (click)="goBack()">
-          {{ ts.t('common.back') }}
-        </button>
-        <h1 class="np-appbar__title">{{ ts.t('messages.title') }}</h1>
-        <span class="np-appbar__action"></span>
-      </div>
-    </header>
+    <header dnModuleBar class="np-appbar no-print"
+      [caption]="ts.t('messages.title')" (back)="goBack()"></header>
   }
 
-  <div class="np-large-title premium-page-header messages-header no-print" data-page-icon="💬">
+  <header class="np-large-title premium-page-header messages-header no-print" data-page-icon="💬">
     <h1>
       {{ ts.t('messages.title') }} <span class="badge">{{ unreadCount() }}</span>
     </h1>
@@ -23,7 +16,7 @@
     >
       {{ showCompose() ? ts.t('messages.annuler') : ts.t('messages.nouveauMessage') }}
     </button>
-  </div>
+  </header>
 
   <div class="messages">
     @if (error()) {

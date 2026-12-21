@@ -1,17 +1,16 @@
-<div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('utilisateurs.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('utilisateurs.title')" (back)="goBack()"></header>
 
-  <div class="np-large-title premium-page-header page-header no-print" data-page-icon="👤">
+  <header class="np-large-title premium-page-header dn-directory page-header no-print" data-page-icon="👤">
+    <span class="dn-directory-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="8" r="4" /><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8M18 14q4 1 4 7" />
+      </svg>
+    </span>
     <h1>{{ ts.t('utilisateurs.title') }}</h1>
-    <div class="page-header-actions">
+    <div class="page-header-actions dn-actions">
       @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
         <a class="btn-secondary" dnActionButton="import" routerLink="/import-enseignants"
           >⬆ Importer enseignants</a
@@ -26,7 +25,7 @@
         {{ showForm() ? ts.t('utilisateurs.annuler') : ts.t('utilisateurs.nouveauCompte') }}
       </button>
     </div>
-  </div>
+  </header>
 
   <div class="u-content">
     @if (error()) {
@@ -113,7 +112,7 @@
     }
 
     <!-- Filtres + recherche -->
-    <div class="search-row">
+    <div class="search-row dn-tools">
       <div class="filter-tabs">
         @for (opt of roleFilterOptions; track opt.value) {
           <button
@@ -126,15 +125,9 @@
           </button>
         }
       </div>
-      <div class="search-bar">
-        <input
-          type="text"
-          [value]="searchQuery()"
-          (input)="onSearch($any($event.target).value)"
-          [placeholder]="ts.t('utilisateurs.rechercherNomEmail')"
-        />
-      </div>
-      <span class="result-count"
+      <label dnModuleSearch [label]="ts.t('utilisateurs.rechercherNomEmail')" [query]="searchQuery()"
+        (queryChange)="onSearch($event)"></label>
+      <span class="result-count" role="status"
         >{{ filteredUsers().length }} {{ ts.t('utilisateurs.comptes') }}</span
       >
     </div>
@@ -144,7 +137,7 @@
     }
 
     <!-- Liste -->
-    <div class="users-grid">
+    <div class="users-grid dn-directory-grid">
       @for (u of pagedUsers(); track u._id) {
         <div class="user-card" [class.user-card--editing]="editingId() === u._id">
           @if (editingId() === u._id) {

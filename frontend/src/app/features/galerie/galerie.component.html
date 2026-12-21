@@ -1,24 +1,21 @@
-<div class="np-page page-container">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">{{ ts.t('galerie.title') }}</h1>
-      @if (isEditor()) {
-        <button
-          type="button"
-          class="np-appbar__action np-appbar__action--bold"
-          [dnActionButton]="showForm() ? 'cancel' : 'new'"
-          (click)="showForm.set(!showForm())"
-        >
-          {{ showForm() ? '✕' : '+' }}
-        </button>
-      } @else {
-        <span class="np-appbar__action"></span>
-      }
-    </div>
+<div data-module-page class="np-page page-container">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('galerie.title')" (back)="goBack()">
+    @if (isEditor()) {
+      <button
+        type="button"
+        class="np-appbar__action np-appbar__action--bold"
+        [dnActionButton]="showForm() ? 'cancel' : 'new'"
+        (click)="showForm.set(!showForm())"
+      >
+        {{ showForm() ? '✕' : '+' }}
+      </button>
+    } @else {
+      <span class="np-appbar__action"></span>
+    }
   </header>
 
-  <div class="np-large-title premium-page-header" data-page-icon="🖼️">
+  <header class="np-large-title premium-page-header" data-page-icon="🖼️">
     <h1>Galerie</h1>
     @if (nouveautesCount() > 0) {
       <span class="gal-new-badge">✨ {{ nouveautesCount() }} nouvelle(s)</span>
@@ -41,7 +38,7 @@
         </button>
       </div>
     }
-  </div>
+  </header>
 
   <!-- Segmented control mode d'affichage -->
   <section class="np-section">

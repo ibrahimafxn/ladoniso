@@ -1,18 +1,11 @@
-<div
+<div data-module-page
   data-school-surface="page"
   class="pr-page"
   [class.pr-page--matin]="selectedSession() === 'matin'"
   [class.pr-page--apres-midi]="selectedSession() === 'apres_midi'"
 >
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
-        ts.t('common.back')
-      }}</a>
-      <h1 class="np-appbar__title">{{ ts.t('presences.title') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('presences.title')" backLink="/tableau-de-bord-enseignant"></header>
 
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header data-school-surface="hero" class="pr-hero">

@@ -1,15 +1,8 @@
-<div class="np-page sante-page">
+<div data-module-page class="np-page sante-page">
   <!-- ═══════════ VUE LISTE ═══════════ -->
   @if (view() === 'liste') {
-    <header class="np-appbar">
-      <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" (click)="goBack()">
-          {{ ts.t('common.back') }}
-        </button>
-        <h1 class="np-appbar__title">{{ ts.t('sante.title') }}</h1>
-        <span class="np-appbar__action"></span>
-      </div>
-    </header>
+    <header dnModuleBar class="np-appbar no-print"
+      [caption]="ts.t('sante.title')" (back)="goBack()"></header>
 
     <div class="np-large-title premium-page-header" data-page-icon="🩺">
       <h1>{{ ts.t('sante.heroTitre') }}</h1>
@@ -273,24 +266,19 @@
 
   <!-- ═══════════ VUE FICHE (détail / édition) ═══════════ -->
   @if (view() === 'fiche') {
-    <header class="np-appbar">
-      <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" dnActionButton="back" (click)="backToList()">
-          {{ ts.t('sante.liste') }}
+    <header dnModuleBar class="np-appbar no-print"
+      [caption]="ts.t('sante.dossierSante')" [backLabel]="ts.t('sante.liste')" (back)="backToList()" [primaryHeading]="true">
+      @if (canOpenEdit() && selectedRow() && !editMode()) {
+        <button
+          type="button"
+          class="np-appbar__action np-appbar__action--bold"
+          (click)="enableEdit()"
+        >
+          {{ canEditSante() ? ts.t('common.edit') : ts.t('sante.proposerCorrection') }}
         </button>
-        <h1 class="np-appbar__title">{{ ts.t('sante.dossierSante') }}</h1>
-        @if (canOpenEdit() && selectedRow() && !editMode()) {
-          <button
-            type="button"
-            class="np-appbar__action np-appbar__action--bold"
-            (click)="enableEdit()"
-          >
-            {{ canEditSante() ? ts.t('common.edit') : ts.t('sante.proposerCorrection') }}
-          </button>
-        } @else {
-          <span class="np-appbar__action"></span>
-        }
-      </div>
+      } @else {
+        <span class="np-appbar__action"></span>
+      }
     </header>
 
     @if (selectedRow(); as row) {

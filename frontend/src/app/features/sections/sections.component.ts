@@ -1,3 +1,5 @@
+import { ModuleSearchComponent } from '../../shared/module-search/module-search.component';
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { CommonModule, Location } from '@angular/common';
@@ -32,7 +34,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-sections',
   standalone: true,
-  imports: [CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleSearchComponent, ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './sections.component.html',
   styleUrls: ['./sections.component.scss'],
 })

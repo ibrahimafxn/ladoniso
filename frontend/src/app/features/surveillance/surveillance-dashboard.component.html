@@ -1,13 +1,6 @@
-<main data-school-surface="page" class="surv-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">Pointage des entrées</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page data-school-surface="page" class="surv-page">
+  <header dnModuleBar class="np-appbar no-print"
+    caption="Pointage des entrées" (back)="goBack()"></header>
   @if (!schoolModules.pointage()) {
     <p role="status">Le pointage est indisponible pour cet établissement. Contactez la direction.</p>
   } @else {
@@ -91,4 +84,4 @@
     <span>{{ sectionsCount() }} classe(s) active(s) chargée(s)</span>
   </section>
   }
-</main>
+</div>

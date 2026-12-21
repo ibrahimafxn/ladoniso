@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { CommonModule, Location } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -65,7 +66,7 @@ const ACTION_LABELS: Record<ActionHistoriqueCantine, string> = {
 @Component({
   selector: 'app-cantine',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './cantine.component.html',
   styleUrls: ['./cantine.component.scss'],
 })

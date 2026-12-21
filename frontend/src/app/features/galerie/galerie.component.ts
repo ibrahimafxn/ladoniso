@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import {
   Component,
@@ -112,7 +113,7 @@ const CYCLE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-galerie',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective, AppendToBodyDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective, AppendToBodyDirective],
   templateUrl: './galerie.component.html',
   styleUrls: ['./galerie.component.scss', './galerie.views.scss'],
 })

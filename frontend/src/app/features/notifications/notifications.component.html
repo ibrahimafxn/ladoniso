@@ -1,16 +1,13 @@
-<div class="page-container np-page notif-page" [class.aurore-mode]="auroreActive()">
+<div data-module-page class="page-container np-page notif-page" [class.aurore-mode]="auroreActive()">
   @if (!auroreActive()) {
-    <header class="np-appbar">
-      <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-        <h1 class="np-appbar__title">{{ ts.t('notifications.title') }}</h1>
-        <a
-          class="np-appbar__action"
-          routerLink="/notifications/preferences"
-          aria-label="Préférences"
-          >⚙</a
-        >
-      </div>
+    <header dnModuleBar class="np-appbar no-print"
+      [caption]="ts.t('notifications.title')" (back)="goBack()">
+      <a
+        class="np-appbar__action"
+        routerLink="/notifications/preferences"
+        aria-label="Préférences"
+        >⚙</a
+      >
     </header>
   }
 

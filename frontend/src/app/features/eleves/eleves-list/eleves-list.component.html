@@ -1,18 +1,17 @@
-<div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('eleves.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('eleves.title')" (back)="goBack()"></header>
 
-  <div class="np-large-title premium-page-header list-header no-print" data-page-icon="🎒">
-    <h2>{{ ts.t('eleves.title') }}</h2>
+  <header class="np-large-title premium-page-header dn-directory list-header no-print" data-page-icon="🎒">
+    <span class="dn-directory-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m2 9 10-5 10 5-10 5zM6 11v5q6 5 12 0v-5M22 9v7" />
+      </svg>
+    </span>
+    <h1>{{ ts.t('eleves.title') }}</h1>
     @if (!auth.hasRole('PARENT')) {
-      <div class="header-actions">
+      <div class="header-actions dn-actions">
         <button class="btn-secondary" dnActionButton="export" (click)="exportEleves()">
           ⬇ {{ ts.t('eleves.exportCsv') }}
         </button>
@@ -26,7 +25,7 @@
         }
       </div>
     }
-  </div>
+  </header>
 
   <div class="eleves-list">
     @if (error()) {
@@ -40,8 +39,8 @@
       <div class="form-card">
         <h3>{{ ts.t('eleves.nouvelEleve') }}</h3>
         <div class="form-group">
-          <label>{{ ts.t('eleves.prenom') }}</label>
-          <input
+          <label for="pupil-prenom">{{ ts.t('eleves.prenom') }}</label>
+          <input id="pupil-prenom"
             type="text"
             [value]="prenom()"
             (input)="prenom.set($any($event.target).value)"
@@ -49,8 +48,8 @@
           />
         </div>
         <div class="form-group">
-          <label>{{ ts.t('eleves.nom') }}</label>
-          <input
+          <label for="pupil-nom">{{ ts.t('eleves.nom') }}</label>
+          <input id="pupil-nom"
             type="text"
             [value]="nom()"
             (input)="nom.set($any($event.target).value)"
@@ -58,24 +57,24 @@
           />
         </div>
         <div class="form-group">
-          <label>{{ ts.t('eleves.dateNaissance') }}</label>
-          <input
+          <label for="pupil-dateNaissance">{{ ts.t('eleves.dateNaissance') }}</label>
+          <input id="pupil-dateNaissance"
             type="date"
             [value]="dateNaissance()"
             (input)="dateNaissance.set($any($event.target).value)"
           />
         </div>
         <div class="form-group">
-          <label>{{ ts.t('eleves.genre') }}</label>
-          <select [value]="genre()" (change)="genre.set($any($event.target).value)">
+          <label for="pupil-genre">{{ ts.t('eleves.genre') }}</label>
+          <select id="pupil-genre" [value]="genre()" (change)="genre.set($any($event.target).value)">
             @for (g of genreOptions; track g) {
               <option [value]="g">{{ genreLabel(g) }}</option>
             }
           </select>
         </div>
         <div class="form-group">
-          <label>{{ ts.t('elevesListe.nationalite') }}</label>
-          <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
+          <label for="pupil-nationalite">{{ ts.t('elevesListe.nationalite') }}</label>
+          <select id="pupil-nationalite" [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
             @for (n of nationaliteOptions; track n.code) {
               <option [value]="n.code">{{ n.label }}</option>
             }
@@ -126,17 +125,29 @@
       </div>
     }
 
-    <div class="filter-panel">
-      <div class="filter-panel-header">
-        <h3>{{ ts.t('elevesListe.filtreProfessionnel') }}</h3>
+    <!-- Barre de recherche -->
+    <div class="search-row dn-tools">
+      <label dnModuleSearch [label]="ts.t('eleves.rechercherEleve')" [query]="searchQuery()"
+        (queryChange)="onSearch($event)"></label>
+      <span class="result-count" role="status">{{ filtered().length }} {{ ts.t('eleves.eleveCount') }}</span>
+    </div>
+
+    <details class="filter-panel dn-filter-panel">
+      <summary class="filter-panel-header">
+        <span>{{ ts.t('elevesListe.filtreProfessionnel') }}</span>
+        @if (activeFilterCount()) {
+          <strong aria-live="polite">{{ activeFilterCount() }}</strong>
+        }
+      </summary>
+      <div class="dn-clear">
         <button class="btn-tertiary btn-sm" (click)="resetAdvancedFilters()">
           {{ ts.t('elevesListe.effacer') }}
         </button>
       </div>
       <div class="filter-grid">
         <div class="form-group">
-          <label>{{ ts.t('elevesListe.nationalite') }}</label>
-          <select
+          <label for="filter-nationalite">{{ ts.t('elevesListe.nationalite') }}</label>
+          <select id="filter-nationalite"
             [value]="filterNationalite()"
             (change)="filterNationalite.set($any($event.target).value); page.set(1)"
           >
@@ -148,8 +159,8 @@
         </div>
 
         <div class="form-group">
-          <label>{{ ts.t('eleves.genre') }}</label>
-          <select
+          <label for="filter-genre">{{ ts.t('eleves.genre') }}</label>
+          <select id="filter-genre"
             [value]="filterGenre()"
             (change)="filterGenre.set($any($event.target).value); page.set(1)"
           >
@@ -161,8 +172,8 @@
         </div>
 
         <div class="form-group">
-          <label>{{ ts.t('elevesListe.dateNaissanceDe') }}</label>
-          <input
+          <label for="filter-dateNaissanceDe">{{ ts.t('elevesListe.dateNaissanceDe') }}</label>
+          <input id="filter-dateNaissanceDe"
             type="date"
             [value]="filterDateNaissanceFrom()"
             (input)="filterDateNaissanceFrom.set($any($event.target).value); page.set(1)"
@@ -170,28 +181,15 @@
         </div>
 
         <div class="form-group">
-          <label>{{ ts.t('elevesListe.dateNaissanceA') }}</label>
-          <input
+          <label for="filter-dateNaissanceA">{{ ts.t('elevesListe.dateNaissanceA') }}</label>
+          <input id="filter-dateNaissanceA"
             type="date"
             [value]="filterDateNaissanceTo()"
             (input)="filterDateNaissanceTo.set($any($event.target).value); page.set(1)"
           />
         </div>
       </div>
-    </div>
-
-    <!-- Barre de recherche -->
-    <div class="search-row">
-      <div class="search-bar">
-        <input
-          type="text"
-          [value]="searchQuery()"
-          (input)="onSearch($any($event.target).value)"
-          [placeholder]="ts.t('eleves.rechercherEleve')"
-        />
-      </div>
-      <span class="result-count">{{ filtered().length }} {{ ts.t('eleves.eleveCount') }}</span>
-    </div>
+    </details>
 
     @if (!loading()) {
       <!-- ── Vue RECHERCHE : liste plate paginée ── -->
@@ -199,7 +197,7 @@
         @if (paged().length === 0) {
           <p class="empty">{{ ts.t('eleves.aucunResultat') }} "{{ searchQuery() }}".</p>
         } @else {
-          <ul class="eleves-grid">
+          <ul class="eleves-grid dn-directory-grid">
             @for (eleve of paged(); track eleve._id) {
               <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
                 <a [routerLink]="['/eleves', eleve._id]">
@@ -270,7 +268,7 @@
         />
 
         <ng-template #elevesSectionTpl let-sectionGroup>
-          <ul class="eleves-grid">
+          <ul class="eleves-grid dn-directory-grid">
             @for (eleve of sectionGroup.data.eleves; track eleve._id) {
               <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
                 <a [routerLink]="['/eleves', eleve._id]">

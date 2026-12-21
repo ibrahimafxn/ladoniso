@@ -1,13 +1,6 @@
-<div class="bs-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
-        ts.t('common.back')
-      }}</a>
-      <h1 class="np-appbar__title">{{ ts.t('bulletinsSection.bulletins') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+<div data-module-page class="bs-page">
+  <header dnModuleBar class="np-appbar no-print"
+    [caption]="ts.t('bulletinsSection.bulletins')" backLink="/tableau-de-bord-enseignant"></header>
 
   <!-- ── Hero ── -->
   <div data-school-surface="hero" class="bs-hero no-print">

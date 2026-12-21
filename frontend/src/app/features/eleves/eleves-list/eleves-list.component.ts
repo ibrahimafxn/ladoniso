@@ -1,3 +1,5 @@
+import { ModuleSearchComponent } from '../../../shared/module-search/module-search.component';
+import { ModuleBarComponent } from '../../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule, Location } from '@angular/common';
@@ -30,7 +32,7 @@ interface ElevesSectionGroup {
 @Component({
   selector: 'app-eleves-list',
   standalone: true,
-  imports: [
+  imports: [ModuleSearchComponent, ModuleBarComponent,
     CommonModule,
     RouterLink,
     PaginationComponent,
@@ -102,6 +104,10 @@ export class ElevesListComponent implements OnInit {
   filterGenre = signal<Genre | ''>('');
   filterDateNaissanceFrom = signal('');
   filterDateNaissanceTo = signal('');
+  readonly activeFilterCount = computed(() => [
+    this.filterNationalite(), this.filterGenre(),
+    this.filterDateNaissanceFrom(), this.filterDateNaissanceTo(),
+  ].filter(Boolean).length);
   page = signal(1);
   readonly PAGE_SIZE = 12;
 

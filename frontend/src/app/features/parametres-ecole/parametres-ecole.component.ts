@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { SCHOOL_MODULES, SchoolModulesService } from '../../core/services/school-modules.service';
 import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from '../../core/services/school-theme-catalog';
@@ -82,7 +83,7 @@ type MenaRequirement =
 @Component({
   selector: 'app-parametres-ecole',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './parametres-ecole.component.html',
   styleUrls: ['./parametres-ecole.component.scss'],
 })

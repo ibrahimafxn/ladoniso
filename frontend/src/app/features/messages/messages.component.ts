@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
@@ -41,7 +42,7 @@ type VoiceCategory = {
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [CommonModule, PaginationComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './messages.component.html',
   styleUrls: ['./messages.component.scss'],
 })

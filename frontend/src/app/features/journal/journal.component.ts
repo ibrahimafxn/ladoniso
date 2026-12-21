@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -96,7 +97,7 @@ interface BarreJour {
 @Component({
   selector: 'app-journal',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
 })

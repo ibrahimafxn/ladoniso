@@ -112,9 +112,40 @@
 @media screen {
   .app-route-frame--authenticated {
     --school-gutter: clamp(0.75rem, 2.2vw, 1.5rem);
+    --module-gap: clamp(0.875rem, 1.6vw, 1.25rem);
     --page-max-width: 100%;
     --page-max-width-narrow: var(--page-max-width);
     --page-gutter: var(--school-gutter);
+
+    /* Le cadre fixe la largeur, y compris si le :host du module a sa propre limite. */
+    > router-outlet + * {
+      box-sizing: border-box;
+      inline-size: 100%;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      margin-inline: auto;
+    }
+
+    > router-outlet + *:has(> [data-module-page]:not(.aurore-mode), > header[dnModuleBar]) {
+      padding-inline: 0;
+      padding-block-start: 0;
+    }
+
+    > router-outlet + * > [data-module-page]:not(.aurore-mode) {
+      padding-block-start: 0;
+      margin-block-start: 0;
+      border: 0;
+      box-shadow: none;
+
+      > :is(.page, .acquis, .edt-content, .frais-page, .np-section, .bt-select,
+          .eleves-list, .u-content, .sections, .pr-body, .messages) {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin-inline: 0;
+      }
+    }
 
     /* Une seule gouttière autour de la barre Retour et de la bannière. */
     > router-outlet
@@ -139,7 +170,8 @@
         border-radius: clamp(1rem, 2.2vw, 1.375rem);
       }
 
-      > :is(.eleves-list, .sections, .messages, .u-content, .np-body, .pr-body, .agenda) {
+      > :is(.eleves-list, .sections, .messages, .u-content, .np-body, .pr-body, .agenda,
+          .page, .edt-content, .acquis, .frais-page, .np-section) {
         min-width: 0;
         padding-inline: 0;
       }
@@ -147,7 +179,7 @@
 
     /* Le menu latéral peut réduire la place disponible même sur ordinateur. */
     @container school-page (max-width: 48rem) {
-      .premium-page-header[data-page-icon]:has(> .header-actions) {
+      .premium-page-header[data-page-icon]:not(.dn-directory):has(> .header-actions) {
         grid-template-columns: 3rem minmax(0, 1fr);
         align-items: center;
         gap: 1rem 0.75rem;
@@ -213,7 +245,68 @@
     .np-appbar > .np-appbar__row {
       height: auto;
       min-height: 3.75rem;
-      padding: 0.5rem var(--school-gutter);
+      padding: 0.5rem 0;
+      gap: .75rem;
+    }
+
+    > router-outlet + * > .np-appbar {
+      margin-inline: var(--school-gutter);
+    }
+
+    .np-appbar:has(.np-appbar__back), header[dnModuleBar] {
+      padding-block-start: 0;
+      background: transparent;
+      border: 0;
+
+      > .np-appbar__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        row-gap: .375rem;
+      }
+
+      .np-appbar__title {
+        flex: 1 1 6rem;
+        text-align: start;
+        font-size: .925rem;
+        line-height: 1.35;
+        color: var(--color-text);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .np-appbar__action:not(:empty) {
+        margin-inline-start: auto;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .np-appbar .np-appbar__back {
+      box-sizing: border-box;
+      flex: none;
+      border-radius: .8rem;
+      padding-block: 0;
+      white-space: nowrap;
+      transition: background-color .15s, border-color .15s;
+
+      &::before {
+        content: '';
+        display: block;
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: 0;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12H4m7-7-7 7 7 7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+
+      &:dir(rtl)::before { transform: scaleX(-1); }
+      &:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+      @media (forced-colors: active) {
+        &::before { background: ButtonText; forced-color-adjust: none; }
+      }
     }
 
     :is(.np-appbar__back, .np-nav-btn--back, .dn-retour) {
@@ -250,7 +343,7 @@
       }
     }
 
-    @container appbar (max-width: 30rem) {
+    @container appbar (max-width: 26rem) {
       :is(.np-appbar__back, .np-nav-btn--back) {
         width: 44px;
         padding: 0;
