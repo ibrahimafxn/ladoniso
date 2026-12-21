@@ -574,7 +574,7 @@ export class SchoolsService {
     const school = await this.schoolModel
       .findById(ecoleId)
       .select(
-        'nom ville pays telephone adresse quartier commune logoMinioPath theme allowedThemePresets anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom planningActif',
+        'nom ville pays telephone adresse quartier commune logoMinioPath theme allowedThemePresets anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom planningActif pointageActif',
       )
       .lean()
       .exec();
@@ -583,6 +583,7 @@ export class SchoolsService {
     return {
       _id: enriched._id,
       planningActif: school.planningActif !== false,
+      pointageActif: school.pointageActif !== false,
       nom: enriched.nom,
       ville: enriched.ville,
       pays: enriched.pays,

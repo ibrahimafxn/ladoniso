@@ -33,6 +33,17 @@ describe('TenantGuard', () => {
     expect(guard.canActivate(context('B', true))).toBe(true);
   });
 
+  it('désactive le pointage sans suspendre l’appel en classe', () => {
+    class Pointage {}
+    class Presences {}
+    Reflect.defineMetadata('path', 'api/v1/pointage', Pointage);
+    Reflect.defineMetadata('path', ['api/v1/presences', 'api/v2/presences'], Presences);
+    const ctx = makeCtx({ ecoleId: 'A', roles: [Role.DIRECTEUR], pointageActif: false });
+    expect(() => guard.canActivate(Object.assign(ctx, { getClass: () => Pointage })))
+      .toThrow(ForbiddenException);
+    expect(guard.canActivate(Object.assign(ctx, { getClass: () => Presences }))).toBe(true);
+  });
+
   it('refuse si user absent', () => {
     const ctx = makeCtx(undefined as unknown as Record<string, unknown>);
     expect(guard.canActivate(ctx)).toBe(false);

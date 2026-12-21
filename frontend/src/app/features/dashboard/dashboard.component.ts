@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -25,6 +26,7 @@ import { MeteoEcoleComponent } from '../meteo-ecole/meteo-ecole.component';
   styleUrls: ['./dashboard.component.scss'],
 })
 export class DashboardComponent implements OnInit {
+  readonly schoolModules = inject(SchoolModulesService);
   private dashboardApi = inject(DashboardApiService);
   private destroyRef = inject(DestroyRef);
   private overviewRequest: Subscription | null = null;

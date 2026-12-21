@@ -140,10 +140,12 @@
           <span class="t-cmd__icon">✅</span>
           <span class="t-cmd__label">{{ ts.t('nav.presences') }}</span>
         </a>
-        <a routerLink="/pointage" class="t-cmd t-cmd--primary">
-          <span class="t-cmd__icon">🕐</span>
-          <span class="t-cmd__label">{{ ts.t('menu.pointage') }}</span>
-        </a>
+        @if (schoolModules.pointage()) {
+          <a routerLink="/pointage" class="t-cmd t-cmd--primary">
+            <span class="t-cmd__icon">🕐</span>
+            <span class="t-cmd__label">{{ ts.t('menu.pointage') }}</span>
+          </a>
+        }
         @if (auth.hasRole('ATSEM') && !auth.hasRole('ENSEIGNANT')) {
           <a routerLink="/suivi-journalier" class="t-cmd t-cmd--photo">
             <span class="t-cmd__icon">📸</span>

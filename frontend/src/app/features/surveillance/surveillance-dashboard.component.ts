@@ -1,3 +1,4 @@
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { CommonModule, Location } from '@angular/common';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -14,6 +15,7 @@ import { TranslationService } from '../../core/services/translation.service';
   styleUrl: './surveillance-dashboard.component.scss',
 })
 export class SurveillanceDashboardComponent implements OnInit {
+  readonly schoolModules = inject(SchoolModulesService);
   private readonly auth = inject(AuthService);
   private readonly pointageApi = inject(PointageApiService);
   private readonly sectionsApi = inject(SectionsApiService);
@@ -58,6 +60,7 @@ export class SurveillanceDashboardComponent implements OnInit {
   }
 
   load(): void {
+    if (!this.schoolModules.pointage()) return;
     this.today.set(this.todayStr());
     const ecoleId = this.auth.currentUser()?.ecoleId;
     if (!ecoleId) {
@@ -86,7 +89,7 @@ export class SurveillanceDashboardComponent implements OnInit {
   }
 
   pointerArrivee(eleveId: string): void {
-    if (this.isSaving(eleveId)) return;
+    if (!this.schoolModules.pointage() || this.isSaving(eleveId)) return;
     this.setSaving(eleveId, true);
     this.pointageApi.pointerArrivee(eleveId, this.today()).subscribe({
       next: () => {

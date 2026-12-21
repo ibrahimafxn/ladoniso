@@ -91,21 +91,23 @@
           >
         </a>
 
-        <a class="d-hero__stat d-hero__stat--pointage" routerLink="/pointage">
-          <span aria-hidden="true" class="d-hero__stat-icon">⌚</span>
-          <span
-            class="d-hero__stat-value"
-            [class.d-hero__stat-value--amber]="d.pointageJour.nbPresents > 0"
-            [class.d-hero__stat-value--white]="d.pointageJour.nbPresents === 0"
-          >
-            {{ d.pointageJour.nbPresents }}
-          </span>
-          <span class="d-hero__stat-label">{{ ts.t('dashboard.pointesArrives') }}</span>
-          <span class="d-hero__stat-sub"
-            >{{ d.pointageJour.nbPointes }} {{ ts.t('dashboard.pointesMin') }} ·
-            {{ d.pointageJour.nbPartis }} {{ ts.t('dashboard.sortisMin') }}</span
-          >
-        </a>
+        @if (schoolModules.pointage()) {
+          <a class="d-hero__stat d-hero__stat--pointage" routerLink="/pointage">
+            <span aria-hidden="true" class="d-hero__stat-icon">⌚</span>
+            <span
+              class="d-hero__stat-value"
+              [class.d-hero__stat-value--amber]="d.pointageJour.nbPresents > 0"
+              [class.d-hero__stat-value--white]="d.pointageJour.nbPresents === 0"
+            >
+              {{ d.pointageJour.nbPresents }}
+            </span>
+            <span class="d-hero__stat-label">{{ ts.t('dashboard.pointesArrives') }}</span>
+            <span class="d-hero__stat-sub"
+              >{{ d.pointageJour.nbPointes }} {{ ts.t('dashboard.pointesMin') }} ·
+              {{ d.pointageJour.nbPartis }} {{ ts.t('dashboard.sortisMin') }}</span
+            >
+          </a>
+        }
 
         <a class="d-hero__stat d-hero__stat--messages" routerLink="/messages">
           <span aria-hidden="true" class="d-hero__stat-icon">✉</span>
@@ -148,7 +150,7 @@
     @if (data(); as d) {
       <div class="d-alerts">
         @if (d.alertesSecurite.sansSortieAutorisee > 0) {
-          <a class="d-alert d-alert--red" routerLink="/gestion-sorties">
+          <a class="d-alert d-alert--red" routerLink="/eleves">
             <span class="d-alert__icon">🚨</span>
             <span class="d-alert__text">
               <span class="d-alert__count">{{ d.alertesSecurite.sansSortieAutorisee }}</span>
@@ -206,14 +208,12 @@
         <div class="d-cmd__icon">📋</div>
         <span class="d-cmd__label">{{ ts.t('nav.presences') }}</span>
       </a>
-      <a data-school-surface="panel" class="d-cmd d-cmd--pointage" routerLink="/pointage">
-        <div class="d-cmd__icon">🕐</div>
-        <span class="d-cmd__label">{{ ts.t('dashboard.cmdPointage') }}</span>
-      </a>
-      <a data-school-surface="panel" class="d-cmd d-cmd--sorties" routerLink="/gestion-sorties">
-        <div class="d-cmd__icon">🚪</div>
-        <span class="d-cmd__label">{{ ts.t('dashboard.cmdSorties') }}</span>
-      </a>
+      @if (schoolModules.pointage()) {
+        <a data-school-surface="panel" class="d-cmd d-cmd--pointage" routerLink="/pointage">
+          <div class="d-cmd__icon">🕐</div>
+          <span class="d-cmd__label">{{ ts.t('dashboard.cmdPointage') }}</span>
+        </a>
+      }
       <a data-school-surface="panel" class="d-cmd d-cmd--sante" routerLink="/sante-classe">
         <div class="d-cmd__icon">⚕️</div>
         <span class="d-cmd__label">{{ ts.t('menu.santeClasse') }}</span>

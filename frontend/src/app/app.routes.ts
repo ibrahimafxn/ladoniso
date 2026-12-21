@@ -905,7 +905,7 @@ export const routes: Routes = [
       },
       {
         path: 'pointage',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, schoolModulesGuard],
         data: { roles: ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/pointage/pointage.component').then((m) => m.PointageComponent),

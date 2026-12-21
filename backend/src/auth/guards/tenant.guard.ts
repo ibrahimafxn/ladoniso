@@ -21,9 +21,15 @@ export class TenantGuard implements CanActivate {
     const user = req.user;
 
     if (!user) return false;
-    if (user.planningActif === false &&
-        Reflect.getMetadata(PATH_METADATA, context.getClass()) === 'api/v1/emploi-du-temps') {
-      throw new ForbiddenException('Emploi du temps désactivé pour cet établissement.');
+    if (user.planningActif === false || user.pointageActif === false) {
+      const path: string | string[] = Reflect.getMetadata(PATH_METADATA, context.getClass());
+      const routes = Array.isArray(path) ? path : [path];
+      if (user.planningActif === false && routes.includes('api/v1/emploi-du-temps')) {
+        throw new ForbiddenException('Emploi du temps désactivé pour cet établissement.');
+      }
+      if (user.pointageActif === false && routes.includes('api/v1/pointage')) {
+        throw new ForbiddenException('Pointage désactivé pour cet établissement.');
+      }
     }
 
     // Seul le SUPER_ADMIN (concepteur SaaS) traverse les écoles librement.

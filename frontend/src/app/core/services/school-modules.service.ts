@@ -1,21 +1,45 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, of, tap } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SchoolsApiService } from './schools-api.service';
 import { UserJourneyService } from './user-journey.service';
 
+export interface SchoolOptions {
+  _id: string;
+  planningActif?: boolean;
+  pointageActif?: boolean;
+}
+
+export const SCHOOL_MODULES = [
+  { key: 'planningActif', label: 'Emploi du temps', route: 'emploi-du-temps',
+    hint: 'Les créneaux sont conservés si vous désactivez le planning.' },
+  { key: 'pointageActif', label: 'Pointage des entrées et sorties', route: 'pointage',
+    hint: 'L’appel en classe reste disponible. Les pointages enregistrés sont conservés.' },
+] as const;
+
 @Injectable({ providedIn: 'root' })
 export class SchoolModulesService {
   private readonly auth = inject(AuthService);
-  private readonly state = signal<{ school: string; enabled: boolean } | null>(null);
-  readonly planning = computed(() => {
+  private readonly state = signal<SchoolOptions | null>(null);
+  private readonly profile = computed(() => {
     const current = this.state();
-    return !!current && current.school === this.auth.currentUser()?.ecoleId && current.enabled;
+    return current?._id === this.auth.currentUser()?.ecoleId ? current : null;
   });
+  readonly planning = computed(() => this.allows('emploi-du-temps'));
+  readonly pointage = computed(() => this.allows('pointage'));
 
-  setPlanning(school: string, enabled: boolean): void {
-    if (school === this.auth.currentUser()?.ecoleId) this.state.set({ school, enabled });
+  allows(route: string): boolean {
+    const path = route.replace(/^\//, '');
+    const option = SCHOOL_MODULES.find((item) => item.route === path);
+    if (!option) return true;
+    const profile = this.profile();
+    return !!profile && profile[option.key] !== false;
+  }
+
+  update(school: string, profile: SchoolOptions | null): void {
+    if (school !== this.auth.currentUser()?.ecoleId) return;
+    this.state.set(profile?._id === school ? profile : null);
   }
 }
 
@@ -27,12 +51,13 @@ export const schoolModulesGuard: CanActivateFn = (route) => {
   const modules = inject(SchoolModulesService);
   const router = inject(Router);
   const journey = inject(UserJourneyService);
-  const planningRoute = route.routeConfig?.path === 'emploi-du-temps';
+  const school = user.ecoleId;
   return inject(SchoolsApiService).getMonEcoleProfil().pipe(
-    map((profile) => profile._id === user.ecoleId && profile.planningActif !== false),
-    catchError(() => of(false)),
-    tap((enabled) => modules.setPlanning(user.ecoleId, enabled)),
-    map((enabled) => !planningRoute || enabled
-      ? true : router.parseUrl(journey.canonicalHomeRouteFor(user))),
+    catchError(() => of(null)),
+    map((profile) => {
+      modules.update(school, profile);
+      return modules.allows(route.routeConfig?.path ?? '')
+        ? true : router.parseUrl(journey.canonicalHomeRouteFor(user));
+    }),
   );
 };

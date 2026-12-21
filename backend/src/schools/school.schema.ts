@@ -86,6 +86,8 @@ export interface AnneeScolaireConfig {
 export class School {
   @Prop({ type: Boolean, default: true })
   planningActif?: boolean;
+  @Prop({ type: Boolean, default: true })
+  pointageActif?: boolean;
 
   @Prop({ type: [String], enum: SCHOOL_MFA_ROLES, default: [] })
   mfaRequiredRoles: Role[];

@@ -54,6 +54,10 @@ describe('JwtStrategy', () => {
       expect((await strategy.validate(payload)).planningActif).toBe(true);
       schoolQuery.exec.mockResolvedValue({ statut: 'active', planningActif: false });
       expect((await strategy.validate(payload)).planningActif).toBe(false);
+      schoolQuery.exec.mockResolvedValue({ statut: 'active', pointageActif: false });
+      expect(await strategy.validate(payload)).toMatchObject({
+        planningActif: true, pointageActif: false,
+      });
     });
 
     it.each(['active', 'trial'])('autorise une école %s', async (statut) => {
@@ -106,6 +110,7 @@ describe('JwtStrategy', () => {
       const result = await strategy.validate(payload);
       expect(result).toEqual({
         planningActif: true,
+        pointageActif: true,
         userId: 'user-id',
         authTime: 0,
         impersonationReadOnly: false,

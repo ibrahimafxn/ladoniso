@@ -1,5 +1,6 @@
 export interface RequestUser {
   planningActif?: boolean;
+  pointageActif?: boolean;
   userId: string;
   email?: string;
   prenom?: string | null;

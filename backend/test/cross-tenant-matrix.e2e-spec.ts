@@ -510,6 +510,36 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   // ─────────────────────────────────────────────────────────────────────────
   //  PARENT SUMMARY
   // ─────────────────────────────────────────────────────────────────────────
+  it('désactive le pointage pour A seulement et rétablit les droits sans reconnexion', async () => {
+    const session = (role: string, school: Types.ObjectId) =>
+      'Bearer ' + tokenFor([role], { ecoleId: school.toHexString() });
+    const direction = session('DIRECTEUR', ecoleA);
+    const teacher = session('ENSEIGNANT', ecoleA);
+    const other = session('DIRECTEUR', ecoleB);
+    const api = request(app.getHttpServer());
+    const setModule = (auth: string, enabled: boolean) => api.patch('/api/v1/schools/mon-ecole')
+      .set('Authorization', auth).send({ pointageActif: enabled });
+    const list = (auth: string) => api.get('/api/v1/pointage?date=2026-05-04')
+      .set('Authorization', auth);
+    await list(direction).expect(200);
+    await setModule(teacher, false).expect(403);
+    try {
+      await setModule(direction, false).expect(200);
+      await list(direction).expect(403);
+      await list(teacher).expect(403);
+      await list(other).expect(200);
+      await api.get('/api/v1/schools/mon-ecole/profil').set('Authorization', direction)
+        .expect(200).expect((res) => {
+          expect(res.body).toMatchObject({ planningActif: true, pointageActif: false });
+        });
+      await api.patch('/api/v1/pointage/' + eleveA.toHexString() + '/arrivee?date=2026-05-04')
+        .set('Authorization', direction).send({}).expect(403);
+    } finally {
+      await setModule(direction, true).expect(200);
+    }
+    await list(direction).expect(200);
+  });
+
   describe('Module Parent Summary', () => {
     it('PARENT(A) peut charger le résumé de son enfant', async () => {
       const t = tokenFor(['PARENT'], {

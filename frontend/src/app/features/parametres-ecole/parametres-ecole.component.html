@@ -32,12 +32,15 @@
     @if (ecole(); as e) {
       <section class="card">
         <h2>Modules de l’établissement</h2>
-        <label style="display:flex;align-items:center;gap:12px;min-height:48px">
-          <input type="checkbox" [checked]="form().planningActif !== false"
-            (change)="setField('planningActif', $any($event.target).checked)" />
-          Emploi du temps
-        </label>
-        <p class="hint">Désactiver ce module suspend la consultation et la modification des horaires pour toute l’école. Les créneaux sont conservés.</p>
+        @for (option of moduleOptions; track option.key) {
+          <label style="display:flex;align-items:center;gap:12px;min-height:48px">
+            <input type="checkbox" [checked]="form()[option.key] !== false"
+              [attr.aria-describedby]="option.key"
+              (change)="setField(option.key, $any($event.target).checked)" />
+            {{ option.label }}
+          </label>
+          <p class="hint" [id]="option.key">{{ option.hint }}</p>
+        }
       </section>
       <!-- Bloc lecture seule — infos non modifiables -->
       <section class="card readonly">

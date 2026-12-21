@@ -71,6 +71,9 @@ export class UpdateMonEcoleDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   planningActif?: boolean;
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  pointageActif?: boolean;
 
   @IsOptional()
   @IsString()

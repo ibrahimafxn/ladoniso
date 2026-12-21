@@ -230,7 +230,7 @@ export class NavComponent implements OnInit, OnDestroy {
    */
   readonly soloLinks = computed<JourneyNavLink[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
-    return this.journey.soloLinksFor(roles);
+    return this.journey.soloLinksFor(roles).filter((link) => this.schoolModules.allows(link.route));
   });
 
   /**
@@ -249,9 +249,8 @@ export class NavComponent implements OnInit, OnDestroy {
     const groups = this.journey.menuGroupsFor(roles, {
       preschoolOnly: this.preschoolOnly(),
     });
-    if (this.schoolModules.planning()) return groups;
     return groups.map((group) => ({
-      ...group, links: group.links.filter((link) => link.route !== '/emploi-du-temps'),
+      ...group, links: group.links.filter((link) => this.schoolModules.allows(link.route)),
     })).filter((group) => group.links.length > 0);
   });
 

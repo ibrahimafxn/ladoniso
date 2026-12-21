@@ -61,6 +61,7 @@ export interface SchoolThemeConfig {
 
 export interface SchoolProfile {
   planningActif?: boolean;
+  pointageActif?: boolean;
   mfaRequiredRoles?: string[];
   slug?: string | null;
   drenaId?: string | null;
@@ -167,6 +168,7 @@ export interface SchoolLoginDirectoryItem {
 
 export interface UpdateMonEcoleDto {
   planningActif?: boolean;
+  pointageActif?: boolean;
   ieppId?: string | null;
   drenaId?: string | null;
   nom?: string;
@@ -216,6 +218,7 @@ export interface UpdateSchoolDto extends UpdateMonEcoleDto {
 
 export interface SchoolProfileLeger {
   planningActif?: boolean;
+  pointageActif?: boolean;
   _id: string;
   nom: string;
   ville: string;

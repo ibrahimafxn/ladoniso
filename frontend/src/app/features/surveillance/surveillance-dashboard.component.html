@@ -8,6 +8,9 @@
       <span class="np-appbar__action"></span>
     </div>
   </header>
+  @if (!schoolModules.pointage()) {
+    <p role="status">Le pointage est indisponible pour cet établissement. Contactez la direction.</p>
+  } @else {
 
   <section data-school-surface="hero" class="surv-hero">
     <span class="surv-kicker">Poste entrée école</span>
@@ -87,4 +90,5 @@
     <a routerLink="/pointage">Pointer les arrivées et sorties</a>
     <span>{{ sectionsCount() }} classe(s) active(s) chargée(s)</span>
   </section>
+  }
 </main>
