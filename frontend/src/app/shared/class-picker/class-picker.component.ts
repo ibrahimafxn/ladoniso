@@ -40,16 +40,12 @@ export class ClassPickerComponent {
   readonly placeholder = input.required<string>();
   readonly teacher = input(false);
   readonly loading = input(false);
-  readonly pupils = input<readonly { actif: boolean; sectionId?: string | null }[]>();
+  readonly totals = input<ReadonlyMap<string, number>>();
   readonly changed = output<string>();
   readonly counts = computed(() => {
     const labels = new Map<string, string>();
-    const pupils = this.pupils();
-    if (!pupils) return labels;
-    const totals = new Map<string, number>();
-    for (const p of pupils) {
-      if (p.actif && p.sectionId) totals.set(p.sectionId, (totals.get(p.sectionId) ?? 0) + 1);
-    }
+    const totals = this.totals();
+    if (!totals) return labels;
     for (const s of this.classes()) {
       const n = totals.get(s._id) ?? 0;
       labels.set(s._id, ' — ' + n + (n > 1 ? ' élèves' : ' élève'));

@@ -1,5 +1,6 @@
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
-import { activeClasses, chooseClass } from '../../core/services/class-selection';
+import { createClassRoster } from '../../core/services/class-roster';
+import { chooseClass } from '../../core/services/class-selection';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -177,29 +178,19 @@ export class EvaluationsComponent implements OnInit {
     return this.tOr(`eleveDetail.genres.${this.genreClasse(e)}`, e.genre);
   }
 
-  /** Sections filtrées : un enseignant ne voit que les siennes. */
-  readonly teacherView = computed(() =>
-    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN'),
-  );
-
-  visibleSections = computed(() => {
-    const classes = activeClasses(
-      this.sections(),
-      this.ecoleId,
-      this.anneeScol(),
-      this.teacherView() ? (this.auth.currentUser()?.userId ?? '') : undefined,
-    );
-    return classes;
+  private readonly roster = createClassRoster({
+    auth: this.auth,
+    school: this.ecoleId,
+    year: this.anneeScol,
+    sections: this.sections,
+    pupils: this.eleves,
+    selected: this.selectedSection,
+    compare: (a, b) => this.compareEleves(a, b),
   });
-
-  /** Élèves de la section sélectionnée. */
-  elevesSection = computed(() => {
-    const sid = this.selectedSection();
-    if (!sid) return [];
-    return this.eleves()
-      .filter((e) => e.sectionId === sid)
-      .sort((a, b) => this.compareEleves(a, b));
-  });
+  readonly teacherView = this.roster.teacherView;
+  readonly visibleSections = this.roster.visibleSections;
+  readonly elevesSection = this.roster.currentPupils;
+  readonly eleveLabel = this.roster.pupilLabel;
 
   /** Homonymes stricts prénom + nom dans la classe courante. */
   homonymeKeys = computed(() => {
@@ -395,14 +386,14 @@ export class EvaluationsComponent implements OnInit {
 
   selectEleve(eleveId: string): void {
     this.closeForm();
-    this.selectedEleve.set(eleveId);
+    this.selectedEleve.set(this.roster.validPupil(eleveId));
     this.loadEvaluations();
   }
 
   private loadEvaluations(): void {
     this.requeteNotes?.unsubscribe();
     this.evaluations.set([]);
-    const eleveId = this.selectedEleve();
+    const eleveId = this.roster.validPupil(this.selectedEleve());
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
@@ -547,11 +538,6 @@ export class EvaluationsComponent implements OnInit {
   /** Note ramenée sur 20 — utile quand barème différent. */
   noteSur20(ev: Evaluation): number {
     return Math.round((ev.note / ev.bareme) * 20 * 10) / 10;
-  }
-
-  eleveLabel(eleveId: string): string {
-    const e = this.eleves().find((x) => x._id === eleveId);
-    return e ? `${e.prenom} ${e.nom}` : eleveId;
   }
 
   eleveInitiales(e: Eleve): string {

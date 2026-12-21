@@ -136,4 +136,19 @@ describe('BulletinTrimestreComponent — visibilité des sections par rôle', ()
     expect(ids).toContain('section-cm2');
     expect(ids).not.toContain('section-autre');
   });
+
+  it('écarte les dossiers inactifs et les identifiants étrangers avant le chargement', async () => {
+    const component = await setup();
+    const api = TestBed.inject(EvaluationsApiService);
+    const previous = jest.mocked(api.getBulletin).mock.calls.length;
+    component.eleves.set([
+      { ...ENFANT, actif: false },
+      { ...ENFANT, _id: 'other', ecoleId: 'autre' },
+    ]);
+    expect(component.visibleSections()).toEqual([]);
+    component.selectEleve('other');
+    expect(component.selectedEleve()).toBe('');
+    expect(component.bulletin()).toBeNull();
+    expect(api.getBulletin).toHaveBeenCalledTimes(previous);
+  });
 });

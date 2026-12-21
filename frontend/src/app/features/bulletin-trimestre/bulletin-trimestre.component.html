@@ -33,7 +33,7 @@
     <div class="bt-select__grid">
       <app-class-picker
         [classes]="visibleSections()" [selected]="selectedSection()"
-        [teacher]="teacherView()" [loading]="loading()" [pupils]="eleves()"
+        [teacher]="teacherView()" [loading]="loading()" [totals]="classCounts()"
         [label]="ts.t('bulletin.section')" [placeholder]="ts.t('bulletinTrimestre.choisir')"
         (changed)="onSectionChange($event)"
       />

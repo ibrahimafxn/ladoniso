@@ -1,5 +1,6 @@
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
-import { activeClasses, chooseClass } from '../../core/services/class-selection';
+import { createClassRoster } from '../../core/services/class-roster';
+import { chooseClass } from '../../core/services/class-selection';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -97,34 +98,22 @@ export class BulletinTrimestreComponent implements OnInit {
       !this.auth.hasRole('DIRECTEUR'),
   );
 
-  readonly teacherView = computed(() =>
-    this.auth.hasRole('ENSEIGNANT') && !this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN'),
-  );
-
-  visibleSections = computed(() => {
-    const classes = activeClasses(
-      this.sections(),
-      this.ecoleId,
-      this.anneeScol(),
-      this.teacherView() ? (this.auth.currentUser()?.userId ?? '') : undefined,
-    );
-    if (!this.isParent()) return classes;
-    const ids = new Set(this.eleves().map((e) => e.sectionId));
-    return classes.filter((s) => ids.has(s._id));
+  private readonly roster = createClassRoster({
+    auth: this.auth,
+    school: this.ecoleId,
+    year: this.anneeScol,
+    sections: this.sections,
+    pupils: this.eleves,
+    selected: this.selectedSection,
+    family: this.isParent,
+    compare: (a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`),
   });
-
-  elevesSection = computed(() => {
-    const sid = this.selectedSection();
-    if (!sid) return [];
-    return this.eleves()
-      .filter((e) => e.actif && e.sectionId === sid)
-      .sort((a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`));
-  });
-
-  /** Effectif (élèves actifs) d'une classe — affiché dans le sélecteur. */
-  effectifSection(sectionId: string): number {
-    return this.eleves().filter((e) => e.actif && e.sectionId === sectionId).length;
-  }
+  readonly teacherView = this.roster.teacherView;
+  readonly visibleSections = this.roster.visibleSections;
+  readonly elevesSection = this.roster.currentPupils;
+  readonly eleveLabel = this.roster.pupilLabel;
+  readonly sectionLabel = this.roster.sectionLabel;
+  readonly classCounts = this.roster.counts;
 
   /** Mention pédagogique selon la moyenne. */
   mentionLabel = computed(() => {
@@ -185,16 +174,10 @@ export class BulletinTrimestreComponent implements OnInit {
         // Pré-sélection utile : d'abord une classe qui a des élèves
         // (sinon la liste « Élève » paraît vide alors que d'autres
         // classes sont peuplées) ; à défaut, la première classe.
-        const visibles = this.visibleSections();
-        const firstSection = chooseClass(visibles, this.selectedSection(), (s) => this.effectifSection(s._id) > 0);
-        if (firstSection) {
-          this.selectedSection.set(firstSection._id);
-          const firstEleve = this.elevesSection()[0];
-          if (firstEleve) {
-            this.selectedEleve.set(firstEleve._id);
-            this.loadBulletin();
-          }
-        }
+        const firstSection = chooseClass(
+          this.visibleSections(), this.selectedSection(), (s) => !!this.classCounts().get(s._id),
+        );
+        this.onSectionChange(firstSection?._id ?? '');
       },
       error: () => {
         this.loading.set(false);
@@ -219,7 +202,7 @@ export class BulletinTrimestreComponent implements OnInit {
   selectEleve(eleveId: string): void {
     this.chargement?.unsubscribe();
     this.loading.set(false);
-    this.selectedEleve.set(eleveId);
+    this.selectedEleve.set(this.roster.validPupil(eleveId));
     this.bulletin.set(null);
     this.loadBulletin();
   }
@@ -232,7 +215,7 @@ export class BulletinTrimestreComponent implements OnInit {
   loadBulletin(): void {
     this.chargement?.unsubscribe();
     this.bulletin.set(null);
-    const eleveId = this.selectedEleve();
+    const eleveId = this.roster.validPupil(this.selectedEleve());
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
@@ -253,18 +236,6 @@ export class BulletinTrimestreComponent implements OnInit {
       });
   }
 
-  eleveLabel(eleveId: string): string {
-    const e = this.eleves().find((x) => x._id === eleveId);
-    return e ? `${e.prenom} ${e.nom}` : eleveId;
-  }
-
-  sectionLabel(eleveId: string): string {
-    const e = this.eleves().find((x) => x._id === eleveId);
-    if (!e?.sectionId) return '—';
-    const s = this.sections().find((sec) => sec._id === e.sectionId);
-    return s ? `${s.nom} (${s.niveau})` : '—';
-  }
-
   /** Lance l'impression navigateur (raccourci rapide). */
   imprimer(): void {
     window.print();
@@ -275,7 +246,7 @@ export class BulletinTrimestreComponent implements OnInit {
    * généré côté serveur — utilisable pour archivage et signature.
    */
   telechargerPdf(): void {
-    const eleveId = this.selectedEleve();
+    const eleveId = this.roster.validPupil(this.selectedEleve());
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
