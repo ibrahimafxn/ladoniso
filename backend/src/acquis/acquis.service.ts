@@ -1,4 +1,4 @@
-import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
+import { checkStudentScope, linkedParents, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -119,12 +119,15 @@ export class AcquisService {
     // Notifier les parents si la compétence est nouvellement acquise
     if (dto.niveau === NiveauMaitrise.ACQUIS) {
       const eleve = await this.eleveModel
-        .findById(dto.eleveId)
-        .select('prenom nom parentIds')
+        .findOne({
+          _id: new Types.ObjectId(dto.eleveId),
+          ecoleId: new Types.ObjectId(dto.ecoleId),
+        })
+        .select('prenom parentIds parentIdsRevoques')
         .lean()
         .exec();
       if (eleve?.parentIds?.length) {
-        for (const parentId of eleve.parentIds) {
+        for (const parentId of linkedParents(eleve)) {
           this.notifService
             .create({
               ecoleId: dto.ecoleId,

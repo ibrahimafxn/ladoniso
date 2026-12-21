@@ -414,13 +414,14 @@ describe('AcquisService', () => {
   // ── upsert : notification parent ────────────────────────────────────────
 
   describe('upsert — notification parent', () => {
-    it('notifie les parents quand la compétence devient ACQUIS', async () => {
+    it('notifie uniquement le parent encore autorisé pour un nouvel acquis', async () => {
       const parentId = new Types.ObjectId();
+      const revoked = new Types.ObjectId();
       const notifService = makeNotifService();
       const service = new AcquisService(
         makeModel() as never,
         makeEleveModel({
-          findById: jest.fn().mockReturnValue({
+          findOne: jest.fn().mockReturnValue({
             select: jest.fn().mockReturnThis(),
             lean: jest.fn().mockReturnThis(),
             exec: jest.fn().mockResolvedValue({
@@ -428,7 +429,8 @@ describe('AcquisService', () => {
               prenom: 'Aya',
               nom: 'Kouamé',
               ecoleId: new Types.ObjectId(ECOLE_ID),
-              parentIds: [parentId],
+              parentIds: [parentId, revoked],
+              parentIdsRevoques: [revoked],
             }),
           }),
         }) as never,
@@ -445,6 +447,7 @@ describe('AcquisService', () => {
         },
         USER,
       );
+      expect(notifService.create).toHaveBeenCalledTimes(1);
       expect(notifService.create).toHaveBeenCalledWith(
         expect.objectContaining({
           destinataireId: parentId.toString(),

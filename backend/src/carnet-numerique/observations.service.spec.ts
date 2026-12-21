@@ -241,6 +241,20 @@ describe('ObservationsService.findByEleve', () => {
     });
   }
 
+  it('bloque une révocation avant de charger les observations', async () => {
+    const deps = makeDeps({
+      eleve: {
+        _id: ELEVE, ecoleId: ECOLE_A, sectionId: SECTION,
+        parentIds: [PARENT_OID], parentIdsRevoques: [PARENT_OID],
+      },
+    });
+    const model = makeObservationModel();
+    await expect(service(model, deps).findByEleve(ELEVE.toString(), ECOLE_A.toString(), {
+      userId: PARENT_OID.toString(), roles: [Role.PARENT],
+    })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(model.find).not.toHaveBeenCalled();
+  });
+
   it('restreint un PARENT aux observations validées (visibleParent=true)', async () => {
     const deps = makeDeps();
     const obsModel = makeObservationModel();

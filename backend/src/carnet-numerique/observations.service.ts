@@ -1,3 +1,4 @@
+import { checkStudentScope, STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
 import {
   ForbiddenException,
   Injectable,
@@ -35,7 +36,7 @@ export class ObservationsService {
 
   /**
    * Vérifie que l'appelant peut accéder à l'élève : bonne école, périmètre
-   * parent, périmètre section enseignant. Calque sur AcquisService.
+   * parent, périmètre section enseignant.
    */
   private async assertAccesEleve(
     eleveId: string,
@@ -44,35 +45,11 @@ export class ObservationsService {
   ): Promise<{ sectionId: string | null }> {
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned)
-        throw new ForbiddenException(
-          'Accès refusé : élève hors périmètre parent',
-        );
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
+    await checkStudentScope(eleve, user, ecoleId, this.sectionAccess);
     return { sectionId: eleve.sectionId?.toString() ?? null };
   }
 

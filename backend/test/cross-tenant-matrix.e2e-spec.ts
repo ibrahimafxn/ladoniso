@@ -541,19 +541,23 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         .get(url).set('Authorization', 'Bearer ' + token);
       const summary = '/api/v1/parent/summary/' + eleveA.toHexString() + '?annee=2026&mois=5';
       const presence = '/api/v1/presences/enfant/' + eleveA.toHexString() + '?annee=2026&mois=5';
-      await read(summary).expect(200);
-      await read(presence).expect(200);
+      const routes = [
+        summary, presence,
+        '/api/v2/carnet-numerique/observations/' + eleveA.toHexString(),
+        '/api/v2/carnet-numerique/eleve/' + eleveA.toHexString() + '/dossier',
+        '/api/v1/vie-quotidienne/' + eleveA.toHexString(),
+      ];
+      for (const route of routes) await read(route).expect(200);
       try {
         // Simulation d'un ancien rattachement subsistant malgré la révocation.
         await pupils.updateOne(filter, { $addToSet: { parentIdsRevoques: parentA } }).exec();
-        await read(summary).expect(403);
-        await read(presence).expect(403);
+        for (const route of routes) await read(route).expect(403);
         const list = await read('/api/v1/eleves').expect(200);
         expect(list.body).not.toContainEqual(expect.objectContaining({ _id: eleveA.toHexString() }));
       } finally {
         await pupils.updateOne(filter, { $pull: { parentIdsRevoques: parentA } }).exec();
       }
-      await read(summary).expect(200);
+      for (const route of routes) await read(route).expect(200);
     });
 
     it('PARENT(A) ne peut PAS charger le résumé de l enfant B (403)', async () => {
