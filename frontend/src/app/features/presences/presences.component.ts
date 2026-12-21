@@ -1,3 +1,4 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -1016,7 +1017,7 @@ export class PresencesComponent implements OnInit {
           this.loadHistory(this.selectedDate());
         },
         error: (err) =>
-          this.qrError.set(err?.error?.message ?? this.ts.t('presences.qrErreurRefuse')),
+          this.qrError.set(messageErreurApi(err, this.ts.t('presences.qrErreurRefuse'))),
       });
   }
 

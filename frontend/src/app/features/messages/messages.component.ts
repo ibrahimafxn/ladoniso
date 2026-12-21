@@ -1,3 +1,4 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -650,15 +651,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
         this.clearVoice();
         this.loadUnread();
       },
-      error: (err: unknown) => this.error.set(this.messageError(err)),
+      error: (err: unknown) => this.error.set(messageErreurApi(err, "Impossible d'envoyer le message.")),
     });
-  }
-
-  private messageError(err: unknown): string {
-    const apiError = err as { error?: { message?: string | string[] } };
-    const message = apiError?.error?.message;
-    if (Array.isArray(message)) return message.join(' • ');
-    return message || "Impossible d'envoyer le message.";
   }
 
   async startVoiceRecording(): Promise<void> {

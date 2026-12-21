@@ -1,4 +1,5 @@
-import { Subscription } from 'rxjs';
+import { messageErreurApi } from '../../core/http/message-erreur';
+import { finalize, Subscription } from 'rxjs';
 import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -119,35 +120,30 @@ export class PointageComponent implements OnInit, OnDestroy {
   }
 
   pointerArrivee(eleveId: string): void {
-    if (this.saving.has(eleveId + 'A')) return;
-    this.saving.add(eleveId + 'A');
-    this.pointageApi.pointerArrivee(eleveId, this.today(), this.nomEleve(eleveId)).subscribe({
-      next: () => {
-        this.saving.delete(eleveId + 'A');
-        this.load();
-      },
-      error: (err) => {
-        this.saving.delete(eleveId + 'A');
-        this.error.set(err.status === 409 ? err.error?.message ?? 'Pointage à vérifier.'
-          : 'Pointage non enregistré. Vérifiez la connexion et réessayez.');
-      },
-    });
+    this.pointer(eleveId, 'A');
   }
 
   pointerDepart(eleveId: string): void {
-    if (this.saving.has(eleveId + 'D')) return;
-    this.saving.add(eleveId + 'D');
-    this.pointageApi.pointerDepart(eleveId, this.today(), this.nomEleve(eleveId)).subscribe({
-      next: () => {
-        this.saving.delete(eleveId + 'D');
-        this.load();
-      },
-      error: (err) => {
-        this.saving.delete(eleveId + 'D');
-        this.error.set(err.status === 409 ? err.error?.message ?? 'Pointage à vérifier.'
-          : 'Pointage non enregistré. Vérifiez la connexion et réessayez.');
-      },
-    });
+    this.pointer(eleveId, 'D');
+  }
+
+  private pointer(eleveId: string, type: 'A' | 'D'): void {
+    const key = eleveId + type;
+    if (this.saving.has(key)) return;
+    this.saving.add(key);
+    const action = type === 'A' ? 'pointerArrivee' : 'pointerDepart';
+    this.pointageApi[action](eleveId, this.today(), this.nomEleve(eleveId))
+      .pipe(finalize(() => this.saving.delete(key)))
+      .subscribe({
+        next: () => this.load(),
+        error: (err) => {
+          this.error.set(
+            err.status === 409
+              ? messageErreurApi(err, 'Pointage à vérifier.')
+              : 'Pointage non enregistré. Vérifiez la connexion et réessayez.',
+          );
+        },
+      });
   }
 
   reset(eleveId: string): void {

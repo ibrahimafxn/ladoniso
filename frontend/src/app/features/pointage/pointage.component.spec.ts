@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { PointageComponent } from './pointage.component';
 import { PointageApiService } from '../../core/services/pointage-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
@@ -55,6 +55,30 @@ describe('PointageComponent', () => {
         { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
+  });
+
+  it('bloque un doublon en cours et libère le pointage après un conflit', () => {
+    const view = TestBed.createComponent(PointageComponent).componentInstance;
+    const pending = new Subject<void>();
+    pointageApi.pointerArrivee.mockReturnValueOnce(pending);
+    view.pointerArrivee('e1');
+    view.pointerArrivee('e1');
+    expect(pointageApi.pointerArrivee).toHaveBeenCalledTimes(1);
+    expect(view.isSaving('e1', 'A')).toBe(true);
+    expect(view.isSaving('e1', 'D')).toBe(false);
+    pending.error({ status: 409, error: { message: ['Déjà présent', 'Vérifier la date'] } });
+    expect(view.error()).toBe('Déjà présent · Vérifier la date');
+    expect(view.isSaving('e1', 'A')).toBe(false);
+  });
+
+  it('enregistre un départ et recharge la liste une seule fois', () => {
+    const view = TestBed.createComponent(PointageComponent).componentInstance;
+    const reload = jest.spyOn(view, 'load').mockImplementation(() => {});
+    view.pointerDepart('e1');
+    expect(pointageApi.pointerDepart).toHaveBeenCalledTimes(1);
+    expect(pointageApi.pointerArrivee).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(view.isSaving('e1', 'D')).toBe(false);
   });
 
   it('crée le composant', () => {

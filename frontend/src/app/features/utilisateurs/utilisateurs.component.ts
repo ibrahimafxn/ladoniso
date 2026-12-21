@@ -1,3 +1,4 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -114,7 +115,7 @@ export class UtilisateursComponent implements OnInit {
           this.success.set('Mot de passe réinitialisé.');
           this.cancelResetPassword();
         },
-        error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la réinitialisation.'),
+        error: (err) => this.error.set(messageErreurApi(err, 'Erreur lors de la réinitialisation.')),
       });
   }
 
@@ -252,7 +253,7 @@ export class UtilisateursComponent implements OnInit {
           this.editingId.set(null);
           this.resetForm();
         },
-        error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la mise à jour.'),
+        error: (err) => this.error.set(messageErreurApi(err, 'Erreur lors de la mise à jour.')),
       });
   }
 
@@ -282,7 +283,7 @@ export class UtilisateursComponent implements OnInit {
           this.resetForm();
           this.loadUsers();
         },
-        error: (err) => this.error.set(err.error?.message ?? 'Erreur lors de la création.'),
+        error: (err) => this.error.set(messageErreurApi(err, 'Erreur lors de la création.')),
       });
   }
 
@@ -299,7 +300,7 @@ export class UtilisateursComponent implements OnInit {
         this.success.set('Compte supprimé.');
         this.users.update((list) => list.filter((x) => x._id !== u._id));
       },
-      error: (err) => this.error.set(err.error?.message ?? 'Impossible de supprimer ce compte.'),
+      error: (err) => this.error.set(messageErreurApi(err, 'Impossible de supprimer ce compte.')),
     });
   }
 

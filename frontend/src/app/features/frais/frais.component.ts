@@ -1,3 +1,4 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
@@ -471,7 +472,7 @@ export class FraisComponent implements OnInit {
         },
         error: (err) => {
           this.pSaving.set(false);
-          const msg = err?.error?.message ?? this.ts.t('frais.toastErreurPaiement');
+          const msg = messageErreurApi(err, this.ts.t('frais.toastErreurPaiement'));
           this.toast.show(msg, 'error');
         },
       });

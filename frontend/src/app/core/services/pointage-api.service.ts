@@ -37,19 +37,16 @@ export class PointageApiService {
   }
 
   pointerArrivee(eleveId: string, date: string, eleveNom?: string) {
-    return this.http.patch(
-      `${this.base}/${eleveId}/arrivee`,
-      { occurredAt: new Date().toISOString() },
-      {
-        params: new HttpParams().set('date', date),
-        context: new HttpContext().set(OFFLINE_REQUEST_SUMMARY, { eleveNom, eleveId, date }),
-      },
-    );
+    return this.pointer('arrivee', eleveId, date, eleveNom);
   }
 
   pointerDepart(eleveId: string, date: string, eleveNom?: string) {
+    return this.pointer('depart', eleveId, date, eleveNom);
+  }
+
+  private pointer(action: 'arrivee' | 'depart', eleveId: string, date: string, eleveNom?: string) {
     return this.http.patch(
-      `${this.base}/${eleveId}/depart`,
+      `${this.base}/${eleveId}/${action}`,
       { occurredAt: new Date().toISOString() },
       {
         params: new HttpParams().set('date', date),

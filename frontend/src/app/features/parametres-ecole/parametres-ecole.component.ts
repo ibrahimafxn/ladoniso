@@ -1,3 +1,4 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { SCHOOL_MODULES, SchoolModulesService } from '../../core/services/school-modules.service';
 import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from '../../core/services/school-theme-catalog';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -401,8 +402,7 @@ export class ParametresEcoleComponent implements OnInit {
           this.toast.success(this.ts.t('parametresEcole.annees.succes'));
         },
         error: (err) => {
-          const msg = err?.error?.message ?? this.ts.t('parametresEcole.annees.erreur');
-          const message = Array.isArray(msg) ? msg.join(' • ') : msg;
+          const message = messageErreurApi(err, this.ts.t('parametresEcole.annees.erreur'));
           this.error.set(message);
           this.toast.error(message);
         },
@@ -444,8 +444,7 @@ export class ParametresEcoleComponent implements OnInit {
           );
         },
         error: (err) => {
-          const msg = err?.error?.message ?? "Impossible de clôturer l'année scolaire.";
-          const message = Array.isArray(msg) ? msg.join(' • ') : msg;
+          const message = messageErreurApi(err, "Impossible de clôturer l'année scolaire.");
           this.error.set(message);
           this.toast.error(message);
         },
@@ -574,8 +573,7 @@ export class ParametresEcoleComponent implements OnInit {
           this.toast.success(this.ts.t('parametresEcole.toastEnregistre'));
         },
         error: (err) => {
-          const msg = err?.error?.message ?? this.ts.t('parametresEcole.erreurMaj');
-          const message = Array.isArray(msg) ? msg.join(' • ') : msg;
+          const message = messageErreurApi(err, this.ts.t('parametresEcole.erreurMaj'));
           this.status.set(null);
           this.error.set(message);
           this.toast.error(message);

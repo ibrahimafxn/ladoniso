@@ -1,3 +1,4 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { todayPresenceLabelKey } from './today-presence-label';
@@ -305,7 +306,7 @@ export class ParentDashboardComponent implements OnInit {
         error: (err) => {
           if (version !== this.selectionVersion) return;
           this.absenceError.set(
-            err?.error?.message ?? this.ts.t('parentDashboard.absenceJustifErreur'),
+            messageErreurApi(err, this.ts.t('parentDashboard.absenceJustifErreur')),
           );
         },
       });
