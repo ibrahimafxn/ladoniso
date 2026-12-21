@@ -1,4 +1,4 @@
-import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
+import { assertStudentSection, linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -650,12 +650,7 @@ export class PresencesService {
         .select('sectionId')
         .lean()
         .exec();
-      const sid = eleve?.sectionId?.toString();
-      if (!sid || !allowedSectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
+      assertStudentSection(eleve?.sectionId, allowedSectionIds);
     }
 
     const presence = await this.presenceModel
@@ -975,18 +970,9 @@ export class PresencesService {
     if (session) filter.session = session;
 
     if (sectionIds !== null) {
-      if (sectionIds.length === 0) return [];
-      const sectionEleves = await this.eleveModel
-        .find({
-          sectionId: { $in: sectionIds.map((id) => new Types.ObjectId(id)) },
-        })
-        .select('_id')
-        .lean()
-        .exec();
-      if (sectionEleves.length === 0) return [];
-      filter.eleveId = {
-        $in: sectionEleves.map((e) => e._id),
-      };
+      const ids = await this.eleveIdsInSections(ecoleId, sectionIds);
+      if (ids.length === 0) return [];
+      filter.eleveId = { $in: ids };
     }
 
     const presences = await this.presenceModel
@@ -997,7 +983,10 @@ export class PresencesService {
 
     const eleveIdSet = [...new Set(presences.map((p) => p.eleveId.toString()))];
     const eleves = await this.eleveModel
-      .find({ _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) },
+      })
       .select('prenom nom')
       .lean()
       .exec();
@@ -1449,14 +1438,7 @@ export class PresencesService {
       user.roles,
       ecoleId,
     );
-    if (allowedSectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !allowedSectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
+    assertStudentSection(eleve.sectionId, allowedSectionIds);
     return eleve;
   }
 

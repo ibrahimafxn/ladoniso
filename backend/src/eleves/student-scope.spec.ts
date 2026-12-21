@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { loadStudentScope } from './student-scope';
+import { assertStudentSection, loadStudentScope } from './student-scope';
 
 const school = new Types.ObjectId();
 const section = new Types.ObjectId();
@@ -45,4 +45,12 @@ it('refuse les dossiers absents et ceux d’une autre école avant de charger le
   await expect(read()).rejects.toThrow(NotFoundException);
   await expect(read()).rejects.toThrow(ForbiddenException);
   expect(access.getSectionIdsForUser).not.toHaveBeenCalled();
+});
+
+it('distingue la direction, les affectations multiples et une liste vide', () => {
+  expect(() => assertStudentSection(undefined, null)).not.toThrow();
+  expect(() => assertStudentSection(section, ['autre', String(section)])).not.toThrow();
+  expect(() => assertStudentSection(section, [])).toThrow(ForbiddenException);
+  expect(() => assertStudentSection(null, [String(section)])).toThrow(ForbiddenException);
+  expect(() => assertStudentSection(section, ['autre'])).toThrow(ForbiddenException);
 });

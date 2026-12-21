@@ -1,4 +1,4 @@
-import { linkedParents } from '../eleves/student-scope';
+import { assertStudentSection, linkedParents } from '../eleves/student-scope';
 import {
   ForbiddenException,
   BadRequestException,
@@ -329,14 +329,7 @@ export class PointageService {
       user.roles,
       ecoleId,
     );
-    if (allowedSectionIds === null) return;
-
-    const sectionId = eleve.sectionId?.toString();
-    if (!sectionId || !allowedSectionIds.includes(sectionId)) {
-      throw new ForbiddenException(
-        'Accès refusé : élève hors de votre périmètre de section',
-      );
-    }
+    assertStudentSection(eleve.sectionId, allowedSectionIds);
   }
 
   private async notifyPointageParents(

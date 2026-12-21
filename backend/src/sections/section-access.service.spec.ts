@@ -69,6 +69,22 @@ describe('SectionAccessService', () => {
     });
   });
 
+  it('refuse une classe extérieure à la direction en lecture comme en écriture', async () => {
+    const model = makeModel();
+    model.findOne().exec.mockResolvedValue(null);
+    const service = new SectionAccessService(model, schoolModel());
+    await expect(
+      service.resolveAllowedSections(userId, ['DIRECTEUR'], ecoleId, sectionId),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      service.assertSectionAllowed(userId, ['DIRECTEUR'], ecoleId, sectionId),
+    ).rejects.toThrow(ForbiddenException);
+    expect(model.findOne).toHaveBeenLastCalledWith({
+      _id: new Types.ObjectId(sectionId),
+      ecoleId: new Types.ObjectId(ecoleId),
+    });
+  });
+
   it('résout les sections pour un non enseignant', async () => {
     const service = new SectionAccessService(makeModel(), schoolModel());
     await expect(

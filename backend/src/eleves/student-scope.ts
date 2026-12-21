@@ -33,6 +33,18 @@ export function linkedParents<T>(student: {
   return (student.parentIds ?? []).filter((id) => id != null && !revoked.has(String(id)));
 }
 
+/** null laisse le filtre école seul en vigueur. Une liste vide refuse toute classe. */
+export function assertStudentSection(
+  sectionId: Types.ObjectId | null | undefined,
+  allowedIds: readonly string[] | null,
+) {
+  if (allowedIds === null) return {};
+  if (!sectionId || !allowedIds.includes(sectionId.toString())) {
+    throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
+  }
+  return { sectionId };
+}
+
 /** Vérifie un dossier déjà chargé et borne les lectures pédagogiques à sa classe. */
 export async function checkStudentScope(
   student: EleveScopeFields,
@@ -57,11 +69,7 @@ export async function checkStudentScope(
   if (student.actif === false) {
     throw new ForbiddenException('Élève inactif : accès pédagogique refusé');
   }
-  const id = student.sectionId;
-  if (!id || !ids.includes(id.toString())) {
-    throw new ForbiddenException('Accès refusé : élève hors de votre périmètre de section');
-  }
-  return { sectionId: id };
+  return assertStudentSection(student.sectionId, ids);
 }
 
 /**

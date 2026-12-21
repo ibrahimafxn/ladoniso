@@ -1220,6 +1220,10 @@ describe('PresencesService', () => {
         USER_ID,
         [Role.ENSEIGNANT],
       );
+      expect(eleveModel.find).toHaveBeenCalledWith({
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        sectionId: { $in: [new Types.ObjectId(sectionId)] },
+      });
       expect(result).toEqual([]);
     });
   });

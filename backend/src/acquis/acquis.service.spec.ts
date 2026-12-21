@@ -662,6 +662,15 @@ describe('AcquisService', () => {
         '2026-2027-T1',
         USER,
       );
+      expect(eleveModel.find).toHaveBeenCalledWith({
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        actif: true,
+      });
+      expect(model.find).toHaveBeenCalledWith({
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        eleveId: { $in: [eleveObjId] },
+        periode: '2026-2027-T1',
+      });
       expect(result.eleves).toHaveLength(1);
       expect(result.eleves[0].acquis).toBe(1);
       expect(result.eleves[0].enCours).toBe(1);

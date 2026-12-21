@@ -72,25 +72,11 @@ export class SectionAccessService {
     ecoleId: string,
     requestedSectionId?: string,
   ): Promise<string[] | null> {
-    const owned = await this.getSectionIdsForUser(userId, roles, ecoleId);
-
-    if (owned === null) {
-      if (requestedSectionId) {
-        await this.assertSectionBelongsToEcole(ecoleId, requestedSectionId);
-      }
-      return requestedSectionId ? [requestedSectionId] : null;
+    if (!requestedSectionId) {
+      return this.getSectionIdsForUser(userId, roles, ecoleId);
     }
-
-    if (requestedSectionId) {
-      if (!owned.includes(requestedSectionId)) {
-        throw new ForbiddenException(
-          'Accès refusé : section hors de votre périmètre',
-        );
-      }
-      return [requestedSectionId];
-    }
-
-    return owned;
+    await this.assertSectionAllowed(userId, roles, ecoleId, requestedSectionId);
+    return [requestedSectionId];
   }
 
   /**

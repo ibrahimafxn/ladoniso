@@ -198,38 +198,40 @@ export class AcquisService {
     return { fixed: ops.length };
   }
 
+  private async activeStudentFilter(
+    ecoleId: string,
+    user: RequestUser,
+    sectionId?: string,
+  ) {
+    const ids = await this.sectionAccess.resolveAllowedSections(
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionId,
+    );
+    if (ids?.length === 0) return null;
+    return {
+      ecoleId: new Types.ObjectId(ecoleId),
+      actif: true,
+      ...(ids === null ? {} : {
+        sectionId: { $in: ids.map((id) => new Types.ObjectId(id)) },
+      }),
+    };
+  }
+
   async getSyntheseSection(
     ecoleId: string,
     periode: string,
     user: RequestUser,
     sectionId?: string,
   ) {
-    const ecoleObjId = new Types.ObjectId(ecoleId);
     const emptyResult = {
       eleves: [],
       totaux: { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 },
     };
 
-    // ENSEIGNANT/ATSEM : restreint à leurs sections ; une section demandée
-    // doit leur appartenir (sinon ForbiddenException).
-    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
-      user.userId,
-      user.roles,
-      ecoleId,
-      sectionId,
-    );
-
-    // 1. Elèves actifs (filtrés par section selon le périmètre)
-    const eleveFilter: Record<string, unknown> = {
-      ecoleId: ecoleObjId,
-      actif: true,
-    };
-    if (allowedSectionIds !== null) {
-      if (allowedSectionIds.length === 0) return emptyResult;
-      eleveFilter.sectionId = {
-        $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
-      };
-    }
+    const eleveFilter = await this.activeStudentFilter(ecoleId, user, sectionId);
+    if (!eleveFilter) return emptyResult;
     const eleves = await this.eleveModel
       .find(eleveFilter)
       .select('_id prenom nom sectionId')
@@ -241,7 +243,7 @@ export class AcquisService {
 
     // 2. Tous les acquis de ces élèves pour la période
     const allAcquis = await this.acquisModel
-      .find({ eleveId: { $in: eleveIds }, periode })
+      .find({ ecoleId: eleveFilter.ecoleId, eleveId: { $in: eleveIds }, periode })
       .lean()
       .exec();
 
@@ -309,27 +311,10 @@ export class AcquisService {
       pct: number;
     }>;
   }> {
-    const ecoleObjId = new Types.ObjectId(ecoleId);
     const empty = { periode, nbEleves: 0, domaines: [] };
 
-    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
-      user.userId,
-      user.roles,
-      ecoleId,
-      sectionId,
-    );
-
-    const eleveFilter: Record<string, unknown> = {
-      ecoleId: ecoleObjId,
-      actif: true,
-    };
-    if (allowedSectionIds !== null) {
-      if (allowedSectionIds.length === 0) return empty;
-      eleveFilter.sectionId = {
-        $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
-      };
-    }
-
+    const eleveFilter = await this.activeStudentFilter(ecoleId, user, sectionId);
+    if (!eleveFilter) return empty;
     const eleves = await this.eleveModel
       .find(eleveFilter)
       .select('_id')
@@ -339,7 +324,7 @@ export class AcquisService {
 
     const eleveIds = eleves.map((e) => e._id);
     const allAcquis = await this.acquisModel
-      .find({ eleveId: { $in: eleveIds }, periode })
+      .find({ ecoleId: eleveFilter.ecoleId, eleveId: { $in: eleveIds }, periode })
       .select('domaine niveau')
       .lean()
       .exec();
