@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { SpreadsheetImportApi, SpreadsheetResult } from './spreadsheet-import-api';
 
 export interface LigneImportEnseignant {
   ligne: number;
@@ -14,39 +14,10 @@ export interface LigneImportEnseignant {
   valide: boolean;
 }
 
-export interface ResultatImportEnseignants {
-  total: number;
-  valides: number;
-  enErreur: number;
-  lignes: LigneImportEnseignant[];
-  committed: boolean;
-  importes: number;
-}
+export type ResultatImportEnseignants = SpreadsheetResult<LigneImportEnseignant>;
 
 @Injectable({ providedIn: 'root' })
-export class EnseignantsImportApiService {
-  private http = inject(HttpClient);
-  private base = `${environment.apiUrl}/users/enseignants/import`;
-
-  analyser(fichier: File, commit: boolean) {
-    const form = new FormData();
-    form.append('fichier', fichier);
-    return this.http.post<ResultatImportEnseignants>(`${this.base}?commit=${commit}`, form);
-  }
-
-  async telechargerTemplate(token: string): Promise<void> {
-    const res = await fetch(`${this.base}/template`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error(`Téléchargement refusé : ${res.status}`);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'modele-import-enseignants.xlsx';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
+export class EnseignantsImportApiService extends SpreadsheetImportApi<ResultatImportEnseignants> {
+  protected readonly endpoint = `${environment.apiUrl}/users/enseignants/import`;
+  protected readonly filename = 'modele-import-enseignants.xlsx';
 }

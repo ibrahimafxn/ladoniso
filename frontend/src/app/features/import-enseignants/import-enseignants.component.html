@@ -60,7 +60,7 @@
             <p class="fichier-taille">
               {{ (f.size / 1024).toFixed(0) }} {{ ts.t('importEnseignants.ko') }}
             </p>
-            <button class="btn-lien" dnActionButton="cancel" (click)="fichier.set(null)">
+            <button class="btn-lien" dnActionButton="cancel" (click)="recommencer()" [disabled]="loading()">
               {{ ts.t('importEnseignants.changerFichier') }}
             </button>
           } @else {
@@ -119,7 +119,7 @@
             <input
               type="checkbox"
               [checked]="filtreErreurs()"
-              (change)="filtreErreurs.set(!filtreErreurs())"
+              (change)="filtrer(!filtreErreurs())"
             />
             {{ ts.t('importEnseignants.filtreErreurs') }}
           </label>
@@ -139,7 +139,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (l of lignesAffichees(); track l.ligne) {
+              @for (l of lignesPage(); track l.ligne) {
                 <tr [class.row-err]="!l.valide">
                   <td>{{ l.ligne }}</td>
                   <td>{{ l.prenom || '—' }}</td>
@@ -167,6 +167,12 @@
             </tbody>
           </table>
         </div>
+        <app-pagination
+          [total]="lignesAffichees().length"
+          [page]="page()"
+          [pageSize]="pageSize"
+          (pageChange)="page.set($event)"
+        />
 
         <div class="actions">
           <button
