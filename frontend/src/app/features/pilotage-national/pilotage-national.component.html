@@ -1,13 +1,5 @@
 <div class="pn pilotage-national" [class.pn--filtered]="regionFilter()">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('pilotageNational.tableauDeBordNational') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('moduleContext.pilotage-national')" (back)="goBack()"></header>
 
   <header class="gov-header">
     <div class="tricolor-line" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -24,7 +16,7 @@
         </div>
         <div>
           <p class="gov-kicker">{{ ts.t('pilotageNational.ministereDeLEducation') }}</p>
-          <h1>{{ ts.t('pilotageNational.tableauDeBordNational') }}</h1>
+          <h1 data-banner-title>{{ periodeLabel() }} · {{ anneeScol() }}</h1>
           <p class="gov-subtitle">
             {{ ts.t('pilotageNational.pilotageConsolideDesEtablissements') }}
           </p>

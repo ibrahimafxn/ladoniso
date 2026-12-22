@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
@@ -28,7 +29,7 @@ export function matchesSearch(query: string, values: Array<string | null | undef
 @Component({
   selector: 'app-recherche',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './recherche.component.html',
   styleUrl: './recherche.component.scss',
 })

@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -52,7 +53,7 @@ interface DossierEleveResume {
 @Component({
   selector: 'app-eleve-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './eleve-detail.component.html',
   styleUrls: ['./eleve-detail.component.scss'],
 })

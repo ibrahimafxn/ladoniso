@@ -1,9 +1,9 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
+  <header dnModuleBar [primaryHeading]="true" class="np-appbar no-print"
     [caption]="ts.t('evaluations.titre')" (back)="goBack()"></header>
 
   <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📝">
-    <h1>{{ ts.t('evaluations.titre') }}</h1>
+    <h2>{{ trimestreLabel(selectedTrimestre()) }} · {{ anneeScol() }}</h2>
     @if (maternelle()) {
       <a routerLink="/bulletin-trimestre">{{ ts.t('bulletin.progression') }}</a>
     } @else {

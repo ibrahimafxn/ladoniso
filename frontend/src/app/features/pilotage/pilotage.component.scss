@@ -11,49 +11,8 @@
   --pg-red: #b83232;
   --pg-blue: #1f4f99;
 
-  min-height: calc(100vh - 4rem);
-  padding: 1.5rem;
-  color: var(--pg-ink);
-  background: linear-gradient(180deg, var(--dark-raised, #f8fbff) 0%, var(--pg-bg) 100%);
-}
-
-.pilotage-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-  padding: 1.75rem;
-  border-radius: 28px;
-  background: linear-gradient(135deg, #0f3564 0%, #176087 42%, #0d5d6a 100%);
-  color: #fff;
-  box-shadow: 0 32px 70px rgba(15, 53, 100, 0.18);
-}
-
-.hero-copy {
-  display: grid;
-  gap: 1rem;
-}
-
-.pilotage-kicker {
-  margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  font-size: 0.78rem;
-  opacity: 0.9;
-}
-
-.pilotage-hero h1 {
-  margin: 0;
-  font-size: clamp(2rem, 3vw, 2.8rem);
-  line-height: 1.05;
-}
-
-.pilotage-subtitle {
-  margin: 0;
-  max-width: 42rem;
-  font-size: 1rem;
-  line-height: 1.7;
-  opacity: 0.94;
+  padding-bottom: 3rem;
+  color: var(--color-text);
 }
 
 .hero-pillrow {
@@ -75,17 +34,11 @@
   background: rgba(30, 168, 138, 0.16);
 }
 
-.hero-actions {
-  display: grid;
-  gap: 0.85rem;
-  justify-content: end;
-}
-
 .pilotage-year {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
+  gap: .375rem;
+  padding: 0 .25rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
@@ -97,7 +50,8 @@
   background: transparent;
   color: #fff;
   font-size: 1rem;
-  padding: 0.6rem 0.9rem;
+  min-width: 44px;
+  padding: .5rem;
   border-radius: 999px;
   transition: background 0.2s ease;
 }
@@ -396,7 +350,7 @@
 }
 
 .quick-link {
-  padding: 0.85rem 1rem;
+  padding: 0 .25rem;
   border-radius: 999px;
   text-decoration: none;
   background: var(--dark-raised, #edf4ff);
@@ -457,23 +411,6 @@
 }
 
 @media (max-width: 720px) {
-  .pilotage-page {
-    padding: 1rem;
-  }
-
-  .pilotage-hero {
-    grid-template-columns: 1fr;
-    padding: 1.25rem;
-  }
-
-  .hero-actions {
-    grid-template-columns: 1fr;
-  }
-
-  .pilotage-year {
-    width: fit-content;
-  }
-
   .pilotage-actions {
     justify-content: stretch;
   }

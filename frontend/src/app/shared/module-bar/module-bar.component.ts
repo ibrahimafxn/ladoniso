@@ -1,5 +1,5 @@
 import { Component, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { TranslationService } from '../../core/services/translation.service';
 
 /** La page conserve sa destination et ses actions. La barre gère la présentation. */
@@ -12,11 +12,24 @@ import { TranslationService } from '../../core/services/translation.service';
     <div class="np-appbar__row">
       @if (!hideBack()) {
         @if (backLink(); as link) {
-          <a class="np-appbar__back" [routerLink]="link" [attr.aria-label]="backText()"
-            data-button-action-ignore>{{ backText() }}</a>
+          <a
+            class="np-appbar__back"
+            [routerLink]="link"
+            [queryParams]="backQueryParams()"
+            [attr.aria-label]="backText()"
+            data-button-action-ignore
+            >{{ backText() }}</a
+          >
         } @else {
-          <button type="button" class="np-appbar__back" [attr.aria-label]="backText()"
-            data-button-action-ignore (click)="back.emit()">{{ backText() }}</button>
+          <button
+            type="button"
+            class="np-appbar__back"
+            [attr.aria-label]="backText()"
+            data-button-action-ignore
+            (click)="back.emit()"
+          >
+            {{ backText() }}
+          </button>
         }
       }
       @if (primaryHeading()) {
@@ -31,7 +44,8 @@ import { TranslationService } from '../../core/services/translation.service';
 export class ModuleBarComponent {
   private readonly ts = inject(TranslationService);
   readonly caption = input.required<string>();
-  readonly backLink = input<string>();
+  readonly backLink = input<string | string[]>();
+  readonly backQueryParams = input<Params | null>(null);
   readonly backLabel = input<string>();
   readonly primaryHeading = input(false);
   readonly hideBack = input(false);

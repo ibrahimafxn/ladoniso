@@ -416,54 +416,6 @@
   }
 }
 
-.form-row {
-  display: flex;
-  gap: 0.85rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-  .form-group {
-    flex: 1;
-    min-width: 160px;
-  }
-}
-
-.form-group--wide {
-  flex: 2 !important;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--ag-slate-600);
-  }
-  input,
-  select,
-  textarea {
-    min-height: 46px;
-    padding: 0.65rem 0.85rem;
-    border: 1px solid var(--ag-slate-200);
-    border-radius: 12px;
-    font-size: 0.87rem;
-    background: var(--dark-surface, #fff);
-    color: var(--ag-slate-900);
-    font-family: inherit;
-    transition: border-color 0.12s;
-    &:focus {
-      outline: none;
-      border-color: var(--ag-teal);
-      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
-    }
-  }
-  textarea {
-    resize: vertical;
-    min-height: 110px;
-  }
-}
-
 .agenda-snippets {
   display: flex;
   flex-wrap: wrap;
@@ -548,13 +500,6 @@
   height: 1.1rem;
   min-height: 0;
   accent-color: var(--ag-teal);
-}
-
-.form-actions {
-  display: flex;
-  gap: 0.6rem;
-  justify-content: flex-end;
-  margin-top: 1.2rem;
 }
 
 .agenda-preview-card {
@@ -1360,35 +1305,6 @@
     padding: 0.18rem 0.52rem;
   }
 
-  .form-row {
-    flex-direction: column;
-    gap: 0.55rem;
-  }
-
-  .form-row .form-group {
-    min-width: 0;
-  }
-
-  /* Champs : 16px anti-zoom iOS, hauteur tap-friendly */
-  .form-group {
-    label {
-      font-size: 0.72rem;
-    }
-
-    input,
-    select,
-    textarea {
-      font-size: 16px;
-      padding: 0.55rem 0.75rem;
-      min-height: 42px;
-      border-radius: 10px;
-    }
-
-    textarea {
-      min-height: 84px;
-    }
-  }
-
   .agenda-cover-upload__picker {
     min-height: 2.6rem;
     padding: 0.6rem 0.9rem;
@@ -1399,20 +1315,6 @@
   .agenda-cover-upload__preview img {
     max-height: 180px;
     border-radius: 14px;
-  }
-
-  .form-actions {
-    flex-direction: row;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-
-  .form-actions .btn-primary,
-  .form-actions .btn-secondary {
-    flex: 1;
-    width: auto;
-    min-height: 44px;
-    font-size: 0.88rem;
   }
 
   /* Barre de recherche + filtres */

@@ -1,5 +1,8 @@
+import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { TestBed } from '@angular/core/testing';
-import { Subject, of } from 'rxjs';
+import { NEVER, Subject, of } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
 import { DashboardApiService, VueEnsemble } from '../../core/services/dashboard-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
@@ -64,5 +67,43 @@ describe('DashboardComponent — chargement parallèle', () => {
     latest.next(data);
     TestBed.resetTestingModule();
     expect(latest.observed).toBe(false);
+  });
+});
+
+describe('DashboardComponent — menus directeur', () => {
+  it('affiche les accès avant la météo, même pendant le chargement', () => {
+    const pointage = signal(true);
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        { provide: SchoolModulesService, useValue: { pointage } },
+        { provide: AuthService, useValue: { currentUser: () => null, hasRole: () => true } },
+        { provide: TranslationService, useValue: translationStub() },
+        { provide: DashboardApiService, useValue: { getVueEnsemble: () => NEVER } },
+        { provide: PresencesApiService, useValue: { getAlertes: () => NEVER } },
+        { provide: ElevesApiService, useValue: { getEleves: () => NEVER } },
+        { provide: SchoolsApiService, useValue: { getAnneesScolaires: () => NEVER } },
+        { provide: AnneeScolaireActiveService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const links = () => Array.from(root.querySelectorAll('nav.d-commands a'),
+      link => link.getAttribute('href'));
+    expect(links()).toEqual([
+      '/presences', '/pointage', '/sante-classe', '/bulletins-section',
+      '/messages', '/annuaire', '/pilotage', '/parametres-ecole',
+    ]);
+    expect(root.querySelector('nav.d-commands + .d-meteo-section')).not.toBeNull();
+    const icons = Array.from(root.querySelectorAll('.d-commands a .d-cmd__icon'));
+    expect(icons.map(icon => icon.textContent)).toEqual([
+      '📋', '🕐', '⚕️', '🎓', '💬', '👥', '🏫', '🏫',
+    ]);
+    pointage.set(false);
+    fixture.detectChanges();
+    expect(links()).not.toContain('/pointage');
+    expect(links()).toHaveLength(7);
   });
 });

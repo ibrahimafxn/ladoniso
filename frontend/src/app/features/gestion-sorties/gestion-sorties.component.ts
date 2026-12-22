@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ interface EleveAvecPersonnes extends Eleve {
 @Component({
   selector: 'app-gestion-sorties',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './gestion-sorties.component.html',
   styleUrl: './gestion-sorties.component.scss',
 })

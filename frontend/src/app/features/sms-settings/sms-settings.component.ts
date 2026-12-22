@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ interface TriggerRow {
 @Component({
   selector: 'app-sms-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './sms-settings.component.html',
   styleUrl: './sms-settings.component.scss',
 })

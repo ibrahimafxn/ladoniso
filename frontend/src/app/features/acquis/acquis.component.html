@@ -1,6 +1,10 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
-    [caption]="ts.t('nav.acquis')" (back)="goBack()"></header>
+  <header
+    dnModuleBar
+    class="np-appbar no-print"
+    [caption]="ts.t('nav.acquis')"
+    (back)="goBack()"
+  ></header>
 
   <div class="acquis">
     @if (error()) {
@@ -18,7 +22,7 @@
   ═══════════════════════════════════════════ -->
     @if (isParent()) {
       <div class="acquis-parent-header">
-        <h1>{{ ts.t('acquis.suiviEnfants') }}</h1>
+        <h1 data-banner-title>{{ ts.t('acquis.suiviEnfants') }}</h1>
         <p class="acquis-parent-subtitle">{{ ts.t('acquis.sousTitre') }}</p>
       </div>
 
@@ -211,8 +215,12 @@
           <p class="empty" style="margin-top: 2rem">{{ ts.t('acquis.uniquementMaternelle') }}</p>
         } @else {
           <div class="form-group">
-            <label>{{ ts.t('acquis.selectionnerEleve') }}</label>
-            <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">
+            <label for="acquis-selectionnerEleve">{{ ts.t('acquis.selectionnerEleve') }}</label>
+            <select
+              id="acquis-selectionnerEleve"
+              [value]="selectedEleveId()"
+              (change)="selectEleve($any($event.target).value)"
+            >
               <option value="">{{ ts.t('acquis.choisirEleve') }}</option>
               @for (eleve of visibleAcquisEleves(); track eleve._id) {
                 <option [value]="eleve._id">
@@ -440,10 +448,11 @@
               <div class="acquis-referentiel">
                 <h2>{{ ts.t('acquis.appliquerReferentiel') }}</h2>
                 <p class="hint">{{ ts.t('acquis.hintReferentiel') }}</p>
-                <div class="form-row">
+                <div class="form-row dn-fields">
                   <div class="form-group">
-                    <label>{{ ts.t('acquis.niveauSection') }}</label>
+                    <label for="acquis-niveauSection">{{ ts.t('acquis.niveauSection') }}</label>
                     <select
+                      id="acquis-niveauSection"
                       [value]="refNiveau()"
                       (change)="refNiveau.set($any($event.target).value)"
                     >
@@ -453,8 +462,9 @@
                     </select>
                   </div>
                   <div class="form-group">
-                    <label>{{ ts.t('acquis.periode') }}</label>
+                    <label for="acquis-periode">{{ ts.t('acquis.periode') }}</label>
                     <select
+                      id="acquis-periode"
                       [value]="acquisPeriode()"
                       (change)="acquisPeriode.set($any($event.target).value); loadAcquis()"
                     >
@@ -500,9 +510,12 @@
           <!-- Filtres -->
           <div class="synthese-filters">
             <div class="form-group">
-              <label>{{ ts.t('acquis.sectionLabel') }}</label>
+              <label for="synth-section">{{ ts.t('acquis.sectionLabel') }}</label>
               @if (!isEnseignantOnly()) {
-                <select (change)="onSynthSectionChange($any($event.target).value)">
+                <select
+                  id="synth-section"
+                  (change)="onSynthSectionChange($any($event.target).value)"
+                >
                   @if (!allSectionsSecondary()) {
                     <option value="" [selected]="!synthSectionId()">
                       {{ ts.t('acquis.toutes') }}
@@ -521,7 +534,10 @@
                   }})</strong
                 >
               } @else {
-                <select (change)="onSynthSectionChange($any($event.target).value)">
+                <select
+                  id="synth-section"
+                  (change)="onSynthSectionChange($any($event.target).value)"
+                >
                   @for (s of visibleAcquisSections(); track s._id) {
                     <option [value]="s._id" [selected]="s._id === synthSectionId()">
                       {{ s.nom }} ({{ s.niveau }})
@@ -531,9 +547,12 @@
               }
             </div>
             <div class="form-group">
-              <label>{{ isSynthSecondary() ? 'Année scolaire' : ts.t('acquis.periode') }}</label>
+              <label for="synth-period">{{
+                isSynthSecondary() ? 'Année scolaire' : ts.t('acquis.periode')
+              }}</label>
               @if (isSynthSecondary()) {
                 <input
+                  id="synth-period"
                   type="text"
                   [value]="synthAnneeScol()"
                   (input)="synthAnneeScol.set($any($event.target).value)"
@@ -541,6 +560,7 @@
                 />
               } @else {
                 <select
+                  id="synth-period"
                   [value]="synthAcquisPeriode()"
                   (change)="synthAcquisPeriode.set($any($event.target).value)"
                 >
@@ -552,8 +572,11 @@
             </div>
             @if (isSynthSecondary()) {
               <div class="form-group">
-                <label>{{ ts.t('bulletinTrimestre.trimestre') }}</label>
-                <select (change)="synthTrimestre.set($any($event.target).value)">
+                <label for="acquis-trimestre">{{ ts.t('bulletinTrimestre.trimestre') }}</label>
+                <select
+                  id="acquis-trimestre"
+                  (change)="synthTrimestre.set($any($event.target).value)"
+                >
                   @for (t of trimestreOptions; track t) {
                     <option [value]="t" [selected]="t === synthTrimestre()">
                       {{ trimestreLabel(t) }}

@@ -1,0 +1,160 @@
+// Les couleurs sont héritées de l’établissement actif, y compris dans les modales.
+@mixin controls {
+  .form-row.dn-fields {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: 0.875rem;
+    margin-block-end: 0.875rem;
+
+    > .form-group {
+      flex: 1 1 14rem;
+      min-width: 0;
+      margin: 0;
+
+      &--wide {
+        flex-grow: 2;
+      }
+      &--full {
+        flex-basis: 100%;
+      }
+      &--student {
+        flex-basis: 18rem;
+      }
+    }
+  }
+
+  .form-group {
+    min-width: 0;
+    margin-bottom: 0.875rem;
+
+    label {
+      display: block;
+      margin-bottom: 0.375rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--color-text);
+      overflow-wrap: anywhere;
+    }
+
+    :is(input, select, textarea) {
+      max-width: 100%;
+      scroll-margin-block: 6rem;
+    }
+
+    input:not([type]),
+    input:is(
+      [type='text'],
+      [type='email'],
+      [type='password'],
+      [type='date'],
+      [type='number'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='tel'],
+      [type='url'],
+      [type='search']
+    ),
+    select,
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 0.625rem 0.8rem;
+      border: 1px solid color-mix(in srgb, var(--color-text) 24%, var(--color-border));
+      border-radius: 0.75rem;
+      background: var(--dark-surface, var(--color-surface));
+      color: var(--color-text);
+      font-family: inherit;
+      font-size: max(1rem, 16px);
+
+      &:focus {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+        border-color: var(--color-primary);
+      }
+
+      &:disabled,
+      &[readonly] {
+        background: var(--dark-raised, var(--color-surface-alt, var(--color-bg)));
+        color: var(--color-text-light);
+      }
+
+      &[aria-invalid='true'],
+      &.ng-invalid.ng-touched {
+        border-color: var(--color-danger);
+      }
+    }
+
+    textarea {
+      min-height: 7rem;
+      resize: vertical;
+    }
+
+    select:enabled {
+      cursor: pointer;
+    }
+    input[type='color'] {
+      width: 100%;
+      min-height: 46px;
+      padding: 0.125rem;
+    }
+  }
+
+  .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+
+    input[type='checkbox'] {
+      flex: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      margin: 0;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--color-text);
+    }
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    margin-top: 1rem;
+
+    > :is(button, a) {
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 46px;
+      max-width: 100%;
+      width: 100%;
+      justify-content: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      @media (min-width: 40rem) {
+        width: auto;
+      }
+
+      &:focus-visible {
+        outline: 3px solid var(--color-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+}

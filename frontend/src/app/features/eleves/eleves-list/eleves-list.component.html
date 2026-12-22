@@ -9,7 +9,7 @@
         <path d="m2 9 10-5 10 5-10 5zM6 11v5q6 5 12 0v-5M22 9v7" />
       </svg>
     </span>
-    <h1>{{ ts.t('eleves.title') }}</h1>
+    <h1>{{ ts.t('moduleContext.eleves-list') }}</h1>
     @if (!auth.hasRole('PARENT')) {
       <div class="header-actions dn-actions">
         <button class="btn-secondary" dnActionButton="export" (click)="exportEleves()">

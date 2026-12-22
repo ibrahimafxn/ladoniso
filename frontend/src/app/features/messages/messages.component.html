@@ -5,8 +5,10 @@
   }
 
   <header class="np-large-title premium-page-header messages-header no-print" data-page-icon="💬">
-    <h1>
-      {{ ts.t('messages.title') }} <span class="badge">{{ unreadCount() }}</span>
+    <h1>{{ auroreActive() ? ts.t('messages.title') : showCompose() ? ts.t('messages.composerTitre') : activeTab() === 'sent' ? ts.t('messages.envoyes') : ts.t('messages.boiteReception') }}
+      @if (activeTab() === 'inbox' && !showCompose()) {
+        <span class="badge">{{ unreadCount() }}</span>
+      }
     </h1>
     <button
       class="btn-primary"

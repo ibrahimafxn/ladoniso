@@ -108,9 +108,47 @@
   }
 }
 
+/* Une seule typographie pour les bandeaux, indépendamment du niveau du titre.
+ * data-banner-title identifie les en-têtes spécifiques sans toucher aux cartes.
+ * Les composants Angular chargés à la demande ne doivent pas changer cette échelle. */
+@media screen {
+  :is(.premium-page-header, [data-school-surface='hero']) :is(h1, h2),
+  [data-banner-title] {
+    font-family: var(--font, 'Poppins', Arial, sans-serif) !important;
+    font-size: clamp(1.25rem, 1.125rem + .55vw, 1.5rem) !important;
+    font-weight: 800 !important;
+    font-style: normal !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.025em !important;
+    text-transform: none !important;
+    text-shadow: none !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
 /* Même cadre pour les pages de gestion, quelle que soit la palette. */
 @media screen {
   .app-route-frame--authenticated {
+    --module-title-size: clamp(1.375rem, 1.1rem + 1.25vw, 2rem);
+
+    :is(.premium-page-header, [data-school-surface='hero']) {
+      > * { min-width: 0; }
+      :is(.header-actions, .page-header-actions, .header-controls) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        max-width: 100%;
+      }
+      :is(button, .btn-primary, .btn-secondary, select) {
+        min-height: 44px;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
     --school-gutter: clamp(0.75rem, 2.2vw, 1.5rem);
     --module-gap: clamp(0.875rem, 1.6vw, 1.25rem);
     --page-max-width: 100%;
@@ -174,6 +212,81 @@
           .page, .edt-content, .acquis, .frais-page, .np-section) {
         min-width: 0;
         padding-inline: 0;
+      }
+    }
+
+    // La barre porte le h1. Le bandeau regroupe le contexte et les actions du module.
+    .premium-page-header.module-banner[data-page-icon] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: .875rem;
+      padding: clamp(1rem, 3cqi, 1.5rem);
+      margin-block-end: var(--module-gap);
+
+      &::before {
+        position: static;
+        transform: none;
+        width: clamp(2.75rem, 8cqi, 3.75rem);
+        height: auto;
+        aspect-ratio: 1;
+        font-size: 1.5rem;
+      }
+
+      .module-banner__copy {
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        .eyebrow {
+          display: block;
+          margin-bottom: .3rem;
+          font-size: .75rem;
+          font-weight: 700;
+          letter-spacing: .06em;
+        }
+      }
+
+      .module-banner__actions {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: .625rem;
+
+        > * {
+          min-width: 0;
+          max-width: 100%;
+          flex: 1 1 10rem;
+          justify-content: center;
+        }
+
+        label {
+          display: grid;
+          gap: .375rem;
+          margin: 0;
+          font-size: .875rem;
+          font-weight: 600;
+        }
+
+        :is(input, select) {
+          width: 100%;
+          min-width: 0;
+          min-height: 44px;
+          padding: .5rem .75rem;
+          font-size: 1rem;
+        }
+      }
+
+      @container school-page (min-width: 48rem) {
+        &:has(.module-banner__actions) {
+          grid-template-columns: auto minmax(0, 1fr) minmax(14rem, 45%);
+        }
+
+        .module-banner__actions {
+          grid-column: 3;
+          justify-content: flex-end;
+          > * { flex: 0 1 auto; }
+        }
       }
     }
 
@@ -267,16 +380,19 @@
       }
 
       .np-appbar__title {
-        flex: 1 1 6rem;
+        // Même hiérarchie visuelle, que le h1 soit dans la barre ou dans la bannière.
+        flex: 1 1 min(14rem, 65%);
         text-align: start;
-        font-size: .925rem;
-        line-height: 1.35;
+        font-size: var(--module-title-size);
+        font-weight: 800;
+        line-height: 1.2;
         color: var(--color-text);
         white-space: normal;
         overflow-wrap: anywhere;
       }
 
       .np-appbar__action:not(:empty) {
+        min-height: 44px;
         margin-inline-start: auto;
         max-width: 100%;
         white-space: normal;
@@ -284,17 +400,22 @@
       }
     }
 
-    .np-appbar .np-appbar__back {
+  }
+
+  /* Les portails publics utilisent également le retour partagé. */
+  :is(.app-route-frame--authenticated, body) {
+    :is(.np-appbar__back, .dn-retour) {
       box-sizing: border-box;
-      flex: none;
-      border-radius: .8rem;
+      flex: 0 1 auto;
       padding-block: 0;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
       transition: background-color .15s, border-color .15s;
 
       &::before {
         content: '';
         display: block;
+        flex: none;
         width: 1.125rem;
         height: 1.125rem;
         margin: 0;
@@ -314,6 +435,7 @@
       align-items: center;
       justify-content: center;
       justify-self: start;
+      width: fit-content;
       min-height: 44px;
       min-width: 44px;
       max-width: 100%;

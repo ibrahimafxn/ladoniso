@@ -1,3 +1,4 @@
+@use './_school-forms.scss' as school-forms;
 /* =============================================
    ENT LadoniSô — Global Styles
    Inspiré des meilleures maternelles françaises
@@ -1961,10 +1962,6 @@ form button[type='submit'],
 .app-route-frame--authenticated .premium-page-header :where(h1, h2) {
   margin: 0;
   color: #fff !important;
-  font-size: clamp(1.45rem, 2.5vw, 2.05rem);
-  line-height: 1.08;
-  font-weight: 900;
-  letter-spacing: -0.03em;
 }
 
 .app-route-frame--authenticated .premium-page-header :where(p, .hint, .subtitle, .sous-titre) {
@@ -2085,10 +2082,6 @@ form button[type='submit'],
     padding: 1rem;
     border-radius: 18px;
     flex-direction: column;
-  }
-
-  .app-route-frame--authenticated .premium-page-header :where(h1, h2) {
-    font-size: 1.4rem;
   }
 
   .app-route-frame--authenticated
@@ -2272,87 +2265,7 @@ main[data-role-ui='platform'] {
   margin-left: 2px;
 }
 
-.form-group {
-  margin-bottom: 0.9rem;
-
-  label {
-    display: block;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-text-light);
-    margin-bottom: 0.32rem;
-  }
-
-  input[type='text'],
-  input[type='email'],
-  input[type='password'],
-  input[type='date'],
-  input[type='number'],
-  select,
-  textarea {
-    width: 100%;
-    min-height: 46px;
-    padding: 0.625rem 0.8rem;
-    border: 1px solid rgba(22, 96, 63, 0.16);
-    border-radius: 14px;
-    font-family: var(--font);
-    font-size: 0.95rem;
-    color: var(--color-text);
-    background: var(--dark-surface, rgba(255, 255, 255, 0.96));
-    transition:
-      border-color 0.15s,
-      box-shadow 0.15s,
-      transform 0.15s;
-
-    &:focus {
-      outline: none;
-      border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
-      transform: translateY(-1px);
-    }
-
-    &:disabled {
-      background: var(--dark-raised, #f5f5f5);
-      color: var(--color-text-light);
-    }
-  }
-
-  textarea {
-    resize: vertical;
-    min-height: calc(46px * 2.4);
-  }
-
-  select {
-    cursor: pointer;
-  }
-}
-
-.form-check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-
-  input[type='checkbox'] {
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-  }
-  label {
-    margin: 0;
-    cursor: pointer;
-    font-size: 0.9rem;
-    color: var(--color-text);
-  }
-}
-
-.form-actions {
-  display: flex;
-  gap: 0.7rem;
-  margin-top: 1.2rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
+@include school-forms.controls;
 
 /* ---------- Preferences application layer ---------- */
 .card,
@@ -6149,12 +6062,6 @@ $niveau-colors: (
   margin-bottom: 1.5rem;
 }
 
-.form-actions {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
 /* ---------- Inscriptions ---------- */
 .inscriptions {
 }
@@ -6420,11 +6327,6 @@ $niveau-colors: (
   .sections-header {
     flex-direction: column;
     gap: 0.75rem;
-  }
-
-  /* Formulaires */
-  .form-actions {
-    flex-direction: column;
   }
 
   /* Tabs */
@@ -11454,10 +11356,7 @@ html.dark .blog-album-card {
     --dn-btn-neutral-text: var(--dn-btn-neutral-active-text);
     box-shadow: inset 0 0 0 2px currentColor;
   }
-  @media (max-width:420px) {
-    button.np-appbar__back { font-size: 0 !important; }
-    button.np-appbar__back::before { font-size: 1.45rem; }
-  }
+
 }
 
 /* ── Annuaire ────────────────────────────────────────────────────────── */
@@ -12638,7 +12537,6 @@ html[data-theme='dark'] .bottom-nav {
   .bulletin-toolbar,
   .search-row,
   .form-row,
-  .form-actions,
   .header-actions {
     flex-direction: column;
     align-items: stretch;
@@ -12658,7 +12556,6 @@ html[data-theme='dark'] .bottom-nav {
   }
 
   .header-actions > *,
-  .form-actions > *,
   .bulletin-toolbar > *,
   .pagination > * {
     width: 100%;
@@ -14440,39 +14337,6 @@ html[data-theme='dark'] .bottom-nav {
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   Bouton « retour »
-   ──────────────────────────────────────────────────────────────────────
-   Un seul style pour tous les retours de l'application, qu'ils portent une
-   flèche ou le nom de l'écran précédent. Chaque page en avait le sien —
-   lien souligné ici, bouton plein là, bouton fantôme ailleurs — si bien
-   que le même geste changeait d'aspect d'un écran à l'autre.
-
-   Discret par construction : revenir en arrière n'est pas l'action que la
-   page propose, c'est celle qu'on retrouve quand on renonce.
-   ══════════════════════════════════════════════════════════════════════ */
-.dn-retour {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: none;
-  border: 0;
-  padding: 0.4rem 0;
-  color: var(--color-text-light);
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: none;
-  cursor: pointer;
-  /* Cible tactile : ces écrans se consultent aussi au téléphone. */
-  min-height: 40px;
-}
-
-.dn-retour:hover,
-.dn-retour:focus-visible {
-  color: var(--color-text);
-  text-decoration: underline;
-}
-
 /* DONISO_FORCE_SEMANTIC_CONTRAST_START */
 /*
  * Autorité finale pour la lisibilité des retours sémantiques.
@@ -15373,4 +15237,88 @@ body .main-nav .nav-foot button.nav-logout svg {
   color: #ffffff !important;
   opacity: 1 !important;
   visibility: visible !important;
+}
+
+.school-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .625rem;
+  margin-block-end: 1.25rem;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .625rem;
+    min-height: 56px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    color: var(--color-text);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover, &:focus-visible {
+      border-color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+    }
+  }
+
+  svg {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 5px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+    stroke: color-mix(in srgb, var(--color-primary) 70%, var(--color-text));
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .shortcut-count {
+    border-radius: 1rem;
+    padding: .2rem .4rem;
+    background: var(--color-primary-light);
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+app-confirm-modal .modal-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+
+  .modal-body {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+    button {
+      flex: 1 1 8rem;
+      min-height: 44px;
+      white-space: normal;
+    }
+  }
+}
+
+.school-shortcuts a:focus-visible,
+.table-wrap:focus-visible,
+.t-entry summary:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }

@@ -1,11 +1,7 @@
 <div data-school-surface="page" class="page-container np-page pc-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Cantine</h1>
+  <header dnModuleBar caption="Cantine" (back)="goBack()">
       <a routerLink="/parent/dashboard" class="np-appbar__action">Accueil</a>
-    </div>
-  </header>
+    </header>
 
   <section data-school-surface="hero" class="pc-hero">
     <span class="pc-hero__kicker">Historique repas</span>

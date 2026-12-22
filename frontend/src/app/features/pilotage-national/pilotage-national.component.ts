@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -149,6 +150,7 @@ const SECTIONS = [
   selector: 'app-pilotage-national',
   standalone: true,
   imports: [
+    ModuleBarComponent,
     CommonModule,
     FormsModule,
     CarteScolaireComponent,

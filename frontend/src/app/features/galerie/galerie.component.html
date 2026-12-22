@@ -1,41 +1,42 @@
-<div data-module-page class="np-page page-container">
-  <header dnModuleBar class="np-appbar no-print"
-    [caption]="ts.t('galerie.title')" (back)="goBack()">
-    @if (isEditor()) {
-      <button
-        type="button"
-        class="np-appbar__action np-appbar__action--bold"
-        [dnActionButton]="showForm() ? 'cancel' : 'new'"
-        (click)="showForm.set(!showForm())"
-      >
-        {{ showForm() ? '✕' : '+' }}
-      </button>
-    } @else {
-      <span class="np-appbar__action"></span>
-    }
-  </header>
-
-  <header class="np-large-title premium-page-header" data-page-icon="🖼️">
-    <h1>Galerie</h1>
-    @if (nouveautesCount() > 0) {
-      <span class="gal-new-badge">✨ {{ nouveautesCount() }} nouvelle(s)</span>
-    }
-    @if (photos().length > 0) {
-      <div class="gal-rewind-row">
-        <button
-          class="np-btn np-btn--ghost gal-rewind-btn"
-          data-button-action-ignore
-          (click)="openRewind()"
-        >
-          ▶ Rewind
-        </button>
-        <button
-          class="np-btn np-btn--ghost gal-rewind-btn"
-          data-button-action-ignore
-          (click)="filterAlbum() ? openAlbumRewind(filterAlbum()) : openRewind()"
-        >
-          🎬 Animer
-        </button>
+<div data-module-page data-school-surface="page" class="gallery-page">
+  <header
+    dnModuleBar
+    [caption]="ts.t('nav.galerie')"
+    [primaryHeading]="true"
+    (back)="goBack()"
+  ></header>
+  <header class="premium-page-header module-banner" data-page-icon="🖼️">
+    <div class="module-banner__copy">
+      <h2>{{ ts.t('moduleContext.galerie') }}</h2>
+      @if (nouveautesCount() > 0) {
+        <span class="gal-new-badge">✨ {{ nouveautesCount() }} nouvelle(s)</span>
+      }
+    </div>
+    @if (isEditor() || photos().length > 0) {
+      <div class="module-banner__actions">
+        @if (isEditor()) {
+          <button
+            type="button"
+            class="btn-primary"
+            [dnActionButton]="showForm() ? 'cancel' : 'new'"
+            [attr.aria-expanded]="showForm()"
+            (click)="showForm.set(!showForm())"
+          >
+            {{ ts.t(showForm() ? 'galerie.annuler' : 'galerie.ajouterPhotos') }}
+          </button>
+        }
+        @if (photos().length > 0) {
+          <button class="btn-secondary" data-button-action-ignore (click)="openRewind()">
+            ▶ Rewind
+          </button>
+          <button
+            class="btn-secondary"
+            data-button-action-ignore
+            (click)="filterAlbum() ? openAlbumRewind(filterAlbum()) : openRewind()"
+          >
+            🎬 Animer
+          </button>
+        }
       </div>
     }
   </header>
@@ -86,10 +87,11 @@
   @if (showForm()) {
     <div class="form-card" style="margin-top: 1.5rem; margin-bottom: 1.5rem">
       <h3>{{ ts.t('galerie.ajouterPhotos') }}</h3>
-      <div class="form-row">
-        <div class="form-group" style="flex: 2">
-          <label>{{ ts.t('galerie.albumLabel') }}</label>
+      <div class="form-row dn-fields">
+        <div class="form-group form-group--wide">
+          <label for="galerie-albumLabel">{{ ts.t('galerie.albumLabel') }}</label>
           <input
+            id="galerie-albumLabel"
             type="text"
             [value]="formAlbum()"
             (input)="formAlbum.set($any($event.target).value)"
@@ -103,8 +105,12 @@
           </datalist>
         </div>
         <div class="form-group">
-          <label>{{ ts.t('galerie.sectionOptionnelle') }}</label>
-          <select [value]="formSection()" (change)="formSection.set($any($event.target).value)">
+          <label for="galerie-sectionOptionnelle">{{ ts.t('galerie.sectionOptionnelle') }}</label>
+          <select
+            id="galerie-sectionOptionnelle"
+            [value]="formSection()"
+            (change)="formSection.set($any($event.target).value)"
+          >
             <option value="">{{ ts.t('galerie.touteEcole') }}</option>
             @for (s of sections(); track s._id) {
               <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
@@ -112,8 +118,12 @@
           </select>
         </div>
         <div class="form-group">
-          <label>{{ ts.t('galerie.eleveOptionnelLabel') }}</label>
-          <select [value]="formEleve()" (change)="formEleve.set($any($event.target).value)">
+          <label for="galerie-eleveOptionnelLabel">{{ ts.t('galerie.eleveOptionnelLabel') }}</label>
+          <select
+            id="galerie-eleveOptionnelLabel"
+            [value]="formEleve()"
+            (change)="formEleve.set($any($event.target).value)"
+          >
             <option value="">{{ ts.t('galerie.aucun') }}</option>
             @for (e of eleves(); track e._id) {
               <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
@@ -122,8 +132,9 @@
         </div>
       </div>
       <div class="form-group">
-        <label>{{ ts.t('galerie.photosMax') }}</label>
+        <label for="galerie-photosMax">{{ ts.t('galerie.photosMax') }}</label>
         <input
+          id="galerie-photosMax"
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
           multiple

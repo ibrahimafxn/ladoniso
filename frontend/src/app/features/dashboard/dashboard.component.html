@@ -134,18 +134,6 @@
   </header>
 
   <div class="page-container d-body">
-    <!-- ══ MÉTÉO DE L'ÉCOLE ══════════════════════════════════════════════════════ -->
-    <div class="d-meteo-section">
-      <div class="d-meteo-header">
-        <span class="d-meteo-ico" aria-hidden="true">🌦️</span>
-        <span class="d-meteo-heading">
-          <span class="d-meteo-title">{{ ts.t('dashboard.meteoTitre') }}</span>
-          <span class="d-meteo-sub">{{ ts.t('dashboard.meteoSub') }}</span>
-        </span>
-      </div>
-      <app-meteo-ecole [data]="data()" [alerteCount]="alertes().length" />
-    </div>
-
     <!-- ══ ALERTES CRITIQUES ════════════════════════════════════════════════════ -->
     @if (data(); as d) {
       <div class="d-alerts">
@@ -203,41 +191,53 @@
     }
 
     <!-- ══ COMMAND CENTER ══════════════════════════════════════════════════════ -->
-    <div class="d-commands">
+    <nav class="d-commands" [attr.aria-label]="ts.t('pilotage.actionsRapides')">
       <a data-school-surface="panel" class="d-cmd d-cmd--presences" routerLink="/presences">
-        <div class="d-cmd__icon">📋</div>
+        <div class="d-cmd__icon" aria-hidden="true">📋</div>
         <span class="d-cmd__label">{{ ts.t('nav.presences') }}</span>
       </a>
       @if (schoolModules.pointage()) {
         <a data-school-surface="panel" class="d-cmd d-cmd--pointage" routerLink="/pointage">
-          <div class="d-cmd__icon">🕐</div>
+          <div class="d-cmd__icon" aria-hidden="true">🕐</div>
           <span class="d-cmd__label">{{ ts.t('dashboard.cmdPointage') }}</span>
         </a>
       }
       <a data-school-surface="panel" class="d-cmd d-cmd--sante" routerLink="/sante-classe">
-        <div class="d-cmd__icon">⚕️</div>
+        <div class="d-cmd__icon" aria-hidden="true">⚕️</div>
         <span class="d-cmd__label">{{ ts.t('menu.santeClasse') }}</span>
       </a>
       <a data-school-surface="panel" class="d-cmd d-cmd--bulletins" routerLink="/bulletins-section">
-        <div class="d-cmd__icon">🎓</div>
+        <div class="d-cmd__icon" aria-hidden="true">🎓</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdBulletinsSection') }}</span>
       </a>
       <a data-school-surface="panel" class="d-cmd d-cmd--messages" routerLink="/messages">
-        <div class="d-cmd__icon">💬</div>
+        <div class="d-cmd__icon" aria-hidden="true">💬</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdMessagerie') }}</span>
       </a>
       <a data-school-surface="panel" class="d-cmd d-cmd--annuaire" routerLink="/annuaire">
-        <div class="d-cmd__icon">👥</div>
+        <div class="d-cmd__icon" aria-hidden="true">👥</div>
         <span class="d-cmd__label">{{ ts.t('nav.annuaire') }}</span>
       </a>
       <a data-school-surface="panel" class="d-cmd d-cmd--pilotage" routerLink="/pilotage">
-        <div class="d-cmd__icon">🏫</div>
+        <div class="d-cmd__icon" aria-hidden="true">🏫</div>
         <span class="d-cmd__label">{{ ts.t('menu.pilotageStatmen') }}</span>
       </a>
       <a data-school-surface="panel" class="d-cmd d-cmd--abonnement" routerLink="/parametres-ecole">
-        <div class="d-cmd__icon">🏫</div>
+        <div class="d-cmd__icon" aria-hidden="true">🏫</div>
         <span class="d-cmd__label">{{ ts.t('dashboard.cmdFiche') }}</span>
       </a>
+    </nav>
+
+    <!-- ══ MÉTÉO DE L'ÉCOLE ══════════════════════════════════════════════════════ -->
+    <div class="d-meteo-section">
+      <div class="d-meteo-header">
+        <span class="d-meteo-ico" aria-hidden="true">🌦️</span>
+        <span class="d-meteo-heading">
+          <span class="d-meteo-title">{{ ts.t('dashboard.meteoTitre') }}</span>
+          <span class="d-meteo-sub">{{ ts.t('dashboard.meteoSub') }}</span>
+        </span>
+      </div>
+      <app-meteo-ecole [data]="data()" [alerteCount]="alertes().length" />
     </div>
 
     @if (data(); as d) {
@@ -246,7 +246,7 @@
         <!-- Répartition du jour -->
         <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">{{ ts.t('dashboard.presencesAujourdhui') }}</span>
+            <h2 class="d-card__title">{{ ts.t('dashboard.presencesAujourdhui') }}</h2>
             <span class="d-card__badge">{{
               d.presencesAujourdhui.date | date: 'd MMM' : '' : 'fr'
             }}</span>
@@ -311,7 +311,7 @@
         <!-- Tendance 7 jours -->
         <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">{{ ts.t('dashboard.presences7jours') }}</span>
+            <h2 class="d-card__title">{{ ts.t('dashboard.presences7jours') }}</h2>
           </div>
 
           @if (presences7joursOuvres().length > 0) {
@@ -336,7 +336,7 @@
         <!-- Sections -->
         <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">{{ ts.t('dashboard.sections') }}</span>
+            <h2 class="d-card__title">{{ ts.t('dashboard.sections') }}</h2>
             <span class="d-card__badge"
               >{{ d.elevesParSection.length }}
               {{
@@ -384,7 +384,7 @@
         <!-- Acquis (donut) -->
         <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">{{ ts.t('dashboard.acquisTitre') }}</span>
+            <h2 class="d-card__title">{{ ts.t('dashboard.acquisTitre') }}</h2>
             <span class="d-card__badge">{{ d.acquis.periode }}</span>
           </div>
 
@@ -443,7 +443,7 @@
         <!-- Derniers inscrits -->
         <div data-school-surface="panel" class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">{{ ts.t('dashboard.nouveauxInscrits') }}</span>
+            <h2 class="d-card__title">{{ ts.t('dashboard.nouveauxInscrits') }}</h2>
           </div>
 
           @if (d.inscriptionsRecentes.length > 0) {
@@ -478,7 +478,7 @@
       <!-- ══ AGENDA ══════════════════════════════════════════════════════════ -->
       <div data-school-surface="panel" class="d-card">
         <div class="d-card__header">
-          <span class="d-card__title">{{ ts.t('dashboard.prochainsEvenements') }}</span>
+          <h2 class="d-card__title">{{ ts.t('dashboard.prochainsEvenements') }}</h2>
           <a
             routerLink="/agenda"
             style="

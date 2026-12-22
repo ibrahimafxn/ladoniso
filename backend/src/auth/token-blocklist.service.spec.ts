@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { TokenBlocklistService } from './token-blocklist.service';
 
 const mockRedisInstance = {
+  on: jest.fn(),
   connect: jest.fn().mockResolvedValue(undefined),
   disconnect: jest.fn(),
 };
@@ -151,6 +152,7 @@ describe('TokenBlocklistService — création interne du client Redis', () => {
       null,
     );
     await svc.onModuleInit();
+    expect(mockRedisInstance.on).toHaveBeenCalledWith('error', expect.any(Function));
     expect(mockRedisInstance.connect).toHaveBeenCalled();
   });
 

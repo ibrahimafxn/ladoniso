@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule } from '@angular/common';
@@ -35,16 +36,10 @@ const LABELS: Record<EtatRetour, { titre: string; icone: string; couleur: string
 @Component({
   selector: 'app-paiement-retour',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, RouterLink],
   template: `
     <div class="retour">
-      <header class="np-appbar">
-        <div class="np-appbar__row">
-          <a [routerLink]="retourPaiementsLink()" class="np-appbar__back">Retour</a>
-          <h1 class="np-appbar__title">Paiement</h1>
-          <span class="np-appbar__spacer" aria-hidden="true"></span>
-        </div>
-      </header>
+      <header dnModuleBar caption="Paiement" [backLink]="retourPaiementsLink()"></header>
 
       <div class="card" [style.border-color]="couleur()">
         <div class="icone">{{ icone() }}</div>

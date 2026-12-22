@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -30,7 +31,7 @@ const ETATS: Record<string, { texte: string; ton: string; icone: string }> = {
 @Component({
   selector: 'app-consentements',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ModuleBarComponent, CommonModule],
   templateUrl: './consentements.component.html',
   styleUrl: './consentements.component.scss',
 })

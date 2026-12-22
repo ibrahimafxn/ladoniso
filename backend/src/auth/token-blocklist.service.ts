@@ -84,18 +84,24 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
         maxRetriesPerRequest: 1,
       });
       this.ownsClient = true;
+      this.redis.on('error', (error: Error) => {
+        // Ne pas journaliser l’URL ni les arguments de la commande AUTH.
+        const authFailure = /NOAUTH|WRONGPASS/.test(error.message);
+        this.logger.warn(
+          authFailure
+            ? 'Authentification Redis refusée. Vérifier les identifiants de REDIS_URL.'
+            : 'Erreur de connexion Redis pour les révocations.',
+        );
+      });
       await this.redis.connect();
-    } catch (err) {
+    } catch {
       this.redis?.disconnect();
       this.redis = null;
       if (this.config.get('NODE_ENV') === 'production')
         throw new Error(
           'Production : connexion Redis indisponible ; démarrage refusé.',
         );
-      this.logger.warn(
-        `Redis indisponible (${(err as Error).message}) — fallback mémoire activé.`,
-      );
-      this.redis = null;
+      this.logger.warn('Redis indisponible — fallback mémoire activé.');
     }
   }
 

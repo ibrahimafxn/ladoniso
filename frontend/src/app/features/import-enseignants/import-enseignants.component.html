@@ -1,12 +1,12 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
+  <header dnModuleBar [primaryHeading]="true" class="np-appbar no-print"
     [caption]="ts.t('importEnseignants.title')" (back)="goBack()"></header>
 
   <header class="np-large-title premium-page-header hero import-page-hero no-print">
     <div class="import-page-hero__icon" aria-hidden="true">🧑‍🏫</div>
     <div class="import-page-hero__copy">
       <span class="eyebrow">{{ ts.t('importEnseignants.eyebrow') }}</span>
-      <h1>{{ ts.t('importEnseignants.title') }}</h1>
+      <h2>{{ etape() === 'choix' ? ts.t('importEnseignants.step1') : etape() === 'apercu' ? ts.t('importEnseignants.step2') : ts.t('importEnseignants.step3') }}</h2>
       <p class="sous-titre">{{ ts.t('importEnseignants.sousTitre') }}</p>
     </div>
   </header>
@@ -86,7 +86,7 @@
     <!-- ─── Étape 2 ─────────────────────────────────────────────────────────── -->
     @if (etape() === 'apercu' && resultat(); as r) {
       <section class="card">
-        <h2>
+        <h2 id="import-preview">
           {{ ts.t('importEnseignants.etape2Titre') }} — {{ r.total }}
           {{ ts.t('importEnseignants.lignesAnalysees') }}
         </h2>
@@ -118,17 +118,17 @@
           </label>
         }
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="import-preview">
           <table class="table-import">
             <thead>
               <tr>
-                <th>{{ ts.t('importEnseignants.colLigne') }}</th>
-                <th>{{ ts.t('importEnseignants.colPrenom') }}</th>
-                <th>{{ ts.t('importEnseignants.colNom') }}</th>
-                <th>{{ ts.t('importEnseignants.colEmail') }}</th>
-                <th>{{ ts.t('importEnseignants.colTelephone') }}</th>
-                <th>{{ ts.t('importEnseignants.colMotDePasse') }}</th>
-                <th>{{ ts.t('importEnseignants.colEtat') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colLigne') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colPrenom') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colNom') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colEmail') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colTelephone') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colMotDePasse') }}</th>
+                <th scope="col">{{ ts.t('importEnseignants.colEtat') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -210,18 +210,18 @@
 
         <div class="acces-bloc">
           <div class="acces-header">
-            <h3>{{ ts.t('importEnseignants.identifiantsADistribuer') }}</h3>
+            <h3 id="import-access">{{ ts.t('importEnseignants.identifiantsADistribuer') }}</h3>
             <button class="btn-ghost btn-sm" dnActionButton="export" (click)="copierAcces()">
               📋 {{ ts.t('importEnseignants.copierListe') }}
             </button>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="import-access">
             <table class="table-acces">
               <thead>
                 <tr>
-                  <th>{{ ts.t('importEnseignants.colEnseignant') }}</th>
-                  <th>{{ ts.t('importEnseignants.colEmail') }}</th>
-                  <th>{{ ts.t('importEnseignants.colMotDePasse') }}</th>
+                  <th scope="col">{{ ts.t('importEnseignants.colEnseignant') }}</th>
+                  <th scope="col">{{ ts.t('importEnseignants.colEmail') }}</th>
+                  <th scope="col">{{ ts.t('importEnseignants.colMotDePasse') }}</th>
                 </tr>
               </thead>
               <tbody>

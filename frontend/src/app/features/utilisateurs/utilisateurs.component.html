@@ -1,15 +1,31 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
-    [caption]="ts.t('utilisateurs.title')" (back)="goBack()"></header>
+  <header
+    dnModuleBar
+    class="np-appbar no-print"
+    [caption]="ts.t('utilisateurs.title')"
+    (back)="goBack()"
+  ></header>
 
-  <header class="np-large-title premium-page-header dn-directory page-header no-print" data-page-icon="👤">
+  <header
+    class="np-large-title premium-page-header dn-directory page-header no-print"
+    data-page-icon="👤"
+  >
     <span class="dn-directory-icon" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="9" cy="8" r="4" /><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8M18 14q4 1 4 7" />
+      <svg
+        width="26"
+        height="26"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="9" cy="8" r="4" />
+        <path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8M18 14q4 1 4 7" />
       </svg>
     </span>
-    <h1>{{ ts.t('utilisateurs.title') }}</h1>
+    <h1>{{ ts.t('moduleContext.utilisateurs') }}</h1>
     <div class="page-header-actions dn-actions">
       @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
         <a class="btn-secondary" dnActionButton="import" routerLink="/import-enseignants"
@@ -39,28 +55,31 @@
     @if (showForm()) {
       <div class="form-card" style="margin-bottom: 1.5rem">
         <h2>{{ ts.t('utilisateurs.nouveauCompteStaff') }}</h2>
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('utilisateurs.prenom') }}</label>
+            <label for="user-create-prenom">{{ ts.t('utilisateurs.prenom') }}</label>
             <input
+              id="user-create-prenom"
               type="text"
               [value]="formPrenom()"
               (input)="formPrenom.set($any($event.target).value)"
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('utilisateurs.nom') }}</label>
+            <label for="user-create-nom">{{ ts.t('utilisateurs.nom') }}</label>
             <input
+              id="user-create-nom"
               type="text"
               [value]="formNom()"
               (input)="formNom.set($any($event.target).value)"
             />
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('utilisateurs.email') }}</label>
+            <label for="user-create-email">{{ ts.t('utilisateurs.email') }}</label>
             <input
+              id="user-create-email"
               type="email"
               [value]="formEmail()"
               (input)="formEmail.set($any($event.target).value)"
@@ -68,19 +87,26 @@
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('utilisateurs.role') }}</label>
-            <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
+            <label for="user-create-role">{{ ts.t('utilisateurs.role') }}</label>
+            <select
+              id="user-create-role"
+              [value]="formRole()"
+              (change)="formRole.set($any($event.target).value)"
+            >
               @for (opt of roleOptions; track opt.value) {
                 <option [value]="opt.value">{{ opt.label }}</option>
               }
             </select>
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('utilisateurs.motDePasseProvisoire') }}</label>
+            <label for="user-create-password">{{
+              ts.t('utilisateurs.motDePasseProvisoire')
+            }}</label>
             <div class="dn-password-control">
               <input
+                id="user-create-password"
                 [type]="showFormPassword() ? 'text' : 'password'"
                 [value]="formPassword()"
                 (input)="formPassword.set($any($event.target).value)"
@@ -125,8 +151,12 @@
           </button>
         }
       </div>
-      <label dnModuleSearch [label]="ts.t('utilisateurs.rechercherNomEmail')" [query]="searchQuery()"
-        (queryChange)="onSearch($event)"></label>
+      <label
+        dnModuleSearch
+        [label]="ts.t('utilisateurs.rechercherNomEmail')"
+        [query]="searchQuery()"
+        (queryChange)="onSearch($event)"
+      ></label>
       <span class="result-count" role="status"
         >{{ filteredUsers().length }} {{ ts.t('utilisateurs.comptes') }}</span
       >
@@ -143,28 +173,31 @@
           @if (editingId() === u._id) {
             <!-- Formulaire d'édition inline -->
             <div class="user-edit-form">
-              <div class="form-row">
+              <div class="form-row dn-fields">
                 <div class="form-group">
-                  <label>{{ ts.t('utilisateurs.prenom') }}</label>
+                  <label for="user-edit-prenom">{{ ts.t('utilisateurs.prenom') }}</label>
                   <input
+                    id="user-edit-prenom"
                     type="text"
                     [value]="formPrenom()"
                     (input)="formPrenom.set($any($event.target).value)"
                   />
                 </div>
                 <div class="form-group">
-                  <label>{{ ts.t('utilisateurs.nom') }}</label>
+                  <label for="user-edit-nom">{{ ts.t('utilisateurs.nom') }}</label>
                   <input
+                    id="user-edit-nom"
                     type="text"
                     [value]="formNom()"
                     (input)="formNom.set($any($event.target).value)"
                   />
                 </div>
               </div>
-              <div class="form-row">
+              <div class="form-row dn-fields">
                 <div class="form-group">
-                  <label>{{ ts.t('utilisateurs.email') }}</label>
+                  <label for="user-edit-email">{{ ts.t('utilisateurs.email') }}</label>
                   <input
+                    id="user-edit-email"
                     type="email"
                     [value]="formEmail()"
                     (input)="formEmail.set($any($event.target).value)"
@@ -172,8 +205,12 @@
                 </div>
                 @if (!isEditingParent()) {
                   <div class="form-group">
-                    <label>{{ ts.t('utilisateurs.role') }}</label>
-                    <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
+                    <label for="user-edit-role">{{ ts.t('utilisateurs.role') }}</label>
+                    <select
+                      id="user-edit-role"
+                      [value]="formRole()"
+                      (change)="formRole.set($any($event.target).value)"
+                    >
                       @for (opt of roleOptions; track opt.value) {
                         <option [value]="opt.value">{{ opt.label }}</option>
                       }
@@ -268,7 +305,7 @@
                     "
                   ></button>
                 </div>
-                <div class="form-actions" style="margin-top: 0.5rem">
+                <div class="form-actions">
                   <button
                     class="btn-primary btn-sm"
                     dnActionButton="validate"

@@ -4,12 +4,12 @@
   } @else if (introuvable()) {
     <div class="dd-etat">
       <p>Ce dossier est introuvable, ou il appartient à un autre établissement.</p>
-      <a class="dn-retour" routerLink="/inscriptions">← Revenir aux dossiers</a>
+      <a class="dn-retour" routerLink="/inscriptions">Revenir aux dossiers</a>
     </div>
   } @else if (dossier(); as d) {
     <!-- ── Héro : le verdict avant le détail ──────────────────────── -->
     <header class="dd-hero" [attr.data-ton]="ton()">
-      <a class="dn-retour" routerLink="/inscriptions">← Dossiers</a>
+      <a class="dn-retour" routerLink="/inscriptions">Dossiers</a>
 
       <div class="dd-hero-corps">
         @if (completude(); as c) {
@@ -49,7 +49,7 @@
             {{ d.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
             · {{ d.anneeScol }}
           </p>
-          <h1>{{ d.enfant.prenom }} {{ d.enfant.nom }}</h1>
+          <h1 data-banner-title>{{ d.enfant.prenom }} {{ d.enfant.nom }}</h1>
           <p class="dd-sous">
             <span class="dd-mono">{{ d.numeroDossier }}</span>
             · {{ d.niveauDemande }} · né(e) le {{ d.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
@@ -1149,7 +1149,7 @@
     </dialog>
 
     <div class="dd-pied">
-      <a class="dn-retour" routerLink="/inscriptions">← Revenir aux dossiers</a>
+      <a class="dn-retour" routerLink="/inscriptions">Revenir aux dossiers</a>
     </div>
   }
 </main>

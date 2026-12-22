@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -26,7 +27,7 @@ interface SectionGroup {
 @Component({
   selector: 'app-whatsapp',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ModuleBarComponent, CommonModule],
   templateUrl: './whatsapp.component.html',
   styleUrl: './whatsapp.component.scss',
 })

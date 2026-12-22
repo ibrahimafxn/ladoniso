@@ -283,96 +283,6 @@
   }
 }
 
-// ── Command center ─────────────────────────────────────────────────────────────
-.t-commands {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.6rem;
-  margin-bottom: 1.25rem;
-
-  @media (max-width: 640px) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  @media (max-width: 520px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  @media (max-width: 380px) {
-    grid-template-columns: repeat(1, 1fr);
-  }
-}
-
-.t-cmd {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.85rem 0.5rem 0.7rem;
-  background: var(--dark-surface, #fff);
-  border-radius: var(--t-radius);
-  box-shadow: var(--t-shadow);
-  text-decoration: none;
-  color: var(--t-slate-900);
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-  position: relative;
-  cursor: pointer;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
-  }
-
-  &__icon {
-    font-size: 1.5rem;
-    line-height: 1;
-  }
-
-  &__label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    color: var(--t-slate-600);
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-  }
-
-  &__badge {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    background: var(--t-red);
-    color: #fff;
-    font-size: 0.6rem;
-    font-weight: 800;
-    border-radius: 999px;
-    padding: 0.1rem 0.35rem;
-    line-height: 1.4;
-  }
-
-  // Accent top-border variants
-  &--primary {
-    border-top: 3px solid var(--t-teal);
-  }
-  &--acquis {
-    border-top: 3px solid var(--t-violet);
-  }
-  &--sorties {
-    border-top: 3px solid var(--t-amber);
-  }
-  &--sante {
-    border-top: 3px solid var(--t-red);
-  }
-  &--messages {
-    border-top: 3px solid var(--t-indigo);
-  }
-  &--photo {
-    border-top: 3px solid #ec4899;
-  }
-}
-
 // ── Section générique ──────────────────────────────────────────────────────────
 .t-section {
   background: var(--dark-surface, #fff);
@@ -719,4 +629,31 @@
   .t-quick-actions > * {
     width: 100%;
   }
+}
+
+.t-entry {
+  summary {
+    cursor: pointer;
+    min-height: 44px;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &::after {
+      content: '';
+      width: .55rem;
+      height: .55rem;
+      flex: none;
+      border: solid var(--color-text);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+  }
+  &:not([open]) summary { margin: 0; }
+  &[open] summary::after { transform: rotate(225deg); }
+  .t-fg { min-width: min(100%, 10rem); }
+  select {
+    min-height: 46px;
+    width: 100%;
+    font-size: 1rem;
+  }
+  button { min-height: 44px; }
 }

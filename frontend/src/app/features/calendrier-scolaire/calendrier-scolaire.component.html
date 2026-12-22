@@ -1,18 +1,12 @@
 <div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Calendrier scolaire</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar caption="Calendrier scolaire" (back)="goBack()"></header>
 
   <header class="calendrier-hero">
     <div class="calendrier-hero__identity">
       <div class="calendrier-hero__icon" aria-hidden="true">📅</div>
       <div class="calendrier-hero__copy">
         <span class="calendrier-hero__eyebrow">Année scolaire {{ anneeScolaireCode() }}</span>
-        <h1>Congés &amp; vacances</h1>
+        <h1 data-banner-title>Congés &amp; vacances</h1>
         <p>
           Déclarez les périodes de fermeture de l'école : elles alimentent automatiquement l'agenda
           et la météo de l'école.

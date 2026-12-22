@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -22,7 +23,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-mes-paiements',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './mes-paiements.component.html',
   styleUrls: ['./mes-paiements.component.scss'],
 })

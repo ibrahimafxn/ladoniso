@@ -1,9 +1,9 @@
 <div data-module-page class="page-container np-page bulletin-trimestre">
-  <header dnModuleBar class="np-appbar no-print"
+  <header dnModuleBar [primaryHeading]="true" class="np-appbar no-print"
     [caption]="ts.t('bulletinTrimestre.titre')" (back)="goBack()"></header>
 
   <header class="np-large-title premium-page-header no-print" data-page-icon="📊">
-    <h1>{{ ts.t('bulletinTrimestre.titre') }}</h1>
+    <h2>{{ trimestreLabel(selectedTrimestre()) }} · {{ anneeScol() }}</h2>
     @if (bulletin()?.format === 'notes') {
       <p>{{ sousTitre() }}</p>
     }

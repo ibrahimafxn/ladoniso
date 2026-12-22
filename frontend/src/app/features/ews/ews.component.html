@@ -1,24 +1,21 @@
-<div class="page ews">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('ews.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+<div data-module-page data-school-surface="page" class="page ews">
+  <header
+    dnModuleBar
+    [caption]="ts.t('menu.alerteDecrochage')"
+    [primaryHeading]="true"
+    (back)="goBack()"
+  ></header>
 
-  <header class="hero premium-page-header" data-page-icon="⚠️">
-    <div class="hero-content">
+  <header class="premium-page-header module-banner" data-page-icon="⚠️">
+    <div class="module-banner__copy">
       <span class="eyebrow">{{ ts.t('ews.eyebrow') }}</span>
-      <h1>{{ ts.t('ews.titre') }}</h1>
+      <h2>{{ ts.t('ews.titre') }}</h2>
       <p class="sous-titre">
         {{ ts.t('ews.sousTitre1') }} <strong>{{ ts.t('ews.explicable') }}</strong
         >{{ ts.t('ews.sousTitre2') }}
       </p>
     </div>
-    <div class="hero-controls">
+    <div class="module-banner__actions">
       <label>
         {{ ts.t('bulletin.anneeScolaireLabel') }}
         <input
@@ -28,7 +25,12 @@
           placeholder="2025-2026"
         />
       </label>
-      <button dnActionButton="load" (click)="charger()" [disabled]="loading()">
+      <button
+        class="btn-secondary"
+        dnActionButton="load"
+        (click)="charger()"
+        [disabled]="loading()"
+      >
         {{ loading() ? 'Calcul…' : '↻ Recalculer' }}
       </button>
     </div>

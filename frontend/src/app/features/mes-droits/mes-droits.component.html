@@ -1,17 +1,9 @@
 <div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('mesDroits.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('mesDroits.titre')" (back)="goBack()"></header>
 
   <header class="np-large-title premium-page-header hero no-print" data-page-icon="🔐">
     <span class="eyebrow">{{ ts.t('mesDroits.eyebrow') }}</span>
-    <h1>{{ ts.t('mesDroits.titre') }}</h1>
+    <h1>{{ ts.t('moduleContext.mes-droits') }}</h1>
     <p class="sous-titre">
       {{ ts.t('mesDroits.sousTitre') }}
     </p>

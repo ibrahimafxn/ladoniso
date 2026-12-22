@@ -17,7 +17,7 @@
         @if (disponible('Classes et élèves') && mesSections().length > 0) {
           @for (s of mesSections(); track s._id) {
             <span class="t-hero__section"
-              >🏛️ {{ s.nom }} · {{ mesEleves().length }} {{ ts.t('tdb.eleves') }}</span
+              >🏛️ {{ s.nom }} · {{ effectifs().get(s._id) ?? 0 }} {{ ts.t('tdb.eleves') }}</span
             >
           }
         }
@@ -114,72 +114,98 @@
       }
 
       <!-- ══ COMMAND CENTER ═════════════════════════════════════════════════════ -->
-      <div class="t-commands">
+      <nav class="school-shortcuts" [attr.aria-label]="ts.t('pilotage.actionsRapides')">
         @if (auth.hasRole('ENSEIGNANT')) {
-          <a routerLink="/evaluations" class="t-cmd"
-            ><span class="t-cmd__icon">📝</span><span class="t-cmd__label">Évaluations</span></a
+          <a routerLink="/evaluations"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4" /></svg
+            ><span>Évaluations</span></a
           >
-          <a routerLink="/bulletin-trimestre" class="t-cmd"
-            ><span class="t-cmd__icon">📄</span><span class="t-cmd__label">Bulletins</span></a
+          <a routerLink="/bulletin-trimestre"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 3h10l4 4v14H5zM9 11h6M9 15h6" /></svg
+            ><span>Bulletins</span></a
           >
           @if (schoolModules.planning()) {
-          <a routerLink="/emploi-du-temps" class="t-cmd"
-            ><span class="t-cmd__icon">🗓️</span><span class="t-cmd__label">Planning</span></a
-          >
+            <a routerLink="/emploi-du-temps"
+              ><svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M9 10v11m6-11v11" /></svg
+              ><span>Planning</span></a
+            >
           }
-          <a routerLink="/cahier" class="t-cmd"
-            ><span class="t-cmd__icon">📚</span
-            ><span class="t-cmd__label">Cours et devoirs</span></a
+          <a routerLink="/cahier"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" /></svg
+            ><span>Cours et devoirs</span></a
           >
-          <a routerLink="/aide-maison" class="t-cmd"
-            ><span class="t-cmd__icon">🏠</span
-            ><span class="t-cmd__label">Aide à la maison</span></a
+          <a routerLink="/aide-maison"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M2 11l10-8 10 8M5 9v12h5v-7h4v7h5V9" /></svg
+            ><span>Aide à la maison</span></a
           >
         }
-        <a routerLink="/presences" class="t-cmd t-cmd--primary">
-          <span class="t-cmd__icon">✅</span>
-          <span class="t-cmd__label">{{ ts.t('nav.presences') }}</span>
+        <a routerLink="/presences">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6" />
+          </svg>
+          <span>{{ ts.t('nav.presences') }}</span>
         </a>
         @if (schoolModules.pointage()) {
-          <a routerLink="/pointage" class="t-cmd t-cmd--primary">
-            <span class="t-cmd__icon">🕐</span>
-            <span class="t-cmd__label">{{ ts.t('menu.pointage') }}</span>
+          <a routerLink="/pointage">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2" />
+            </svg>
+            <span>{{ ts.t('menu.pointage') }}</span>
           </a>
         }
         @if (auth.hasRole('ATSEM') && !auth.hasRole('ENSEIGNANT')) {
-          <a routerLink="/suivi-journalier" class="t-cmd t-cmd--photo">
-            <span class="t-cmd__icon">📸</span>
-            <span class="t-cmd__label">{{ ts.t('menu.suiviJournalier') }}</span>
+          <a routerLink="/suivi-journalier">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0" />
+            </svg>
+            <span>{{ ts.t('menu.suiviJournalier') }}</span>
           </a>
         }
-        <a routerLink="/sante-classe" class="t-cmd t-cmd--sante">
-          <span class="t-cmd__icon">⚕️</span>
-          <span class="t-cmd__label">{{ ts.t('nav.sante') }}</span>
+        <a routerLink="/sante-classe">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />
+          </svg>
+          <span>{{ ts.t('nav.sante') }}</span>
         </a>
-        <a routerLink="/acquis" class="t-cmd t-cmd--acquis">
-          <span class="t-cmd__icon">🎯</span>
-          <span class="t-cmd__label">{{ ts.t('nav.acquis') }}</span>
+        <a routerLink="/acquis">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l4 4 6-7" />
+          </svg>
+          <span>{{ ts.t('nav.acquis') }}</span>
         </a>
-        <a routerLink="/eleves" class="t-cmd">
-          <span class="t-cmd__icon">👧</span>
-          <span class="t-cmd__label">{{ ts.t('nav.eleves') }}</span>
+        <a routerLink="/eleves">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0" />
+          </svg>
+          <span>{{ ts.t('nav.eleves') }}</span>
         </a>
-        <a routerLink="/galerie" class="t-cmd">
-          <span class="t-cmd__icon">🖼️</span>
-          <span class="t-cmd__label">{{ ts.t('nav.galerie') }}</span>
+        <a routerLink="/galerie">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8h1" />
+          </svg>
+          <span>{{ ts.t('nav.galerie') }}</span>
         </a>
-        <a routerLink="/agenda" class="t-cmd">
-          <span class="t-cmd__icon">📅</span>
-          <span class="t-cmd__label">{{ ts.t('nav.agenda') }}</span>
+        <a routerLink="/agenda">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 15h3" />
+          </svg>
+          <span>{{ ts.t('nav.agenda') }}</span>
         </a>
-        <a routerLink="/messages" class="t-cmd t-cmd--messages">
-          <span class="t-cmd__icon">✉️</span>
-          <span class="t-cmd__label">{{ ts.t('nav.messages') }}</span>
+        <a routerLink="/messages">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6" />
+          </svg>
+          <span>{{ ts.t('nav.messages') }}</span>
           @if (disponible('Messages') && messagesNonLus() > 0) {
-            <span class="t-cmd__badge">{{ messagesNonLus() }}</span>
+            <span class="shortcut-count">{{ messagesNonLus() }}</span>
           }
         </a>
-      </div>
+      </nav>
 
       <!-- ══ ALERTES ABSENCES ═══════════════════════════════════════════════════ -->
       @if (disponible('Classes et élèves') && disponible('Alertes') && mesEleves().length > 0) {
@@ -221,15 +247,16 @@
         disponible('Compétences') &&
         competencesDisponibles().length > 0
       ) {
-        <div class="t-section">
-          <div class="t-section__header">
-            <h2 class="t-section__title">🎯 {{ ts.t('tdb.saisieRapideCompetence') }}</h2>
-          </div>
+        <details class="t-section t-entry">
+          <summary class="t-section__header">
+            <h2 class="t-section__title">{{ ts.t('tdb.saisieRapideCompetence') }}</h2>
+          </summary>
           <div class="t-quick-form">
             <div class="t-quick-row">
               <div class="t-fg">
-                <label>{{ ts.t('tdb.eleve') }}</label>
+                <label for="quick-eleve">{{ ts.t('tdb.eleve') }}</label>
                 <select
+                  id="quick-eleve"
                   [value]="quickEleveId()"
                   (change)="quickEleveId.set($any($event.target).value)"
                 >
@@ -240,8 +267,9 @@
                 </select>
               </div>
               <div class="t-fg t-fg--wide">
-                <label>{{ ts.t('tdb.competence') }}</label>
+                <label for="quick-competence">{{ ts.t('tdb.competence') }}</label>
                 <select
+                  id="quick-competence"
                   [value]="quickCompId()"
                   (change)="quickCompId.set($any($event.target).value)"
                 >
@@ -256,8 +284,9 @@
             </div>
             <div class="t-quick-row">
               <div class="t-fg">
-                <label>{{ ts.t('tdb.niveau') }}</label>
+                <label for="quick-niveau">{{ ts.t('tdb.niveau') }}</label>
                 <select
+                  id="quick-niveau"
                   [value]="quickNiveau()"
                   (change)="quickNiveau.set($any($event.target).value)"
                 >
@@ -267,8 +296,9 @@
                 </select>
               </div>
               <div class="t-fg">
-                <label>{{ ts.t('tdb.periode') }}</label>
+                <label for="quick-trimestre">{{ ts.t('tdb.periode') }}</label>
                 <select
+                  id="quick-trimestre"
                   aria-label="Trimestre"
                   [value]="quickTrimestre()"
                   (change)="quickTrimestre.set($any($event.target).value)"
@@ -292,14 +322,16 @@
                 }}
               </button>
               @if (quickSuccess()) {
-                <span class="t-feedback t-feedback--success">{{ quickSuccess() }}</span>
+                <span role="status" class="t-feedback t-feedback--success">{{
+                  quickSuccess()
+                }}</span>
               }
               @if (quickError()) {
-                <span class="t-feedback t-feedback--error">{{ quickError() }}</span>
+                <span role="status" class="t-feedback t-feedback--error">{{ quickError() }}</span>
               }
             </div>
           </div>
-        </div>
+        </details>
       }
 
       <!-- ══ MES CLASSES ════════════════════════════════════════════════════════ -->
@@ -316,7 +348,7 @@
                 <div>
                   <div class="t-section-chip__nom">{{ s.nom }}</div>
                   <div class="t-section-chip__meta">
-                    {{ mesEleves().length }} / {{ s.capacite }} {{ ts.t('tdb.eleves') }}
+                    {{ effectifs().get(s._id) ?? 0 }} / {{ s.capacite }} {{ ts.t('tdb.eleves') }}
                   </div>
                 </div>
               </div>

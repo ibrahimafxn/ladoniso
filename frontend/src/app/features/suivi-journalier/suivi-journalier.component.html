@@ -1,18 +1,9 @@
 <div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('suiviJournalier.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [primaryHeading]="true" [caption]="ts.t('suiviJournalier.titre')" (back)="goBack()"></header>
 
   <div class="np-large-title premium-page-header sj-header no-print" data-page-icon="📋">
     <div class="sj-header-left">
-      <h1 class="sj-title">{{ ts.t('suiviJournalier.titre') }}</h1>
-      <span class="sj-date">{{ todayLabel }}</span>
+      <h2 class="sj-title">{{ todayLabel }}</h2>
     </div>
 
     @if (!loading()) {

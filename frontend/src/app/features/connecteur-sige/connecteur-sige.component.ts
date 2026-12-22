@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-connecteur-sige',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './connecteur-sige.component.html',
   styleUrls: ['./connecteur-sige.component.scss'],
 })

@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, Signal, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -22,7 +23,7 @@ const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,}$/;
 @Component({
   selector: 'app-changement-mot-de-passe',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './changement-mot-de-passe.component.html',
   styleUrls: ['./changement-mot-de-passe.component.scss'],
 })

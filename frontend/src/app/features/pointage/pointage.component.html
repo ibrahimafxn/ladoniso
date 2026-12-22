@@ -6,7 +6,7 @@
   <div data-school-surface="hero" class="pt-header">
     <div class="pt-header-main">
       <div>
-        <h2 class="pt-title">🕐 {{ ts.t('pointage.pointageArrivees') }}</h2>
+        <h2 class="pt-title">🕐 {{ ts.t(activeTab() === 'historique' ? 'presences.tabHistorique' : 'moduleContext.pointage') }}</h2>
         <p class="pt-date">{{ today() }}</p>
       </div>
       <div class="pt-clock">{{ clock() }}</div>

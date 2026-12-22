@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -21,7 +22,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-pilotage',
   standalone: true,
-  imports: [CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './pilotage.component.html',
   styleUrls: ['./pilotage.component.scss'],
 })

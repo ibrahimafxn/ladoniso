@@ -1,21 +1,30 @@
-<main data-school-surface="page" class="pam-page">
-  <header data-school-surface="hero" class="pam-hero">
-    <button
-      type="button"
-      class="pam-back"
-      (click)="goBack()"
-      [attr.aria-label]="ts.t('common.back')"
-    >
-      ‹
-    </button>
-    <div>
-      <span class="pam-kicker">{{ ts.t('parentAideMaison.kicker') }}</span>
-      <h1>
+<main data-module-page data-school-surface="page" class="pam-page">
+  <header
+    dnModuleBar
+    [caption]="ts.t('moduleContext.aide-maison')"
+    [primaryHeading]="true"
+    (back)="goBack()"
+  ></header>
+  <header class="premium-page-header module-banner" data-page-icon="🏠">
+    <div class="module-banner__copy">
+      <h2>
         {{ ts.t('parentAideMaison.accompagner') }}
         {{ selectedChild()?.prenom || ts.t('parentAideMaison.monEnfant') }}
-      </h1>
-      <p>{{ ts.t('parentAideMaison.sousTitre') }}</p>
+      </h2>
+      <p class="sous-titre">{{ ts.t('parentAideMaison.sousTitre') }}</p>
     </div>
+    @if (enfants().length > 1) {
+      <div class="module-banner__actions">
+        <label>
+          {{ ts.t('parentAideMaison.enfant') }}
+          <select [ngModel]="selectedChildId()" (ngModelChange)="onChildChange($event)">
+            @for (enfant of enfants(); track enfant._id) {
+              <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
   </header>
 
   <section class="pam-content">
@@ -27,17 +36,6 @@
     }
     @if (success()) {
       <div class="pam-alert pam-alert--success">{{ success() }}</div>
-    }
-
-    @if (enfants().length > 1) {
-      <label class="pam-child-select">
-        <span>{{ ts.t('parentAideMaison.enfant') }}</span>
-        <select [ngModel]="selectedChildId()" (ngModelChange)="onChildChange($event)">
-          @for (enfant of enfants(); track enfant._id) {
-            <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
-          }
-        </select>
-      </label>
     }
 
     @if (!loading() && recommandations().length) {

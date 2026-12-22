@@ -1,15 +1,5 @@
 <div class="ma-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      @if (!isLandingPage) {
-        <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      } @else {
-        <span class="np-appbar__spacer" aria-hidden="true"></span>
-      }
-      <h1 class="np-appbar__title">Mon activité</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header dnModuleBar caption="Mon activité" (back)="goBack()" [hideBack]="isLandingPage" [primaryHeading]="true"></header>
 
   @if (loading()) {
     <p class="ma-loading">Chargement...</p>

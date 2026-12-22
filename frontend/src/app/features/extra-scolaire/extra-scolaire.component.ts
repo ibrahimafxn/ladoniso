@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { CommonModule, Location } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -54,7 +55,7 @@ type PlanningDay = {
 @Component({
   selector: 'app-extra-scolaire',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './extra-scolaire.component.html',
   styleUrl: './extra-scolaire.component.scss',
 })

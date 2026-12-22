@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatif
 @Component({
   selector: 'app-profil',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './profil.component.html',
   styleUrl: './profil.component.scss',
 })

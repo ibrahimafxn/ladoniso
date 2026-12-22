@@ -1,16 +1,8 @@
 <div class="sc-page" data-school-surface="page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
-        ts.t('common.back')
-      }}</a>
-      <h1 class="np-appbar__title">{{ ts.t('santeClasse.titre') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('santeClasse.titre')" backLink="/tableau-de-bord-enseignant" [primaryHeading]="true"></header>
 
   <div class="sc-header" data-school-surface="hero">
-    <h2 class="sc-title">⚕️ {{ ts.t('santeClasse.titre') }}</h2>
+    <h2 class="sc-title">⚕️ {{ selectedSectionName() || ts.t('nav.sections') }}</h2>
     <p class="sc-subtitle">{{ ts.t('santeClasse.sousTitre') }}</p>
   </div>
 

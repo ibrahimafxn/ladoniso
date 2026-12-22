@@ -57,6 +57,13 @@ export class TableauDeBordEnseignantComponent implements OnInit {
 
   mesSections = signal<Section[]>([]);
   mesEleves = signal<Eleve[]>([]);
+  readonly effectifs = computed(() => {
+    const counts = new Map<string, number>();
+    for (const { sectionId } of this.mesEleves()) {
+      if (sectionId) counts.set(sectionId, (counts.get(sectionId) ?? 0) + 1);
+    }
+    return counts;
+  });
   evenements = signal<Evenement[]>([]);
   messagesNonLus = signal(0);
   presencesStats = signal<{ present: number; absent: number; nonSaisi: number; total: number }>({

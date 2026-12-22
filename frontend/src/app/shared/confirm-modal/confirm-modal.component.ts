@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ActionButtonDirective } from '../action-button/action-button.directive';
@@ -5,7 +6,7 @@ import { ActionButtonDirective } from '../action-button/action-button.directive'
 @Component({
   selector: 'app-confirm-modal',
   standalone: true,
-  imports: [ActionButtonDirective],
+  imports: [A11yModule, ActionButtonDirective],
   templateUrl: './confirm-modal.component.html',
   host: { '(document:keydown.escape)': 'surEchap()' },
 })

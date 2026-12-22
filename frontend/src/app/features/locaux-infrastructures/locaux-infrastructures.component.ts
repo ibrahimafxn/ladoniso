@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { CommonModule, Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -99,7 +100,7 @@ const URGENCE_OPTIONS: Array<{ value: NiveauUrgenceInfrastructure; label: string
 @Component({
   selector: 'app-locaux-infrastructures',
   standalone: true,
-  imports: [CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './locaux-infrastructures.component.html',
   styleUrls: ['./locaux-infrastructures.component.scss'],
 })

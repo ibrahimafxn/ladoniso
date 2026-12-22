@@ -1,12 +1,12 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
+  <header dnModuleBar [primaryHeading]="true" class="np-appbar no-print"
     [caption]="ts.t('importEleves.title')" (back)="goBack()"></header>
 
   <header class="np-large-title premium-page-header hero import-page-hero no-print">
     <div class="import-page-hero__icon" aria-hidden="true">🎒</div>
     <div class="import-page-hero__copy">
       <span class="eyebrow">{{ ts.t('importEleves.eyebrow') }}</span>
-      <h1>{{ ts.t('importEleves.title') }}</h1>
+      <h2>{{ etape() === 'choix' ? ts.t('importEleves.step1') : etape() === 'apercu' ? ts.t('importEleves.step2') : ts.t('importEleves.step3') }}</h2>
       <p class="sous-titre">{{ ts.t('importEleves.sousTitre') }}</p>
     </div>
   </header>
@@ -85,7 +85,7 @@
     <!-- ─── Étape 2 — Aperçu validé ────────────────────────────────────────── -->
     @if (etape() === 'apercu' && resultat(); as r) {
       <section class="card">
-        <h2>
+        <h2 id="import-preview">
           {{ ts.t('importEleves.etape2Titre') }} — {{ r.total }}
           {{ ts.t('importEleves.lignesAnalysees') }}
         </h2>
@@ -121,18 +121,18 @@
           </label>
         }
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="import-preview">
           <table class="table-import">
             <thead>
               <tr>
-                <th>{{ ts.t('importEleves.colLigne') }}</th>
-                <th>{{ ts.t('importEleves.colPrenom') }}</th>
-                <th>{{ ts.t('importEleves.colNom') }}</th>
-                <th>{{ ts.t('importEleves.colNaissance') }}</th>
-                <th>{{ ts.t('importEleves.colGenre') }}</th>
-                <th>{{ ts.t('importEleves.colClasse') }}</th>
-                <th>{{ ts.t('importEleves.colNationalite') }}</th>
-                <th>{{ ts.t('importEleves.colEtat') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colLigne') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colPrenom') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colNom') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colNaissance') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colGenre') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colClasse') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colNationalite') }}</th>
+                <th scope="col">{{ ts.t('importEleves.colEtat') }}</th>
               </tr>
             </thead>
             <tbody>

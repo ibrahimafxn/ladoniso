@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -44,7 +45,7 @@ function alertes(sante: SanteDto | null) {
 @Component({
   selector: 'app-sante-classe',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './sante-classe.component.html',
   styleUrl: './sante-classe.component.scss',
 })
@@ -57,6 +58,9 @@ export class SanteClasseComponent implements OnInit {
 
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
+  readonly selectedSectionName = computed(
+    () => this.sections().find((section) => section._id === this.selectedSectionId())?.nom,
+  );
   eleves = signal<EleveAvecSante[]>([]);
   readonly fiches = computed(() => this.eleves().map((e) => ({ ...e, alertes: alertes(e.sante) })));
   readonly nombreAlertes = computed(() => this.fiches().filter((e) => e.alertes.active).length);

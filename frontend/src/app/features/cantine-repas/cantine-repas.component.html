@@ -1,17 +1,5 @@
 <div class="cr-page" data-school-surface="page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      @if (!isLandingPage) {
-        <button type="button" class="np-appbar__back" (click)="goBack()">
-          {{ ts.t('common.back') }}
-        </button>
-      } @else {
-        <span class="np-appbar__spacer" aria-hidden="true"></span>
-      }
-      <h1 class="np-appbar__title">{{ ts.t('cantineRepas.titre') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('cantineRepas.titre')" (back)="goBack()" [hideBack]="isLandingPage" [primaryHeading]="true"></header>
 
   <div class="cr-header" data-school-surface="hero">
     <div class="cr-header-main">

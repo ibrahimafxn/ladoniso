@@ -1,26 +1,43 @@
-<main>
-  <header>
-    <button type="button" (click)="location.back()">Retour</button
-    ><a routerLink="/emploi-du-temps">Emploi du temps</a>
+<main data-module-page data-school-surface="page" class="cahier-page">
+  <header
+    dnModuleBar
+    caption="Cours et devoirs"
+    [primaryHeading]="true"
+    (back)="location.back()"
+  ></header>
+  <header class="premium-page-header module-banner" data-page-icon="📚">
+    <div class="module-banner__copy">
+      <h2>Cahier de textes</h2>
+      <p class="sous-titre">
+        {{
+          parent
+            ? 'Consultez les cours et les devoirs à rendre.'
+            : 'Publiez les cours et suivez les devoirs de la classe.'
+        }}
+      </p>
+    </div>
+    <div class="module-banner__actions">
+      <label>
+        {{ parent ? 'Enfant' : 'Classe' }}
+        <select
+          [disabled]="ecriture()"
+          [ngModel]="parent ? enfant() : classe()"
+          (ngModelChange)="choisir($event)"
+        >
+          @if (parent) {
+            @for (e of eleves(); track e._id) {
+              <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+            }
+          } @else {
+            @for (s of classes(); track s._id) {
+              <option [value]="s._id">{{ s.nom }} · {{ s.anneeScol }}</option>
+            }
+          }
+        </select>
+      </label>
+      <a class="btn-secondary" routerLink="/emploi-du-temps">Emploi du temps</a>
+    </div>
   </header>
-  <h1>Cours et devoirs</h1>
-  @if (parent) {
-    <label
-      >Enfant<select [disabled]="ecriture()" [ngModel]="enfant()" (ngModelChange)="choisir($event)">
-        @for (e of eleves(); track e._id) {
-          <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
-        }
-      </select></label
-    >
-  } @else {
-    <label
-      >Classe<select [disabled]="ecriture()" [ngModel]="classe()" (ngModelChange)="choisir($event)">
-        @for (s of classes(); track s._id) {
-          <option [value]="s._id">{{ s.nom }} · {{ s.anneeScol }}</option>
-        }
-      </select></label
-    >
-  }
   @if (erreur()) {
     <p role="alert">{{ erreur() }}</p>
   }
@@ -31,29 +48,37 @@
     <p role="status">Chargement…</p>
   }
   @if (classe()) {
-    <header>
-      <button (click)="lire()" [disabled]="attente() || ecriture()">Actualiser</button>
+    <div class="cahier-actions">
+      <button class="btn-secondary" (click)="lire()" [disabled]="attente() || ecriture()">
+        Actualiser
+      </button>
       @if (!parent) {
-        <button class="primary" [disabled]="ecriture()" (click)="compose.set(!compose())">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="ecriture()"
+          [attr.aria-expanded]="compose()"
+          (click)="compose.set(!compose())"
+        >
           {{ compose() ? 'Fermer' : 'Nouveau cours' }}
         </button>
       }
-    </header>
+    </div>
     @if (compose() && !parent) {
       <form #form="ngForm" (ngSubmit)="publier()">
-        <label
+        <label class="form-group"
           >Date du cours<input required type="date" name="date" [(ngModel)]="brouillon.date"
         /></label>
-        <label
+        <label class="form-group"
           >Matière<input required maxlength="100" name="matiere" [(ngModel)]="brouillon.matiere"
         /></label>
-        <label
+        <label class="form-group"
           >Titre<input required maxlength="160" name="titre" [(ngModel)]="brouillon.titre"
         /></label>
-        <label
+        <label class="form-group"
           >Objectif<input maxlength="500" name="objectif" [(ngModel)]="brouillon.objectif"
         /></label>
-        <label
+        <label class="form-group"
           >Contenu<textarea
             required
             rows="6"
@@ -62,7 +87,7 @@
             [(ngModel)]="brouillon.contenu"
           ></textarea>
         </label>
-        <label
+        <label class="form-group"
           >Support PDF facultatif · 5 Mo maximum<input
             type="file"
             accept="application/pdf"
@@ -71,14 +96,14 @@
         @if (fichier) {
           <small>{{ fichier.name }}</small>
         }
-        <label
+        <label class="form-group"
           >Travail à rendre, facultatif<textarea
             name="devoir"
             maxlength="4000"
             [(ngModel)]="brouillon.devoir"
           ></textarea>
         </label>
-        <label
+        <label class="form-group"
           >Remise avant la fin de journée (UTC)<input
             type="date"
             [min]="brouillon.date"
@@ -87,7 +112,7 @@
             [(ngModel)]="brouillon.echeance"
         /></label>
         <button
-          class="primary"
+          class="btn-primary"
           [disabled]="
             !form.valid ||
             ecriture() ||
@@ -107,7 +132,7 @@
             Ce réglage concerne toute la classe. Il est verrouillé dès la première clôture
             trimestrielle.
           </p>
-          <button [disabled]="ecriture()" (click)="format(!data.notes)">
+          <button class="btn-secondary" [disabled]="ecriture()" (click)="format(!data.notes)">
             Passer aux {{ data.notes ? 'compétences' : 'notes' }}
           </button>
         </details>
@@ -122,7 +147,7 @@
           }
           <p>{{ c.contenu }}</p>
           @if (c.support) {
-            <button (click)="support(c)">Télécharger le PDF</button>
+            <button class="btn-secondary" (click)="support(c)">Télécharger le PDF</button>
           }
           @if (c.devoir) {
             <h3>Devoir pour le {{ c.echeance | date: 'dd/MM/yyyy' : 'UTC' }}</h3>
@@ -139,13 +164,14 @@
                   <p>{{ copie.correction }}</p>
                 }
                 @if (!parent) {
-                  <label
+                  <label class="form-group"
                     >Commentaire de correction<textarea
                       maxlength="8000"
                       [(ngModel)]="textes[copie._id]"
                     ></textarea>
                   </label>
                   <button
+                    class="btn-primary"
                     [disabled]="ecriture() || !textes[copie._id]?.trim()"
                     (click)="enregistrer(c, copie)"
                   >
@@ -157,7 +183,7 @@
               <p>Aucune réponse remise.</p>
             }
             @if (parent && !c.copies[0]?.correction) {
-              <label
+              <label class="form-group"
                 >Réponse de l’élève<textarea
                   maxlength="8000"
                   rows="4"
@@ -165,7 +191,7 @@
                 ></textarea>
               </label>
               <button
-                class="primary"
+                class="btn-primary"
                 [disabled]="ecriture() || !textes[c.id]?.trim()"
                 (click)="enregistrer(c)"
               >
@@ -177,17 +203,21 @@
       } @empty {
         <p>Aucun cours publié.</p>
       }
-      <header>
+      <div class="cahier-actions">
         @if (historique().length) {
-          <button (click)="tourner()" [disabled]="ecriture()">Plus récents</button>
+          <button class="btn-secondary" (click)="tourner()" [disabled]="ecriture()">
+            Plus récents
+          </button>
         }
         @if (data.suivant) {
-          <button (click)="tourner(data.suivant)" [disabled]="ecriture()">Plus anciens</button>
+          <button class="btn-secondary" (click)="tourner(data.suivant)" [disabled]="ecriture()">
+            Plus anciens
+          </button>
         }
-      </header>
+      </div>
     }
   } @else if (!attente()) {
     <p>Aucune classe disponible.</p>
-    <button (click)="initialiser()">Réessayer</button>
+    <button class="btn-secondary" (click)="initialiser()">Réessayer</button>
   }
 </main>

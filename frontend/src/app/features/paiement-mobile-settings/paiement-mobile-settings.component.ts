@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-paiement-mobile-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './paiement-mobile-settings.component.html',
   styleUrl: './paiement-mobile-settings.component.scss',
 })

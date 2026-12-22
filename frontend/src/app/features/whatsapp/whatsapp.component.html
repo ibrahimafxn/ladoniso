@@ -1,16 +1,8 @@
 <div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">WhatsApp</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar caption="WhatsApp" (back)="goBack()"></header>
 
   <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📱">
-    <h1>WhatsApp</h1>
+    <h1>{{ ts.t('moduleContext.whatsapp') }}</h1>
     <p class="subtitle">Contacts parents par classe — liens directs WhatsApp</p>
   </header>
 

@@ -1,13 +1,5 @@
 <div class="page-container np-page mfa-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('securiteMfa.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('securiteMfa.title')" (back)="goBack()"></header>
 
   <div class="np-large-title premium-page-header" data-page-icon="🔐">
     <h1>{{ ts.t('securiteMfa.heroTitle') }}</h1>

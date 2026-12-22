@@ -1,18 +1,10 @@
 <div class="locaux-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('locaux.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('locaux.titre')" (back)="goBack()"></header>
 
   <header data-school-surface="hero" class="locaux-hero premium-page-header" data-page-icon="🏫">
     <div>
       <p class="locaux-kicker">{{ ts.t('locaux.kicker') }}</p>
-      <h1>{{ ts.t('locaux.titre') }}</h1>
+      <h1>{{ ts.t('moduleContext.locaux-infrastructures') }}</h1>
       <p class="locaux-subtitle">
         {{ ts.t('locaux.sousTitre') }}
       </p>

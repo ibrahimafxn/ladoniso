@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { finalize } from 'rxjs';
@@ -19,7 +20,7 @@ import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-a
 @Component({
   selector: 'app-calendrier-scolaire',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './calendrier-scolaire.component.html',
   styleUrls: ['./calendrier-scolaire.component.scss'],
 })

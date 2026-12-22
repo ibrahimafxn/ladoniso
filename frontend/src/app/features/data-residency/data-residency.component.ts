@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { finalize } from 'rxjs';
@@ -16,7 +17,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-data-residency',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ModuleBarComponent, CommonModule],
   templateUrl: './data-residency.component.html',
   styleUrls: ['./data-residency.component.scss'],
 })

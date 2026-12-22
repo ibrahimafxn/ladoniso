@@ -1,16 +1,8 @@
 <div class="page-container np-page mes-paiements">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('mesPaiements.titre') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('mesPaiements.titre')" (back)="goBack()"></header>
 
   <div class="np-large-title premium-page-header" data-page-icon="💳">
-    <h1>{{ ts.t('mesPaiements.mesPaiements') }}</h1>
+    <h1>{{ ts.t('moduleContext.mes-paiements') }}</h1>
     <p>{{ ts.t('mesPaiements.sousTitre') }}</p>
   </div>
 

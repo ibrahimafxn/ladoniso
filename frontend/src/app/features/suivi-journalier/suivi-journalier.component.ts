@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
@@ -64,6 +65,7 @@ function emptyRow(): RowState {
   selector: 'app-suivi-journalier',
   standalone: true,
   imports: [
+    ModuleBarComponent,
     CommonModule,
     MealDayComponent,
     FormsModule,

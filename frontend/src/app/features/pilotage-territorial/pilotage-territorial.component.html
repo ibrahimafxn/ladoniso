@@ -1,18 +1,10 @@
 <div class="page pilotage-territorial" [class.is-drena]="modeScope() === 'drena'">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ interfaceTitle() }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('moduleContext.pilotage-territorial')" (back)="goBack()"></header>
 
   <header class="territory-hero">
     <div class="hero-copy">
       <span class="eyebrow">{{ ts.t('pilotageTerritorial.pilotageScolaireTerritorial') }}</span>
-      <h1>{{ interfaceTitle() }}</h1>
+      <h1 data-banner-title>{{ interfaceTitle() }}</h1>
       <p>{{ interfaceSubtitle() }}</p>
     </div>
 

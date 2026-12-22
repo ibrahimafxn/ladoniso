@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import {
   Component,
   inject,
@@ -33,7 +34,7 @@ const KB_CLASSES = ['kb-1', 'kb-2', 'kb-3', 'kb-4'];
 @Component({
   selector: 'app-animations',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './animations.component.html',
   styleUrl: './animations.component.scss',
 })

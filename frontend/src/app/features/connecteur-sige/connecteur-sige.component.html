@@ -1,20 +1,12 @@
 <div class="page sige">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('connecteurSige.connecteurSige') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [primaryHeading]="true" [caption]="ts.t('connecteurSige.connecteurSige')" (back)="goBack()"></header>
 
   <!-- Hero -->
   <header class="hero premium-page-header" data-page-icon="🔄">
     <div class="hero-bande"></div>
     <div class="hero-content">
       <span class="eyebrow">{{ ts.t('connecteurSige.interoperabiliteMenaCiDsps') }}</span>
-      <h1>{{ ts.t('connecteurSige.connecteurSige') }}</h1>
+      <h2>{{ ts.t('bulletin.anneeScolaireLabel') }} {{ anneeScol() }}</h2>
       <p class="sous-titre" [innerHTML]="ts.t('connecteurSige.sousTitre')"></p>
     </div>
     <div class="hero-controls">

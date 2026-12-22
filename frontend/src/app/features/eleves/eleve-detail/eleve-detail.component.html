@@ -1,11 +1,10 @@
 <div class="eleve-detail">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <a [routerLink]="['/eleves']" class="np-appbar__back">{{ ts.t('common.back') }}</a>
-      <h1 class="np-appbar__title">{{ ts.t('eleveDetail.titre') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header
+    dnModuleBar
+    [caption]="ts.t('eleveDetail.titre')"
+    backLink="/eleves"
+    [primaryHeading]="true"
+  ></header>
 
   @if (loading()) {
     <p class="loading">{{ ts.t('eleves.chargementDossier') }}</p>
@@ -419,7 +418,7 @@
             (input)="appreciationTexte.set($any($event.target).value)"
             [placeholder]="ts.t('eleves.saisirAppreciation')"
           ></textarea>
-          <div class="form-actions" style="margin-top: 0.5rem">
+          <div class="form-actions">
             <button
               class="btn-primary btn-sm"
               dnActionButton="save"
@@ -673,7 +672,7 @@
               lien, l’autorité parentale et l’e-mail de contact restent propres à cet enfant.
             </p>
           }
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
               <label for="resp-lien">{{ ts.t('eleves.lien') }}</label>
               <select
@@ -707,7 +706,7 @@
               />
             </div>
           </div>
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
               <label for="resp-telephone">{{ ts.t('eleves.telephone') }}</label>
               <input
@@ -719,7 +718,7 @@
               />
             </div>
           </div>
-          <div class="form-row">
+          <div class="form-row dn-fields">
             @if (respConnexion(); as connexion) {
               <div class="form-group">
                 <label for="resp-connexion">E-mail de connexion (lecture seule)</label>
@@ -736,8 +735,8 @@
               />
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group" style="flex: 1 1 100%">
+          <div class="form-row dn-fields">
+            <div class="form-group form-group--full">
               <label for="resp-adresse">{{ ts.t('eleves.adresse') }}</label>
               <input
                 id="resp-adresse"
@@ -748,7 +747,7 @@
               />
             </div>
           </div>
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
               <label for="resp-situationFamiliale">{{ ts.t('eleves.situationFamiliale') }}</label>
               <select
@@ -908,12 +907,15 @@
             </button>
           } @else {
             <div class="form-group">
-              <label>{{ ts.t('eleves.choisirResponsable') }}</label>
-              <div class="parent-picker">
+              <label id="parent-choice">{{ ts.t('eleves.choisirResponsable') }}</label>
+              <div class="parent-picker" role="group" aria-labelledby="parent-choice">
                 @for (r of responsablesLiables(); track r.id) {
-                  <div
+                  <button
+                    type="button"
+                    data-button-action-ignore
                     class="parent-pick-item"
                     [class]="typeClass(r.type)"
+                    [attr.aria-pressed]="selectedResponsableId() === r.id"
                     [class.selected]="selectedResponsableId() === r.id"
                     (click)="selectedResponsableId.set(r.id ?? null); selectedParentId.set(null)"
                   >
@@ -926,7 +928,7 @@
                     @if (r.userId) {
                       <span class="parent-email">{{ ts.t('eleves.compteDejaLie') }}</span>
                     }
-                  </div>
+                  </button>
                 }
               </div>
             </div>
@@ -934,8 +936,11 @@
 
           @if (!aucunResponsableLiable() && selectedResponsableId() !== null) {
             <div class="form-group">
-              <label>{{ ts.t('eleves.selectionnerParent') }}</label>
+              <label for="parent-account-selectionnerParent">{{
+                ts.t('eleves.selectionnerParent')
+              }}</label>
               <input
+                id="parent-account-selectionnerParent"
                 type="text"
                 [value]="parentSearch()"
                 (input)="parentSearch.set($any($event.target).value)"
@@ -944,14 +949,17 @@
             </div>
             <div class="parent-picker">
               @for (p of filteredParents(); track p._id) {
-                <div
+                <button
+                  type="button"
+                  data-button-action-ignore
                   class="parent-pick-item"
+                  [attr.aria-pressed]="selectedParentId() === p._id"
                   [class.selected]="selectedParentId() === p._id"
                   (click)="selectedParentId.set(p._id)"
                 >
                   <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
                   <span class="parent-email">{{ p.email }}</span>
-                </div>
+                </button>
               }
               @if (filteredParents().length === 0 && parentSearch().length > 0) {
                 <div
@@ -961,38 +969,44 @@
                   {{ ts.t('eleves.aucunResultatParent') }}
                 </div>
               }
-              <div
+              <button
+                type="button"
+                data-button-action-ignore
                 class="parent-pick-item"
+                [attr.aria-pressed]="selectedParentId() === 'new'"
                 [class.selected]="selectedParentId() === 'new'"
                 (click)="chooseNewParent()"
               >
                 <span class="parent-name">{{ ts.t('eleves.creerNouveauCompte') }}</span>
-              </div>
+              </button>
             </div>
           }
           @if (isNewParent()) {
-            <div class="form-row" style="margin-top: 0.75rem">
+            <div class="form-row dn-fields" style="margin-top: 0.75rem">
               <div class="form-group">
-                <label>{{ ts.t('eleves.prenom') }}</label>
+                <label for="parent-account-prenom">{{ ts.t('eleves.prenom') }}</label>
                 <input
+                  id="parent-account-prenom"
                   type="text"
                   [value]="parentPrenom()"
                   (input)="parentPrenom.set($any($event.target).value)"
                 />
               </div>
               <div class="form-group">
-                <label>{{ ts.t('eleves.nom') }}</label>
+                <label for="parent-account-nom">{{ ts.t('eleves.nom') }}</label>
                 <input
+                  id="parent-account-nom"
                   type="text"
                   [value]="parentNom()"
                   (input)="parentNom.set($any($event.target).value)"
                 />
               </div>
             </div>
-            <div class="form-row">
+            <div class="form-row dn-fields">
               <div class="form-group">
-                <label>{{ ts.t('eleves.email') }}</label>
+                <label for="parent-account-email">{{ ts.t('eleves.email') }}</label>
                 <input
+                  id="parent-account-email"
                   type="email"
                   [value]="parentEmail()"
                   (input)="parentEmail.set($any($event.target).value)"
@@ -1000,8 +1014,11 @@
                 />
               </div>
               <div class="form-group">
-                <label>{{ ts.t('eleves.motDePasseProvisoire') }}</label>
+                <label for="parent-account-motDePasseProvisoire">{{
+                  ts.t('eleves.motDePasseProvisoire')
+                }}</label>
                 <input
+                  id="parent-account-motDePasseProvisoire"
                   type="password"
                   [value]="parentPassword()"
                   (input)="parentPassword.set($any($event.target).value)"
@@ -1104,10 +1121,11 @@
 
       @if (showPersonneForm()) {
         <div class="parent-form">
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
-              <label>{{ ts.t('eleves.prenom') }} *</label>
+              <label for="authorized-person-prenom">{{ ts.t('eleves.prenom') }} *</label>
               <input
+                id="authorized-person-prenom"
                 type="text"
                 [value]="personnePrenom()"
                 (input)="personnePrenom.set($any($event.target).value)"
@@ -1115,8 +1133,9 @@
               />
             </div>
             <div class="form-group">
-              <label>{{ ts.t('eleves.nom') }} *</label>
+              <label for="authorized-person-nom">{{ ts.t('eleves.nom') }} *</label>
               <input
+                id="authorized-person-nom"
                 type="text"
                 [value]="personneNom()"
                 (input)="personneNom.set($any($event.target).value)"
@@ -1124,8 +1143,11 @@
               />
             </div>
             <div class="form-group">
-              <label>{{ ts.t('eleveDetail.lienAvecEnfant') }} *</label>
+              <label for="authorized-person-lienAvecEnfant"
+                >{{ ts.t('eleveDetail.lienAvecEnfant') }} *</label
+              >
               <input
+                id="authorized-person-lienAvecEnfant"
                 type="text"
                 [value]="personneLien()"
                 (input)="personneLien.set($any($event.target).value)"
@@ -1133,10 +1155,11 @@
               />
             </div>
           </div>
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
-              <label>{{ ts.t('eleves.telephone') }}</label>
+              <label for="authorized-person-telephone">{{ ts.t('eleves.telephone') }}</label>
               <input
+                id="authorized-person-telephone"
                 type="tel"
                 [value]="personneTelephone()"
                 (input)="personneTelephone.set($any($event.target).value)"
@@ -1144,8 +1167,11 @@
               />
             </div>
             <div class="form-group">
-              <label>{{ ts.t('eleveDetail.photoIdentite') }}</label>
+              <label for="authorized-person-photoIdentite">{{
+                ts.t('eleveDetail.photoIdentite')
+              }}</label>
               <input
+                id="authorized-person-photoIdentite"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 (change)="onPersonnePhotoChange($event)"
@@ -1311,10 +1337,13 @@
       <!-- Formulaire de saisie (staff uniquement) -->
       @if (showConsentForm() && canManageConsent()) {
         <div class="parent-form" style="margin-top: 1rem">
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
-              <label>{{ ts.t('eleveDetail.decisionParent') }}</label>
+              <label for="pupil-edit-decisionParent">{{
+                ts.t('eleveDetail.decisionParent')
+              }}</label>
               <select
+                id="pupil-edit-decisionParent"
                 [value]="consentAccord() ? 'true' : 'false'"
                 (change)="consentAccord.set($any($event.target).value === 'true')"
               >
@@ -1322,9 +1351,10 @@
                 <option value="false">❌ {{ ts.t('eleveDetail.refuse') }}</option>
               </select>
             </div>
-            <div class="form-group" style="flex: 2">
-              <label>{{ ts.t('eleveDetail.urlDocument') }}</label>
+            <div class="form-group form-group--wide">
+              <label for="pupil-edit-urlDocument">{{ ts.t('eleveDetail.urlDocument') }}</label>
               <input
+                id="pupil-edit-urlDocument"
                 type="url"
                 [value]="consentFichierUrl()"
                 (input)="consentFichierUrl.set($any($event.target).value)"
@@ -1354,32 +1384,51 @@
     <h3>{{ ts.t('eleves.modifierEleve') }}</h3>
     <div class="form-card">
       <div class="form-group">
-        <label>{{ ts.t('eleves.prenom') }}</label>
-        <input type="text" [value]="prenom()" (input)="prenom.set($any($event.target).value)" />
-      </div>
-      <div class="form-group">
-        <label>{{ ts.t('eleves.nom') }}</label>
-        <input type="text" [value]="nom()" (input)="nom.set($any($event.target).value)" />
-      </div>
-      <div class="form-group">
-        <label>{{ ts.t('eleves.dateNaissance') }}</label>
+        <label for="pupil-edit-prenom">{{ ts.t('eleves.prenom') }}</label>
         <input
+          id="pupil-edit-prenom"
+          type="text"
+          [value]="prenom()"
+          (input)="prenom.set($any($event.target).value)"
+        />
+      </div>
+      <div class="form-group">
+        <label for="pupil-edit-nom">{{ ts.t('eleves.nom') }}</label>
+        <input
+          id="pupil-edit-nom"
+          type="text"
+          [value]="nom()"
+          (input)="nom.set($any($event.target).value)"
+        />
+      </div>
+      <div class="form-group">
+        <label for="pupil-edit-dateNaissance">{{ ts.t('eleves.dateNaissance') }}</label>
+        <input
+          id="pupil-edit-dateNaissance"
           type="date"
           [value]="dateNaissance()"
           (input)="dateNaissance.set($any($event.target).value)"
         />
       </div>
       <div class="form-group">
-        <label>{{ ts.t('eleves.genre') }}</label>
-        <select [value]="genre()" (change)="genre.set($any($event.target).value)">
+        <label for="pupil-edit-genre">{{ ts.t('eleves.genre') }}</label>
+        <select
+          id="pupil-edit-genre"
+          [value]="genre()"
+          (change)="genre.set($any($event.target).value)"
+        >
           @for (g of genreOptions; track g) {
             <option [value]="g">{{ genreLabel(g) }}</option>
           }
         </select>
       </div>
       <div class="form-group">
-        <label>{{ ts.t('eleveDetail.nationalite') }}</label>
-        <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
+        <label for="pupil-edit-nationalite">{{ ts.t('eleveDetail.nationalite') }}</label>
+        <select
+          id="pupil-edit-nationalite"
+          [value]="nationalite()"
+          (change)="nationalite.set($any($event.target).value)"
+        >
           @for (n of nationaliteOptions; track n) {
             <option [value]="n">{{ nationaliteLabel(n) }}</option>
           }

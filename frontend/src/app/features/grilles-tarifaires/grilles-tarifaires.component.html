@@ -1,33 +1,40 @@
-<div class="tarifs">
-  <a class="back" [routerLink]="retour" [queryParams]="dossier ? { niveau: niveauDemande } : null"
-    >← {{ dossier ? 'Revenir au dossier' : 'Frais scolaires' }}</a
-  >
-  <header>
-    <div>
-      <small>Finances</small>
-      <h1>Grilles tarifaires</h1>
+<div data-module-page data-school-surface="page" class="tarifs">
+  <header
+    dnModuleBar
+    caption="Grilles tarifaires"
+    [primaryHeading]="true"
+    [backLink]="retour"
+    [backQueryParams]="dossier ? { niveau: niveauDemande } : null"
+    [backLabel]="dossier ? 'Revenir au dossier' : 'Frais scolaires'"
+  ></header>
+  <header class="premium-page-header module-banner" data-page-icon="🧾">
+    <div class="module-banner__copy">
+      <span class="eyebrow">Finances</span>
+      <h2>Tarifs par niveau</h2>
     </div>
     @if (annee) {
-      <label
-        >Année scolaire
-        <select
-          [disabled]="!!dossier || enCours() || chargement()"
-          [value]="annee"
-          (change)="changer($any($event.target).value); $any($event.target).value = annee"
-        >
-          @for (a of choixAnnees; track a) {
-            <option [value]="a" [selected]="a === annee">{{ a }}</option>
-          }
-        </select>
-      </label>
+      <div class="module-banner__actions">
+        <label
+          >Année scolaire
+          <select
+            [disabled]="!!dossier || enCours() || chargement()"
+            [value]="annee"
+            (change)="changer($any($event.target).value); $any($event.target).value = annee"
+          >
+            @for (a of choixAnnees; track a) {
+              <option [value]="a" [selected]="a === annee">{{ a }}</option>
+            }
+          </select>
+        </label>
+      </div>
     }
   </header>
   @if (succes()) {
     <div class="notice ok" role="status">
       {{ succes() }}
       @if (dossier) {
-        <a class="back" [routerLink]="retour" [queryParams]="{ niveau: niveauDemande }"
-          >Revenir au dossier →</a
+        <a class="dn-retour" [routerLink]="retour" [queryParams]="{ niveau: niveauDemande }"
+          >Revenir au dossier</a
         >
       }
     </div>

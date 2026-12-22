@@ -1,14 +1,18 @@
 <div data-module-page class="page-container np-page" [class.aurore-mode]="auroreActive()">
   @if (!auroreActive()) {
-    <header dnModuleBar class="np-appbar no-print"
-      [caption]="ts.t('agenda.title')" (back)="goBack()"></header>
+    <header
+      dnModuleBar
+      class="np-appbar no-print"
+      [caption]="ts.t('agenda.title')"
+      (back)="goBack()"
+    ></header>
 
     <header data-school-surface="hero" class="agenda-hero">
       <div class="agenda-hero__identity">
         <div class="agenda-hero__icon" aria-hidden="true">📅</div>
         <div class="agenda-hero__copy">
           <span class="agenda-hero__eyebrow">{{ ts.t('agendaPage.vieEtablissement') }}</span>
-          <h1>{{ ts.t('agenda.title') }}</h1>
+          <h1>{{ ts.t('moduleContext.agenda') }}</h1>
           <p>{{ ts.t('agendaPage.sousTitre') }}</p>
         </div>
       </div>
@@ -34,7 +38,7 @@
     </header>
   } @else {
     <div class="aurore-mode-title">
-      <h1>{{ ts.t('agenda.title') }}</h1>
+      <h1 data-banner-title>{{ ts.t('agenda.title') }}</h1>
       <p>{{ ts.t('agendaPage.sousTitre') }}</p>
     </div>
   }
@@ -93,10 +97,11 @@
           </div>
         }
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group form-group--wide">
-            <label>{{ ts.t('agenda.titre') }}</label>
+            <label for="agenda-titre">{{ ts.t('agenda.titre') }}</label>
             <input
+              id="agenda-titre"
               type="text"
               [value]="titre()"
               (input)="titre.set($any($event.target).value)"
@@ -104,8 +109,8 @@
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('agenda.type') }}</label>
-            <select (change)="type.set($any($event.target).value)">
+            <label for="agenda-type">{{ ts.t('agenda.type') }}</label>
+            <select id="agenda-type" (change)="type.set($any($event.target).value)">
               @for (t of formTypeOptions; track t) {
                 <option [value]="t" [selected]="t === type()">{{ typeLabels[t] }}</option>
               }
@@ -113,18 +118,20 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('agenda.dateDebut') }}</label>
+            <label for="agenda-dateDebut">{{ ts.t('agenda.dateDebut') }}</label>
             <input
+              id="agenda-dateDebut"
               type="datetime-local"
               [value]="dateDebut()"
               (input)="dateDebut.set($any($event.target).value)"
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('agenda.dateFin') }}</label>
+            <label for="agenda-dateFin">{{ ts.t('agenda.dateFin') }}</label>
             <input
+              id="agenda-dateFin"
               type="datetime-local"
               [value]="dateFin()"
               (input)="dateFin.set($any($event.target).value)"
@@ -132,10 +139,13 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('agenda.destinataires') }}</label>
-            <select (change)="destinataires.set($any($event.target).value)">
+            <label for="agenda-destinataires">{{ ts.t('agenda.destinataires') }}</label>
+            <select
+              id="agenda-destinataires"
+              (change)="destinataires.set($any($event.target).value)"
+            >
               @for (d of destOptions; track d) {
                 <option [value]="d" [selected]="d === destinataires()">{{ destLabels[d] }}</option>
               }
@@ -143,8 +153,8 @@
           </div>
           @if (destinataires() === 'section') {
             <div class="form-group">
-              <label>{{ ts.t('agenda.sectionCiblee') }}</label>
-              <select (change)="sectionId.set($any($event.target).value)">
+              <label for="agenda-sectionCiblee">{{ ts.t('agenda.sectionCiblee') }}</label>
+              <select id="agenda-sectionCiblee" (change)="sectionId.set($any($event.target).value)">
                 <option value="" [selected]="!sectionId()">{{ ts.t('agenda.toutes') }}</option>
                 @for (s of sections(); track s._id) {
                   <option [value]="s._id" [selected]="s._id === sectionId()">
@@ -167,7 +177,7 @@
         </div>
 
         <div class="form-group">
-          <label>{{ ts.t('agenda.description') }}</label>
+          <label for="agenda-description">{{ ts.t('agenda.description') }}</label>
           <div class="agenda-snippets">
             @for (snippet of smartSnippets; track snippet.label) {
               <button class="agenda-snippet" type="button" (click)="insertSnippet(snippet)">
@@ -176,6 +186,7 @@
             }
           </div>
           <textarea
+            id="agenda-description"
             [value]="description()"
             (input)="description.set($any($event.target).value)"
             rows="3"
@@ -184,10 +195,11 @@
         </div>
 
         <div class="form-group">
-          <label>{{ ts.t('agendaPage.imageLiee') }}</label>
+          <label for="agenda-cover">{{ ts.t('agendaPage.imageLiee') }}</label>
           <div class="agenda-cover-upload">
             <label class="agenda-cover-upload__picker">
               <input
+                id="agenda-cover"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 (change)="onCoverSelected($event)"

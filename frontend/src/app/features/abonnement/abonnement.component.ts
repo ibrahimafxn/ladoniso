@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import {
@@ -12,7 +13,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-abonnement',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './abonnement.component.html',
   styleUrls: ['./abonnement.component.scss'],
 })

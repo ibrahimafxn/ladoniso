@@ -25,7 +25,7 @@
         dnActionButton="back"
         (click)="afficherAccueilDossiers()"
       >
-        ← Dossiers d’inscription
+        Dossiers d’inscription
       </button>
 
       <div class="md-hero-corps">
@@ -66,7 +66,7 @@
             {{ d.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
             · {{ d.anneeScol }}
           </p>
-          <h1>{{ d.enfant.prenom }} {{ d.enfant.nom }}</h1>
+          <h1 data-banner-title>{{ d.enfant.prenom }} {{ d.enfant.nom }}</h1>
           <p class="md-sous">
             <span class="md-mono">{{ d.numeroDossier }}</span> · {{ d.niveauDemande }}
           </p>

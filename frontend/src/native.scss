@@ -874,16 +874,6 @@
 }
 
 @media (max-width: 420px) {
-  button.np-appbar__back {
-    width: var(--ios-tap);
-    padding-inline: 0;
-    font-size: 0;
-  }
-
-  button.np-appbar__back::before {
-    font-size: 1.45rem;
-  }
-
   .np-appbar__action {
     max-width: 5.5rem;
     padding-inline: 0.55rem;

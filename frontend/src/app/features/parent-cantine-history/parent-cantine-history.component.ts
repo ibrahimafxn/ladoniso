@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { DestroyRef } from '@angular/core';
 import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
 import { localDateKey } from '../../shared/utils/date-format';
@@ -22,7 +23,7 @@ type RepasKey = NonNullable<VieQuotidienne['repas'] | VieQuotidienne['cantineEta
 @Component({
   selector: 'app-parent-cantine-history',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './parent-cantine-history.component.html',
   styleUrls: ['./parent-cantine-history.component.scss'],
 })

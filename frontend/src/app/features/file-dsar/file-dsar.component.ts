@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-file-dsar',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ModuleBarComponent, CommonModule, FormsModule],
   templateUrl: './file-dsar.component.html',
   styleUrls: ['./file-dsar.component.scss'],
 })

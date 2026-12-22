@@ -2,15 +2,15 @@
   <section class="re-hero">
     @if (auth.isAuthenticated()) {
       <a [routerLink]="['/', slug, 'logiciel', 'mon-dossier']" class="dn-retour"
-        >← Retour à l'espace parent</a
+        >Retour à l'espace parent</a
       >
     } @else {
-      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back"
+      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="dn-retour"
         >Retour au portail</a
       >
     }
     <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
-    <h1>
+    <h1 data-banner-title>
       {{ typeDemande() === 'REINSCRIPTION' ? 'Réinscription en ligne' : 'Inscription en ligne' }}
     </h1>
     <p>

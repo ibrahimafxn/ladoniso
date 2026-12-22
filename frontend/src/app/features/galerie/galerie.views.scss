@@ -1043,24 +1043,6 @@
 }
 
 @media (max-width: 768px) {
-  .page-container {
-    padding: 1rem 0.75rem calc(7rem + env(safe-area-inset-bottom));
-  }
-
-  :host .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-  }
-
-  :host .page-header > div {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    width: 100%;
-    gap: 0.5rem;
-  }
-
   .view-toggle {
     width: 100%;
     flex-wrap: nowrap;
@@ -1074,7 +1056,6 @@
   }
 
   .btn-rewind,
-  :host .page-header .btn-primary,
   .form-actions .btn-primary {
     width: 100%;
     min-height: 44px;
@@ -1236,14 +1217,6 @@
 }
 
 @media (max-width: 360px) {
-  .page-container {
-    padding: 0.85rem 0.6rem calc(7rem + env(safe-area-inset-bottom));
-  }
-
-  :host .page-header h1 {
-    font-size: 1.15rem;
-  }
-
   .view-btn {
     padding: 0.34rem 0.65rem;
     font-size: 0.72rem;

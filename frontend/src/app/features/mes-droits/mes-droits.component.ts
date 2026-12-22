@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-mes-droits',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ModuleBarComponent, CommonModule, FormsModule],
   templateUrl: './mes-droits.component.html',
   styleUrls: ['./mes-droits.component.scss'],
 })

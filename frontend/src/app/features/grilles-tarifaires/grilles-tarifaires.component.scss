@@ -7,23 +7,11 @@
   --tint: color-mix(in srgb, var(--brand) 7%, var(--surface));
 }
 .tarifs {
-  max-width: 860px;
-  margin: auto;
-  padding: 0 0.75rem calc(5.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   color: var(--ink);
   overflow-wrap: anywhere;
   font-size: 0.94rem;
 }
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-header,
 section,
 details,
 .notice,
@@ -34,7 +22,6 @@ details,
   padding: 1rem;
   margin-bottom: 0.8rem;
 }
-header,
 .line,
 .actions,
 .levels,
@@ -44,29 +31,13 @@ header,
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-header,
 .line {
   justify-content: space-between;
 }
-header {
-  background: linear-gradient(112deg, #123049, #075865);
-  color: white;
-  padding: 1.15rem;
-  label {
-    margin: 0;
-    color: white;
-  }
-}
-h1,
 h2,
 h3,
 p {
   margin: 0;
-}
-h1 {
-  font-size: clamp(1.3rem, 4vw, 1.8rem);
-  color: inherit;
-  letter-spacing: -0.03em;
 }
 h2 {
   font-size: 1.06rem;
@@ -227,9 +198,6 @@ label {
   border-inline-start: 4px solid var(--brand);
   font-size: 0.9rem;
 }
-.notice .back {
-  display: flex;
-}
 .ok {
   border-inline-start-color: #10946c;
 }
@@ -260,11 +228,9 @@ summary {
 }
 @media (min-width: 620px) {
   .tarifs {
-    padding-inline: 1.5rem;
     padding-bottom: 2rem;
   }
-  section,
-  header {
+  section {
     padding: 1.4rem;
   }
   .deadline {

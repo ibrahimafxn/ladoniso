@@ -10,7 +10,7 @@
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header data-school-surface="hero" class="pr-hero">
     <div class="pr-hero__row pr-session-animated">
-      <h1 class="pr-hero__title">{{ ts.t('presences.gestion') }}</h1>
+      <h1 class="pr-hero__title">{{ ts.t('moduleContext.presences') }} · {{ ts.t(selectedSession() === 'matin' ? 'presences.matin' : 'presences.apresMidi') }}</h1>
       <input
         type="date"
         class="pr-date-input"

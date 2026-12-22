@@ -1,17 +1,5 @@
 <div class="page-container np-page pwd-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      @if (!forced) {
-        <button type="button" class="np-appbar__back" (click)="goBack()">
-          {{ ts.t('common.back') }}
-        </button>
-      } @else {
-        <span class="np-appbar__back"></span>
-      }
-      <h1 class="np-appbar__title">{{ ts.t('changementMotDePasse.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('changementMotDePasse.title')" (back)="goBack()" [hideBack]="forced"></header>
 
   <div class="np-large-title premium-page-header" data-page-icon="🔐">
     <h1>{{ ts.t('changementMotDePasse.heroTitle') }}</h1>

@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { schoolLogoFallback } from '../../shared/utils/school-logo-fallback';
 import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
 import {
@@ -47,7 +48,7 @@ interface SchoolDraft extends UpdateMonEcoleDto {
 @Component({
   selector: 'app-school-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective, SchoolBrandingComponent],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective, SchoolBrandingComponent],
   templateUrl: './school-detail.component.html',
   styleUrls: ['./school-detail.component.scss'],
 })

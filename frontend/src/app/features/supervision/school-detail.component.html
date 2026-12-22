@@ -1,11 +1,5 @@
 <div class="school-detail-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <a routerLink="/supervision" class="np-appbar__back">{{ ts.t('common.back') }}</a>
-      <h1 class="np-appbar__title">{{ ts.t('schoolDetail.etablissement') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('schoolDetail.etablissement')" backLink="/supervision"></header>
 
   <header class="detail-hero">
     <div class="detail-hero__main">
@@ -23,7 +17,7 @@
             <img class="hero-logo" src="assets/icons/doniso-logo.jpg" alt="DONISO" />
           }
           <div>
-            <h1>{{ school.nom }}</h1>
+            <h1 data-banner-title>{{ school.nom }}</h1>
             <p class="hero-meta">
               {{ school.ville }} · {{ typeLabel(school.typeEtablissement) }} ·
               {{ managementLabel(school.typeGestion) }}

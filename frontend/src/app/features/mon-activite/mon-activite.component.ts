@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +57,7 @@ interface StatsEleve {
 @Component({
   selector: 'app-mon-activite',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ModuleBarComponent, CommonModule, FormsModule],
   templateUrl: './mon-activite.component.html',
   styleUrl: './mon-activite.component.scss',
 })

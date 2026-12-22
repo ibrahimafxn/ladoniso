@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { downloadBlob } from '../../shared/utils/download-blob';
 
@@ -53,7 +54,7 @@ function nouvelleLecon() {
 @Component({
   standalone: true,
   selector: 'app-cahier',
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, ModuleBarComponent],
   templateUrl: './cahier.component.html',
   styleUrl: './cahier.component.scss',
 })

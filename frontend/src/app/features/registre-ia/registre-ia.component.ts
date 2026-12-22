@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { finalize } from 'rxjs';
@@ -12,7 +13,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-registre-ia',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ModuleBarComponent, CommonModule],
   templateUrl: './registre-ia.component.html',
   styleUrls: ['./registre-ia.component.scss'],
 })

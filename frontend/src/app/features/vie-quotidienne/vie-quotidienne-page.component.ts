@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
@@ -7,19 +8,13 @@ import { VieQuotidienneComponent } from './vie-quotidienne.component';
 @Component({
   selector: 'app-vie-quotidienne-page',
   standalone: true,
-  imports: [CommonModule, VieQuotidienneComponent],
+  imports: [ModuleBarComponent, CommonModule, VieQuotidienneComponent],
   template: `
     <div class="page-container np-page vqp-page">
-      <header class="np-appbar">
-        <div class="np-appbar__row">
-          <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-          <h1 class="np-appbar__title">Vie quotidienne</h1>
-          <span class="np-appbar__action"></span>
-        </div>
-      </header>
+      <header dnModuleBar caption="Vie quotidienne" (back)="goBack()"></header>
 
       <div class="np-large-title">
-        <h1>Vie quotidienne</h1>
+        <h1 data-banner-title>Le point sur la journée</h1>
         <p>Renseignez repas, sieste et humeur pour chaque élève</p>
       </div>
 

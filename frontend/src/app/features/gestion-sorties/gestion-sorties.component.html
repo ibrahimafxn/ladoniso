@@ -1,16 +1,8 @@
 <div data-school-surface="page" class="gs-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
-        ts.t('common.back')
-      }}</a>
-      <h1 class="np-appbar__title">{{ ts.t('gestionSorties.sorties') }}</h1>
-      <span class="np-appbar__spacer" aria-hidden="true"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('gestionSorties.sorties')" backLink="/tableau-de-bord-enseignant" [primaryHeading]="true"></header>
 
   <div data-school-surface="hero" class="gs-header">
-    <h2 class="gs-title">🚪 {{ ts.t('gestionSorties.titre') }}</h2>
+    <h2 class="gs-title">🚪 {{ selectedSection()?.nom || ts.t('nav.sections') }}</h2>
     <p class="gs-subtitle">{{ ts.t('gestionSorties.sousTitre') }}</p>
   </div>
 

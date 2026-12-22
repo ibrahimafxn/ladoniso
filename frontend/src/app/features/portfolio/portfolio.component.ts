@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ export const SMILEYS = [
 @Component({
   selector: 'app-portfolio',
   standalone: true,
-  imports: [CommonModule, FormsModule, PaginationComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })

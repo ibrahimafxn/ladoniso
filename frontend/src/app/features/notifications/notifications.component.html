@@ -19,7 +19,7 @@
           <path d="M10.3 21a2 2 0 0 0 3.4 0"></path>
         </svg>
       </span>
-      <h1>Notifications</h1>
+      <h1>{{ auroreActive() ? ts.t('notifications.title') : ts.t('moduleContext.notifications') }}</h1>
     </div>
     @if (notifications().length > 0) {
       <button class="notif-markall" (click)="markAll()" [disabled]="marking()">

@@ -3,6 +3,8 @@
     class="modal-backdrop"
     (click)="svc.cancel()"
     role="dialog"
+    cdkTrapFocus
+    aria-describedby="confirm-message"
     aria-modal="true"
     aria-labelledby="confirm-titre"
   >
@@ -12,7 +14,7 @@
       </div>
 
       <div class="modal-body">
-        <p>{{ m.message }}</p>
+        <p id="confirm-message">{{ m.message }}</p>
         @if (m.details?.length) {
           <ul class="modal-consequences">
             @for (ligne of m.details; track ligne) {

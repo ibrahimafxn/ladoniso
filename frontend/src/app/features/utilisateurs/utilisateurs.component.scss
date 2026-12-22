@@ -125,40 +125,6 @@
   }
 }
 
-.form-row {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  flex: 1;
-  min-width: 150px;
-
-  label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--dark-text, #374151);
-  }
-
-  input,
-  select {
-    padding: 0.5rem 0.75rem;
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.875rem;
-    background: var(--dark-surface, #fff);
-    &:focus {
-      outline: 2px solid var(--brand);
-      border-color: transparent;
-    }
-  }
-}
-
 /* ── Filtres ─────────────────────────────── */
 .search-row {
   display: flex;
@@ -404,7 +370,6 @@
     padding: 1rem;
   }
 
-  .form-row,
   .search-row {
     flex-direction: column;
     align-items: stretch;

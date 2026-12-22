@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule, Location } from '@angular/common';
@@ -17,7 +18,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-parent-aide-maison',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './parent-aide-maison.component.html',
   styleUrls: ['./parent-aide-maison.component.scss'],
 })

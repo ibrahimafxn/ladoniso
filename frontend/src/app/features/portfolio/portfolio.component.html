@@ -1,17 +1,9 @@
 <div class="portfolio-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('portfolio.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('portfolio.title')" (back)="goBack()"></header>
 
   <!-- En-tête -->
   <div class="page-header premium-page-header" data-page-icon="🖼️">
-    <h1>{{ ts.t('portfolio.title') }}</h1>
+    <h1>{{ ts.t('moduleContext.portfolio') }}</h1>
     @if (!isParent() || eleves().length > 1) {
       <div class="form-group eleve-select">
         <select [value]="selectedEleveId()" (change)="selectEleve($any($event.target).value)">

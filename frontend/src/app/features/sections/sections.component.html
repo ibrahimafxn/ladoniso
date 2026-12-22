@@ -1,5 +1,5 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
+  <header dnModuleBar [primaryHeading]="true" class="np-appbar no-print"
     [caption]="ts.t('sections.title')" (back)="goBack()"></header>
 
   <!-- ── En-tête ── -->
@@ -11,7 +11,7 @@
       </svg>
     </span>
     <div class="page-header-left">
-      <h1>{{ ts.t('sections.title') }}</h1>
+      <h2>{{ anneeScol() || ts.t('moduleContext.sections') }}</h2>
     </div>
     <div class="page-header-actions dn-actions">
       <span class="sections-total-badge" role="status">{{ filteredSections().length }}</span>

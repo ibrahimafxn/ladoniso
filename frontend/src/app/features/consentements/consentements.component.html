@@ -1,11 +1,5 @@
 <div class="page-container np-page consentements-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Consentements</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar caption="Consentements" (back)="goBack()"></header>
 
   <div class="np-large-title premium-page-header" data-page-icon="✅">
     <h1>{{ ts.t('nav.consentements') }}</h1>

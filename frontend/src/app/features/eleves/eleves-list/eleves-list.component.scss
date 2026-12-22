@@ -108,37 +108,6 @@
   }
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 0.75rem;
-  label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--el-slate-600);
-  }
-  input,
-  select {
-    padding: 0.5rem 0.8rem;
-    border: 1.5px solid var(--el-slate-200);
-    border-radius: 8px;
-    font-size: 0.85rem;
-    background: var(--el-slate-50);
-    color: var(--el-slate-900);
-    &:focus {
-      outline: none;
-      border-color: var(--el-teal);
-    }
-  }
-}
-
-.form-actions {
-  display: flex;
-  gap: 0.6rem;
-  margin-top: 0.5rem;
-}
-
 .loading {
   color: var(--el-slate-400);
   font-size: 0.88rem;

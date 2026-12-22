@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
@@ -60,7 +61,7 @@ const HUMEUR_ICON: Record<string, string> = {
 @Component({
   selector: 'app-parent-timeline',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ModuleBarComponent, CommonModule],
   templateUrl: './parent-timeline.component.html',
   styleUrls: ['./parent-timeline.component.scss'],
 })

@@ -282,7 +282,9 @@ $hover: var(--dark-warning-bg, #f0e9d6) !default;
 }
 
 .table-wrap {
-  overflow-x: auto;
+  max-height: 60dvh;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .table-import,
@@ -295,12 +297,15 @@ $hover: var(--dark-warning-bg, #f0e9d6) !default;
   td {
     padding: 0.45rem 0.6rem;
     border-bottom: 1px solid var(--dark-warning-border, #e3dcc6);
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
   }
   th {
-    background: var(--dark-warning-bg, #f0e9d6);
-    color: var(--dark-text, #5d4037);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface-alt);
+    color: var(--color-text);
     font-weight: 700;
     font-size: 0.74rem;
     text-transform: uppercase;

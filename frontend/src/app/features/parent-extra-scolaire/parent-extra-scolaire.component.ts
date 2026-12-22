@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { CommonModule, Location } from '@angular/common';
@@ -34,7 +35,7 @@ const CATEGORY_META: Record<
 @Component({
   selector: 'app-parent-extra-scolaire',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './parent-extra-scolaire.component.html',
   styleUrl: './parent-extra-scolaire.component.scss',
 })

@@ -1,17 +1,9 @@
 <div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('animations.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
+  <header dnModuleBar [caption]="ts.t('animations.title')" (back)="goBack()"></header>
 
   <div class="np-large-title premium-page-header page-header no-print" data-page-icon="🎬">
     <div>
-      <h1>{{ ts.t('animations.title') }}</h1>
+      <h1>{{ ts.t('moduleContext.animations') }}</h1>
       <p style="color: var(--color-text-light); margin-top: 0.25rem; font-size: 0.9rem">
         {{ ts.t('animations.subtitle') }}
       </p>

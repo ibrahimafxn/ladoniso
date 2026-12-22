@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -36,7 +37,7 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
 @Component({
   selector: 'app-referentiel',
   standalone: true,
-  imports: [CommonModule, PaginationComponent, ActionButtonDirective],
+  imports: [ModuleBarComponent, CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './referentiel.component.html',
   styleUrls: ['./referentiel.component.scss'],
 })

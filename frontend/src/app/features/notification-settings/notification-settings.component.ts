@@ -1,3 +1,4 @@
+import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { finalize, Subscription } from 'rxjs';
@@ -53,7 +54,7 @@ const ITEMS: PreferenceItem[] = [
 @Component({
   selector: 'app-notification-settings',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ModuleBarComponent, CommonModule],
   templateUrl: './notification-settings.component.html',
   styleUrl: './notification-settings.component.scss',
 })

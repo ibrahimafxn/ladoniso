@@ -1,10 +1,15 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar class="np-appbar no-print"
-    [caption]="ts.t('emploiDuTemps.title')" (back)="goBack()"></header>
+  <header
+    dnModuleBar
+    class="np-appbar no-print"
+    [caption]="ts.t('emploiDuTemps.title')"
+    [primaryHeading]="true"
+    (back)="goBack()"
+  ></header>
 
   <div class="edt-content">
     <div class="page-header premium-page-header" data-page-icon="🗓️">
-      <h1>{{ ts.t('emploiDuTemps.title') }}</h1>
+      <h2 aria-live="polite">{{ weekLabel() }}</h2>
       @if (isEditor() && selectedSection()) {
         <button class="btn-primary" dnActionButton="new" (click)="openForm()">
           {{ ts.t('emploiDuTemps.creneauLabel') }}
@@ -306,44 +311,57 @@
               : ts.t('emploiDuTemps.nouveauCreneau')
           }}
         </h3>
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.jour') }}</label>
-            <select [value]="formJour()" (change)="formJour.set(+$any($event.target).value)">
+            <label for="emploi-du-temps-jour">{{ ts.t('emploiDuTemps.jour') }}</label>
+            <select
+              id="emploi-du-temps-jour"
+              [value]="formJour()"
+              (change)="formJour.set(+$any($event.target).value)"
+            >
               @for (jk of JOURS_KEYS; track jk; let i = $index) {
                 <option [value]="i">{{ ts.t('emploiDuTemps.' + jk) }}</option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.heureDebut') }}</label>
+            <label for="emploi-du-temps-heureDebut">{{ ts.t('emploiDuTemps.heureDebut') }}</label>
             <input
+              id="emploi-du-temps-heureDebut"
               type="time"
               [value]="formDebut()"
               (change)="formDebut.set($any($event.target).value)"
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.heureFin') }}</label>
+            <label for="emploi-du-temps-heureFin">{{ ts.t('emploiDuTemps.heureFin') }}</label>
             <input
+              id="emploi-du-temps-heureFin"
               type="time"
               [value]="formFin()"
               (change)="formFin.set($any($event.target).value)"
             />
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.matiere') }}</label>
-            <select [value]="formMatiere()" (change)="onMatiereChange($any($event.target).value)">
+            <label for="emploi-du-temps-matiere">{{ ts.t('emploiDuTemps.matiere') }}</label>
+            <select
+              id="emploi-du-temps-matiere"
+              [value]="formMatiere()"
+              (change)="onMatiereChange($any($event.target).value)"
+            >
               @for (m of MATIERES; track m) {
                 <option [value]="m">{{ m }}</option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.enseignantOpt') }}</label>
+            <label for="emploi-du-temps-enseignantOpt">{{
+              ts.t('emploiDuTemps.enseignantOpt')
+            }}</label>
             <select
+              id="emploi-du-temps-enseignantOpt"
               [value]="formEnseignantId()"
               (change)="formEnseignantId.set($any($event.target).value)"
             >
@@ -354,8 +372,9 @@
             </select>
           </div>
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.salleOpt') }}</label>
+            <label for="emploi-du-temps-salleOpt">{{ ts.t('emploiDuTemps.salleOpt') }}</label>
             <input
+              id="emploi-du-temps-salleOpt"
               type="text"
               [value]="formSalle()"
               (input)="formSalle.set($any($event.target).value)"
@@ -363,17 +382,20 @@
             />
           </div>
           <div class="form-group">
-            <label>{{ ts.t('emploiDuTemps.couleur') }}</label>
+            <label for="emploi-du-temps-couleur">{{ ts.t('emploiDuTemps.couleur') }}</label>
             <input
+              id="emploi-du-temps-couleur"
               type="color"
               [value]="formCouleur()"
               (input)="formCouleur.set($any($event.target).value)"
-              style="height: 2.2rem; padding: 2px"
             />
           </div>
-          <div class="form-group" style="flex: 2">
-            <label>{{ ts.t('emploiDuTemps.descriptionOpt') }}</label>
+          <div class="form-group form-group--wide">
+            <label for="emploi-du-temps-descriptionOpt">{{
+              ts.t('emploiDuTemps.descriptionOpt')
+            }}</label>
             <input
+              id="emploi-du-temps-descriptionOpt"
               type="text"
               [value]="formDesc()"
               (input)="formDesc.set($any($event.target).value)"
@@ -381,10 +403,11 @@
             />
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group" style="flex: 1">
-            <label>{{ ts.t('emploiDuTemps.portee') }}</label>
+        <div class="form-row dn-fields">
+          <div class="form-group">
+            <label for="emploi-du-temps-portee">{{ ts.t('emploiDuTemps.portee') }}</label>
             <select
+              id="emploi-du-temps-portee"
               [value]="formExceptionnel() ? 'exception' : 'recurrent'"
               (change)="formExceptionnel.set($any($event.target).value === 'exception')"
             >
