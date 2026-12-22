@@ -8,7 +8,7 @@ import { mealLabel, mealMenu } from '../../shared/utils/parent-meal';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -35,7 +35,6 @@ export class ParentCantineHistoryComponent implements OnInit {
   private readonly childReads = createRequestScope();
   readonly ts = inject(TranslationService);
   readonly visibleCount = signal(15);
-  private readonly location = inject(Location);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly startDate = schoolYearBounds(currentSchoolYear()).dateDebut;
@@ -76,10 +75,6 @@ export class ParentCantineHistoryComponent implements OnInit {
     }
     return counts;
   });
-
-  goBack(): void {
-    this.location.back();
-  }
 
   private readonly destroy = inject(DestroyRef);
   ngOnInit(): void {

@@ -1,7 +1,7 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, of, Subscription, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -55,17 +55,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private chatSocket = inject(ChatSocketService);
   private route = inject(ActivatedRoute);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
   private preferences = inject(PreferencesService);
   /** Mise en page Aurore (topbar/nav déjà affichés par la coque, cf. app.ts) */
   readonly auroreActive = computed(
     () => this.preferences.preferences().palette === 'aurore' && this.auth.hasRole('PARENT'),
   );
-
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
 
   private socketSubs: Subscription[] = [];
 

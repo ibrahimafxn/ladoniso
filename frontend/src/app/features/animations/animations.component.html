@@ -1,5 +1,5 @@
-<div class="page-container np-page">
-  <header dnModuleBar [caption]="ts.t('animations.title')" (back)="goBack()"></header>
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar [caption]="ts.t('animations.title')"></header>
 
   <div class="np-large-title premium-page-header page-header no-print" data-page-icon="🎬">
     <div>
@@ -31,19 +31,19 @@
       <div class="form-card anim-form" style="margin-bottom: 1.5rem">
         <h3>🎬 {{ ts.t('animations.nouvelleAnimation') }}</h3>
 
-        <div class="form-row">
-          <div class="form-group" style="flex: 2">
-            <label>{{ ts.t('animations.titreLabel') }} *</label>
-            <input
+        <div class="form-row dn-fields">
+          <div class="form-group">
+            <label for="animations-titre">{{ ts.t('animations.titreLabel') }} *</label>
+            <input id="animations-titre"
               type="text"
               [value]="formTitre()"
               (input)="formTitre.set($any($event.target).value)"
               [placeholder]="ts.t('animations.titrePlaceholder')"
             />
           </div>
-          <div class="form-group" style="flex: 3">
-            <label>{{ ts.t('animations.descriptionLabel') }}</label>
-            <input
+          <div class="form-group form-group--wide">
+            <label for="animations-description">{{ ts.t('animations.descriptionLabel') }}</label>
+            <input id="animations-description"
               type="text"
               [value]="formDesc()"
               (input)="formDesc.set($any($event.target).value)"
@@ -52,10 +52,10 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('animations.classeOptionnelle') }}</label>
-            <select
+            <label for="animations-classe">{{ ts.t('animations.classeOptionnelle') }}</label>
+            <select id="animations-classe"
               [value]="formSection()"
               (change)="formSection.set($any($event.target).value); formEleve.set('')"
             >
@@ -66,8 +66,8 @@
             </select>
           </div>
           <div class="form-group">
-            <label>{{ ts.t('animations.eleveOptionnel') }}</label>
-            <select
+            <label for="animations-eleve">{{ ts.t('animations.eleveOptionnel') }}</label>
+            <select id="animations-eleve"
               [value]="formEleve()"
               (change)="formEleve.set($any($event.target).value); formSection.set('')"
               [disabled]="!!formSection()"

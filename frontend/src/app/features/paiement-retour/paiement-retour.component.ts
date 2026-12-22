@@ -38,7 +38,7 @@ const LABELS: Record<EtatRetour, { titre: string; icone: string; couleur: string
   standalone: true,
   imports: [ModuleBarComponent, CommonModule, RouterLink],
   template: `
-    <div class="retour">
+    <div data-module-page class="retour">
       <header dnModuleBar caption="Paiement" [backLink]="retourPaiementsLink()"></header>
 
       <div class="card" [style.border-color]="couleur()">

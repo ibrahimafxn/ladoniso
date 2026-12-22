@@ -3,7 +3,7 @@ import { messageErreurApi } from '../../core/http/message-erreur';
 import { switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   FraisApiService,
@@ -43,17 +43,11 @@ export class FraisComponent implements OnInit {
   private confirm = inject(ConfirmService);
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
   private dashboardRequestId = 0;
   private fraisRequestId = 0;
   private impayesRequestId = 0;
   private elevesRequestId = 0;
   private paiementsRequestId = 0;
-
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ANNEES = schoolYearOptionsForContext(this.auth.currentUser());
   readonly TYPES: TypeFrais[] = [

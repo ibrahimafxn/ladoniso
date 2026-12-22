@@ -355,7 +355,18 @@ describe('ElevesService', () => {
       expect(patchRecu).toEqual({ prenom: 'Nouveau' });
     });
 
-    it('conserve ecoleId/sectionId/actif dans le patch pour un DIRECTEUR', async () => {
+    it('empêche de contourner la trace via le formulaire général', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({ ...mockEleve, sectionId: new Types.ObjectId() }),
+      });
+      await expect(service.update(mockEleveId, { sectionId: new Types.ObjectId().toString() },
+        mockEcoleId, { userId: mockUserId, roles: [Role.DIRECTEUR] }))
+        .rejects.toThrow('transfert de classe');
+    });
+
+    it('conserve le statut actif dans le patch pour un DIRECTEUR', async () => {
       mockEleveModel.findById.mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),

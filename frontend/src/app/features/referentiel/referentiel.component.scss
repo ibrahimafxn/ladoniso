@@ -255,16 +255,6 @@
   }
 }
 
-.form-row {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  .form-group {
-    flex: 1;
-    min-width: 160px;
-  }
-}
-
 .form-group {
   display: flex;
   flex-direction: column;
@@ -299,12 +289,6 @@
     flex: 1;
     min-width: 0;
   }
-}
-
-.form-actions {
-  display: flex;
-  gap: 0.6rem;
-  margin-top: 0.5rem;
 }
 
 // ── Boutons ───────────────────────────────────────────────────────────────────
@@ -398,22 +382,10 @@
     padding: 1rem;
   }
 
-  .form-row {
-    flex-direction: column;
-  }
-
   .form-group {
     min-width: 0;
   }
 
-  .form-actions {
-    flex-direction: column;
-  }
-
-  .form-actions .btn-primary,
-  .form-actions .btn-secondary {
-    width: 100%;
-  }
 
   .ref-item {
     flex-wrap: wrap;

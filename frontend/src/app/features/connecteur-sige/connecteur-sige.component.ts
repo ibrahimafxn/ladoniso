@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import {
@@ -31,11 +31,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 })
 export class ConnecteurSigeComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(ConnecteurSigeApiService);
   private logsApi = inject(LogsApiService);
   private tokens = inject(TokenStorageService);

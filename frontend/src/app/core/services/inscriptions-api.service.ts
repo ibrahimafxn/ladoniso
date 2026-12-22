@@ -12,6 +12,18 @@ export interface InscrireDto {
 export interface ChangerSectionDto {
   eleveId: string;
   nouvelleSectionId: string;
+  sourceId: string;
+  motif?: string;
+}
+
+export interface TransfertClasse {
+  _id: string;
+  date: string;
+  anneeScol: string;
+  source: string;
+  destination: string;
+  auteur: string;
+  motif?: string;
 }
 
 export interface InscriptionMutationResponse {
@@ -86,9 +98,15 @@ export class InscriptionsApiService {
     return this.http.post<InscriptionMutationResponse>(this.base, dto);
   }
 
+  historiqueTransferts(eleveId: string) {
+    return this.http.get<TransfertClasse[]>(`${this.base}/${eleveId}/transferts`);
+  }
+
   changerSection(dto: ChangerSectionDto) {
     return this.http.put<InscriptionMutationResponse>(`${this.base}/${dto.eleveId}/section`, {
       sectionId: dto.nouvelleSectionId,
+      sourceId: dto.sourceId,
+      motif: dto.motif,
     });
   }
 

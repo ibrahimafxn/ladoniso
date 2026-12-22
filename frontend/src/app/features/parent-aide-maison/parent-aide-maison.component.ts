@@ -1,7 +1,8 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-parent-aide-maison',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './parent-aide-maison.component.html',
   styleUrls: ['./parent-aide-maison.component.scss'],
 })
@@ -29,7 +30,6 @@ export class ParentAideMaisonComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly aideMaisonApi = inject(AideMaisonApiService);
-  private readonly location = inject(Location);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   private readonly cacheTtl = 24 * 60 * 60 * 1000;
@@ -59,10 +59,6 @@ export class ParentAideMaisonComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadChildren();
-  }
-
-  goBack(): void {
-    this.location.back();
   }
 
   onChildChange(childId: string): void {

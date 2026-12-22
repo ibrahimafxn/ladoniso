@@ -424,10 +424,23 @@ Sous `/api/v1/cantine/repas`, les dates suivent le format `AAAA-MM-JJ`. L’éco
 - Une écriture en cours empêche la clôture. Après un arrêt brutal, si le conflit persiste, l’exploitation doit vérifier les réservations dans `cantine_journees.writers` pour l’école et la date concernées. Avant toute suppression d’une réservation orpheline, arrêter les écritures sur toutes les instances et contrôler les dernières données sauvegardées.
 
 
+## Transfert de classe au sein d’une école
+
+Depuis la fiche élève, les rôles DIRECTEUR et ADMIN utilisent les deux routes suivantes. L’école est déduite du compte authentifié.
+
+| Méthode et route | Contrat |
+|---|---|
+| `PUT /api/v1/inscriptions/:eleveId/section` | Envoyer `sourceId` (classe affichée), `sectionId` (destination) et éventuellement `motif` (250 caractères maximum). La réponse contient `sectionId` et `message`. |
+| `GET /api/v1/inscriptions/:eleveId/transferts` | Historique du plus récent au plus ancien avec date, année, auteur, noms des deux classes au moment du transfert et motif éventuel. |
+
+Le transfert concerne un élève actif et deux classes distinctes de la même école et de l’année active. La destination doit être active et disposer d’une place. Une affectation devenue obsolète entraîne un conflit HTTP 409. Recharger alors la fiche avant de confirmer à nouveau.
+
+La transaction MongoDB met à jour la fiche, les dossiers inscrits et les réinscriptions validées de l’année, puis crée la trace. Utiliser un replica set ou un cluster compatible avec les transactions. Les pointages, évaluations, paiements et années antérieures restent dans leur contexte historique. Aucun recalcul de tarif ni changement de niveau demandé à l’inscription n’est effectué.
+
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-19._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-22._
 
 **Synthèse** : 142 endpoints répartis sur 29 controllers.
 

@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -162,11 +162,7 @@ const SECTIONS = [
 })
 export class PilotageNationalComponent implements OnInit, OnDestroy {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(PilotageNationalApiService);
   readonly auth = inject(AuthService);
 

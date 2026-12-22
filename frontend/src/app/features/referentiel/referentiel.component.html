@@ -1,5 +1,5 @@
-<div class="page-container np-page">
-  <header dnModuleBar [caption]="ts.t('referentiel.title')" (back)="goBack()"></header>
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar [caption]="ts.t('referentiel.title')"></header>
 
   <header class="np-large-title premium-page-header no-print" data-page-icon="📚">
     <h1>{{ ts.t('moduleContext.referentiel') }}</h1>
@@ -228,12 +228,10 @@
     @if (canEdit()) {
       <div class="ref-add-form">
         <h2>{{ ts.t('referentiel.ajouterCompetence') }}</h2>
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label
-              >{{ ts.t('referentiel.classeLabel') }} <span class="required-star">*</span></label
-            >
-            <select [value]="newClasseId()" (change)="onClasseChange($any($event.target).value)">
+            <label for="referentiel-classe">{{ ts.t('referentiel.classeLabel') }} <span class="required-star">*</span></label>
+            <select id="referentiel-classe" [value]="newClasseId()" (change)="onClasseChange($any($event.target).value)">
               <option value="">{{ ts.t('referentiel.choisirClasse') }}</option>
               @for (c of classesOptions(); track c._id) {
                 <option [value]="c._id">{{ c.nom }} ({{ c.niveau }})</option>
@@ -241,8 +239,8 @@
             </select>
           </div>
           <div class="form-group">
-            <label>{{ ts.t('referentiel.niveauLabel') }}</label>
-            <select [value]="newNiveau()" disabled>
+            <label for="referentiel-niveau">{{ ts.t('referentiel.niveauLabel') }}</label>
+            <select id="referentiel-niveau" [value]="newNiveau()" disabled>
               @if (!newNiveau()) {
                 <option value="">—</option>
               }
@@ -251,9 +249,9 @@
               }
             </select>
           </div>
-          <div class="form-group" style="flex: 0 0 80px">
-            <label>{{ ts.t('referentiel.ordreLabel') }}</label>
-            <input
+          <div class="form-group form-group--compact">
+            <label for="referentiel-ordre">{{ ts.t('referentiel.ordreLabel') }}</label>
+            <input id="referentiel-ordre"
               type="number"
               [value]="newOrdre()"
               (input)="newOrdre.set(+$any($event.target).value)"

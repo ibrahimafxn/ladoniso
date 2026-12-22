@@ -3,7 +3,7 @@ import { createRequestScope } from '../../shared/utils/request-scope';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Observable, forkJoin, map, catchError, of, shareReplay } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -74,11 +74,6 @@ export class ParentTimelineComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private vqApi = inject(VieQuotidienneApiService);
   private postsApi = inject(PostsDuJourApiService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   private readonly activeYear = inject(AnneeScolaireActiveService);

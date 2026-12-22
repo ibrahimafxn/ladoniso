@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   PaiementsMobileApiService,
@@ -22,7 +22,6 @@ export class PaiementMobileSettingsComponent implements OnInit {
   private api = inject(PaiementsMobileApiService);
   private toast = inject(ToastService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
   settings = signal<PaiementMobileSettings | null>(null);
   loading = signal(true);
@@ -46,10 +45,6 @@ export class PaiementMobileSettingsComponent implements OnInit {
   paydunyaProductionToken = '';
 
   tauxCommission = 1.5;
-
-  goBack(): void {
-    this.location.back();
-  }
 
   ngOnInit() {
     this.load();

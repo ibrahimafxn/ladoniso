@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { DatePipe, Location } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -54,12 +55,11 @@ function nouvelleLecon() {
 @Component({
   standalone: true,
   selector: 'app-cahier',
-  imports: [FormsModule, DatePipe, RouterLink, ModuleBarComponent],
+  imports: [FormsModule, DatePipe, RouterLink, ModuleBarComponent, ModuleBannerComponent],
   templateUrl: './cahier.component.html',
   styleUrl: './cahier.component.scss',
 })
 export class CahierComponent implements OnInit {
-  readonly location = inject(Location);
   private auth = inject(AuthService);
   private selection = injectParentChildSelection();
   private http = inject(HttpClient);

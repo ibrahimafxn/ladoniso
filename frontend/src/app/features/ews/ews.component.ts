@@ -1,6 +1,7 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import {
@@ -25,17 +26,13 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-ews',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './ews.component.html',
   styleUrls: ['./ews.component.scss'],
 })
 export class EwsComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(EwsApiService);
 
   anneeScol = signal(currentSchoolYear());

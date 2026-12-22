@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
 import { MealDayComponent } from '../../shared/meal-day/meal-day.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { FormsModule } from '@angular/forms';
 import { CantineRepasApiService, EtatRepas } from '../../core/services/cantine-repas-api.service';
@@ -78,12 +78,7 @@ function emptyRow(): RowState {
 })
 export class SuiviJournalierComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);

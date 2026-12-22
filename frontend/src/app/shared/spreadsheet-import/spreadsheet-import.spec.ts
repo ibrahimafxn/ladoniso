@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -27,7 +26,6 @@ describe('Import Excel', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: Location, useValue: {} },
         { provide: Router, useValue: {} },
         { provide: TokenStorageService, useValue: {} },
         { provide: TranslationService, useValue: { t: (key: string) => key } },

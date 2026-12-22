@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onVisibleRefresh } from '../../shared/utils/visible-refresh';
 import { MealDayComponent } from '../../shared/meal-day/meal-day.component';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserJourneyService } from '../../core/services/user-journey.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
@@ -34,7 +34,6 @@ export class CantineRepasComponent implements OnInit {
   readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private journey = inject(UserJourneyService);
-  private location = inject(Location);
   private sectionsApi = inject(SectionsApiService);
   private repasApi = inject(CantineRepasApiService);
   private confirmSvc = inject(ConfirmService);
@@ -445,11 +444,6 @@ export class CantineRepasComponent implements OnInit {
       [t('cantine.notes')]: r.notes ?? '',
     }));
     exportCsv(`repas_cantine_${this.hDateDebut()}_${this.hDateFin()}.csv`, rows);
-  }
-
-  /** Retour navigation (appbar mobile-first) — même pattern que CantineComponent. */
-  goBack(): void {
-    this.location.back();
   }
 
   /**

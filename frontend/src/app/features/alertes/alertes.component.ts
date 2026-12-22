@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import {
@@ -39,11 +39,6 @@ type FiltreStatut = 'tous' | 'active' | StatutTraitement;
 })
 export class AlertesComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   private locale(): string {
     return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];

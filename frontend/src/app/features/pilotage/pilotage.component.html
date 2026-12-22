@@ -3,17 +3,14 @@
     dnModuleBar
     [caption]="ts.t('menu.pilotageAnalyses')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
 
-  <header class="premium-page-header module-banner" data-page-icon="📊">
-    <div class="module-banner__copy">
-      <p class="eyebrow">{{ ts.t('pilotage.pilotageDeLEtablissement') }}</p>
-      <h2>{{ ts.t('pilotage.tableauDeBordDe') }}</h2>
-      <p class="sous-titre">{{ ts.t('pilotage.synthesePourLaDirection') }}</p>
-      <div class="hero-pillrow">
-        <span class="hero-pill">{{ ts.t('pilotage.roleDirecteurAdmin') }}</span>
-      </div>
+  <header dnModuleBanner="📊">
+    <p class="eyebrow">{{ ts.t('pilotage.pilotageDeLEtablissement') }}</p>
+    <h2>{{ ts.t('pilotage.tableauDeBordDe') }}</h2>
+    <p class="sous-titre">{{ ts.t('pilotage.synthesePourLaDirection') }}</p>
+    <div class="hero-pillrow">
+      <span class="hero-pill">{{ ts.t('pilotage.roleDirecteurAdmin') }}</span>
     </div>
 
     <div class="module-banner__actions">
@@ -222,7 +219,7 @@
         <div class="card-header">
           <div>
             <p class="card-label">{{ ts.t('pilotage.effectifs') }}</p>
-            <h2>{{ statmen.effectifs.totalEleves }} {{ ts.t('pilotage.eleves') }}</h2>
+            <h2 id="pilotage-effectifs">{{ statmen.effectifs.totalEleves }} {{ ts.t('pilotage.eleves') }}</h2>
           </div>
           <span class="sub-chip">{{ statmen.fiche.anneeScol }}</span>
         </div>
@@ -246,7 +243,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pilotage-effectifs">
           <table class="pilotage-table">
             <thead>
               <tr>
@@ -282,7 +279,7 @@
         <div class="card-header">
           <div>
             <p class="card-label">{{ ts.t('pilotage.personnelEnseignant') }}</p>
-            <h2>{{ statmen.personnel.totalEnseignants }} enseignants</h2>
+            <h2 id="pilotage-enseignants">{{ statmen.personnel.totalEnseignants }} enseignants</h2>
           </div>
           <span class="sub-chip"
             >{{ statmen.personnel.avecProfil }} {{ ts.t('pilotage.profiles') }}</span
@@ -304,7 +301,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pilotage-enseignants">
           <table class="pilotage-table">
             <thead>
               <tr>
@@ -340,7 +337,7 @@
         <div class="card-header">
           <div>
             <p class="card-label">{{ ts.t('pilotage.locauxDeclares') }}</p>
-            <h2>{{ statmen.locaux.totalLocaux }} local(aux)</h2>
+            <h2 id="pilotage-locaux">{{ statmen.locaux.totalLocaux }} local(aux)</h2>
           </div>
           <span class="sub-chip">{{ statmen.locaux.sallesClasse }} salles de classe</span>
         </div>
@@ -360,7 +357,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pilotage-locaux">
           <table class="pilotage-table">
             <thead>
               <tr>

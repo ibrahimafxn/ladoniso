@@ -1,3 +1,4 @@
+import { TransfertClasseDto } from './dto/transfert-classe.dto';
 import { GoneException } from '@nestjs/common';
 import {
   Controller,
@@ -47,9 +48,24 @@ export class InscriptionsController {
   changerSection(
     @CurrentEcole() ecoleId: string,
     @Param('eleveId') eleveId: string,
-    @Body('sectionId') sectionId: string,
+    @Body() dto: TransfertClasseDto,
+    @Request() req: AuthRequest,
   ) {
-    return this.inscriptionsService.changerSection(ecoleId, eleveId, sectionId);
+    return this.inscriptionsService.changerSection(
+      ecoleId,
+      eleveId,
+      dto,
+      req.user,
+    );
+  }
+
+  @Get(':eleveId/transferts')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  historiqueTransferts(
+    @CurrentEcole() ecoleId: string,
+    @Param('eleveId') eleveId: string,
+  ) {
+    return this.inscriptionsService.historiqueTransferts(ecoleId, eleveId);
   }
 
   /**

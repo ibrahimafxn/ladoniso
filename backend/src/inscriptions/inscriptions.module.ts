@@ -1,3 +1,7 @@
+import {
+  TransfertClasse,
+  TransfertClasseSchema,
+} from './transfert-classe.schema';
 import { FinancesDossierService } from './finances-dossier.service';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -58,6 +62,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     CompletudeModule,
     FraisModule,
     MongooseModule.forFeature([
+      { name: TransfertClasse.name, schema: TransfertClasseSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: User.name, schema: UserSchema },
       { name: Section.name, schema: SectionSchema },

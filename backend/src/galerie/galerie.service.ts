@@ -838,22 +838,8 @@ export class GalerieService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
-    // ENSEIGNANT/ATSEM : ne peut supprimer qu'une photo de ses sections
-    // ou une photo qu'il a lui-même téléversée.
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = photo.sectionId?.toString();
-      const ownUpload = photo.uploadedBy === user.userId;
-      if (!ownUpload && (!sid || !sectionIds.includes(sid))) {
-        throw new ForbiddenException(
-          'Accès refusé : photo hors de votre périmètre',
-        );
-      }
-    }
+    const scope = this.deletionScope(user);
+    this.assertOwnership(scope, photo);
 
     try {
       await this.uploadService.deletePhoto(photo.minioPath);
@@ -863,7 +849,11 @@ export class GalerieService {
     } catch {
       /* MinIO peut être indisponible */
     }
-    await this.model.deleteOne({ _id: new Types.ObjectId(id) });
+    await this.model.deleteOne({
+      _id: new Types.ObjectId(id),
+      ecoleId: new Types.ObjectId(ecoleId),
+      ...scope,
+    });
     await this.favoriModel.deleteMany({ photoId: new Types.ObjectId(id) });
     return { deleted: true };
   }
@@ -873,12 +863,7 @@ export class GalerieService {
     ecoleId: string,
     user: { userId: string; roles: string[] },
   ) {
-    if (!this.canDeleteAlbum(user.roles)) {
-      throw new ForbiddenException(
-        'Accès refusé : suppression album réservée aux éditeurs',
-      );
-    }
-
+    const scope = this.deletionScope(user);
     const filter = {
       ecoleId: new Types.ObjectId(ecoleId),
       album,
@@ -886,23 +871,10 @@ export class GalerieService {
     const photos = await this.model.find(filter).lean().exec();
     if (photos.length === 0) throw new NotFoundException('Album introuvable');
 
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const forbidden = photos.some((photo) => {
-        const sid = photo.sectionId?.toString();
-        const ownUpload = photo.uploadedBy === user.userId;
-        return !ownUpload && (!sid || !sectionIds.includes(sid));
-      });
-      if (forbidden) {
-        throw new ForbiddenException(
-          'Accès refusé : album hors de votre périmètre',
-        );
-      }
-    }
+    // Vérifier tout l’album avant de toucher aux fichiers, même les médias
+    // d’une autre classe qui ne sont pas visibles dans la galerie de l’auteur.
+    for (const photo of photos) this.assertOwnership(scope, photo);
+    const ids = photos.map((photo) => photo._id);
 
     await Promise.all(
       photos.map(async (photo) => {
@@ -916,18 +888,28 @@ export class GalerieService {
         }
       }),
     );
-    await this.model.deleteMany(filter);
-    await this.favoriModel.deleteMany({
-      photoId: { $in: photos.map((p) => p._id) },
-    });
+    // Une publication ajoutée pendant le nettoyage ne fait pas partie du lot vérifié.
+    await this.model.deleteMany({ ...filter, ...scope, _id: { $in: ids } });
+    await this.favoriModel.deleteMany({ photoId: { $in: ids } });
     return { deleted: true, count: photos.length };
   }
 
-  private canDeleteAlbum(roles: string[] = []): boolean {
-    return (
-      roles.includes('DIRECTEUR') ||
-      roles.includes('ADMIN') ||
-      roles.includes('ENSEIGNANT')
-    );
+  private deletionScope(user: RequestUser): { uploadedBy?: string } {
+    if (user.roles.includes('DIRECTEUR') || user.roles.includes('ADMIN'))
+      return {};
+    if (user.roles.includes('ENSEIGNANT') && user.userId)
+      return { uploadedBy: user.userId };
+    throw new ForbiddenException('Suppression non autorisée.');
+  }
+
+  private assertOwnership(
+    scope: { uploadedBy?: string },
+    media: Pick<GaleriePhoto, 'uploadedBy'>,
+  ) {
+    if (scope.uploadedBy && media.uploadedBy !== scope.uploadedBy) {
+      throw new ForbiddenException(
+        'Vous pouvez uniquement supprimer les médias que vous avez ajoutés.',
+      );
+    }
   }
 }

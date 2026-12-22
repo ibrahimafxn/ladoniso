@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -42,11 +42,7 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
   styleUrls: ['./config-ecole.component.scss'],
 })
 export class ConfigEcoleComponent implements OnInit {
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(ReferentielCiApiService);
   private confirmSvc = inject(ConfirmService);
   private schoolsApi = inject(SchoolsApiService);

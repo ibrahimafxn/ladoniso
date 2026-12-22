@@ -23,22 +23,6 @@
   padding-bottom: 3rem;
 }
 
-.pt-header {
-  background: linear-gradient(135deg, #134e4a 0%, #0d9488 60%, #0891b2 100%);
-  padding: 1.5rem;
-  color: #fff;
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 80% 20%, rgba(94, 234, 212, 0.2) 0%, transparent 50%);
-    pointer-events: none;
-  }
-}
-
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -390,21 +374,6 @@
   }
 }
 
-.pt-header-main {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.pt-title {
-  margin: 0 0 0.25rem;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
 .pt-date {
   margin: 0;
   font-size: 0.9rem;
@@ -412,6 +381,7 @@
 }
 
 .pt-clock {
+  text-align: center;
   padding: 0.3rem 0.75rem;
   border: 1px solid rgb(255 255 255 / 55%);
   border-radius: 0.875rem;
@@ -716,7 +686,6 @@
   position: relative;
   display: grid;
   gap: 0.625rem;
-  margin-top: 1rem;
 }
 
 .pt-mode-tab {
@@ -916,20 +885,6 @@
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 
-  .pt-header {
-    padding: 1rem;
-  }
-
-  .pt-header-main {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.65rem;
-  }
-
-  .pt-title {
-    font-size: 1.3rem;
-  }
-
   .pt-clock {
     font-size: 1.5rem;
   }
@@ -1047,14 +1002,6 @@
 @media (max-width: 360px) {
   .pt-page {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-  }
-
-  .pt-header {
-    padding: 0.9rem;
-  }
-
-  .pt-title {
-    font-size: 1.18rem;
   }
 
   .pt-clock {

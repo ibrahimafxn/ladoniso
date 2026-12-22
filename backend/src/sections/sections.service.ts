@@ -398,7 +398,7 @@ export class SectionsService {
 
       const maj = await this.eleveModel
         .updateOne(
-          { _id: new Types.ObjectId(eleveId), ecoleId: schoolId },
+          { _id: new Types.ObjectId(eleveId), ecoleId: schoolId, sectionId: null },
           { $set: { sectionId: new Types.ObjectId(sectionId), actif: true } },
         )
         .exec();
@@ -406,7 +406,7 @@ export class SectionsService {
       if (maj.matchedCount === 0) {
         refuses.push({
           eleveId,
-          motif: 'Élève introuvable dans cet établissement.',
+          motif: 'Élève introuvable ou déjà affecté. Vérifiez sa fiche.',
         });
         continue;
       }

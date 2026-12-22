@@ -3,7 +3,7 @@ import { ClassPickerComponent } from '../../shared/class-picker/class-picker.com
 import { createClassRoster } from '../../core/services/class-roster';
 import { PeriodPickerComponent, termLabel } from '../../shared/period-picker/period-picker.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DecimalPipe, Location } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription, finalize, forkJoin, type Observable } from 'rxjs';
@@ -45,12 +45,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 })
 export class EvaluationsComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(EvaluationsApiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);

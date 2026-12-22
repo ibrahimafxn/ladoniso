@@ -3,18 +3,15 @@
     dnModuleBar
     [caption]="ts.t('menu.alerteDecrochage')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
 
-  <header class="premium-page-header module-banner" data-page-icon="⚠️">
-    <div class="module-banner__copy">
-      <span class="eyebrow">{{ ts.t('ews.eyebrow') }}</span>
-      <h2>{{ ts.t('ews.titre') }}</h2>
-      <p class="sous-titre">
-        {{ ts.t('ews.sousTitre1') }} <strong>{{ ts.t('ews.explicable') }}</strong
-        >{{ ts.t('ews.sousTitre2') }}
-      </p>
-    </div>
+  <header dnModuleBanner="⚠️">
+    <span class="eyebrow">{{ ts.t('ews.eyebrow') }}</span>
+    <h2>{{ ts.t('ews.titre') }}</h2>
+    <p class="sous-titre">
+      {{ ts.t('ews.sousTitre1') }} <strong>{{ ts.t('ews.explicable') }}</strong
+      >{{ ts.t('ews.sousTitre2') }}
+    </p>
     <div class="module-banner__actions">
       <label>
         {{ ts.t('bulletin.anneeScolaireLabel') }}

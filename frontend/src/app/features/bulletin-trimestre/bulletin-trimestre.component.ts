@@ -3,7 +3,7 @@ import { ClassPickerComponent } from '../../shared/class-picker/class-picker.com
 import { createClassRoster } from '../../core/services/class-roster';
 import { PeriodPickerComponent, termLabel } from '../../shared/period-picker/period-picker.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DecimalPipe, Location } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription, catchError, finalize, forkJoin, of } from 'rxjs';
 import {
@@ -38,11 +38,6 @@ export class BulletinTrimestreComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   readonly auth = inject(AuthService);
   private anneeActive = inject(AnneeScolaireActiveService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

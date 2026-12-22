@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -41,11 +41,6 @@ export class ConsentsComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private consentsApi = inject(ConsentsApiService);
   private rgpdApi = inject(RgpdApiService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

@@ -231,12 +231,12 @@
         <div class="card-header">
           <div>
             <p class="card-label">{{ ts.t('supervision.portefeuille') }}</p>
-            <h2>{{ totalSchoolsFiltered() }} {{ ts.t('supervision.etablissements') }}</h2>
+            <h2 id="supervision-ecoles">{{ totalSchoolsFiltered() }} {{ ts.t('supervision.etablissements') }}</h2>
           </div>
           <span class="sub-chip">{{ totalZones() }} {{ ts.t('supervision.zones') }}</span>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-ecoles">
           <table class="supervision-table">
             <thead>
               <tr>
@@ -385,12 +385,12 @@
         <div class="card-header">
           <div>
             <p class="card-label">{{ ts.t('supervision.agregationDrena') }}</p>
-            <h2>{{ drenaRanking().length }} {{ ts.t('supervision.zonesAgregees') }}</h2>
+            <h2 id="supervision-zones">{{ drenaRanking().length }} {{ ts.t('supervision.zonesAgregees') }}</h2>
           </div>
           <span class="sub-chip">{{ ts.t('supervision.preLecture') }}</span>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-zones">
           <table class="supervision-table">
             <thead>
               <tr>
@@ -474,12 +474,12 @@
         <div class="card-header">
           <div>
             <p class="card-label">Conformité par école</p>
-            <h2>Droit à l'image et PAI</h2>
+            <h2 id="supervision-consentements">Droit à l'image et PAI</h2>
           </div>
           <span class="sub-chip">{{ snpe.ecoles.length }} école(s)</span>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-consentements">
           <table class="supervision-table">
             <thead>
               <tr>
@@ -713,12 +713,12 @@
         <div class="card-header">
           <div>
             <p class="card-label">Journalisation & audit</p>
-            <h2>Preuves SNPE sur les 30 derniers jours</h2>
+            <h2 id="supervision-preuves">Preuves SNPE sur les 30 derniers jours</h2>
           </div>
           <span class="sub-chip">DISI / MENA</span>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-preuves">
           <table class="supervision-table">
             <thead>
               <tr>
@@ -828,12 +828,12 @@
         <div class="card-header">
           <div>
             <p class="card-label">{{ ts.t('supervision.pilotageAbonnements') }}</p>
-            <h2>{{ overview.ecoles.length }} établissement(s)</h2>
+            <h2 id="supervision-abonnements">{{ overview.ecoles.length }} établissement(s)</h2>
           </div>
           <span class="sub-chip">{{ ts.t('supervision.octroiManuel') }}</span>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-abonnements">
           <table class="supervision-table">
             <thead>
               <tr>

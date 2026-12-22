@@ -1,3 +1,4 @@
+import { GalerieApiService } from '../services/galerie-api.service';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -55,6 +56,31 @@ describe('jwtInterceptor', () => {
   afterEach(() => {
     httpMock.verify();
     tokenStorage.clearTokens();
+  });
+
+  it.each([true, false])('galerie : envoie le fichier après renouvellement (anticipé = %s)', (expired) => {
+    const payload = JSON.parse(atob(MOCK_JWT.split('.')[1]));
+    const oldToken = expired
+      ? 'header.' + btoa(JSON.stringify({ ...payload, exp: 1 })) + '.sig'
+      : MOCK_JWT;
+    tokenStorage.setTokens(oldToken, 'ref');
+    const body = new FormData();
+    body.append('photo', new File(['image'], 'classe.jpg', { type: 'image/jpeg' }));
+    TestBed.inject(GalerieApiService).addPhoto(body).subscribe();
+    const isGallery = (r: { url: string }) => r.url.endsWith('/galerie');
+    if (expired) {
+      httpMock.expectNone(isGallery);
+    } else {
+      httpMock.expectOne(isGallery).flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+    }
+    httpMock.expectOne(r => r.url.endsWith('/auth/refresh')).flush({
+      access_token: MOCK_JWT, refresh_token: 'new-ref', expires_in: 3600,
+    });
+    const upload = httpMock.expectOne(isGallery);
+    expect(upload.request.headers.get('Authorization')).toBe('Bearer ' + MOCK_JWT);
+    expect(upload.request.body).toBe(body);
+    expect(upload.request.method).toBe('POST');
+    upload.flush({ _id: 'media' }, { status: 201, statusText: 'Created' });
   });
 
   it('ajoute le header Authorization sur les requêtes protégées', () => {

@@ -119,3 +119,4 @@ Voir le détail dans **[FICHIERS_MANQUANTS.md](FICHIERS_MANQUANTS.md)** (punch-l
 
 - [Roadmap supervision SaaS](05-roadmap/ROADMAP_SUPERVISION_SAAS.md) — provisionnement ivoirien, intégrité des KPI et automatisations.
 - [Roadmap des notifications](05-roadmap/ROADMAP_NOTIFICATIONS.md) — catégories, déclencheurs, canaux et recette mobile.
+- [Harmonisation UX/UI du thème standard](05-roadmap/ROADMAP_UX_UI.md) — lots de migration, composants partagés et recette mobile.

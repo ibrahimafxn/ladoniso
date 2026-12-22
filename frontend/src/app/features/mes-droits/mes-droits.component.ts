@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -22,12 +22,7 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class MesDroitsComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private rgpd = inject(RgpdApiService);

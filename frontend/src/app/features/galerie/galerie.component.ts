@@ -1,3 +1,5 @@
+import { messageErreurApi } from '../../core/http/message-erreur';
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import {
@@ -10,7 +12,7 @@ import {
   OnDestroy,
   HostListener,
 } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom, finalize } from 'rxjs';
 import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api.service';
@@ -113,7 +115,7 @@ const CYCLE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-galerie',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective, AppendToBodyDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective, AppendToBodyDirective],
   templateUrl: './galerie.component.html',
   styleUrls: ['./galerie.component.scss', './galerie.views.scss'],
 })
@@ -125,7 +127,6 @@ export class GalerieComponent implements OnInit, OnDestroy {
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
   private notifApi = inject(NotificationsApiService);
-  private location = inject(Location);
   private route = inject(ActivatedRoute);
 
   constructor() {
@@ -137,10 +138,6 @@ export class GalerieComponent implements OnInit, OnDestroy {
     });
   }
 
-  goBack(): void {
-    this.location.back();
-  }
-
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly isEditor = computed(
     () =>
@@ -148,7 +145,26 @@ export class GalerieComponent implements OnInit, OnDestroy {
       this.auth.hasRole('ADMIN') ||
       this.auth.hasRole('ENSEIGNANT'),
   );
-  readonly canDeleteAlbum = computed(() => this.isEditor());
+  canDeletePhoto(photo: GaleriePhoto): boolean {
+    const user = this.auth.currentUser();
+    if (!user?.userId || !user.ecoleId || user.ecoleId !== photo.ecoleId) return false;
+    return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') ||
+      (this.auth.hasRole('ENSEIGNANT') && photo.uploadedBy === user.userId);
+  }
+
+  private readonly deletableAlbums = computed(() => {
+    const permissions = new Map<string, boolean>();
+    for (const photo of this.photos()) {
+      if (permissions.get(photo.album) !== false) {
+        permissions.set(photo.album, this.canDeletePhoto(photo));
+      }
+    }
+    return permissions;
+  });
+
+  canDeleteAlbum(album: string | null): boolean {
+    return !!album && this.deletableAlbums().get(album) === true;
+  }
   readonly isParent = computed(() => this.auth.hasRole('PARENT'));
 
   photos = signal<GaleriePhoto[]>([]);
@@ -739,11 +755,13 @@ export class GalerieComponent implements OnInit, OnDestroy {
 
   async uploadPhotos(): Promise<void> {
     const files = this.selectedFiles();
-    if (!files.length || !this.formAlbum().trim()) return;
+    if (this.uploading() || !this.isEditor() || !files.length || !this.formAlbum().trim()) return;
+    this.error.set(null);
 
     this.uploading.set(true);
     this.uploadProgress.set({ done: 0, total: files.length });
     const added: GaleriePhoto[] = [];
+    const remaining: FileItem[] = [];
 
     const album = this.formAlbum().trim();
     const section = this.formSection();
@@ -765,17 +783,28 @@ export class GalerieComponent implements OnInit, OnDestroy {
       try {
         const photo = await firstValueFrom(this.galerieApi.addPhoto(fd));
         added.push(photo);
-      } catch {
-        this.error.set(`Erreur lors de l'upload de "${file.name}".`);
+        URL.revokeObjectURL(files[i].preview);
+      } catch (error) {
+        const status = (error as { status?: number })?.status;
+        if (status === 401 || (error instanceof Error && error.message === 'No refresh token')) {
+          this.error.set('Session non valide. Reconnectez-vous pour publier dans la galerie.');
+          remaining.push(...files.slice(i));
+          break;
+        }
+        remaining.push(files[i]);
+        this.error.set(messageErreurApi(error, `Échec de l’envoi de « ${file.name} ».`));
       }
       this.uploadProgress.set({ done: i + 1, total: files.length });
     }
 
     if (added.length) this.photos.update((list) => [...added.reverse(), ...list]);
-    this.showForm.set(false);
-    this.formAlbum.set('');
-    this.formSection.set('');
-    this.selectedFiles.set([]);
+    this.selectedFiles.set(remaining);
+    if (!remaining.length) {
+      this.showForm.set(false);
+      this.formAlbum.set('');
+      this.formSection.set('');
+      this.formEleve.set('');
+    }
     this.uploadProgress.set(null);
     this.uploading.set(false);
   }
@@ -783,31 +812,34 @@ export class GalerieComponent implements OnInit, OnDestroy {
   // ── Photo ────────────────────────────────────────────────────────────
 
   async deletePhoto(p: GaleriePhoto): Promise<void> {
+    if (!this.canDeletePhoto(p)) return;
+    const media = this.isVideo(p) ? 'vidéo' : 'photo';
     const ok = await this.confirmSvc.confirm({
-      title: 'Supprimer la photo',
-      message: `Supprimer cette photo de l'album "${p.album}" ?`,
+      title: `Supprimer la ${media}`,
+      message: `Supprimer cette ${media} de l'album "${p.album}" ?`,
       confirmLabel: 'Supprimer',
       type: 'danger',
     });
-    if (!ok) return;
+    if (!ok || !this.canDeletePhoto(p)) return;
     this.galerieApi.delete(p._id).subscribe({
       next: () => {
         this.photos.update((list) => list.filter((x) => x._id !== p._id));
         if (this.lightboxPhoto()?._id === p._id) this.lightboxIndex.set(-1);
       },
+      error: () => this.error.set('Impossible de supprimer ce média.'),
     });
   }
 
   async deleteAlbum(album: string): Promise<void> {
-    if (!this.canDeleteAlbum() || this.deletingAlbum()) return;
+    if (!this.canDeleteAlbum(album) || this.deletingAlbum()) return;
     const count = this.photos().filter((p) => p.album === album).length;
     const ok = await this.confirmSvc.confirm({
       title: "Supprimer l'album",
-      message: `Supprimer définitivement l'album "${album}" et ses ${count} photo(s) ?`,
+      message: `Supprimer définitivement l'album "${album}" et ses ${count} média(s) ?`,
       confirmLabel: 'Supprimer',
       type: 'danger',
     });
-    if (!ok) return;
+    if (!ok || !this.canDeleteAlbum(album) || this.deletingAlbum()) return;
 
     this.deletingAlbum.set(album);
     this.error.set(null);
@@ -822,7 +854,9 @@ export class GalerieComponent implements OnInit, OnDestroy {
           if (this.filterAlbum() === album) this.filterAlbum.set('');
           if (this.rewindAlbumFilter() === album) this.closeRewind();
         },
-        error: () => this.error.set("Impossible de supprimer l'album."),
+        error: (err) => this.error.set(err.status === 403
+          ? 'Cet album contient des médias que vous ne pouvez pas supprimer.'
+          : "Impossible de supprimer l'album."),
       });
   }
 

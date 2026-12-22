@@ -2,7 +2,7 @@ import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 
 import { finalize } from 'rxjs';
 import { FraisApiService, Frais } from '../../core/services/frais-api.service';
@@ -45,11 +45,7 @@ export class MesPaiementsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   private paiementsMobile = inject(PaiementsMobileApiService);
   private auth = inject(AuthService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private confirm = inject(ConfirmService);
 
   private locale(): string {

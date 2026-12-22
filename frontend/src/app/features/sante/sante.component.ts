@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { SanteApiService, SanteDto } from '../../core/services/sante-api.service';
@@ -43,12 +43,7 @@ export class SanteComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
   private route = inject(ActivatedRoute);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

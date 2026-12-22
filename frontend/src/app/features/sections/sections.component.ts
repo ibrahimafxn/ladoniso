@@ -2,7 +2,7 @@ import { ModuleSearchComponent } from '../../shared/module-search/module-search.
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { messageErreurApi } from '../../core/http/message-erreur';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import {
@@ -49,12 +49,7 @@ export class SectionsComponent implements OnInit {
   private utilisateursApi = inject(UtilisateursApiService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';

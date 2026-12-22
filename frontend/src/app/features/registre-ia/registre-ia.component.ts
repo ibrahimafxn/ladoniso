@@ -1,6 +1,7 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { RegistreIaApiService, RegistreIa } from '../../core/services/registre-ia-api.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -13,17 +14,13 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-registre-ia',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule],
   templateUrl: './registre-ia.component.html',
   styleUrls: ['./registre-ia.component.scss'],
 })
 export class RegistreIaComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(RegistreIaApiService);
 
   registre = signal<RegistreIa | null>(null);

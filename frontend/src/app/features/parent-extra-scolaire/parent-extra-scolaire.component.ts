@@ -1,7 +1,7 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
@@ -45,7 +45,6 @@ export class ParentExtraScolaireComponent implements OnInit {
   private readonly api = inject(ExtraScolaireApiService);
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
-  private readonly location = inject(Location);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly joursOptions = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -111,10 +110,6 @@ export class ParentExtraScolaireComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-  }
-
-  goBack(): void {
-    this.location.back();
   }
 
   onChildChange(childId: string): void {

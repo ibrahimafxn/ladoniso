@@ -221,11 +221,11 @@ export class ElevesService {
       delete patch.parentIds;
       delete patch.actif;
     }
-    if (patch.sectionId) {
-      await this.sectionAccessService.assertSectionBelongsToEcole(
-        ecoleId,
-        String(patch.sectionId),
-      );
+    if ('sectionId' in patch) {
+      // Même une édition ouverte avant un transfert ne doit pas restaurer l’ancienne classe.
+      if (String(patch.sectionId ?? '') !== String(existing.sectionId ?? ''))
+        throw new ConflictException('Utilisez l’affectation ou le transfert de classe depuis la fiche élève.');
+      delete patch.sectionId;
     }
 
     const eleve = await this.eleveModel

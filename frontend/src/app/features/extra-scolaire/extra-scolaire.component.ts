@@ -1,5 +1,5 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -65,7 +65,6 @@ export class ExtraScolaireComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   private utilisateursApi = inject(UtilisateursApiService);
   private auth = inject(AuthService);
-  private location = inject(Location);
   private confirm = inject(ConfirmService);
   private readonly activiteColorCache = new Map<string, string>();
   private activitesRequestId = 0;
@@ -174,10 +173,6 @@ export class ExtraScolaireComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-  }
-
-  goBack(): void {
-    this.location.back();
   }
 
   load(): void {

@@ -3,7 +3,7 @@ import { createRequestScope } from '../../shared/utils/request-scope';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { acquisAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -47,11 +47,6 @@ export class BulletinsParentComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   private schoolsApi = inject(SchoolsApiService);
   private anneeActive = inject(AnneeScolaireActiveService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

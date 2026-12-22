@@ -9,6 +9,7 @@ statut: REVIEW
 ---
 
 # 🧩 Design System DONISO
+Voir la [feuille de route UX/UI](../05-roadmap/ROADMAP_UX_UI.md) pour le contrat des pages et la migration multi-école.
 
 ## Identité de la plateforme
 

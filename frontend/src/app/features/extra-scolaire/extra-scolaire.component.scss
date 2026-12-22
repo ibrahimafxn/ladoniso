@@ -9,6 +9,7 @@
 }
 
 .extra-content {
+  container: extra-content / inline-size;
   max-width: var(--page-max-width, 1180px);
   margin: 0 auto;
   padding: 1.5rem 1rem 5rem;
@@ -183,12 +184,6 @@
     color: var(--dark-muted, #64748b);
     font-size: 0.8rem;
   }
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
 }
 
 .schedule-editor {
@@ -376,7 +371,7 @@
 /* ── Liste des activités ─────────────────── */
 .workspace {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -510,6 +505,8 @@
 
 /* ── Panneau inscriptions ────────────────── */
 .enrollment-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -527,12 +524,25 @@
 
 .enroll-form {
   display: grid;
+  // La longueur des options ne doit pas élargir la colonne.
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   margin-bottom: 1rem;
 
+  > :is(select, input, button) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+  }
+
+  select {
+    text-overflow: ellipsis;
+  }
+
   select,
   input {
-    min-height: 42px;
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 0.65rem 0.75rem;
@@ -594,7 +604,6 @@
 
 /* ── Responsive ──────────────────────────── */
 @media (min-width: 640px) {
-  .form-row,
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -612,7 +621,9 @@
   .planning-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@container extra-content (min-width: 44rem) {
   .workspace {
     grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
     align-items: start;
@@ -636,6 +647,7 @@
 
 @media (max-width: 768px) {
   .extra-content {
+  container: extra-content / inline-size;
     padding: 1rem 0.75rem calc(6rem + env(safe-area-inset-bottom));
   }
 

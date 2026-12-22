@@ -3,19 +3,16 @@
     dnModuleBar
     caption="Cours et devoirs"
     [primaryHeading]="true"
-    (back)="location.back()"
   ></header>
-  <header class="premium-page-header module-banner" data-page-icon="📚">
-    <div class="module-banner__copy">
-      <h2>Cahier de textes</h2>
-      <p class="sous-titre">
-        {{
-          parent
-            ? 'Consultez les cours et les devoirs à rendre.'
-            : 'Publiez les cours et suivez les devoirs de la classe.'
-        }}
-      </p>
-    </div>
+  <header dnModuleBanner="📚">
+    <h2>Cahier de textes</h2>
+    <p class="sous-titre">
+      {{
+        parent
+          ? 'Consultez les cours et les devoirs à rendre.'
+          : 'Publiez les cours et suivez les devoirs de la classe.'
+      }}
+    </p>
     <div class="module-banner__actions">
       <label>
         {{ parent ? 'Enfant' : 'Classe' }}

@@ -1,3 +1,4 @@
+import { TransfertClasseComponent } from '../../../shared/transfert-classe/transfert-classe.component';
 import { ModuleBarComponent } from '../../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -53,7 +54,7 @@ interface DossierEleveResume {
 @Component({
   selector: 'app-eleve-detail',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
+  imports: [TransfertClasseComponent, ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './eleve-detail.component.html',
   styleUrls: ['./eleve-detail.component.scss'],
 })
@@ -300,9 +301,10 @@ export class EleveDetailComponent implements OnInit {
       this.auth.hasRole('DIRECTEUR') ||
       this.auth.hasRole('ADMIN'),
   );
-  readonly canRevokeConsent = computed(
+  readonly direction = computed(
     () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
   );
+  readonly canRevokeConsent = this.direction;
   readonly canUploadPhoto = computed(() => {
     const consent = this.consentement();
     return this.canManageConsent() && !!consent?.accord && !consent.dateRetrait;
@@ -715,6 +717,10 @@ export class EleveDetailComponent implements OnInit {
       },
       error: () => this.respErreur.set('Impossible de charger les responsables légaux.'),
     });
+  }
+
+  classeModifiee(sectionId: string): void {
+    this.eleve.update(eleve => eleve ? { ...eleve, sectionId } : null);
   }
 
   loadSections(ecoleId: string): void {

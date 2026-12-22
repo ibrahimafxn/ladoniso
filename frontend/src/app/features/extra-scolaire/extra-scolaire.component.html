@@ -1,5 +1,5 @@
-<div class="page-container np-page extra-page">
-  <header dnModuleBar caption="Extra-scolaire" (back)="goBack()"></header>
+<div data-module-page class="page-container np-page extra-page">
+  <header dnModuleBar caption="Extra-scolaire"></header>
 
   <header class="np-large-title premium-page-header page-header no-print" data-page-icon="🏅">
     <div>
@@ -63,8 +63,8 @@
 
         <form (ngSubmit)="saveActivite()" class="activity-form">
           <div class="form-group">
-            <label>Nom</label>
-            <input
+            <label for="extra-scolaire-nom">Nom</label>
+            <input id="extra-scolaire-nom"
               name="nom"
               [(ngModel)]="form.nom"
               placeholder="Football, Taekwondo, Arabe..."
@@ -72,10 +72,10 @@
             />
           </div>
 
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
-              <label>Catégorie</label>
-              <select name="categorie" [(ngModel)]="form.categorie">
+              <label for="extra-scolaire-categorie">Catégorie</label>
+              <select id="extra-scolaire-categorie" name="categorie" [(ngModel)]="form.categorie">
                 @for (categorie of categories; track categorie.value) {
                   <option [value]="categorie.value">
                     {{ categorieMeta(categorie.value).icon }} {{ categorie.label }}
@@ -84,24 +84,24 @@
               </select>
             </div>
             <div class="form-group">
-              <label>Capacité</label>
-              <input name="capacite" type="number" min="1" max="500" [(ngModel)]="form.capacite" />
+              <label for="extra-scolaire-capacite">Capacité</label>
+              <input id="extra-scolaire-capacite" name="capacite" type="number" min="1" max="500" [(ngModel)]="form.capacite" />
             </div>
           </div>
 
           <div class="form-group">
-            <label>Description</label>
-            <textarea name="description" rows="3" [(ngModel)]="form.description"></textarea>
+            <label for="extra-scolaire-description">Description</label>
+            <textarea id="extra-scolaire-description" name="description" rows="3" [(ngModel)]="form.description"></textarea>
           </div>
 
           <div class="form-group">
-            <label>Lieu</label>
-            <input name="lieu" [(ngModel)]="form.lieu" />
+            <label for="extra-scolaire-lieu">Lieu</label>
+            <input id="extra-scolaire-lieu" name="lieu" [(ngModel)]="form.lieu" />
           </div>
 
           <div class="form-group">
-            <label>Responsable (accès à l'application)</label>
-            <select name="responsableId" [(ngModel)]="form.responsableId">
+            <label for="extra-scolaire-responsable">Responsable (accès à l'application)</label>
+            <select id="extra-scolaire-responsable" name="responsableId" [(ngModel)]="form.responsableId">
               <option value="">Aucun responsable affecté</option>
               @for (responsable of responsables(); track responsable._id) {
                 <option [value]="responsable._id">
@@ -118,8 +118,8 @@
 
           @if (!form.responsableId) {
             <div class="form-group">
-              <label>Encadrant</label>
-              <input
+              <label for="extra-scolaire-encadrant">Encadrant</label>
+              <input id="extra-scolaire-encadrant"
                 name="encadrant"
                 [(ngModel)]="form.encadrant"
                 placeholder="Ex. coach externe, association partenaire..."
@@ -139,8 +139,8 @@
             @for (creneau of form.creneaux; track $index; let i = $index) {
               <div class="slot-row">
                 <div class="form-group">
-                  <label>Jour</label>
-                  <select
+                  <label for="extra-scolaire-jour-{{$index}}">Jour</label>
+                  <select id="extra-scolaire-jour-{{$index}}"
                     [name]="'creneauJour' + i"
                     [ngModel]="creneau.jour"
                     (ngModelChange)="updateCreneau(i, 'jour', $event)"
@@ -151,8 +151,8 @@
                   </select>
                 </div>
                 <div class="form-group">
-                  <label>Début</label>
-                  <input
+                  <label for="extra-scolaire-debut-{{$index}}">Début</label>
+                  <input id="extra-scolaire-debut-{{$index}}"
                     [name]="'creneauDebut' + i"
                     type="time"
                     [ngModel]="creneau.heureDebut"
@@ -160,8 +160,8 @@
                   />
                 </div>
                 <div class="form-group">
-                  <label>Fin</label>
-                  <input
+                  <label for="extra-scolaire-fin-{{$index}}">Fin</label>
+                  <input id="extra-scolaire-fin-{{$index}}"
                     [name]="'creneauFin' + i"
                     type="time"
                     [ngModel]="creneau.heureFin"
@@ -181,15 +181,15 @@
             }
           </div>
 
-          <div class="form-row">
+          <div class="form-row dn-fields">
             <div class="form-group">
-              <label>Coût</label>
-              <input name="cout" type="number" min="0" [(ngModel)]="form.cout" />
+              <label for="extra-scolaire-cout">Coût</label>
+              <input id="extra-scolaire-cout" name="cout" type="number" min="0" [(ngModel)]="form.cout" />
             </div>
             @if (editingId()) {
               <div class="form-group">
-                <label>Statut</label>
-                <select name="statut" [(ngModel)]="form.statut">
+                <label for="extra-scolaire-statut">Statut</label>
+                <select id="extra-scolaire-statut" name="statut" [(ngModel)]="form.statut">
                   @for (statut of statuts; track statut) {
                     <option [value]="statut">{{ statut }}</option>
                   }
@@ -401,6 +401,7 @@
 
             <div class="enroll-form">
               <select
+                aria-label="Choisir un élève"
                 [ngModel]="newEleveId()"
                 (ngModelChange)="newEleveId.set($event)"
                 [disabled]="activite.statut !== 'active' || enrolling() || inscriptionsLoading()"
@@ -412,6 +413,7 @@
               </select>
               <input
                 type="text"
+                aria-label="Note optionnelle"
                 placeholder="Note optionnelle"
                 [ngModel]="newNotes()"
                 (ngModelChange)="newNotes.set($event)"

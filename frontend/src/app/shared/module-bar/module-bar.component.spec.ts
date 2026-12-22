@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslationService } from '../../core/services/translation.service';
@@ -21,14 +22,23 @@ describe('ModuleBarComponent', () => {
     return fixture;
   }
 
+  it('revient une seule fois dans l’historique par défaut', () => {
+    const fixture = render();
+    const historyBack = jest.spyOn(TestBed.inject(Location), 'back').mockImplementation(() => {});
+    fixture.nativeElement.querySelector('button').click();
+    expect(historyBack).toHaveBeenCalledTimes(1);
+  });
+
   it('conserve le nom accessible du bouton compact et délègue le retour', () => {
     const fixture = render();
+    const historyBack = jest.spyOn(TestBed.inject(Location), 'back');
     const back = jest.fn();
     fixture.componentInstance.back.subscribe(back);
     const button = fixture.nativeElement.querySelector('button');
     expect(button.getAttribute('aria-label')).toBe('Retour');
     button.click();
     expect(back).toHaveBeenCalledTimes(1);
+    expect(historyBack).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('h1')).toBeNull();
   });
 

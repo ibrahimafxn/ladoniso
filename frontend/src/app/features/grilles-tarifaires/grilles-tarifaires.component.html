@@ -7,11 +7,9 @@
     [backQueryParams]="dossier ? { niveau: niveauDemande } : null"
     [backLabel]="dossier ? 'Revenir au dossier' : 'Frais scolaires'"
   ></header>
-  <header class="premium-page-header module-banner" data-page-icon="🧾">
-    <div class="module-banner__copy">
-      <span class="eyebrow">Finances</span>
-      <h2>Tarifs par niveau</h2>
-    </div>
+  <header dnModuleBanner="🧾">
+    <span class="eyebrow">Finances</span>
+    <h2>Tarifs par niveau</h2>
     @if (annee) {
       <div class="module-banner__actions">
         <label

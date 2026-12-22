@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { SchoolModulesService } from '../../core/services/school-modules.service';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -21,11 +21,6 @@ export class SurveillanceDashboardComponent implements OnInit {
   private readonly pointageApi = inject(PointageApiService);
   private readonly sectionsApi = inject(SectionsApiService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly today = signal(this.todayStr());
   readonly loading = signal(true);

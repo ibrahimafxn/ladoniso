@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, DestroyRef, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,12 +30,7 @@ export class SecuriteMfaComponent implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-  private location = inject(Location);
   readonly ts = inject(TranslationService);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   step = signal<
     'loading' | 'load-error' | 'idle' | 'enroll' | 'activate' | 'verify' | 'manage' | 'done'

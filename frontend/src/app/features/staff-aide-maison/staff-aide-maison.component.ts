@@ -1,5 +1,6 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin, of } from 'rxjs';
@@ -36,18 +37,13 @@ const EMPTY_GUIDE: GuidePedagogiquePayload = {
 @Component({
   selector: 'app-staff-aide-maison',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './staff-aide-maison.component.html',
   styleUrls: ['./staff-aide-maison.component.scss'],
 })
 export class StaffAideMaisonComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly aideMaisonApi = inject(AideMaisonApiService);

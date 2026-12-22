@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
@@ -26,15 +26,10 @@ export class ProfilComponent implements OnInit {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
-  private location = inject(Location);
   private utilisateursApi = inject(UtilisateursApiService);
   private profilePhoto = inject(ProfilePhotoService);
   private mfaApi = inject(MfaApiService);
   private router = inject(Router);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly user = this.auth.currentUser;
   readonly photoUrl = this.profilePhoto.photoUrl;

@@ -1,5 +1,5 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -72,12 +72,7 @@ const ACTION_LABELS: Record<ActionHistoriqueCantine, string> = {
 })
 export class CantineComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private readonly api = inject(CantineApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmSvc = inject(ConfirmService);

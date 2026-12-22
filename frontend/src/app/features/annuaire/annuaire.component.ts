@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -58,12 +58,7 @@ function colorFor(str: string): string {
 export class AnnuaireComponent implements OnInit {
   private auth = inject(AuthService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private elevesApi = inject(ElevesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
   private sectionsApi = inject(SectionsApiService);

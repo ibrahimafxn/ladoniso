@@ -1,4 +1,4 @@
-<div class="school-detail-page">
+<div data-module-page class="school-detail-page">
   <header dnModuleBar [caption]="ts.t('schoolDetail.etablissement')" backLink="/supervision"></header>
 
   <header class="detail-hero">
@@ -576,7 +576,7 @@
       <div class="panel-header">
         <div>
           <p class="panel-label">{{ ts.t('schoolDetail.journalCrud') }}</p>
-          <h2>{{ ts.t('schoolDetail.dernieresOperations') }}</h2>
+          <h2 id="school-detail-operations">{{ ts.t('schoolDetail.dernieresOperations') }}</h2>
         </div>
         <div class="log-nav">
           <button
@@ -606,7 +606,7 @@
       } @else if (logRows().length === 0) {
         <p class="empty">{{ ts.t('schoolDetail.aucunJournal') }}</p>
       } @else {
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="school-detail-operations">
           <table class="logs-table">
             <thead>
               <tr>

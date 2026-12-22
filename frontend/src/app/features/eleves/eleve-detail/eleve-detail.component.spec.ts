@@ -76,6 +76,19 @@ describe('EleveDetailComponent', () => {
     }).compileComponents();
   });
 
+  it.each(['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'PARENT'])(
+    'affiche les transferts uniquement à la direction et aux admins (%s)',
+    (role) => {
+      authService.hasRole.mockImplementation((r) => r === role);
+      const fixture = TestBed.createComponent(EleveDetailComponent);
+      fixture.componentInstance.eleve.set({ ...MOCK_ELEVE, sectionId: 'cp' });
+      fixture.detectChanges();
+      expect(!!fixture.nativeElement.querySelector('app-transfert-classe')).toBe(
+        role === 'DIRECTEUR' || role === 'ADMIN',
+      );
+    },
+  );
+
   it('propose le compte déjà rattaché sans rôle pour associer un tuteur sans doublon', () => {
     const comp = TestBed.createComponent(EleveDetailComponent).componentInstance;
     const parent = {

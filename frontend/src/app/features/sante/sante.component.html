@@ -1,8 +1,8 @@
 <div data-module-page class="np-page sante-page">
   <!-- ═══════════ VUE LISTE ═══════════ -->
   @if (view() === 'liste') {
-    <header dnModuleBar class="np-appbar no-print"
-      [caption]="ts.t('sante.title')" (back)="goBack()"></header>
+    <header dnModuleBar
+      [caption]="ts.t('sante.title')"></header>
 
     <div class="np-large-title premium-page-header" data-page-icon="🩺">
       <h1>{{ ts.t('sante.heroTitre') }}</h1>
@@ -266,7 +266,7 @@
 
   <!-- ═══════════ VUE FICHE (détail / édition) ═══════════ -->
   @if (view() === 'fiche') {
-    <header dnModuleBar class="np-appbar no-print"
+    <header dnModuleBar
       [caption]="ts.t('sante.dossierSante')" [backLabel]="ts.t('sante.liste')" (back)="backToList()" [primaryHeading]="true">
       @if (canOpenEdit() && selectedRow() && !editMode()) {
         <button

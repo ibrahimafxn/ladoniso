@@ -3,17 +3,14 @@
     dnModuleBar
     [caption]="ts.t('menu.demandesRgpd')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
 
-  <header class="premium-page-header module-banner" data-page-icon="🗂️">
-    <div class="module-banner__copy">
-      <span class="eyebrow">{{ ts.t('fileDsar.eyebrow') }}</span>
-      <h2>{{ ts.t('fileDsar.titre') }}</h2>
-      <p class="sous-titre">
-        {{ ts.t('fileDsar.sousTitre') }}
-      </p>
-    </div>
+  <header dnModuleBanner="🗂️">
+    <span class="eyebrow">{{ ts.t('fileDsar.eyebrow') }}</span>
+    <h2>{{ ts.t('fileDsar.titre') }}</h2>
+    <p class="sous-titre">
+      {{ ts.t('fileDsar.sousTitre') }}
+    </p>
   </header>
 
   @if (error()) {

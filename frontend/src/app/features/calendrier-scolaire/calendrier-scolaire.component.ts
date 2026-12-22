@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import {
   CalendrierScolaireApiService,
@@ -30,11 +30,6 @@ export class CalendrierScolaireComponent implements OnInit {
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   // Repli le temps de charger le profil école ci-dessous. `currentSchoolYearForContext`
   // force '2026-2027' pour tout compte Ladonisô, quelle que soit l'année scolaire

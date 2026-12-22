@@ -3,13 +3,10 @@
     dnModuleBar
     [caption]="ts.t('moduleContext.aide-maison')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
-  <header class="premium-page-header module-banner" data-page-icon="🏠">
-    <div class="module-banner__copy">
-      <h2>{{ ts.t('staffAideMaison.titre') }}</h2>
-      <p class="sous-titre">{{ ts.t('staffAideMaison.sousTitre') }}</p>
-    </div>
+  <header dnModuleBanner="🏠">
+    <h2>{{ ts.t('staffAideMaison.titre') }}</h2>
+    <p class="sous-titre">{{ ts.t('staffAideMaison.sousTitre') }}</p>
     <div class="module-banner__actions">
       <button
         type="button"

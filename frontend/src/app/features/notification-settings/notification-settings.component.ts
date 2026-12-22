@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { finalize, Subscription } from 'rxjs';
 import {
   NotificationSettingKey,
@@ -71,12 +71,7 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
   private notifApi = inject(NotificationsApiService);
   private realtime = inject(NotificationsRealtimeService);
   private auth = inject(AuthService);
-  private location = inject(Location);
   private push = inject(PushNotificationsService);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   private readonly roles: readonly string[] = this.auth.currentUser()?.roles ?? [];
   private readonly available = ITEMS.filter(

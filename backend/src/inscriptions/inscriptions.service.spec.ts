@@ -6,6 +6,12 @@ import { Types } from 'mongoose';
 const ECOLE_ID = new Types.ObjectId();
 const ELEVE_ID = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
+const SOURCE_ID = new Types.ObjectId();
+const transfert = {
+  sourceId: String(SOURCE_ID),
+  sectionId: String(SECTION_ID),
+};
+const acteur = { userId: 'direction', roles: ['DIRECTEUR'] };
 
 const baseEleve = {
   _id: ELEVE_ID,
@@ -150,6 +156,7 @@ function makeReinscriptionModel(
   overrides: Partial<Record<string, jest.Mock>> = {},
 ) {
   return {
+    updateMany: jest.fn(),
     create: jest.fn().mockResolvedValue({
       _id: new Types.ObjectId(),
       statut: 'soumise',
@@ -202,6 +209,8 @@ function makeService(
     (options.reinscriptionModel ?? makeReinscriptionModel()) as never,
     cryptoService as never,
     (options.schoolsService ?? makeSchoolsService()) as never,
+    { updateMany: jest.fn() } as never,
+    { create: jest.fn() } as never,
   );
 }
 
@@ -322,8 +331,10 @@ describe('InscriptionsService', () => {
       const service = makeService();
       await expect(
         service.changerSection(
-          ELEVE_ID.toHexString(),
-          SECTION_ID.toHexString(),
+          String(ECOLE_ID),
+          String(ELEVE_ID),
+          transfert,
+          acteur,
         ),
       ).rejects.toThrow(NotFoundException);
     });
@@ -332,19 +343,25 @@ describe('InscriptionsService', () => {
       const eleveModel = makeEleveModel({
         findById: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue(baseEleve),
+          exec: jest
+            .fn()
+            .mockResolvedValue({ ...baseEleve, sectionId: SOURCE_ID }),
         }),
       });
       const sectionModel = makeSectionModel({
-        findById: jest.fn().mockReturnValue({
+        findOne: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue(baseSection),
+          exec: jest
+            .fn()
+            .mockResolvedValue({ ...baseSection, anneeScol: '2026-2027' }),
         }),
       });
       const service = makeService({ eleveModel, sectionModel });
       const result = await service.changerSection(
-        ELEVE_ID.toHexString(),
-        SECTION_ID.toHexString(),
+        String(ECOLE_ID),
+        String(ELEVE_ID),
+        transfert,
+        acteur,
       );
       expect(eleveModel.findByIdAndUpdate).toHaveBeenCalled();
       expect(result.message).toContain('PS A');
@@ -356,7 +373,9 @@ describe('InscriptionsService', () => {
       const eleveModel = makeEleveModel({
         findOne: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue(baseEleve),
+          exec: jest
+            .fn()
+            .mockResolvedValue({ ...baseEleve, sectionId: SOURCE_ID }),
         }),
         countDocuments: jest
           .fn()
@@ -365,7 +384,9 @@ describe('InscriptionsService', () => {
       const sectionModel = makeSectionModel({
         findOne: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue({ ...baseSection, anneeScol: '2026-2027' }),
+          exec: jest
+            .fn()
+            .mockResolvedValue({ ...baseSection, anneeScol: '2026-2027' }),
         }),
       });
       return { service: makeService({ eleveModel, sectionModel }), eleveModel };
@@ -377,7 +398,8 @@ describe('InscriptionsService', () => {
         service.changerSection(
           String(ECOLE_ID),
           String(ELEVE_ID),
-          String(SECTION_ID),
+          transfert,
+          acteur,
         ),
       ).rejects.toThrow('complète');
       expect(eleveModel.findByIdAndUpdate).not.toHaveBeenCalled();
@@ -388,7 +410,8 @@ describe('InscriptionsService', () => {
       await service.changerSection(
         String(ECOLE_ID),
         String(ELEVE_ID),
-        String(SECTION_ID),
+        transfert,
+        acteur,
       );
       expect(eleveModel.countDocuments).toHaveBeenCalledWith({
         ecoleId: ECOLE_ID,

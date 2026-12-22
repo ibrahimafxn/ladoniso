@@ -233,6 +233,8 @@
         font-size: 1.5rem;
       }
 
+      > [dnBannerFooter] { grid-column: 1 / -1; }
+
       .module-banner__copy {
         min-width: 0;
         overflow-wrap: anywhere;
@@ -610,5 +612,29 @@ app-pagination {
     --banner-action-bg: white;
     --banner-action-text: var(--banner-action-ink);
     --banner-action-hover: color-mix(in srgb, var(--color-primary) 8%, white);
+  }
+}
+
+/* Le mode sombre et le contraste renforcé restent prioritaires via le token du thème. */
+@media screen {
+  .app-body[data-school-theme='standard-doniso'] .app-route-frame--authenticated {
+    --module-banner-radius: clamp(1rem, 3vw, 1.375rem);
+    --module-banner-fill:
+      radial-gradient(circle at 90% 0%, rgb(255 255 255 / 10%), transparent 32%),
+      linear-gradient(125deg, #0f352b, #145d44 70%, #166449);
+
+    .premium-page-header.premium-page-header {
+      background: var(--school-banner-background, var(--module-banner-fill));
+      border-radius: var(--module-banner-radius);
+      margin-block-end: var(--module-gap);
+      box-shadow: 0 6px 18px rgb(11 61 50 / 12%);
+    }
+
+    :is(.premium-page-header, [data-school-surface='hero'], .np-appbar)
+      :is(a, button, select, input):focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 6px #102e25;
+    }
   }
 }

@@ -3,7 +3,7 @@ import { messageErreurApi } from '../../core/http/message-erreur';
 import { SCHOOL_MODULES, SchoolModulesService } from '../../core/services/school-modules.service';
 import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from '../../core/services/school-theme-catalog';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 import {
@@ -96,12 +96,7 @@ export class ParametresEcoleComponent implements OnInit {
   private inscriptionsApi = inject(InscriptionsApiService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
   private branding = inject(PwaBrandingService);
   private anneeActive = inject(AnneeScolaireActiveService);
 

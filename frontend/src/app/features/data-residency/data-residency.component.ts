@@ -1,6 +1,7 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import {
   DataResidencyApiService,
@@ -17,17 +18,13 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-data-residency',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule],
   templateUrl: './data-residency.component.html',
   styleUrls: ['./data-residency.component.scss'],
 })
 export class DataResidencyComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private api = inject(DataResidencyApiService);
 
   tableau = signal<TableauResidence | null>(null);

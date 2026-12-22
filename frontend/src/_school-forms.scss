@@ -12,6 +12,9 @@
       min-width: 0;
       margin: 0;
 
+      &--compact {
+        flex: 1 1 6rem;
+      }
       &--wide {
         flex-grow: 2;
       }

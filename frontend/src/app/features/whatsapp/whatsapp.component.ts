@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -33,7 +33,6 @@ interface SectionGroup {
 })
 export class WhatsappComponent implements OnInit {
   private http = inject(HttpClient);
-  private location = inject(Location);
   private toast = inject(ToastService);
   private schoolsApi = inject(SchoolsApiService);
   readonly ts = inject(TranslationService);
@@ -76,10 +75,6 @@ export class WhatsappComponent implements OnInit {
     }
     return seen.size;
   });
-
-  goBack(): void {
-    this.location.back();
-  }
 
   ngOnInit(): void {
     this.schoolsApi.getMonEcole().subscribe({

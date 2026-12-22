@@ -1,0 +1,85 @@
+<button
+  type="button"
+  class="ouvrir"
+  [attr.aria-expanded]="ouvert()"
+  (click)="basculer()"
+  [disabled]="occupe()"
+>
+  <span>{{
+    eleve().actif && eleve().sectionId ? 'Transférer de classe' : 'Historique des transferts'
+  }}</span>
+  <span
+    >{{ source()?.nom }} <span aria-hidden="true">{{ ouvert() ? '−' : '+' }}</span></span
+  >
+</button>
+@if (ouvert()) {
+  <div class="contenu">
+    @if (eleve().actif && source()) {
+      @if (destinations().length) {
+        <div class="form-group">
+          <label for="transfert-destination">Nouvelle classe · {{ source()?.anneeScol }}</label>
+          <select id="transfert-destination" [(ngModel)]="cible" [disabled]="occupe()">
+            <option value="">Choisir une classe</option>
+            @for (s of destinations(); track s._id) {
+              <option [value]="s._id">{{ s.nom }} · {{ s.niveau }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="transfert-motif">Motif (facultatif)</label>
+          <input
+            id="transfert-motif"
+            type="text"
+            maxlength="250"
+            [(ngModel)]="motif"
+            [disabled]="occupe()"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="!cible() || occupe() || lecture()"
+            (click)="transferer()"
+          >
+            Transférer l’élève
+          </button>
+        </div>
+      } @else {
+        <p>Aucune autre classe active pour cette année scolaire.</p>
+      }
+    } @else if (eleve().actif && eleve().sectionId) {
+      <p>Classe actuelle indisponible. Actualisez la fiche pour vérifier l’affectation.</p>
+    }
+    @if (erreur()) {
+      <p class="error-message" role="alert">{{ erreur() }}</p>
+    }
+    @if (succes()) {
+      <p role="status">{{ succes() }}</p>
+    }
+    <h3>Historique des transferts</h3>
+    @if (lecture()) {
+      <p role="status">Chargement…</p>
+    } @else if (erreurLecture()) {
+      <p role="alert">Historique indisponible.</p>
+      <button type="button" class="btn-secondary" (click)="charger()">Réessayer</button>
+    } @else {
+      <ol>
+        @for (ligne of historique(); track ligne._id) {
+          <li>
+            <strong>{{ ligne.source }} → {{ ligne.destination }}</strong>
+            <div>
+              {{ ligne.date | date: 'dd/MM/yyyy à HH:mm' }} · {{ ligne.auteur }} ·
+              {{ ligne.anneeScol }}
+            </div>
+            @if (ligne.motif) {
+              <div>{{ ligne.motif }}</div>
+            }
+          </li>
+        } @empty {
+          <li>Aucun transfert enregistré.</li>
+        }
+      </ol>
+    }
+  </div>
+}

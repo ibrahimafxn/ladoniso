@@ -4,7 +4,7 @@ import { injectParentChildSelection } from '../../core/services/parent-child-sel
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { finalize, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -48,7 +48,6 @@ export class CarnetNumeriqueComponent implements OnInit {
   readonly ts = inject(TranslationService);
   private elevesApi = inject(ElevesApiService);
   private carnetApi = inject(CarnetApiService);
-  private location = inject(Location);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -68,10 +67,6 @@ export class CarnetNumeriqueComponent implements OnInit {
     () => (this.dossier()?.registreCompetences.periodes.length ?? 0) > 0,
   );
   readonly aNotes = computed(() => (this.dossier()?.registreNotes.bulletins.length ?? 0) > 0);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   private destroy = inject(DestroyRef);
   private refreshing = false;

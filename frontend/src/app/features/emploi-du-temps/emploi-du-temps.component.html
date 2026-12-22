@@ -1,22 +1,22 @@
 <div data-module-page class="page-container np-page">
   <header
     dnModuleBar
-    class="np-appbar no-print"
     [caption]="ts.t('emploiDuTemps.title')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
 
-  <div class="edt-content">
-    <div class="page-header premium-page-header" data-page-icon="🗓️">
-      <h2 aria-live="polite">{{ weekLabel() }}</h2>
-      @if (isEditor() && selectedSection()) {
-        <button class="btn-primary" dnActionButton="new" (click)="openForm()">
+  <header dnModuleBanner="🗓️">
+    <h2 aria-live="polite">{{ weekLabel() }}</h2>
+    @if (isEditor() && selectedSection()) {
+      <div class="module-banner__actions">
+        <button type="button" class="btn-primary" dnActionButton="new" (click)="openForm()">
           {{ ts.t('emploiDuTemps.creneauLabel') }}
         </button>
-      }
-    </div>
+      </div>
+    }
+  </header>
 
+  <div class="edt-content">
     @if (personnel()) {
       <section class="gestion no-print" aria-label="Gestion des horaires">
         @if (direction()) {

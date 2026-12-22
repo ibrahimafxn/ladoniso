@@ -1,7 +1,7 @@
 <div data-module-page class="page-container np-page notif-page" [class.aurore-mode]="auroreActive()">
   @if (!auroreActive()) {
-    <header dnModuleBar class="np-appbar no-print"
-      [caption]="ts.t('notifications.title')" (back)="goBack()">
+    <header dnModuleBar
+      [caption]="ts.t('notifications.title')">
       <a
         class="np-appbar__action"
         routerLink="/notifications/preferences"

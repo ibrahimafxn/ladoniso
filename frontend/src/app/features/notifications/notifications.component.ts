@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import {
@@ -112,7 +112,6 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   private realtime = inject(NotificationsRealtimeService);
   private auth = inject(AuthService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
   private toast = inject(ToastService);
   private preferences = inject(PreferencesService);
   private router = inject(Router);
@@ -120,10 +119,6 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   readonly auroreActive = computed(
     () => this.preferences.preferences().palette === 'aurore' && this.auth.hasRole('PARENT'),
   );
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly Math = Math;

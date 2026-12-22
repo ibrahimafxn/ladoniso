@@ -1,4 +1,5 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Location } from '@angular/common';
+import { Component, EventEmitter, inject, input, Output } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
 import { TranslationService } from '../../core/services/translation.service';
 
@@ -26,7 +27,7 @@ import { TranslationService } from '../../core/services/translation.service';
             class="np-appbar__back"
             [attr.aria-label]="backText()"
             data-button-action-ignore
-            (click)="back.emit()"
+            (click)="navigateBack()"
           >
             {{ backText() }}
           </button>
@@ -49,7 +50,14 @@ export class ModuleBarComponent {
   readonly backLabel = input<string>();
   readonly primaryHeading = input(false);
   readonly hideBack = input(false);
-  readonly back = output<void>();
+  private readonly location = inject(Location);
+  @Output() readonly back = new EventEmitter<void>();
+
+  navigateBack(): void {
+    // Une page peut intercepter le retour pour restaurer sa liste.
+    if (this.back.observed) this.back.emit();
+    else this.location.back();
+  }
 
   backText(): string {
     return this.backLabel() || this.ts.t('common.back');

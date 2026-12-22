@@ -1,9 +1,10 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { activeClasses, chooseClass } from '../../core/services/class-selection';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { finalize, Observable, Subscription, timeout } from 'rxjs';
 import {
   EmploiDuTempsApiService,
@@ -94,7 +95,7 @@ interface JourSemaine {
 @Component({
   selector: 'app-emploi-du-temps',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective],
   templateUrl: './emploi-du-temps.component.html',
   styleUrl: './emploi-du-temps.component.scss',
 })
@@ -105,12 +106,6 @@ export class EmploiDuTempsComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
-
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly direction = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));

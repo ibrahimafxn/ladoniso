@@ -1,5 +1,5 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
@@ -106,11 +106,7 @@ const URGENCE_OPTIONS: Array<{ value: NiveauUrgenceInfrastructure; label: string
 })
 export class LocauxInfrastructuresComponent {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private auth = inject(AuthService);
   private facilitiesApi = inject(FacilitiesApiService);
   private sectionsApi = inject(SectionsApiService);

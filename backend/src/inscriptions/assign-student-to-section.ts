@@ -1,5 +1,9 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Model, Types } from 'mongoose';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { ClientSession, Model, Types } from 'mongoose';
 import { EleveDocument } from '../eleves/eleve.schema';
 import { SectionDocument } from '../sections/section.schema';
 
@@ -13,6 +17,14 @@ export async function assignStudentToSection(
     schoolId?: string | null;
     year?: string;
     activate?: boolean;
+    transfer?: {
+      sourceId: string;
+      record: (
+        session: ClientSession,
+        source: string,
+        destination: string,
+      ) => Promise<void>;
+    };
   },
 ) {
   const session = await students.db.startSession();
@@ -29,6 +41,24 @@ export async function assignStudentToSection(
         .lean()
         .exec();
       if (!student) throw new NotFoundException('Élève introuvable');
+      if (
+        student.sectionId &&
+        !input.transfer &&
+        String(student.sectionId) !== input.sectionId
+      ) {
+        throw new ConflictException(
+          'Élève déjà affecté. Utilisez le transfert de classe.',
+        );
+      }
+      if (
+        input.transfer &&
+        (!student.actif ||
+          String(student.sectionId) !== input.transfer.sourceId)
+      ) {
+        throw new ConflictException(
+          'La classe ou le statut a changé. Actualisez la fiche élève.',
+        );
+      }
       // A real write, not a read lock: two transactions targeting the same
       // section cannot both commit from the same capacity snapshot.
       const section = await sections
@@ -76,6 +106,22 @@ export async function assignStudentToSection(
           { session },
         )
         .exec();
+      if (input.transfer) {
+        const source = await sections
+          .findOne({
+            _id: student.sectionId,
+            ecoleId: student.ecoleId,
+            anneeScol: section.anneeScol,
+          })
+          .session(session)
+          .lean()
+          .exec();
+        if (!source)
+          throw new ConflictException(
+            'Classe de départ introuvable pour cette année.',
+          );
+        await input.transfer.record(session, source.nom, section.nom);
+      }
       return {
         message: `Élève ${input.activate ? 'inscrit' : 'transféré'} en ${section.nom}${input.year ? ` (${input.year})` : ''}`,
         sectionId: input.sectionId,

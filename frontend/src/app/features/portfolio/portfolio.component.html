@@ -1,5 +1,5 @@
-<div class="portfolio-page">
-  <header dnModuleBar [caption]="ts.t('portfolio.title')" (back)="goBack()"></header>
+<div data-module-page class="portfolio-page">
+  <header dnModuleBar [caption]="ts.t('portfolio.title')"></header>
 
   <!-- En-tête -->
   <div class="page-header premium-page-header" data-page-icon="🖼️">
@@ -34,10 +34,10 @@
       <section class="upload-section">
         <h2>{{ ts.t('portfolio.ajouterRealisation') }}</h2>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('portfolio.titreStar') }}</label>
-            <input
+            <label for="portfolio-titreStar">{{ ts.t('portfolio.titreStar') }}</label>
+            <input id="portfolio-titreStar"
               type="text"
               [ngModel]="newTitre()"
               (ngModelChange)="newTitre.set($event)"
@@ -46,8 +46,8 @@
           </div>
 
           <div class="form-group">
-            <label>{{ ts.t('portfolio.domainePedago') }}</label>
-            <select [ngModel]="newDomaine()" (ngModelChange)="newDomaine.set($event)">
+            <label for="portfolio-domainePedago">{{ ts.t('portfolio.domainePedago') }}</label>
+            <select id="portfolio-domainePedago" [ngModel]="newDomaine()" (ngModelChange)="newDomaine.set($event)">
               <option value="">{{ ts.t('portfolio.choisir') }}</option>
               @for (d of domaines; track d.value) {
                 <option [value]="d.value">{{ d.label }}</option>
@@ -78,8 +78,8 @@
         }
 
         <div class="form-group">
-          <label>{{ ts.t('portfolio.commentaireParents') }}</label>
-          <textarea
+          <label for="portfolio-commentaireParents">{{ ts.t('portfolio.commentaireParents') }}</label>
+          <textarea id="portfolio-commentaireParents"
             [ngModel]="newCommentaire()"
             (ngModelChange)="newCommentaire.set($event)"
             rows="2"
@@ -107,10 +107,10 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>{{ ts.t('portfolio.fichierStar') }}</label>
-            <input
+            <label for="portfolio-fichierStar">{{ ts.t('portfolio.fichierStar') }}</label>
+            <input id="portfolio-fichierStar"
               type="file"
               accept="image/*,application/pdf,audio/*,video/mp4,video/webm"
               (change)="onFileSelected($event)"

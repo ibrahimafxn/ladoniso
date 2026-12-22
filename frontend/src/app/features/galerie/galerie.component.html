@@ -3,15 +3,12 @@
     dnModuleBar
     [caption]="ts.t('nav.galerie')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
-  <header class="premium-page-header module-banner" data-page-icon="🖼️">
-    <div class="module-banner__copy">
-      <h2>{{ ts.t('moduleContext.galerie') }}</h2>
-      @if (nouveautesCount() > 0) {
-        <span class="gal-new-badge">✨ {{ nouveautesCount() }} nouvelle(s)</span>
-      }
-    </div>
+  <header dnModuleBanner="🖼️">
+    <h2>{{ ts.t('moduleContext.galerie') }}</h2>
+    @if (nouveautesCount() > 0) {
+      <span class="gal-new-badge">✨ {{ nouveautesCount() }} nouvelle(s)</span>
+    }
     @if (isEditor() || photos().length > 0) {
       <div class="module-banner__actions">
         @if (isEditor()) {
@@ -20,6 +17,7 @@
             class="btn-primary"
             [dnActionButton]="showForm() ? 'cancel' : 'new'"
             [attr.aria-expanded]="showForm()"
+            [disabled]="uploading()"
             (click)="showForm.set(!showForm())"
           >
             {{ ts.t(showForm() ? 'galerie.annuler' : 'galerie.ajouterPhotos') }}
@@ -80,7 +78,7 @@
   </section>
 
   @if (error()) {
-    <div class="error-message">{{ error() }}</div>
+    <div class="error-message" role="alert">{{ error() }}</div>
   }
 
   <!-- Formulaire upload multi-photos -->
@@ -90,7 +88,7 @@
       <div class="form-row dn-fields">
         <div class="form-group form-group--wide">
           <label for="galerie-albumLabel">{{ ts.t('galerie.albumLabel') }}</label>
-          <input
+          <input [disabled]="uploading()"
             id="galerie-albumLabel"
             type="text"
             [value]="formAlbum()"
@@ -106,7 +104,7 @@
         </div>
         <div class="form-group">
           <label for="galerie-sectionOptionnelle">{{ ts.t('galerie.sectionOptionnelle') }}</label>
-          <select
+          <select [disabled]="uploading()"
             id="galerie-sectionOptionnelle"
             [value]="formSection()"
             (change)="formSection.set($any($event.target).value)"
@@ -119,7 +117,7 @@
         </div>
         <div class="form-group">
           <label for="galerie-eleveOptionnelLabel">{{ ts.t('galerie.eleveOptionnelLabel') }}</label>
-          <select
+          <select [disabled]="uploading()"
             id="galerie-eleveOptionnelLabel"
             [value]="formEleve()"
             (change)="formEleve.set($any($event.target).value)"
@@ -133,7 +131,7 @@
       </div>
       <div class="form-group">
         <label for="galerie-photosMax">{{ ts.t('galerie.photosMax') }}</label>
-        <input
+        <input [disabled]="uploading()"
           id="galerie-photosMax"
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
@@ -150,14 +148,14 @@
             <div class="upload-preview-item">
               <img [src]="item.preview" [alt]="item.file.name" class="upload-preview-thumb" />
               <button
-                class="upload-remove-btn"
+                class="upload-remove-btn" [disabled]="uploading()"
                 dnActionButton="delete"
                 (click)="removeFile(i)"
                 [title]="ts.t('galerie.retirer')"
               >
                 ×
               </button>
-              <input
+              <input [disabled]="uploading()"
                 type="text"
                 [value]="item.legende"
                 (input)="updateLegende(i, $any($event.target).value)"
@@ -249,7 +247,7 @@
       </div>
     </div>
 
-    @if (canDeleteAlbum() && filterAlbum()) {
+    @if (canDeleteAlbum(filterAlbum())) {
       <div class="galerie-album-actions">
         <span class="galerie-album-actions__label">{{ filterAlbum() }}</span>
         <button
@@ -322,7 +320,7 @@
               >
                 ⬇
               </button>
-              @if (isEditor()) {
+              @if (canDeletePhoto(p)) {
                 <button
                   class="galerie-delete-btn"
                   dnActionButton="delete"
@@ -433,7 +431,7 @@
               >
                 ▶ Animer
               </button>
-              @if (canDeleteAlbum()) {
+              @if (canDeleteAlbum(blogFeatured()!.album)) {
                 <button
                   class="btn-delete-album btn-delete-album--hero"
                   dnActionButton="delete"
@@ -495,7 +493,7 @@
                   >
                     {{ downloadingAlbum() === a.album ? '⏳' : '⬇' }}
                   </button>
-                  @if (canDeleteAlbum()) {
+                  @if (canDeleteAlbum(a.album)) {
                     <button
                       class="blog-album-delete-btn"
                       dnActionButton="delete"
@@ -549,7 +547,7 @@
           >
             {{ downloadingAlbum() === selectedAlbum() ? '⏳' : '⬇' }} Télécharger
           </button>
-          @if (canDeleteAlbum()) {
+          @if (canDeleteAlbum(selectedAlbum())) {
             <button
               class="btn-delete-album"
               dnActionButton="delete"
@@ -584,7 +582,7 @@
                   >{{ slideshowIndex() + 1 }} / {{ albumDetailPhotos().length }}</span
                 >
               </div>
-              @if (isEditor()) {
+              @if (canDeletePhoto(p)) {
                 <button
                   class="galerie-delete-btn slideshow-delete"
                   dnActionButton="delete"
@@ -639,7 +637,7 @@
               } @else {
                 <img [src]="mediaSrc(p)" [alt]="p.legende ?? ''" loading="lazy" />
               }
-              @if (isEditor()) {
+              @if (canDeletePhoto(p)) {
                 <button
                   class="galerie-delete-btn"
                   dnActionButton="delete"
@@ -832,7 +830,7 @@
                 }
                 <span class="saison-album-tag">📁 {{ p.album }}</span>
               </div>
-              @if (isEditor()) {
+              @if (canDeletePhoto(p)) {
                 <button
                   class="galerie-delete-btn"
                   dnActionButton="delete"

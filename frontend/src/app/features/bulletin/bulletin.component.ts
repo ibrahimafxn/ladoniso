@@ -3,7 +3,7 @@ import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.com
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { acquisAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -55,11 +55,6 @@ export class BulletinComponent implements OnInit {
   readonly auth = inject(AuthService);
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly today = new Date().toLocaleDateString('fr-FR', {

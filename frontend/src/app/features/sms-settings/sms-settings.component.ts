@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SmsApiService, SmsSettings, SmsLog } from '../../core/services/sms-api.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -24,12 +24,6 @@ export class SmsSettingsComponent implements OnInit {
   private smsApi = inject(SmsApiService);
   private toast = inject(ToastService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
-
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
 
   /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
   private tOr(key: string, fallback: string): string {

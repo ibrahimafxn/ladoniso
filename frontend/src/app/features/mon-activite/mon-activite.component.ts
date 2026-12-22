@@ -1,6 +1,7 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -57,7 +58,7 @@ interface StatsEleve {
 @Component({
   selector: 'app-mon-activite',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule],
   templateUrl: './mon-activite.component.html',
   styleUrl: './mon-activite.component.scss',
 })
@@ -65,7 +66,6 @@ export class MonActiviteComponent implements OnInit {
   private api = inject(ExtraScolaireApiService);
   private auth = inject(AuthService);
   private journey = inject(UserJourneyService);
-  private location = inject(Location);
 
   readonly statuts = STATUTS;
 
@@ -309,10 +309,6 @@ export class MonActiviteComponent implements OnInit {
     const parsed = new Date(date);
     if (Number.isNaN(parsed.getTime())) return date;
     return parsed.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  }
-
-  goBack(): void {
-    this.location.back();
   }
 
   get isLandingPage(): boolean {

@@ -1,5 +1,5 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -18,11 +18,7 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class InstitutionnelComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   readonly auth = inject(AuthService);
   private api = inject(InstitutionnelApiService);
 

@@ -1,3 +1,7 @@
+import { TransfertClasseDto } from './dto/transfert-classe.dto';
+import { TransfertClasse } from './transfert-classe.schema';
+import { DossierScolarite } from './dossier-scolarite.schema';
+import type { RequestUser } from '../auth/interfaces/auth-request.interface';
 import {
   contexteScolaire,
   verifierAnneeInscription,
@@ -72,6 +76,10 @@ export class InscriptionsService {
     private reinscriptionModel: Model<ReinscriptionDocument>,
     private crypto: CryptoService,
     private schoolsService: SchoolsService,
+    @InjectModel(DossierScolarite.name)
+    private dossiers: Model<DossierScolarite>,
+    @InjectModel(TransfertClasse.name)
+    private transferts: Model<TransfertClasse>,
   ) {}
 
   /** Affecter un élève à une section pour l'année scolaire courante de l'école. */
@@ -105,36 +113,83 @@ export class InscriptionsService {
     });
   }
 
-  /** Changer un élève de section */
   async changerSection(
-    ecoleIdStr: string,
+    ecoleId: string,
     eleveId: string,
-    sectionId: string,
-  ): Promise<{ message: string; sectionId: string }>;
-  async changerSection(
-    eleveId: string,
-    sectionId: string,
-  ): Promise<{ message: string; sectionId: string }>;
-  async changerSection(
-    ecoleIdOrEleveId: string,
-    eleveIdOrSectionId: string,
-    sectionIdMaybe?: string,
+    dto: TransfertClasseDto,
+    user: RequestUser,
   ) {
-    const hasEcoleScope = !!sectionIdMaybe;
-    const ecoleIdStr = hasEcoleScope ? ecoleIdOrEleveId : null;
-    const eleveId = hasEcoleScope ? eleveIdOrSectionId : ecoleIdOrEleveId;
-    const sectionId = hasEcoleScope ? sectionIdMaybe : eleveIdOrSectionId;
+    this.assertValidObjectId(ecoleId, 'École introuvable');
     this.assertValidObjectId(eleveId, 'Élève introuvable');
-    this.assertValidObjectId(sectionId, 'Section introuvable');
-
+    this.assertValidObjectId(dto.sectionId, 'Classe introuvable');
+    this.assertValidObjectId(dto.sourceId, 'Classe de départ introuvable');
+    const sourceId = new Types.ObjectId(dto.sourceId);
+    const destinationId = new Types.ObjectId(dto.sectionId);
+    if (sourceId.equals(destinationId))
+      throw new BadRequestException('Choisissez une autre classe.');
+    const { active } = await contexteScolaire(this.schoolModel, ecoleId);
+    const scope = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(eleveId),
+      anneeScol: active,
+    };
+    const auteurId = user.impersonatedByUserId || user.userId;
+    const auteur =
+      user.impersonatedByEmail ||
+      (user.impersonatedByUserId
+        ? auteurId
+        : [user.prenom, user.nom].filter(Boolean).join(' ') ||
+          user.email ||
+          auteurId);
     return assignStudentToSection(this.eleveModel, this.sectionModel, {
       studentId: eleveId,
-      sectionId,
-      year: ecoleIdStr
-        ? (await contexteScolaire(this.schoolModel, ecoleIdStr)).active
-        : undefined,
-      schoolId: ecoleIdStr,
+      schoolId: ecoleId,
+      sectionId: String(destinationId),
+      year: active,
+      transfer: {
+        sourceId: String(sourceId),
+        record: async (session, source, destination) => {
+          const maj = { $set: { sectionAffecteeId: destinationId } };
+          await this.dossiers.updateMany({ ...scope, statut: 'INSCRIT' }, maj, {
+            session,
+          });
+          await this.reinscriptionModel.updateMany(
+            { ...scope, statut: 'validee' },
+            maj,
+            { session },
+          );
+          await this.transferts.create(
+            [
+              {
+                ...scope,
+                sourceId,
+                destinationId,
+                source,
+                destination,
+                auteurId,
+                auteur,
+                motif: dto.motif?.trim() || undefined,
+              },
+            ],
+            { session },
+          );
+        },
+      },
     });
+  }
+
+  async historiqueTransferts(ecoleId: string, eleveId: string) {
+    this.assertValidObjectId(ecoleId, 'École introuvable');
+    this.assertValidObjectId(eleveId, 'Élève introuvable');
+    return this.transferts
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
+      })
+      .select('date source destination motif auteur anneeScol')
+      .sort({ date: -1, _id: -1 })
+      .lean()
+      .exec();
   }
 
   /**

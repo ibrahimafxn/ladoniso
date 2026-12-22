@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import { computed, Directive, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -17,7 +16,6 @@ export abstract class SpreadsheetImport<
   protected abstract readonly prefix: 'importEleves' | 'importEnseignants';
   protected readonly router = inject(Router);
   private readonly tokens = inject(TokenStorageService);
-  private readonly location = inject(Location);
   readonly ts = inject(TranslationService);
 
   readonly etape = signal<'choix' | 'apercu' | 'termine'>('choix');
@@ -35,10 +33,6 @@ export abstract class SpreadsheetImport<
     return this.filtreErreurs() ? rows.filter((row) => !row.valide) : rows;
   });
   readonly lignesPage = computed(() => paginate(this.lignesAffichees(), this.page(), this.pageSize));
-
-  goBack(): void {
-    this.location.back();
-  }
 
   filtrer(erreurs: boolean): void {
     this.page.set(1);

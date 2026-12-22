@@ -27,31 +27,6 @@
   margin-top: 1rem;
 }
 
-.ma-header {
-  background: var(--dark-surface, #fff);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem 1.15rem;
-  margin-top: 1rem;
-
-  h2 {
-    margin: 0.35rem 0 0.5rem;
-    font-size: 1.3rem;
-  }
-}
-
-.ma-category-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 12%, transparent);
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-}
-
 .ma-meta {
   margin: 0.25rem 0;
   color: var(--muted);

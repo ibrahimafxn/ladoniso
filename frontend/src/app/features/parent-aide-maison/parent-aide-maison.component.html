@@ -3,16 +3,13 @@
     dnModuleBar
     [caption]="ts.t('moduleContext.aide-maison')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
-  <header class="premium-page-header module-banner" data-page-icon="🏠">
-    <div class="module-banner__copy">
-      <h2>
-        {{ ts.t('parentAideMaison.accompagner') }}
-        {{ selectedChild()?.prenom || ts.t('parentAideMaison.monEnfant') }}
-      </h2>
-      <p class="sous-titre">{{ ts.t('parentAideMaison.sousTitre') }}</p>
-    </div>
+  <header dnModuleBanner="🏠">
+    <h2>
+      {{ ts.t('parentAideMaison.accompagner') }}
+      {{ selectedChild()?.prenom || ts.t('parentAideMaison.monEnfant') }}
+    </h2>
+    <p class="sous-titre">{{ ts.t('parentAideMaison.sousTitre') }}</p>
     @if (enfants().length > 1) {
       <div class="module-banner__actions">
         <label>

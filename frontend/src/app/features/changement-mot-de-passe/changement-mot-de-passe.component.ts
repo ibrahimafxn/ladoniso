@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, Signal, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,7 +31,6 @@ export class ChangementMotDePasseComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly location = inject(Location);
   readonly ts = inject(TranslationService);
 
   readonly forced: boolean = this.auth.currentUser()?.mustChangePassword === true;
@@ -63,10 +62,6 @@ export class ChangementMotDePasseComponent {
       this.passwordsMatch() &&
       !this.loading(),
   );
-
-  goBack(): void {
-    this.location.back();
-  }
 
   submit(): void {
     if (!this.canSubmit()) return;

@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -41,12 +41,6 @@ export class RechercheComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
-
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

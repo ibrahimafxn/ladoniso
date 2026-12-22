@@ -6,6 +6,7 @@ import {
   HttpEvent,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { jwtDecode } from 'jwt-decode';
 import { Observable, catchError, filter, switchMap, take, throwError } from 'rxjs';
 import { TokenStorageService } from '../auth/token-storage.service';
 import { AuthService } from '../auth/auth.service';
@@ -13,6 +14,17 @@ import { environment } from '../../../environments/environment';
 import { OFFLINE_REQUEST_SCOPE, offlineSessionScope } from '../services/offline-request-context';
 
 const AUTH_URLS = [`${environment.apiUrl}/auth/login`, `${environment.apiUrl}/auth/refresh`];
+
+// Le serveur reste seul juge de la validité du jeton. Cette lecture évite
+// d’envoyer une vidéo entière avec une session sur le point d’expirer.
+function expiresSoon(token: string): boolean {
+  try {
+    const { exp } = jwtDecode(token);
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + 15_000;
+  } catch {
+    return false;
+  }
+}
 
 export const jwtInterceptor: HttpInterceptorFn = (
   req: HttpRequest<unknown>,
@@ -31,7 +43,8 @@ export const jwtInterceptor: HttpInterceptorFn = (
   if (space && req.url.startsWith(environment.apiUrl + '/')) {
     req = req.clone({ setHeaders: { 'X-Doniso-Space': space } });
   }
-  const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE);
+  const upload = req.body instanceof FormData && req.url.startsWith(environment.apiUrl + '/');
+  const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE) ?? (upload ? offlineSessionScope(token) : null);
   const sessionChanged = () =>
     replayScope !== null && offlineSessionScope(tokenStorage.getAccessToken()) !== replayScope;
   const changedSessionError = () =>
@@ -51,6 +64,10 @@ export const jwtInterceptor: HttpInterceptorFn = (
     const retryReq = fresh ? req.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }) : req;
     return next(retryReq);
   };
+
+  if (upload && token && tokenStorage.getRefreshToken() && expiresSoon(token)) {
+    return authService.refreshToken().pipe(switchMap(() => retryWithFreshToken()));
+  }
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {

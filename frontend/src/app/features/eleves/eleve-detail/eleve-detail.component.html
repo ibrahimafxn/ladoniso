@@ -1,4 +1,4 @@
-<div class="eleve-detail">
+<div data-module-page class="eleve-detail">
   <header
     dnModuleBar
     [caption]="ts.t('eleveDetail.titre')"
@@ -278,6 +278,16 @@
     </div>
 
     <!-- ── Tuiles infos ── -->
+    @if (direction()) {
+      @for (enfant of [eleve()!]; track enfant._id) {
+        <app-transfert-classe
+          [eleve]="enfant"
+          [sections]="sections()"
+          (transfere)="classeModifiee($event)"
+        />
+      }
+    }
+
     <div class="ed-tiles">
       <div class="ed-tile">
         <span class="ed-tile-icon">📅</span>

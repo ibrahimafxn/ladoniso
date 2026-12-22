@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
   SubscriptionsApiService,
   PlanInfo,
@@ -19,16 +19,11 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 })
 export class AbonnementComponent implements OnInit {
   private readonly api = inject(SubscriptionsApiService);
-  private readonly location = inject(Location);
   readonly ts = inject(TranslationService);
 
   /** Étiquette de locale Intl dérivée de la langue courante. */
   private locale(): string {
     return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
-  }
-
-  goBack(): void {
-    this.location.back();
   }
 
   plans = signal<PlanInfo[]>([]);

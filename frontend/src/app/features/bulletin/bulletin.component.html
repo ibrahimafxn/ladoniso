@@ -1,42 +1,44 @@
-<header dnModuleBar class="np-appbar no-print"
-  [caption]="ts.t('bulletin.title')" (back)="goBack()" [primaryHeading]="true">
-  <button
-    type="button"
-    class="np-appbar__action np-appbar__action--bold"
-    (click)="canEdit ? openExportModal() : print()"
-    [disabled]="loading() || printingPdf()"
-  >
-    {{ printingPdf() ? '⏳' : canEdit ? 'PDF' : '🖨' }}
-  </button>
-</header>
-
-<section class="np-section no-print bulletin-toolbar-native">
-  <div class="np-section__header">{{ ts.t('bulletin.anneeScolaireLabel') }}</div>
-  <div class="np-list">
-    <label class="np-field">
-      <span class="np-field__label">{{ ts.t('bulletin.periode') }}</span>
-      <select [value]="periode()" (change)="periode.set($any($event.target).value); load()">
-        <option value="2024-2025">2024-2025</option>
-        <option value="2025-2026">2025-2026</option>
-        <option value="2026-2027">2026-2027</option>
-      </select>
-    </label>
+<div data-module-page class="no-print">
+  <header dnModuleBar
+    [caption]="ts.t('bulletin.title')" [primaryHeading]="true">
     <button
-      class="np-row np-row--centered"
       type="button"
-      (click)="print()"
+      class="np-appbar__action np-appbar__action--bold"
+      (click)="canEdit ? openExportModal() : print()"
       [disabled]="loading() || printingPdf()"
     >
-      {{ printingPdf() ? '⏳ Préparation…' : '🖨 ' + ts.t('bulletin.imprimer') }}
+      {{ printingPdf() ? '⏳' : canEdit ? 'PDF' : '🖨' }}
     </button>
-    @if (canAnnounce()) {
-      <app-school-alert
-        [request]="{ kind: 'bulletin', payload: { eleveId: eleveId(), periode: periode() } }"
-        [subject]="eleve()?.prenom + ' ' + eleve()?.nom + ' · ' + periode()"
-      />
-    }
-  </div>
-</section>
+  </header>
+
+  <section class="np-section no-print bulletin-toolbar-native">
+    <div class="np-section__header">{{ ts.t('bulletin.anneeScolaireLabel') }}</div>
+    <div class="np-list">
+      <label class="np-field">
+        <span class="np-field__label">{{ ts.t('bulletin.periode') }}</span>
+        <select [value]="periode()" (change)="periode.set($any($event.target).value); load()">
+          <option value="2024-2025">2024-2025</option>
+          <option value="2025-2026">2025-2026</option>
+          <option value="2026-2027">2026-2027</option>
+        </select>
+      </label>
+      <button
+        class="np-row np-row--centered"
+        type="button"
+        (click)="print()"
+        [disabled]="loading() || printingPdf()"
+      >
+        {{ printingPdf() ? '⏳ Préparation…' : '🖨 ' + ts.t('bulletin.imprimer') }}
+      </button>
+      @if (canAnnounce()) {
+        <app-school-alert
+          [request]="{ kind: 'bulletin', payload: { eleveId: eleveId(), periode: periode() } }"
+          [subject]="eleve()?.prenom + ' ' + eleve()?.nom + ' · ' + periode()"
+        />
+      }
+    </div>
+  </section>
+</div>
 
 <!-- Bottom sheet : appréciation avant export PDF -->
 @if (showExportModal()) {

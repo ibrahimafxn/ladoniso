@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { VieQuotidienneComponent } from './vie-quotidienne.component';
@@ -10,8 +10,8 @@ import { VieQuotidienneComponent } from './vie-quotidienne.component';
   standalone: true,
   imports: [ModuleBarComponent, CommonModule, VieQuotidienneComponent],
   template: `
-    <div class="page-container np-page vqp-page">
-      <header dnModuleBar caption="Vie quotidienne" (back)="goBack()"></header>
+    <div data-module-page class="page-container np-page vqp-page">
+      <header dnModuleBar caption="Vie quotidienne"></header>
 
       <div class="np-large-title">
         <h1 data-banner-title>Le point sur la journée</h1>
@@ -108,11 +108,6 @@ import { VieQuotidienneComponent } from './vie-quotidienne.component';
 export class VieQuotidiennePageComponent implements OnInit {
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
-  private location = inject(Location);
-
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   eleves = signal<Eleve[]>([]);

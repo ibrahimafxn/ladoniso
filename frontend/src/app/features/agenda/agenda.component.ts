@@ -1,6 +1,6 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -50,17 +50,11 @@ export class AgendaComponent implements OnInit {
   private confirmSvc = inject(ConfirmService);
   private agendaBadge = inject(AgendaBadgeService);
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
   private preferences = inject(PreferencesService);
   /** Mise en page Aurore (topbar/nav déjà affichés par la coque, cf. app.ts) */
   readonly auroreActive = computed(
     () => this.preferences.preferences().palette === 'aurore' && this.auth.hasRole('PARENT'),
   );
-
-  /** Retour navigation (appbar mobile-first). */
-  goBack(): void {
-    this.location.back();
-  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

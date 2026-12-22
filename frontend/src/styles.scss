@@ -12536,7 +12536,7 @@ html[data-theme='dark'] .bottom-nav {
   .sante-header,
   .bulletin-toolbar,
   .search-row,
-  .form-row,
+  .form-row:not(.dn-fields),
   .header-actions {
     flex-direction: column;
     align-items: stretch;
@@ -15312,6 +15312,21 @@ app-confirm-modal .modal-dialog {
       flex: 1 1 8rem;
       min-height: 44px;
       white-space: normal;
+    }
+  }
+}
+
+@media screen {
+  .table-wrap[role='region'] {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scroll-margin-block: 5rem;
+    overscroll-behavior-inline: contain;
+
+    :is(button, a):focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
     }
   }
 }

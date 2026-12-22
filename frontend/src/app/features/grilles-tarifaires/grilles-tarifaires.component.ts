@@ -1,3 +1,4 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { CommonModule } from '@angular/common';
@@ -49,7 +50,7 @@ const montantValide = (val: number) => Number.isInteger(val) && val >= 0 && val 
 @Component({
   selector: 'app-grilles-tarifaires',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './grilles-tarifaires.component.html',
   styleUrl: './grilles-tarifaires.component.scss',
 })

@@ -1,6 +1,7 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
@@ -22,17 +23,13 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-pilotage',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './pilotage.component.html',
   styleUrls: ['./pilotage.component.scss'],
 })
 export class PilotageComponent implements OnInit {
   readonly ts = inject(TranslationService);
-  private location = inject(Location);
 
-  goBack(): void {
-    this.location.back();
-  }
   private schoolsApi = inject(SchoolsApiService);
   private statmenApi = inject(StatmenApiService);
   private auth = inject(AuthService);

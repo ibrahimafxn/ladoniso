@@ -1,5 +1,5 @@
-<div class="page-container np-page">
-  <header dnModuleBar caption="Calendrier scolaire" (back)="goBack()"></header>
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar caption="Calendrier scolaire"></header>
 
   <header class="calendrier-hero">
     <div class="calendrier-hero__identity">
@@ -66,10 +66,10 @@
           </button>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group form-group--wide">
-            <label>Libellé</label>
-            <input
+            <label for="calendrier-scolaire-libelle">Libellé</label>
+            <input id="calendrier-scolaire-libelle"
               type="text"
               [value]="libelle()"
               (input)="libelle.set($any($event.target).value)"
@@ -77,8 +77,8 @@
             />
           </div>
           <div class="form-group">
-            <label>Type</label>
-            <select (change)="type.set($any($event.target).value)">
+            <label for="calendrier-scolaire-type">Type</label>
+            <select id="calendrier-scolaire-type" (change)="type.set($any($event.target).value)">
               @for (t of typeOptions; track t) {
                 <option [value]="t" [selected]="t === type()">
                   {{ typeEmojis[t] }} {{ typeLabels[t] }}
@@ -88,18 +88,18 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group">
-            <label>Date de début</label>
-            <input
+            <label for="calendrier-scolaire-debut">Date de début</label>
+            <input id="calendrier-scolaire-debut"
               type="date"
               [value]="dateDebut()"
               (input)="dateDebut.set($any($event.target).value)"
             />
           </div>
           <div class="form-group">
-            <label>Date de fin</label>
-            <input
+            <label for="calendrier-scolaire-fin">Date de fin</label>
+            <input id="calendrier-scolaire-fin"
               type="date"
               [value]="dateFin()"
               (input)="dateFin.set($any($event.target).value)"
@@ -107,7 +107,7 @@
           </div>
         </div>
 
-        <div class="form-row">
+        <div class="form-row dn-fields">
           <div class="form-group form-check">
             <label>
               <input
@@ -140,7 +140,7 @@
           </div>
         </div>
 
-        <div class="periode-form-actions">
+        <div class="form-actions">
           <button class="btn-secondary" type="button" (click)="showForm.set(false)">Annuler</button>
           <button class="btn-primary" type="button" [disabled]="loading()" (click)="savePeriode()">
             {{ editingId() ? 'Enregistrer' : 'Créer' }}

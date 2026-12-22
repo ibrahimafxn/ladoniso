@@ -829,6 +829,43 @@ describe('GalerieService', () => {
       );
     });
 
+    it.each([
+      ['photo', 'collègue'],
+      ['video', 'direction'],
+      ['photo', undefined],
+    ])(
+      'refuse la suppression de %s par un autre auteur (%s), même dans sa classe',
+      async (type, uploadedBy) => {
+        const model = makeModel({
+          findById: jest.fn().mockReturnValue({
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({
+              ecoleId: ECOLE_ID,
+              sectionId: SECTION_ID,
+              type,
+              uploadedBy,
+              minioPath: 'original',
+              thumbnailPath: 'miniature',
+            }),
+          }),
+        });
+        const upload = makeUpload();
+        const favoriModel = makeSimpleModel();
+        const service = makeService({
+          model,
+          upload,
+          favoriModel,
+          sectionAccess: makeSectionAccess([SECTION_ID]),
+        });
+        await expect(
+          service.remove(String(new Types.ObjectId()), ECOLE_ID, USER),
+        ).rejects.toThrow(ForbiddenException);
+        expect(model.deleteOne).not.toHaveBeenCalled();
+        expect(favoriModel.deleteMany).not.toHaveBeenCalled();
+        expect(upload.deletePhoto).not.toHaveBeenCalled();
+      },
+    );
+
     it('supprime la photo même si MinIO échoue', async () => {
       const validId = new Types.ObjectId().toHexString();
       const model = makeModel({
@@ -837,7 +874,7 @@ describe('GalerieService', () => {
           exec: jest.fn().mockResolvedValue({
             ecoleId: new Types.ObjectId(ECOLE_ID),
             sectionId: new Types.ObjectId(SECTION_ID),
-            uploadedBy: 'other',
+            uploadedBy: USER.userId,
             minioPath: 'p1',
           }),
         }),
@@ -852,7 +889,11 @@ describe('GalerieService', () => {
       });
       const result = await service.remove(validId, ECOLE_ID, USER);
       expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
-      expect(model.deleteOne).toHaveBeenCalledWith({ _id: expect.any(Object) });
+      expect(model.deleteOne).toHaveBeenCalledWith({
+        _id: new Types.ObjectId(validId),
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        uploadedBy: USER.userId,
+      });
       expect(result).toEqual({ deleted: true });
     });
   });
@@ -862,9 +903,10 @@ describe('GalerieService', () => {
       const model = makeModel({
         find: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest
-            .fn()
-            .mockResolvedValue([{ minioPath: 'p1' }, { minioPath: 'p2' }]),
+          exec: jest.fn().mockResolvedValue([
+            { _id: '1', minioPath: 'p1' },
+            { _id: '2', minioPath: 'p2' },
+          ]),
         }),
       });
       const upload = makeUpload({
@@ -886,11 +928,12 @@ describe('GalerieService', () => {
       expect(model.deleteMany).toHaveBeenCalledWith({
         ecoleId: expect.any(Types.ObjectId),
         album: 'Sortie',
+        _id: { $in: ['1', '2'] },
       });
       expect(result).toEqual({ deleted: true, count: 2 });
     });
 
-    it("autorise l'enseignant à supprimer un album dans son périmètre", async () => {
+    it("autorise l'enseignant à supprimer un album dont il est le seul auteur", async () => {
       const model = makeModel({
         find: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
@@ -898,7 +941,8 @@ describe('GalerieService', () => {
             {
               minioPath: 'p1',
               sectionId: new Types.ObjectId(SECTION_ID),
-              uploadedBy: 'other',
+              _id: 'personnel',
+              uploadedBy: USER.userId,
             },
           ]),
         }),
@@ -913,17 +957,29 @@ describe('GalerieService', () => {
       const result = await service.removeAlbum('Sortie', ECOLE_ID, USER);
 
       expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
+      expect(model.deleteMany).toHaveBeenCalledWith({
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        album: 'Sortie',
+        uploadedBy: USER.userId,
+        _id: { $in: ['personnel'] },
+      });
       expect(result).toEqual({ deleted: true, count: 1 });
     });
 
-    it("refuse l'enseignant si l'album contient une photo hors périmètre", async () => {
+    it("refuse l'enseignant si l'album contient une vidéo d’un autre auteur dans la même classe", async () => {
       const model = makeModel({
         find: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
             {
+              minioPath: 'perso',
+              uploadedBy: USER.userId,
+              sectionId: SECTION_ID,
+            },
+            {
+              type: 'video',
               minioPath: 'p1',
-              sectionId: new Types.ObjectId(),
+              sectionId: new Types.ObjectId(SECTION_ID),
               uploadedBy: 'other',
             },
           ]),
@@ -940,6 +996,7 @@ describe('GalerieService', () => {
         service.removeAlbum('Sortie', ECOLE_ID, USER),
       ).rejects.toThrow(ForbiddenException);
       expect(upload.deletePhoto).not.toHaveBeenCalled();
+      expect(model.deleteMany).not.toHaveBeenCalled();
     });
   });
 

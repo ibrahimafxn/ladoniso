@@ -3,17 +3,14 @@
     dnModuleBar
     [caption]="ts.t('menu.residenceDonnees')"
     [primaryHeading]="true"
-    (back)="goBack()"
   ></header>
 
-  <header class="premium-page-header module-banner" data-page-icon="🛡️">
-    <div class="module-banner__copy">
-      <span class="eyebrow">{{ ts.t('dataResidency.eyebrow') }}</span>
-      <h2>{{ ts.t('moduleContext.data-residency') }}</h2>
-      <p class="sous-titre">
-        {{ ts.t('dataResidency.sousTitre') }}
-      </p>
-    </div>
+  <header dnModuleBanner="🛡️">
+    <span class="eyebrow">{{ ts.t('dataResidency.eyebrow') }}</span>
+    <h2>{{ ts.t('moduleContext.data-residency') }}</h2>
+    <p class="sous-titre">
+      {{ ts.t('dataResidency.sousTitre') }}
+    </p>
   </header>
 
   @if (error()) {
