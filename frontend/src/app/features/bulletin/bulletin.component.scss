@@ -49,6 +49,7 @@
 }
 
 .bulletin-sheet-textarea {
+  box-sizing: border-box;
   width: 100%;
   min-height: 7rem;
   padding: 0.85rem;
@@ -73,7 +74,13 @@
 
 .bulletin-sheet-actions {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+
+  button {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   gap: 0.55rem;
 }
 
@@ -713,4 +720,25 @@
   .blt-scorecard {
     break-inside: avoid;
   }
+}
+
+dialog[data-export-sheet] {
+  box-sizing: border-box;
+  width: min(100%, 34rem);
+  max-width: 100%;
+  max-height: 92dvh;
+  inset: auto 0 0;
+  margin: 0 auto;
+  border: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  overscroll-behavior: contain;
+
+  &::backdrop { background: rgb(0 0 0 / 48%); }
+  @media (min-width: 40rem) {
+    inset: 0;
+    margin: auto;
+    border-radius: var(--ios-radius-xl);
+  }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 }

@@ -6,8 +6,8 @@
     <button
       type="button"
       class="np-appbar__action np-appbar__action--bold"
-      (click)="canEdit ? openExportModal() : print()"
-      [disabled]="loading() || printingPdf()"
+      (click)="canEdit ? openExportModal(exportDialog) : print()"
+      [disabled]="loading() || printingPdf() || exportingPdf()"
     >
       {{ printingPdf() ? '⏳' : canEdit ? 'PDF' : '🖨' }}
     </button>
@@ -42,46 +42,46 @@
   </section>
 </div>
 
-<!-- Bottom sheet : appréciation avant export PDF -->
-@if (showExportModal()) {
-  <div class="np-sheet-backdrop no-print" (click)="showExportModal.set(false)"></div>
-  <div class="np-sheet no-print" (click)="$event.stopPropagation()">
-    <div class="np-sheet__grabber"></div>
-    <h3 class="np-sheet__title">{{ ts.t('bulletin.modalTitreAppreciation') }}</h3>
-    <p class="bulletin-sheet-hint">{{ ts.t('bulletin.modalHintAppreciation') }}</p>
+<dialog #exportDialog class="np-sheet no-print" data-export-sheet
+  aria-labelledby="appreciation-title" aria-describedby="appreciation-hint" closedby="any">
+    <h3 id="appreciation-title" class="np-sheet__title">{{ ts.t('bulletin.modalTitreAppreciation') }}</h3>
+    <p id="appreciation-hint" class="bulletin-sheet-hint">{{ ts.t('bulletin.modalHintAppreciation') }}</p>
     <textarea
-      class="bulletin-sheet-textarea"
+      class="bulletin-sheet-textarea" autofocus aria-labelledby="appreciation-title"
+      aria-describedby="appreciation-hint" [readOnly]="exportingPdf()"
       rows="5"
       [placeholder]="ts.t('bulletin.placeholderAppreciationModal')"
       [ngModel]="modalApprec()"
       (ngModelChange)="modalApprec.set($event)"
     >
     </textarea>
+    @if (exportFailed()) {
+      <p role="alert">{{ ts.t('bulletin.erreurExportPdf') }}</p>
+    }
     <div class="bulletin-sheet-actions">
       <button
         class="np-btn np-btn--gray"
         dnActionButton="cancel"
-        (click)="showExportModal.set(false)"
+        (click)="exportDialog.close()"
       >
         {{ ts.t('common.cancel') }}
       </button>
       <button
         class="np-btn np-btn--primary"
         dnActionButton="export"
-        (click)="confirmExportPdf()"
+        (click)="confirmExportPdf(exportDialog)"
         [disabled]="exportingPdf()"
       >
         {{ exportingPdf() ? ts.t('bulletin.generationEnCours') : ts.t('bulletin.genererPdf') }}
       </button>
     </div>
-  </div>
-}
+</dialog>
 
 @if (loading()) {
-  <p class="loading no-print">{{ ts.t('bulletin.chargement') }}</p>
+  <p class="loading no-print" role="status">{{ ts.t('bulletin.chargement') }}</p>
 }
 @if (error()) {
-  <p class="error-message no-print">{{ error() }}</p>
+  <p class="error-message no-print" role="alert">{{ error() }}</p>
 }
 
 @if (!loading() && eleve()) {

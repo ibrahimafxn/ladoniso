@@ -2,11 +2,12 @@ import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component
 import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { acquisAnnee } from '../../shared/utils/acquis-periode';
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, fromEvent, takeUntil } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import {
@@ -87,7 +88,8 @@ export class BulletinComponent implements OnInit {
   error = signal<string | null>(null);
   savingApprec = signal(false);
   appreciationTexte = signal('');
-  showExportModal = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly exportFailed = signal(false);
   exportingPdf = signal(false);
   modalApprec = signal('');
 
@@ -266,30 +268,34 @@ export class BulletinComponent implements OnInit {
       });
   }
 
-  openExportModal(): void {
+  openExportModal(dialog: HTMLDialogElement): void {
+    if (dialog.open || this.exportingPdf()) return;
+    this.exportFailed.set(false);
     this.modalApprec.set(this.appreciationTexte());
-    this.showExportModal.set(true);
+    dialog.showModal();
   }
 
-  confirmExportPdf(): void {
+  confirmExportPdf(dialog: HTMLDialogElement): void {
+    if (!dialog.open || this.exportingPdf()) return;
+    this.exportFailed.set(false);
     this.exportingPdf.set(true);
-    this.error.set(null);
     this.elevesApi
       .exportAcquisPdf(this.eleveId(), this.periode(), this.modalApprec().trim() || undefined)
       .pipe(
-        finalize(() => {
-          this.exportingPdf.set(false);
-          this.showExportModal.set(false);
-        }),
+        takeUntil(fromEvent(dialog, 'close')),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.exportingPdf.set(false)),
       )
       .subscribe({
         next: (blob) => {
+          if (!dialog.open) return;
           downloadBlob(
             blob as Blob,
             `bulletin-${this.eleve()?.prenom?.toLowerCase() ?? this.eleveId()}-${this.periode()}.pdf`,
           );
+          dialog.close();
         },
-        error: () => this.error.set(this.ts.t('bulletin.erreurExportPdf')),
+        error: () => this.exportFailed.set(true),
       });
   }
 
