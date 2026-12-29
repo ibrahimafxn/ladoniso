@@ -8,7 +8,7 @@
       <a routerLink="/bulletin-trimestre">{{ ts.t('bulletin.progression') }}</a>
     } @else {
       <p class="hint">
-        {{ ts.t('evaluations.hint1') }}
+        {{ ts.t(profilCI() ? 'evaluations.hint1' : 'evaluations.hintGeneral') }}
         <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a>{{ ts.t('evaluations.hint2') }}
       </p>
     }
@@ -344,7 +344,7 @@
                     </option>
                   }
                 </select>
-                @if (sourceMatieres() === 'catalogue') {
+                @if (profilCI() && sourceMatieres() === 'catalogue') {
                   <small class="hint-source"
                     >{{ ts.t('evaluations.programmeOfficiel') }}
                     <a routerLink="/config-ecole">{{

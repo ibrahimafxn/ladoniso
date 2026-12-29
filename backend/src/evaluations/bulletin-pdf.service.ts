@@ -235,25 +235,24 @@ export class BulletinPdfService {
     anneeScol: string,
     trimestre: Trimestre,
   ): void {
-    doc.moveDown();
-    doc
-      .fontSize(10)
-      .font('Helvetica-Bold')
-      .text("RÉPUBLIQUE DE CÔTE D'IVOIRE", { align: 'center' });
-    doc
-      .fontSize(9)
-      .font('Helvetica-Oblique')
-      .fillColor('#555')
-      .text('Union — Discipline — Travail', { align: 'center' });
-    doc
-      .fontSize(8)
-      .font('Helvetica')
-      .fillColor('#555')
-      .text("Ministère de l'Éducation Nationale et de l'Alphabétisation", {
-        align: 'center',
-      });
-    doc.fillColor('black');
-    doc.moveDown(0.5);
+    const pays = ecole.pays?.trim().toUpperCase();
+    if (pays === 'CI' || pays === 'ML') {
+      const mali = pays === 'ML';
+      doc.moveDown();
+      doc.fontSize(10).font('Helvetica-Bold').text(
+        mali ? 'RÉPUBLIQUE DU MALI' : "RÉPUBLIQUE DE CÔTE D'IVOIRE",
+        { align: 'center' },
+      );
+      doc.fontSize(9).font('Helvetica-Oblique').fillColor('#555').text(
+        mali ? 'Un Peuple — Un But — Une Foi' : 'Union — Discipline — Travail',
+        { align: 'center' },
+      );
+      doc.fontSize(8).font('Helvetica').text(
+        mali ? "Ministère de l'Éducation Nationale" : "Ministère de l'Éducation Nationale et de l'Alphabétisation",
+        { align: 'center' },
+      );
+      doc.fillColor('black').moveDown(0.5);
+    }
 
     doc
       .fontSize(16)
@@ -276,7 +275,7 @@ export class BulletinPdfService {
       .text(ecole.nom, { align: 'center' });
     const sousLigne = [
       ecole.ville,
-      ecole.codeIepp ? `IEPP : ${ecole.codeIepp}` : null,
+      pays === 'CI' && ecole.codeIepp ? `IEPP : ${ecole.codeIepp}` : null,
       ecole.numeroAgrement ? `Agrément ${ecole.numeroAgrement}` : null,
     ]
       .filter(Boolean)
@@ -684,7 +683,7 @@ export class BulletinPdfService {
     doc.fontSize(7).fillColor('#888').font('Helvetica');
     doc.text(
       `Document généré par DONISO ENT — ${ecole.nom}, ${ecole.ville}. ` +
-        `Conforme au système éducatif ivoirien (MENA-CI / DECO). ` +
+        (ecole.pays?.trim().toUpperCase() === 'CI' ? 'Conforme au système éducatif ivoirien (MENA-CI / DECO). ' : '') +
         `Édité le ${new Date().toLocaleDateString('fr-FR')}.`,
       50,
       y,

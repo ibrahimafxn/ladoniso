@@ -33,6 +33,7 @@
     "aide-maison": "Activités à la maison"
   },
   "nav": {
+    "systemeGeneral": "Espace scolaire",
     "dashboard": "Tableau de bord",
     "eleves": "Élèves",
     "sections": "Classes",
@@ -2203,6 +2204,10 @@
     }
   },
   "parametresEcole": {
+    "confirmMessageGeneral": "Mettre à jour la fiche de l’établissement ?",
+    "villePlaceholderGeneral": "Ville",
+    "nomPlaceholderGeneral": "Nom de l’établissement",
+    "hintGeneral": "Complétez les informations de votre établissement.",
     "title": "Paramètres de l'établissement",
     "hint": "Complétez la fiche signalétique qui alimente les exports STATMEN, SIGE et la cartographie nationale.",
     "readonlyTitle": "Identifiants administratifs (non modifiables)",
@@ -2591,6 +2596,7 @@
     "examen_blanc": "Examen blanc"
   },
   "evaluations": {
+    "hintGeneral": "Saisie des notes sur 20 pour le primaire et le secondaire. Pour la maternelle, utilisez l’onglet",
     "titre": "Évaluations & Notes",
     "hint1": "Saisie des notes pour le primaire et le secondaire (système ivoirien /20). Pour la maternelle, utilisez l'onglet",
     "hint2": ".",
@@ -3298,7 +3304,7 @@
     "app": "Application DONISO",
     "derniereMaj": "Dernière mise à jour :",
     "s1Titre": "1. Qui sommes-nous ?",
-    "s1Texte": "DONISO est une application de gestion scolaire destinée aux établissements préscolaires, primaires et secondaires en Côte d'Ivoire. Éditeur : <strong>ADAMA SYSTEMS</strong>, Abidjan, Côte d'Ivoire. Contact : <a href=\"mailto:contact@doniso.ci\">contact&#64;doniso.ci</a>",
+    "s1Texte": "DONISO est une application de gestion scolaire destinée aux établissements préscolaires, primaires et secondaires. Éditeur : <strong>ADAMA SYSTEMS</strong>, Abidjan, Côte d'Ivoire. Contact : <a href=\"mailto:contact@doniso.ci\">contact&#64;doniso.ci</a>",
     "s2Titre": "2. Données collectées",
     "s2Intro": "Nous collectons uniquement les données nécessaires au fonctionnement du service :",
     "s2Identite": "<strong>Identité</strong> — nom, prénom, adresse email des comptes utilisateurs (parents, enseignants, directeurs)",
@@ -3342,6 +3348,7 @@
     "s10Texte": "Toute modification de cette politique sera notifiée aux utilisateurs via l'application. La version en vigueur est toujours disponible à l'adresse <strong>doniso.ci/confidentialite</strong>."
   },
   "mesDroits": {
+    "footerGeneral": "Les données médicales sont chiffrées.",
     "eyebrow": "VIE PRIVÉE — VOS DROITS",
     "titre": "Mes données & mes droits",
     "sousTitre": "Vous maîtrisez les données de votre enfant. Conformément à la loi n°2013-450, vous pouvez les consulter, les exporter, demander leur correction ou vous opposer à un traitement. Toute demande est tracée et traitée sous 30 jours.",
@@ -3993,6 +4000,7 @@
   "pilotage": {
     "pilotageDeLEtablissement": "Pilotage de l'établissement",
     "tableauDeBordDe": "Tableau de bord de pilotage opérationnel",
+    "syntheseGenerale": "Effectifs, personnel et locaux de l’établissement.",
     "synthesePourLaDirection": "Synthèse pour la direction : qualité des données, effectifs, personnels, locaux et export STATMEN sur un écran unique.",
     "roleDirecteurAdmin": "Rôle : Directeur / Admin",
     "anneeCourante": "Année courante",

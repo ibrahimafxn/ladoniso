@@ -192,6 +192,7 @@ export class ParametresEcoleComponent implements OnInit {
     const school = this.ecole();
     return isMaliSchool({
       pays: school?.pays,
+      ecolePays: user?.ecolePays,
       ecoleSlug: user?.ecoleSlug,
       nom: school?.nom,
     });
@@ -199,7 +200,7 @@ export class ParametresEcoleComponent implements OnInit {
   readonly isMenaContext = computed(() => {
     const school = this.ecole();
     if (this.isMaliSchoolContext()) return false;
-    return (school?.pays ?? 'CI').toUpperCase() === 'CI';
+    return school?.pays?.trim().toUpperCase() === 'CI';
   });
   readonly officialPhonePlaceholder = computed(() =>
     placeholderTelephonePourPays(
@@ -207,7 +208,7 @@ export class ParametresEcoleComponent implements OnInit {
     ),
   );
   readonly officialEmailPlaceholder = computed(() =>
-    this.isMaliSchoolContext() ? 'contact@ecole.ml' : 'contact@ecole.ci',
+    this.isMaliSchoolContext() ? 'contact@ecole.ml' : this.isMenaContext() ? 'contact@ecole.ci' : 'contact@ecole.org',
   );
   readonly directionPhonePlaceholder = computed(() =>
     placeholderTelephonePourPays(
@@ -515,7 +516,7 @@ export class ParametresEcoleComponent implements OnInit {
 
     const ok = await this.confirm.confirm({
       title: this.ts.t('parametresEcole.confirmTitre'),
-      message: this.ts.t('parametresEcole.confirmMessage'),
+      message: this.ts.t(this.isMenaContext() ? 'parametresEcole.confirmMessage' : 'parametresEcole.confirmMessageGeneral'),
       confirmLabel: this.ts.t('common.save'),
       type: 'primary',
     });

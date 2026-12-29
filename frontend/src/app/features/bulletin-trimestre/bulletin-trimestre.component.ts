@@ -68,6 +68,7 @@ export class BulletinTrimestreComponent implements OnInit {
    */
   readonly sousTitre = computed(() => {
     const entete = this.entete();
+    if (entete && !entete.systemeEducatif) return this.ts.t('bulletinTrimestre.sousTitreNotes');
     return entete
       ? `${entete.systemeEducatif} — ${this.ts.t('bulletinTrimestre.sousTitreNotes')}`
       : this.ts.t('bulletinTrimestre.sousTitre');

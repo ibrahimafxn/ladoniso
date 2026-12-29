@@ -75,9 +75,6 @@ export class ElevesListComponent implements OnInit {
   nom = signal('');
   dateNaissance = signal('');
   genre = signal<Genre>('Garçon');
-  nationalite = signal('CI');
-  nationaliteAutre = signal('');
-
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
   readonly nationaliteOptions = [
     { code: 'CI', label: 'Ivoirien(ne)' },
@@ -92,6 +89,14 @@ export class ElevesListComponent implements OnInit {
     { code: 'LB', label: 'Libanais(e)' },
     { code: 'OTHER', label: 'Autre' },
   ];
+
+  private nationaliteParDefaut(): string {
+    const pays = this.auth.currentUser()?.ecolePays?.trim().toUpperCase();
+    return this.nationaliteOptions.find(option => option.code === pays)?.code ?? 'OTHER';
+  }
+
+  nationalite = signal(this.nationaliteParDefaut());
+  nationaliteAutre = signal('');
 
   searchQuery = signal('');
   filterNationalite = signal('');
@@ -319,7 +324,7 @@ export class ElevesListComponent implements OnInit {
     this.nom.set('');
     this.dateNaissance.set('');
     this.genre.set('Garçon');
-    this.nationalite.set('CI');
+    this.nationalite.set(this.nationaliteParDefaut());
     this.nationaliteAutre.set('');
     this.showForm.set(true);
   }

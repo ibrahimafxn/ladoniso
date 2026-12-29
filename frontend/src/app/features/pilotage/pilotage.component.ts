@@ -1,3 +1,4 @@
+import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -33,6 +34,7 @@ export class PilotageComponent implements OnInit {
   private schoolsApi = inject(SchoolsApiService);
   private statmenApi = inject(StatmenApiService);
   private auth = inject(AuthService);
+  readonly profilCI = () => estEcoleIvoirienne(this.auth.currentUser());
   private anneeActive = inject(AnneeScolaireActiveService);
 
   // Repli le temps de résoudre l'année active réelle de l'école (voir ngOnInit).

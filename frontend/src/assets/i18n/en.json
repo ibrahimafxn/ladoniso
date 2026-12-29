@@ -33,6 +33,7 @@
     "aide-maison": "Home activities"
   },
   "nav": {
+    "systemeGeneral": "School portal",
     "dashboard": "Dashboard",
     "eleves": "Students",
     "sections": "Classes",
@@ -2203,6 +2204,10 @@
     }
   },
   "parametresEcole": {
+    "confirmMessageGeneral": "Update the school profile?",
+    "villePlaceholderGeneral": "City",
+    "nomPlaceholderGeneral": "School name",
+    "hintGeneral": "Complete your school profile.",
     "title": "School settings",
     "hint": "Complete the identification record that feeds the STATMEN and SIGE exports and the national school map.",
     "readonlyTitle": "Administrative identifiers (read-only)",
@@ -2591,6 +2596,7 @@
     "examen_blanc": "Mock exam"
   },
   "evaluations": {
+    "hintGeneral": "Enter primary and secondary grades out of 20. For preschool, use the tab",
     "titre": "Assessments & marks",
     "hint1": "Mark entry for primary and secondary levels (Ivorian system, out of 20). For kindergarten, use the tab",
     "hint2": ".",
@@ -3298,7 +3304,7 @@
     "app": "DONISO application",
     "derniereMaj": "Last updated:",
     "s1Titre": "1. Who are we?",
-    "s1Texte": "DONISO is a school management application for pre-school, primary and secondary establishments in Côte d'Ivoire. Publisher: <strong>ADAMA SYSTEMS</strong>, Abidjan, Côte d'Ivoire. Contact: <a href=\"mailto:contact@doniso.ci\">contact&#64;doniso.ci</a>",
+    "s1Texte": "DONISO is a school management application for pre-school, primary and secondary establishments. Publisher: <strong>ADAMA SYSTEMS</strong>, Abidjan, Côte d'Ivoire. Contact: <a href=\"mailto:contact@doniso.ci\">contact&#64;doniso.ci</a>",
     "s2Titre": "2. Data collected",
     "s2Intro": "We only collect the data necessary for the service to work:",
     "s2Identite": "<strong>Identity</strong> — surname, first name and email address of user accounts (parents, teachers, head teachers)",
@@ -3342,6 +3348,7 @@
     "s10Texte": "Any change to this policy will be notified to users through the application. The current version is always available at <strong>doniso.ci/confidentialite</strong>."
   },
   "mesDroits": {
+    "footerGeneral": "Medical data is encrypted.",
     "eyebrow": "PRIVACY — YOUR RIGHTS",
     "titre": "My data & my rights",
     "sousTitre": "You control your child's data. In accordance with law no. 2013-450, you can view it, export it, request its correction or object to a processing. Every request is logged and handled within 30 days.",
@@ -3993,6 +4000,7 @@
   "pilotage": {
     "pilotageDeLEtablissement": "School steering",
     "tableauDeBordDe": "Operational steering dashboard",
+    "syntheseGenerale": "School enrolment, staff and facilities.",
     "synthesePourLaDirection": "An overview for the leadership: data quality, enrolment, staff, premises and STATMEN export on a single screen.",
     "roleDirecteurAdmin": "Role: Head teacher / Admin",
     "anneeCourante": "Current year",

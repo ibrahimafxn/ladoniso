@@ -46,7 +46,7 @@
           <span class="nav-school-sub">🛰️ {{ ts.t('nav.sousTitreTutelle') }}</span>
         } @else {
           <span class="nav-school-sub">
-            {{ schoolBranding()?.ville || ts.t('nav.systemeEducatif') }}
+            {{ schoolBranding()?.ville || ts.t(profilCI() ? 'nav.systemeEducatif' : 'nav.systemeGeneral') }}
           </span>
         }
       </div>

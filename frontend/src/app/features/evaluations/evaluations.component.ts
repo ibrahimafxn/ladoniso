@@ -1,3 +1,4 @@
+import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { niveauSectionCanonique } from '../../shared/utils/sections-visibles';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
@@ -55,6 +56,7 @@ export class EvaluationsComponent implements OnInit {
   private confirm = inject(ConfirmService);
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly auth = inject(AuthService);
+  readonly profilCI = () => estEcoleIvoirienne(this.auth.currentUser());
   private readonly alphaSorter = new Intl.Collator('fr', {
     sensitivity: 'base',
     ignorePunctuation: true,

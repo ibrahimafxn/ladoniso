@@ -1,3 +1,5 @@
+import { Router } from '@angular/router';
+import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -104,9 +106,18 @@ export class ConfigEcoleComponent implements OnInit {
     return null;
   }
 
+  readonly profilCI = signal(false);
+  private readonly router = inject(Router);
+
   ngOnInit(): void {
     this.schoolsApi.getMonEcole().subscribe({
       next: (ecole) => {
+        if (!estEcoleIvoirienne(ecole)) {
+          void this.router.navigateByUrl('/referentiel', { replaceUrl: true });
+          return;
+        }
+        this.profilCI.set(true);
+        this.chargerProgrammes();
         this.typeEtablissement.set(ecole.typeEtablissement);
         // Pré-cocher automatiquement les cycles imposés par le type
         const forced = this.cycles();
@@ -116,8 +127,11 @@ export class ConfigEcoleComponent implements OnInit {
           return next;
         });
       },
-      error: () => {},
+      error: () => this.error.set("Impossible de charger le profil de l’établissement."),
     });
+  }
+
+  private chargerProgrammes(): void {
     this.loadAll();
     this.api.getCatalogue().subscribe({
       next: (c) => this.catalogue.set(c),

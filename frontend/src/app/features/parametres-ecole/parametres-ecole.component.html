@@ -4,7 +4,7 @@
 
   <header class="np-large-title premium-page-header page-header no-print" data-page-icon="🏛️">
     <h1>{{ ts.t('bulletin.anneeScolaireLabel') }} {{ anneeScolaireActive() }}</h1>
-    <p class="hint">{{ ts.t('parametresEcole.hint') }}</p>
+    <p class="hint">{{ ts.t(isMenaContext() ? 'parametresEcole.hint' : 'parametresEcole.hintGeneral') }}</p>
   </header>
 
   <div class="page parametres-ecole">
@@ -57,7 +57,7 @@
           <div>
             <span class="info-label">{{ ts.t('parametresEcole.pays') }}</span>
             <span class="info-value">
-              {{ e.pays === 'ML' ? '🇲🇱 Mali' : '🇨🇮 ' + ts.t('parametresEcole.paysValeur') }}
+              {{ isMaliSchoolContext() ? '🇲🇱 Mali' : isMenaContext() ? '🇨🇮 ' + ts.t('parametresEcole.paysValeur') : e.pays }}
             </span>
           </div>
           <div>
@@ -281,7 +281,7 @@
                 required
                 [value]="form().nom ?? ''"
                 (input)="setField('nom', $any($event.target).value)"
-                [placeholder]="ts.t('parametresEcole.nomPlaceholder')"
+                [placeholder]="ts.t(isMenaContext() ? 'parametresEcole.nomPlaceholder' : 'parametresEcole.nomPlaceholderGeneral')"
               />
             </label>
 
@@ -297,7 +297,7 @@
                 required
                 [value]="form().ville ?? ''"
                 (input)="setField('ville', $any($event.target).value)"
-                [placeholder]="ts.t('parametresEcole.villePlaceholder')"
+                [placeholder]="ts.t(isMenaContext() ? 'parametresEcole.villePlaceholder' : 'parametresEcole.villePlaceholderGeneral')"
               />
             </label>
 

@@ -111,7 +111,7 @@
         </button>
       </section>
 
-      <footer class="note">🛡️ {{ ts.t('mesDroits.footerNote') }}</footer>
+      <footer class="note">🛡️ {{ ts.t(profilCI() ? 'mesDroits.footerNote' : 'mesDroits.footerGeneral') }}</footer>
     } @else if (loading()) {
       <div class="empty">{{ ts.t('common.loading') }}</div>
     } @else {

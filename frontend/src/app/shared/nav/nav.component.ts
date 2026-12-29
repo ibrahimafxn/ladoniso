@@ -1,3 +1,4 @@
+import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { SchoolModulesService } from '../../core/services/school-modules.service';
 import {
   Component,
@@ -81,6 +82,7 @@ const DIRECTION_CENTRALE_ROLES = [
 export class NavComponent implements OnInit, OnDestroy {
   readonly schoolModules = inject(SchoolModulesService);
   readonly auth = inject(AuthService);
+  readonly profilCI = () => estEcoleIvoirienne(this.auth.currentUser());
   private elementRef = inject(ElementRef<HTMLElement>);
   private unreadMessages = inject(UnreadMessagesService);
   private agendaBadge = inject(AgendaBadgeService);

@@ -15,9 +15,9 @@ describe('enteteOfficiellePourEcole', () => {
     expect(enteteOfficiellePourEcole({ pays: 'ci', nom: 'EPV Les Collinettes' })).toBeNull();
   });
 
-  it('retourne null sans contexte', () => {
-    expect(enteteOfficiellePourEcole(null)).toBeNull();
-    expect(enteteOfficiellePourEcole({})).toBeNull();
+  it('reste neutre sans contexte', () => {
+    expect(enteteOfficiellePourEcole(null)?.republique).toBe('');
+    expect(enteteOfficiellePourEcole({})?.republique).toBe('');
   });
 
   it("repli Ladonisô : en-tête malien même si `pays` n'est pas renseigné en base", () => {
@@ -29,9 +29,15 @@ describe('enteteOfficiellePourEcole', () => {
 
   it('le pays explicite prime sur la détection de contexte', () => {
     expect(enteteOfficiellePourEcole({ pays: 'CI', ecoleSlug: 'ladoniso' })).toBeNull();
-    expect(enteteOfficiellePourEcole({ email: 'direction@ladoniso.test' })).toBeNull();
+    expect(enteteOfficiellePourEcole({ email: 'direction@ladoniso.test' })?.republique).toBe('');
     // Cas théorique : fiche corrigée en base → c'est la donnée qui fait foi.
     const entete = enteteOfficiellePourEcole({ pays: 'ML', ecoleSlug: 'autre-ecole' });
     expect(entete?.republique).toBe('République du Mali');
   });
+});
+
+it('résout le pays de session et donne priorité à la fiche école', () => {
+  expect(enteteOfficiellePourEcole({ ecolePays: ' ML ' })?.republique).toBe('République du Mali');
+  expect(enteteOfficiellePourEcole({ ecolePays: 'CI' })).toBeNull();
+  expect(enteteOfficiellePourEcole({ pays: 'SN', ecolePays: 'CI' })?.ministere).toBe('');
 });

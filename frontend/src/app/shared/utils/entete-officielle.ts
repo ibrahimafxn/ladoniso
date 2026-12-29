@@ -1,14 +1,4 @@
-/**
- * En-tête officiel des documents scolaires (bulletins) : république,
- * devise nationale et ministère de tutelle.
- *
- * Par défaut l'application affiche l'en-tête ivoirien (clés i18n `entete.*`).
- * Les écoles implantées dans un autre pays (ex. Ladonisô à Bamako) doivent
- * afficher l'en-tête de LEUR pays : ce module résout l'en-tête à partir du
- * champ `pays` de l'établissement, avec repli sur la détection de contexte
- * Ladonisô quand `pays` n'est pas
- * renseigné en base.
- */
+/** Le pays de la fiche école prime sur celui de la session. */
 export interface EnteteOfficielle {
   republique: string;
   devise: string;
@@ -36,6 +26,7 @@ export interface EnteteContext {
   email?: string | null;
   nom?: string | null;
   pays?: string | null;
+  ecolePays?: string | null;
 }
 
 /**
@@ -43,11 +34,21 @@ export interface EnteteContext {
  * par défaut de l'application (i18n `entete.*` — Côte d'Ivoire).
  */
 export function enteteOfficiellePourEcole(context?: EnteteContext | null): EnteteOfficielle | null {
-  return isMaliSchool(context) ? ENTETE_MALI : null;
+  if (isMaliSchool(context)) return ENTETE_MALI;
+  if (estEcoleIvoirienne(context)) return null;
+  return { republique: '', devise: '', ministere: '', systemeEducatif: '' };
+}
+
+function codePaysEcole(context?: EnteteContext | null): string {
+  return (context?.pays?.trim() || context?.ecolePays?.trim() || '').toUpperCase();
+}
+
+export function estEcoleIvoirienne(context?: EnteteContext | null): boolean {
+  return codePaysEcole(context) === 'CI';
 }
 
 export function isMaliSchool(context?: EnteteContext | null): boolean {
-  const pays = context?.pays?.trim().toUpperCase();
+  const pays = codePaysEcole(context);
   if (pays) return ENTETES_PAR_PAYS[pays] === ENTETE_MALI;
   // École malienne même si `pays` n'est pas (encore) renseigné en base.
   const value = context?.ecoleSlug || context?.nom;

@@ -1,3 +1,4 @@
+import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -24,6 +25,7 @@ export class MesDroitsComponent implements OnInit {
   readonly ts = inject(TranslationService);
 
   private auth = inject(AuthService);
+  readonly profilCI = () => estEcoleIvoirienne(this.auth.currentUser());
   private elevesApi = inject(ElevesApiService);
   private rgpd = inject(RgpdApiService);
 
