@@ -77,6 +77,7 @@
 .blp-section-title {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0 0 0.65rem;
@@ -97,15 +98,14 @@
 }
 
 .blp-periode-wrap {
-  overflow-x: auto;
-  padding: 0;
-  -webkit-overflow-scrolling: touch;
+  min-width: 0;
 }
 
 .blp-periode-bar {
   display: flex;
-  width: max-content;
-  min-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  width: 100%;
   gap: 0.35rem;
   padding: 0.25rem;
   border: 1px solid var(--blp-border);
@@ -114,8 +114,8 @@
 }
 
 .blp-periode-bar button {
-  flex: 1 0 7.25rem;
-  min-height: 2.25rem;
+  flex: 1 1 7rem;
+  min-height: 44px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -351,12 +351,7 @@
   }
 }
 
-.blp-periode-wrap .blp-periode-bar {
-  display: flex;
-  flex-wrap: wrap;
-  width: 100%;
-  button {
-    flex: 1 1 7rem;
-    min-height: 44px;
-  }
+.blp-periode-bar button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }

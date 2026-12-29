@@ -1,12 +1,12 @@
 <div data-module-page class="page-container np-page blp-page">
-  <header dnModuleBar
+  <header dnModuleBar backLink="../parent/dashboard"
     [caption]="ts.t('nav.bulletin')"></header>
 
-  <div class="np-large-title premium-page-header blp-hero" data-page-icon="📄">
-    <span class="blp-hero-kicker">{{ ts.t('bulletins.anneeActive') }} {{ periode() }}</span>
+  <header dnModuleBanner="📄" class="blp-hero">
+    <span class="blp-hero-kicker">{{ ts.t('bulletin.anneeScolaireLabel') }} {{ periode() }}</span>
     <h1>{{ ts.t('moduleContext.bulletins-parent') }}</h1>
     <p>{{ ts.t('bulletins.subtitle') }}</p>
-  </div>
+  </header>
 
   <section class="np-section blp-year-section">
     <div class="blp-section-title">
@@ -14,7 +14,7 @@
       <strong>{{ periode() }}</strong>
     </div>
     <div class="blp-periode-wrap">
-      <div class="np-segmented blp-periode-bar" aria-label="Année scolaire">
+      <div class="np-segmented blp-periode-bar" role="group" [attr.aria-label]="ts.t('bulletin.anneeScolaireLabel')">
         @for (p of anneesScolaires(); track p) {
           <button
             type="button"
@@ -30,7 +30,7 @@
   </section>
 
   @if (loading()) {
-    <p class="np-loading">{{ ts.t('common.loading') }}</p>
+    <p role="status" class="np-loading">{{ ts.t('common.loading') }}</p>
   }
 
   @if (exportError()) {
@@ -90,7 +90,7 @@
             @if (row.secondary) {
               <a
                 class="np-btn np-btn--primary"
-                routerLink="/parent/carnet"
+                routerLink="../parent/carnet"
                 [queryParams]="{ eleveId: row.enfant._id }"
               >
                 {{ ts.t('parentDashboard.carnet') }} · {{ ts.t('menu.bulletinTrimestriel') }}

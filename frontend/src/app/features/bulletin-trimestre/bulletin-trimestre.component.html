@@ -2,7 +2,7 @@
   <header dnModuleBar [primaryHeading]="true"
     [caption]="ts.t('bulletinTrimestre.titre')"></header>
 
-  <header class="np-large-title premium-page-header no-print" data-page-icon="📊">
+  <header dnModuleBanner="📊" class="no-print">
     <h2>{{ trimestreLabel(selectedTrimestre()) }} · {{ anneeScol() }}</h2>
     @if (bulletin()?.format === 'notes') {
       <p>{{ sousTitre() }}</p>
@@ -11,7 +11,7 @@
 
   @if (error()) {
     <section class="np-section no-print">
-      <div class="np-card bt-error">{{ error() }}</div>
+      <div class="np-card bt-error" role="alert">{{ error() }}</div>
     </section>
   }
 

@@ -1,10 +1,11 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { createRequestScope } from '../../shared/utils/request-scope';
 import { downloadBlob } from '../../shared/utils/download-blob';
 import { acquisAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -34,7 +35,7 @@ interface EnfantBulletin {
 @Component({
   selector: 'app-bulletins-parent',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './bulletins-parent.component.html',
   styleUrl: './bulletins-parent.component.scss',
 })
@@ -46,6 +47,7 @@ export class BulletinsParentComponent implements OnInit {
   private appreciationsApi = inject(AppreciationsApiService);
   private sectionsApi = inject(SectionsApiService);
   private schoolsApi = inject(SchoolsApiService);
+  private readonly route = inject(ActivatedRoute);
   private anneeActive = inject(AnneeScolaireActiveService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
@@ -82,9 +84,12 @@ export class BulletinsParentComponent implements OnInit {
         finalize(() => this.loading.set(false)),
       )
       .subscribe(({ profil, enfants }) => {
-        const annee = this.anneeActive.resolveFromProfil(profil);
+        const active = this.anneeActive.resolveFromProfil(profil);
+        const options = this.buildAnneesScolaires(profil?.anneesScolaires ?? [], active);
+        const requested = this.route.snapshot.queryParamMap.get('periode');
+        const annee = requested && options.includes(requested) ? requested : active;
+        this.anneesScolaires.set(options);
         this.periode.set(annee);
-        this.anneesScolaires.set(this.buildAnneesScolaires(profil?.anneesScolaires ?? [], annee));
         this.enfants.set(enfants);
 
         if (!enfants.length) {

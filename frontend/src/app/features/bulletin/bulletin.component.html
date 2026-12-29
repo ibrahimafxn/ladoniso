@@ -1,5 +1,7 @@
 <div data-module-page class="no-print">
   <header dnModuleBar
+    [backLink]="auth.hasRole('PARENT') ? '../../bulletins' : undefined"
+    [backQueryParams]="auth.hasRole('PARENT') ? { periode: periode() } : null"
     [caption]="ts.t('bulletin.title')" [primaryHeading]="true">
     <button
       type="button"

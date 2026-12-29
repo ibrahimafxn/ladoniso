@@ -381,8 +381,7 @@
 /* ─ Desktop ≥ 900 px ─ */
 @media (min-width: 900px) {
   .bulletin-trimestre {
-    max-width: 900px;
-    padding: 1.5rem;
+    padding-block-end: 1.5rem;
 
     .page-header h1 {
       font-size: 1.75rem;
