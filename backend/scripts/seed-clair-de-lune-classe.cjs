@@ -56,6 +56,9 @@ const ecole = {
   anneeScolaireActive: anneeScol,
 };
 const modeles = {
+  GaleriePhoto: 'galerie/galerie-photo',
+  Cours: 'evaluations/cours',
+  EmploiDuTemps: 'emploi-du-temps/emploi-du-temps',
   Section: 'sections/section',
   User: 'auth/user',
   Eleve: 'eleves/eleve',
@@ -84,10 +87,8 @@ const modeles = {
   InscriptionActiviteExtraScolaire: 'extra-scolaire/extra-scolaire',
   PresenceActiviteExtraScolaire: 'extra-scolaire/presence-activite',
 };
-const series = new Map();
 const fichiers = new Map();
 const model = new Map();
-const documents = [];
 function modele(nom) {
   if (!model.has(nom)) {
     const schema = require('../src/' + modeles[nom] + '.schema')[
@@ -98,27 +99,34 @@ function modele(nom) {
   }
   return model.get(nom);
 }
-function ajouter(nom, cle, valeurs) {
-  const Modele = modele(nom);
-  const ligne = new Modele({ _id: id(cle), ecoleId, ...valeurs });
-  documents.push(ligne);
-  const collection = Modele.collection.name;
-  if (!series.has(collection)) series.set(collection, []);
-  const doc = { ...ligne.toObject(), sourceDemo, isSynthetic: true, __v: 0 };
-  if (nom !== 'Paiement') {
-    doc.createdAt = valeurs.createdAt ?? jour;
-    if (nom !== 'Message') doc.updatedAt = jour;
+// Un lot indépendant par scénario, même validation et même marquage de provenance.
+function creerLot({ ecoleId, sourceDemo, jour, id }) {
+  const documents = [];
+  const series = new Map();
+  function ajouter(nom, cle, valeurs) {
+    const Modele = modele(nom);
+    const ligne = new Modele({ _id: id(cle), ecoleId, ...valeurs });
+    documents.push(ligne);
+    const collection = Modele.collection.name;
+    if (!series.has(collection)) series.set(collection, []);
+    const doc = { ...ligne.toObject(), sourceDemo, isSynthetic: true, __v: 0 };
+    if (nom !== 'Paiement') {
+      doc.createdAt = valeurs.createdAt ?? jour;
+      if (nom !== 'Message') doc.updatedAt = jour;
+    }
+    series.get(collection).push(doc);
+    return doc;
   }
-  series.get(collection).push(doc);
-  return doc;
+  return { ajouter, documents, series };
 }
+const { ajouter, documents, series } = creerLot({ ecoleId, sourceDemo, jour, id });
 function fichier(path, buffer, mimeType) {
   assert(path.startsWith(String(ecoleId) + '/'));
   assert(!fichiers.has(path));
   fichiers.set(path, { buffer, mimeType });
   return path;
 }
-async function specimen(titre, numero) {
+async function specimen(titre, numero, etablissement = 'CLAIR DE LUNE', niveau = 'TPS Démo') {
   const pdf = new PDFDocument({ size: 'A5', margin: 32 });
   const chunks = [];
   pdf.on('data', (chunk) => chunks.push(chunk));
@@ -131,10 +139,10 @@ async function specimen(titre, numero) {
     .fillColor('white')
     .font('Helvetica-Bold')
     .fontSize(18)
-    .text('CLAIR DE LUNE', 32, 32)
+    .text(etablissement, 32, 32)
     .font('Helvetica')
     .fontSize(12)
-    .text('TPS Démo   /   2026–2027', 32, 65);
+    .text(niveau + '   /   2026–2027', 32, 65);
   pdf
     .fillColor('#ac341b')
     .font('Helvetica-Bold')
@@ -943,6 +951,8 @@ async function main() {
 
 // Le test d’intégration réutilise la même fabrique Mongoose, sans connexion.
 module.exports = {
+  creerLot,
+  specimen,
   modele,
   ecoleId,
   sourceDemo,
