@@ -56,6 +56,7 @@ const ecole = {
   anneeScolaireActive: anneeScol,
 };
 const modeles = {
+  CampagneInscription: 'inscriptions/campagne-inscription',
   GaleriePhoto: 'galerie/galerie-photo',
   Cours: 'evaluations/cours',
   EmploiDuTemps: 'emploi-du-temps/emploi-du-temps',

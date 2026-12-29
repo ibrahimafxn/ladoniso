@@ -148,3 +148,20 @@ test('direction : refuse les comptes hors école, globaux et celui de Roland', (
     {...adminLocal,_id:'roland'}, {...adminLocal,roles:['ENSEIGNANT']},
   ],'cossef','roland'),/aucun DIRECTEUR/);
 });
+
+const { planCampagne } = require('./lib/cossef-cible.cjs');
+test('campagne absente : même identifiant avant et après insertion', () => {
+  const avant = planCampagne(null,'c1',sourceDemo);
+  assert.equal(avant.campagneDemo,true);
+  assert.deepEqual(planCampagne({_id:'c1',sourceDemo,isSynthetic:true,ouverte:false},'c1',sourceDemo),avant);
+});
+test('campagne existante : préserve son référentiel et ne la recrée pas', () => {
+  const piecesRequises = { INSCRIPTION:{COLLEGE:[]} };
+  const row = Object.freeze({_id:'locale',ouverte:true,piecesRequises});
+  assert.deepEqual(planCampagne(row,'c1',sourceDemo),{campagneId:'locale',piecesRequises,campagneDemo:false});
+});
+test('refus de remplacer une campagne de démo ouverte ou réidentifiée', () => {
+  const row = {_id:'c1',sourceDemo,isSynthetic:true,ouverte:true};
+  assert.throws(()=>planCampagne(row,'c1',sourceDemo));
+  assert.throws(()=>planCampagne({...row,ouverte:false},'autre',sourceDemo));
+});

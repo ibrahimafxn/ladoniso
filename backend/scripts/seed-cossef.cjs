@@ -31,6 +31,7 @@ async function main(args) {
   const ecoleId = new ObjectId(catalogue.ecoleId);
   const id = key => new ObjectId(createHash('sha256').update(sourceDemo+'/'+key).digest('hex').slice(0,24));
   const scope = { ecoleId, anneeScol };
+  const campagnePour = row => require('./lib/cossef-cible.cjs').planCampagne(row,id('campagne'),sourceDemo);
   const apply = options.has('--apply');
   const validation = options.has('--validate');
   const dbOptions = { autoCreate:false, autoIndex:false, serverSelectionTimeoutMS:10000 };
@@ -62,7 +63,8 @@ async function main(args) {
       const directeur = require('./lib/cossef-cible.cjs').choisirDirection(responsables, ecoleId, prof._id);
       if (!session) console.log('Direction COSSEF identifiée', directeur.role);
       const campagne = await db.collection('campagnes_inscription').findOne(scope,{session});
-      assert(campagne,'Campagne COSSEF 2026-2027 absente');
+      if (!session) console.log(campagne ? 'Campagne existante conservée' :
+        'Campagne absente : création prévue en mode fermé avec --apply uniquement');
       const autre = {ecoleId,sourceDemo:{$ne:sourceDemo}};
       assert(!await db.collection('cantine_menus').findOne({...autre,date:{$in:eleves[0].presences.map(p=>p.jour)}},{session}),
         'Des menus existent déjà pour ces dates. Utiliser une base de démonstration isolée.');
@@ -79,11 +81,19 @@ async function main(args) {
           x.heureDebut<ligne.heureFin && ligne.heureDebut<x.heureFin),
           'Roland a déjà un cours sur ce créneau. Aucun remplacement.');
       }
-      return { roland:prof._id, direction:directeur._id, campagneId:campagne._id, piecesRequises:campagne.piecesRequises };
+      return { roland:prof._id, direction:directeur._id, ...campagnePour(campagne) };
     }
-    const ctx = validation ? { roland:id('roland'),direction:id('direction'),campagneId:id('campagne') } :
+    const ctx = validation ? { roland:id('roland'),direction:id('direction'),...campagnePour(null) } :
       await contexte();
     const lot = creerLot({ ecoleId, sourceDemo, jour:arret, id });
+    if (ctx.campagneDemo) {
+      lot.ajouter('CampagneInscription','campagne',{
+        anneeScol, ouverte:false, typesDemandeOuverts:['INSCRIPTION'],
+        niveauxOuverts:[...new Set(classes.map(c=>c.niveau))],
+        fraisInscription:{ INSCRIPTION:eleves[0].frais[0].montantDu },
+        piecesRequises:{}, createdAt:new Date('2026-09-01T08:00:00Z'),
+      });
+    }
     const contexteLot = { ...ctx, ecoleId, id, ajouter:lot.ajouter };
     const medias = galerie(contexteLot);
     await peupler(eleves,{ ...contexteLot, chiffrer:s=>crypto.encrypt(s),

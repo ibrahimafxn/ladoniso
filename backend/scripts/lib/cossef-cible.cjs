@@ -33,3 +33,15 @@ function choisirDirection(comptes, ecoleId, rolandId) {
   throw new Error('COSSEF : aucun DIRECTEUR ou ADMIN local distinct de Roland. Vérifier le rattachement du compte de direction à cette école.');
 }
 module.exports = { choisirUri, verifierCible, choisirDirection };
+
+// La campagne du scénario ne doit jamais ouvrir le formulaire public.
+function planCampagne(campagne, idDemo, sourceDemo) {
+  if (!campagne) return { campagneId:idDemo, piecesRequises:{}, campagneDemo:true };
+  const campagneDemo = campagne.sourceDemo === sourceDemo;
+  if (campagneDemo) {
+    assert.equal(String(campagne._id),String(idDemo),'Campagne de démo inattendue');
+    assert(campagne.isSynthetic && campagne.ouverte === false,'Campagne de démo modifiée');
+  }
+  return { campagneId:campagne._id, piecesRequises:campagne.piecesRequises ?? {}, campagneDemo };
+}
+module.exports.planCampagne = planCampagne;

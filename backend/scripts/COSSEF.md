@@ -30,7 +30,7 @@ Les messages sont des exemples de correspondance interne, y compris les réponse
 Utiliser une copie de démonstration sans données réelles, avec les tâches de notification externes désactivées. L’API de démonstration doit utiliser la même base, la même clé de chiffrement et le même bucket que le script. Les données existantes d’autres scénarios peuvent modifier les indicateurs globaux. Prendre un instantané avant import.
 
 - Installer les dépendances du backend et utiliser la configuration de développement habituelle, notamment le chiffrement et MinIO. MongoDB doit accepter les transactions (replica set ou Atlas). Aucun repli vers des écritures non transactionnelles.
-- Conserver la fiche COSSEF du catalogue, le pays ML, le slug cossef, l’année active 2026-2027, sa campagne, un compte DIRECTEUR ou, à défaut, ADMIN de cette école et le compte enseignant Roland. Si plusieurs comptes correspondent, renseigner COSSEF_ROLAND_ID. Le script ne crée pas de deuxième Roland, ne modifie aucun mot de passe existant et ne remplace aucune section. Les nouveaux comptes fictifs ont des secrets aléatoires non communiqués. Les accès de présentation sont ceux de la copie de démonstration.
+- Conserver la fiche COSSEF du catalogue, le pays ML, le slug cossef, l’année active 2026-2027, un compte DIRECTEUR ou, à défaut, ADMIN de cette école et le compte enseignant Roland. Si plusieurs comptes correspondent, renseigner COSSEF_ROLAND_ID. Le script ne crée pas de deuxième Roland, ne modifie aucun mot de passe existant et ne remplace aucune section. Les nouveaux comptes fictifs ont des secrets aléatoires non communiqués. Les accès de présentation sont ceux de la copie de démonstration.
 - En développement, la base de test partagée ladoniso utilise MONGO_URI et le bucket ent-photos. COSSEF_DEMO_URI reste prioritaire si elle est définie pour une copie dédiée. Vérifier la cible affichée avant import. La base partagée ne doit contenir que des écoles de test.
 - Le script refuse les conflits de créneaux de Roland, les menus existants aux mêmes dates, les noms de classes réservés et le club homonyme. Ne pas supprimer des données réelles pour contourner ces refus.
 
@@ -53,6 +53,8 @@ npm run check:cossef
 Le contrôle rapproche les identifiants, les champs métier et la présence des objets. Il ne compare ni les mots de passe ni les valeurs chiffrées aléatoires. Une seconde exécution ne remplace pas un lot divergent. Les objets MinIO sont déposés avant la transaction MongoDB et leurs chemins sont déterministes. Une interruption peut laisser des objets isolés. Restaurer l’instantané de la copie et du bucket pour réinitialiser une séance. Ne pas lancer un nettoyage général.
 
 La simulation affiche le rôle retenu pour la direction. Les comptes SUPER_ADMIN et celui de Roland sont exclus de ce choix. Le script ne crée aucun compte de direction et ne change aucun rôle.
+
+La campagne 2026-2027 est réutilisée si elle existe. Sinon, seule la commande --apply ajoute une campagne fermée dans la transaction des dossiers. Les inscriptions publiques restent fermées pour cette campagne. La simulation et --validate ne créent rien en base.
 
 ## Maintenance
 
