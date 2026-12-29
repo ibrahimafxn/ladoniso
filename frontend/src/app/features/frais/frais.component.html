@@ -4,16 +4,17 @@
     [caption]="ts.t('frais.title')"
   ></header>
 
-  <header class="np-large-title premium-page-header page-header no-print" data-page-icon="💳">
+  <header dnModuleBanner="💳" class="no-print">
     <div>
       <h2>{{ ts.t('bulletin.anneeScolaireLabel') }} {{ anneeScol() }}</h2>
       <p class="subtitle">{{ ts.t('frais.subtitle') }}</p>
     </div>
-    <div class="header-controls">
+    <div class="module-banner__actions">
       <select
         [ngModel]="anneeScol()"
         (ngModelChange)="onAnneeChange($event)"
         class="select-annee"
+        [attr.aria-label]="ts.t('bulletin.anneeScolaireLabel')"
         [disabled]="pSaving()"
       >
         @for (a of ANNEES; track a) {
@@ -25,6 +26,7 @@
         class="btn-primary"
         [class.btn-action--new]="!showCreateForm()"
         [dnActionButton]="showCreateForm() ? 'cancel' : 'new'"
+        [attr.aria-expanded]="showCreateForm()"
         (click)="toggleCreateForm()"
       >
         {{ showCreateForm() ? ts.t('common.cancel') : ts.t('frais.nouveauFrais') }}
@@ -207,7 +209,7 @@
     <!-- ══════════ TAB DASHBOARD ══════════ -->
     @if (activeTab() === 'dashboard') {
       @if (dashboardLoading() && !dashboard()) {
-        <div class="loading">{{ ts.t('common.loading') }}</div>
+        <div class="loading" role="status">{{ ts.t('common.loading') }}</div>
       } @else if (dashboardError()) {
         <div class="page-feedback page-feedback--error" role="alert">
           {{ dashboardError() }}
@@ -341,23 +343,24 @@
       </div>
 
       @if (loading()) {
-        <div class="loading">{{ ts.t('common.loading') }}</div>
+        <div class="loading" role="status">{{ ts.t('common.loading') }}</div>
       } @else if (fraisError()) {
         <div class="page-feedback page-feedback--error" role="alert">
           {{ fraisError() }}
         </div>
       } @else {
-        <div class="frais-table-wrap">
+        <div class="frais-table-wrap" data-scroll-table tabindex="0" role="region"
+          [attr.aria-label]="ts.t('frais.title')">
           <table class="frais-table">
             <thead>
               <tr>
-                <th>{{ ts.t('frais.eleve') }}</th>
-                <th>{{ ts.t('frais.libelle') }}</th>
-                <th>{{ ts.t('frais.type') }}</th>
-                <th>{{ ts.t('frais.colDu') }}</th>
-                <th>{{ ts.t('frais.colPaye') }}</th>
-                <th>{{ ts.t('frais.colStatut') }}</th>
-                <th>{{ ts.t('frais.colActions') }}</th>
+                <th scope="col">{{ ts.t('frais.eleve') }}</th>
+                <th scope="col">{{ ts.t('frais.libelle') }}</th>
+                <th scope="col">{{ ts.t('frais.type') }}</th>
+                <th scope="col">{{ ts.t('frais.colDu') }}</th>
+                <th scope="col">{{ ts.t('frais.colPaye') }}</th>
+                <th scope="col">{{ ts.t('frais.colStatut') }}</th>
+                <th scope="col">{{ ts.t('frais.colActions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -428,7 +431,7 @@
       </div>
 
       @if (impayesLoading()) {
-        <div class="loading">{{ ts.t('common.loading') }}</div>
+        <div class="loading" role="status">{{ ts.t('common.loading') }}</div>
       } @else if (impayesError()) {
         <div class="page-feedback page-feedback--error" role="alert">
           {{ impayesError() }}
@@ -537,7 +540,7 @@
       <!-- Historique paiements -->
       @if (paiementsLoading()) {
         <div class="modal-history">
-          <div class="loading">{{ ts.t('common.loading') }}</div>
+          <div class="loading" role="status">{{ ts.t('common.loading') }}</div>
         </div>
       } @else if (paiementsError()) {
         <div class="modal-history">

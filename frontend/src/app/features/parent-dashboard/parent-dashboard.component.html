@@ -229,7 +229,7 @@
     <div class="p-body">
       <!-- ══ SKELETON ════════════════════════════════════════════════════════════ -->
       @if (loading()) {
-        <div class="p-skeleton">
+        <div class="p-skeleton" role="status" [attr.aria-label]="ts.t('common.loading')">
           <div style="display: flex; gap: 1rem; align-items: flex-start">
             <div class="p-sk p-sk--avatar"></div>
             <div style="flex: 1">

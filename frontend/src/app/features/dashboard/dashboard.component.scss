@@ -452,7 +452,7 @@
     }
 
     &__link {
-      min-height: 36px;
+      min-height: 44px;
       padding: 0.3rem 0.55rem;
     }
   }
@@ -1209,4 +1209,16 @@ h2.d-card__title { margin: 0; }
     outline: 3px solid var(--color-primary);
     outline-offset: 3px;
   }
+}
+
+.d-loading {
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+.d-error {
+  color: var(--color-danger, var(--dark-danger, #b91c1c));
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding: var(--module-gap, 1rem);
 }

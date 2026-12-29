@@ -298,7 +298,7 @@
     }
 
     @if (loading()) {
-      <p class="loading">{{ ts.t('common.loading') }}</p>
+      <p class="loading" role="status">{{ ts.t('common.loading') }}</p>
     }
 
     <!-- Formulaire ajout/édition -->
@@ -536,13 +536,14 @@
     <!-- Grille hebdomadaire (desktop) -->
     @if (!loading() && selectedSection()) {
       <div class="edt-week-view">
-        <div class="edt-grid-wrapper">
+        <div class="edt-grid-wrapper" data-scroll-table tabindex="0" role="region"
+          [attr.aria-label]="ts.t('emploiDuTemps.title')">
           <table class="edt-grid">
             <thead>
               <tr>
-                <th class="edt-th-time"></th>
+                <th scope="col" class="edt-th-time"></th>
                 @for (day of weekDays(); track day.key; let i = $index) {
-                  <th class="edt-th-day" [class.edt-th-today]="day.isToday">
+                  <th scope="col" class="edt-th-day" [class.edt-th-today]="day.isToday">
                     <span class="edt-th-dayname">{{ ts.t('emploiDuTemps.' + day.key) }}</span>
                     <span class="edt-th-daydate">{{ day.dayNum }} {{ day.monthShort }}</span>
                     @if (isEditor()) {

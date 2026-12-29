@@ -1,3 +1,4 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { switchMap } from 'rxjs';
@@ -32,7 +33,7 @@ type Tab = 'dashboard' | 'frais' | 'impayes';
 @Component({
   selector: 'app-frais',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './frais.component.html',
   styleUrl: './frais.component.scss',
 })

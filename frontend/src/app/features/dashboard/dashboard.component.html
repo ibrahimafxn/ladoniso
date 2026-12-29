@@ -127,7 +127,7 @@
         </a>
       </div>
     } @else if (loading()) {
-      <p style="color: rgba(255, 255, 255, 0.5); font-size: 0.85rem">
+      <p role="status" class="d-loading">
         {{ ts.t('common.loading') }}
       </p>
     }
@@ -350,7 +350,7 @@
           @if (sectionsPageError(); as erreurSections) {
             <p class="d-card__empty" role="alert">{{ erreurSections }}</p>
           } @else if (sectionsPageLoading()) {
-            <p class="d-card__empty">{{ ts.t('common.loading') }}</p>
+            <p class="d-card__empty" role="status">{{ ts.t('common.loading') }}</p>
           } @else if (sectionsDashboard().length > 0) {
             <div class="d-sections">
               @for (s of sectionsDashboard(); track s.sectionId) {
@@ -520,7 +520,7 @@
     }
 
     @if (error()) {
-      <p style="text-align: center; color: var(--dark-danger, #ef4444); padding: 2rem">
+      <p role="alert" class="d-error">
         {{ error() }}
       </p>
     }

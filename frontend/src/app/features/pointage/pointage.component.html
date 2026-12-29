@@ -105,19 +105,20 @@
         <div class="pt-histo-error">{{ hError() }}</div>
       }
       @if (hLoading()) {
-        <div class="pt-histo-loading">{{ ts.t('common.loading') }}</div>
+        <div class="pt-histo-loading" role="status">{{ ts.t('common.loading') }}</div>
       }
 
       @if (!hLoading() && hRecords().length > 0) {
-        <div class="pt-histo-table-wrap">
+        <div class="pt-histo-table-wrap" data-scroll-table tabindex="0" role="region"
+          [attr.aria-label]="ts.t('presences.tabHistorique')">
           <table class="pt-histo-table">
             <thead>
               <tr>
-                <th>{{ ts.t('presences.colDate') }}</th>
-                <th>{{ ts.t('presences.eleve') }}</th>
-                <th>{{ ts.t('pointage.arrivee') }}</th>
-                <th>{{ ts.t('pointage.depart') }}</th>
-                <th>{{ ts.t('parentAideMaison.duree') }}</th>
+                <th scope="col">{{ ts.t('presences.colDate') }}</th>
+                <th scope="col">{{ ts.t('presences.eleve') }}</th>
+                <th scope="col">{{ ts.t('pointage.arrivee') }}</th>
+                <th scope="col">{{ ts.t('pointage.depart') }}</th>
+                <th scope="col">{{ ts.t('parentAideMaison.duree') }}</th>
               </tr>
             </thead>
             <tbody>
