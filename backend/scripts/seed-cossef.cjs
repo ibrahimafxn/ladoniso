@@ -36,10 +36,11 @@ async function main(args) {
   const dbOptions = { autoCreate:false, autoIndex:false, serverSelectionTimeoutMS:10000 };
   try {
     if (!validation) {
-      assert(process.env.COSSEF_DEMO_URI, 'Définir COSSEF_DEMO_URI pour une copie de démonstration.');
-      await mongoose.connect(process.env.COSSEF_DEMO_URI, dbOptions);
-      assert(/(^|[_-])(demo|test|sandbox)([_-]|$)/i.test(mongoose.connection.name),
-        'La base doit être dédiée à la démonstration (demo, sandbox ou test).');
+      const { choisirUri, verifierCible } = require('./lib/cossef-cible.cjs');
+      await mongoose.connect(choisirUri(process.env), dbOptions);
+      verifierCible(process.env, mongoose.connection.name, catalogue);
+      console.log('Cible COSSEF', mongoose.connection.name, catalogue.ecoleId,
+        process.env.COSSEF_DEMO_URI ? 'COSSEF_DEMO_URI' : 'MONGO_URI');
       if (apply) assert.equal(process.env.COSSEF_CONFIRM, mongoose.connection.name + ':cossef:2026-2027',
         'Confirmer explicitement la base, le slug et l’année.');
     }
@@ -113,6 +114,9 @@ async function main(args) {
     if (!apply) return console.log('Simulation terminée. Aucune écriture.');
     const bucket = process.env.MINIO_BUCKET_PHOTOS;
     assert(bucket && process.env.COSSEF_CONFIRM_BUCKET===bucket, 'Confirmer le bucket MinIO de démonstration');
+    const hello = await db.admin().command({ hello: 1 });
+    assert(hello.setName || hello.msg === 'isdbgrid',
+      'MongoDB doit accepter les transactions. Aucun média transféré.');
     await verifierMedias(medias,true);
     await mongoose.connection.transaction(async session=>{
       assert.deepEqual(await contexte(session),ctx,'Contexte modifié depuis la simulation');

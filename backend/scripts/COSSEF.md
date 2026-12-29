@@ -25,13 +25,13 @@ Ouvrir DONISO_COSSEF.html dans le navigateur. Les classes et les albums se dépl
 
 Les messages sont des exemples de correspondance interne, y compris les réponses fictives. Aucun SMS, courriel, WhatsApp, appel de paiement ou notification push n’est émis par le script. Aucune photo réelle ni donnée médicale individuelle n’est créée.
 
-## Préparer une instance DONISÔ isolée
+## Préparer la démonstration DONISÔ
 
 Utiliser une copie de démonstration sans données réelles, avec les tâches de notification externes désactivées. L’API de démonstration doit utiliser la même base, la même clé de chiffrement et le même bucket que le script. Les données existantes d’autres scénarios peuvent modifier les indicateurs globaux. Prendre un instantané avant import.
 
 - Installer les dépendances du backend et utiliser la configuration de développement habituelle, notamment le chiffrement et MinIO. MongoDB doit accepter les transactions (replica set ou Atlas). Aucun repli vers des écritures non transactionnelles.
 - Conserver la fiche COSSEF du catalogue, le pays ML, le slug cossef, l’année active 2026-2027, sa campagne, une direction et le compte enseignant Roland. Si plusieurs comptes correspondent, renseigner COSSEF_ROLAND_ID. Le script ne crée pas de deuxième Roland, ne modifie aucun mot de passe existant et ne remplace aucune section. Les nouveaux comptes fictifs ont des secrets aléatoires non communiqués. Les accès de présentation sont ceux de la copie de démonstration.
-- Renseigner COSSEF_DEMO_URI localement, jamais dans Git. Le nom de la base doit contenir le mot demo, sandbox ou test séparé par un tiret ou un souligné. Le script ne reprend pas implicitement MONGO_URI. Pour les fichiers, utiliser exclusivement un bucket MinIO de démonstration, configuré dans MINIO_BUCKET_PHOTOS.
+- En développement, la base de test partagée ladoniso utilise MONGO_URI et le bucket ent-photos. COSSEF_DEMO_URI reste prioritaire si elle est définie pour une copie dédiée. Vérifier la cible affichée avant import. La base partagée ne doit contenir que des écoles de test.
 - Le script refuse les conflits de créneaux de Roland, les menus existants aux mêmes dates, les noms de classes réservés et le club homonyme. Ne pas supprimer des données réelles pour contourner ces refus.
 
 ~~~sh
@@ -41,7 +41,11 @@ npm run seed:cossef -- --validate
 # Simulation avec la campagne de la copie, sans écriture
 npm run seed:cossef
 
-# Exemple uniquement si la base est doniso_demo et le bucket doniso-demo
+# Base partagée de développement, uniquement après simulation réussie
+COSSEF_CONFIRM=ladoniso:cossef:2026-2027 COSSEF_CONFIRM_BUCKET=ent-photos npm run seed:cossef -- --apply
+npm run check:cossef
+
+# Alternative pour une copie dédiée doniso_demo et son bucket doniso-demo
 COSSEF_CONFIRM=doniso_demo:cossef:2026-2027 COSSEF_CONFIRM_BUCKET=doniso-demo npm run seed:cossef -- --apply
 npm run check:cossef
 ~~~

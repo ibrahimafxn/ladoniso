@@ -112,3 +112,23 @@ test('le contrôle refuse un lot incomplet ou modifié',()=>{
   assert.throws(()=>verifierLot(lot,copie));
   assert.throws(()=>verifierLot(lot,new Map()));
 });
+
+const { choisirUri, verifierCible } = require('./lib/cossef-cible.cjs');
+const catalogue = require('./catalogues/cossef.json');
+const dev = { NODE_ENV:'development', MONGO_URI:'local', MINIO_BUCKET_PHOTOS:'ent-photos' };
+test('MONGO_URI accepte uniquement la cible de test COSSEF prévue', () => {
+  assert.equal(choisirUri(dev), 'local');
+  verifierCible(dev, 'ladoniso', catalogue);
+  assert.throws(() => verifierCible(dev, 'autre', catalogue));
+  assert.throws(() => verifierCible(dev, 'ladoniso', {...catalogue, ecoleId:'autre'}));
+  assert.throws(() => verifierCible({...dev, MINIO_BUCKET_PHOTOS:'autre'}, 'ladoniso', catalogue));
+});
+test('refus en production ou sans configuration et conservation de la copie dédiée', () => {
+  for (const NODE_ENV of ['production', 'staging', undefined])
+    assert.throws(() => choisirUri({...dev, NODE_ENV}));
+  assert.throws(() => choisirUri({...dev, MONGO_URI:''}));
+  const copie = {...dev, COSSEF_DEMO_URI:'copie'};
+  assert.equal(choisirUri(copie), 'copie');
+  verifierCible(copie, 'doniso_demo', catalogue);
+  assert.throws(() => choisirUri({...copie, NODE_ENV:'production'}));
+});
