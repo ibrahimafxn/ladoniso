@@ -1,3 +1,18 @@
+import type { Section } from './sections-api.service';
+import type { Eleve } from './eleves-api.service';
+export interface Affectation {
+  sectionId: string;
+  libelle: string;
+  coefficient: number;
+  enseignants: string[];
+}
+export interface ProgrammeCours {
+  sections: Section[];
+  eleves: Eleve[];
+  enseignants: { _id: string; nom: string; prenom: string }[];
+  suggestions: Record<string, string[]>;
+  cours: (Omit<Affectation, 'enseignants'> & { _id: string; enseignants?: string[] })[];
+}
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -9,6 +24,8 @@ export type TypeEvaluation =
   | 'devoir'
   | 'composition'
   | 'participation'
+  | 'exercice'
+  | 'examen'
   | 'examen_blanc';
 
 export interface Evaluation {
@@ -113,6 +130,8 @@ export const TYPE_EVAL_LABELS: Record<TypeEvaluation, string> = {
   devoir: 'Devoir',
   composition: 'Composition',
   participation: 'Participation',
+  exercice: 'Exercice',
+  examen: 'Examen',
   examen_blanc: 'Examen blanc',
 };
 
@@ -132,6 +151,14 @@ export function mentionKey(moyenne: number): string {
 @Injectable({ providedIn: 'root' })
 export class EvaluationsApiService {
   private http = inject(HttpClient);
+  programme(anneeScol: string) {
+    return this.http.get<ProgrammeCours>(this.base + '/cours', { params: { anneeScol } });
+  }
+
+  affecter(dto: Affectation & { anneeScol: string }) {
+    return this.http.put(this.base + '/cours', dto);
+  }
+
   private base = `${environment.apiUrl}/evaluations`;
 
   create(dto: CreateEvaluationDto) {

@@ -1,3 +1,4 @@
+import { CoursService } from './cours.service';
 import { loadStudentScope } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
@@ -50,6 +51,7 @@ export class EvaluationsService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private sectionAccess: SectionAccessService,
     private periodeCloture: PeriodeClotureService,
+    private readonly cours?: CoursService,
   ) {}
 
   // ── CRUD ────────────────────────────────────────────────────────────────
@@ -83,7 +85,8 @@ export class EvaluationsService {
     }
 
     // ENSEIGNANT/ATSEM : la section doit être l'une des leurs.
-    await this.sectionAccess.assertSectionAllowed(
+    const coef = await this.cours?.autoriser(ecoleId, dto.anneeScol, sectionEleve, user, dto.matiere);
+    if (coef == null) await this.sectionAccess.assertSectionAllowed(
       user.userId,
       user.roles,
       ecoleId,
@@ -112,7 +115,7 @@ export class EvaluationsService {
       type: dto.type,
       note: dto.note,
       bareme,
-      coefficient: dto.coefficient ?? 1,
+      coefficient: coef ?? dto.coefficient ?? 1,
       trimestre: dto.trimestre,
       anneeScol: dto.anneeScol,
       dateEval: dto.dateEval ? new Date(dto.dateEval) : new Date(),
@@ -131,7 +134,7 @@ export class EvaluationsService {
   ) {
     const evalu = await this.evalModel
       .findById(id)
-      .select('ecoleId eleveId sectionId bareme note anneeScol trimestre')
+      .select('ecoleId eleveId sectionId matiere bareme note anneeScol trimestre')
       .lean()
       .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
@@ -140,7 +143,9 @@ export class EvaluationsService {
     }
 
     // ENSEIGNANT/ATSEM : ne peut corriger que les notes de ses sections.
-    await this.sectionAccess.assertSectionAllowed(
+    const coef = await this.cours?.autoriser(ecoleId, evalu.anneeScol, evalu.sectionId.toString(),
+      user, dto.matiere ?? evalu.matiere, evalu.matiere);
+    if (coef == null) await this.sectionAccess.assertSectionAllowed(
       user.userId,
       user.roles,
       ecoleId,
@@ -179,8 +184,9 @@ export class EvaluationsService {
     }
     const updated = await this.evalModel
       .findOneAndUpdate(
-        { _id: id, ecoleId: evalu.ecoleId, eleveId: evalu.eleveId, sectionId: evalu.sectionId },
-        { $set: dto },
+        { _id: id, ecoleId: evalu.ecoleId, eleveId: evalu.eleveId, sectionId: evalu.sectionId,
+          ...(coef != null && { matiere: evalu.matiere }) },
+        { $set: coef == null ? dto : { ...dto, matiere: dto.matiere ?? evalu.matiere, coefficient: coef } },
         { returnDocument: 'after', runValidators: true },
       )
       .lean()
@@ -224,7 +230,8 @@ export class EvaluationsService {
     trimestre: Trimestre | undefined,
     user: RequestUser,
   ) {
-    const scope = await this.evaluationScope(eleveId, ecoleId, user, anneeScol);
+    const scope = await this.cours?.filtreNotes(ecoleId, anneeScol, eleveId, user)
+      ?? await this.evaluationScope(eleveId, ecoleId, user, anneeScol);
     const filter: Record<string, unknown> = {
       ...scope,
       ecoleId: new Types.ObjectId(ecoleId),

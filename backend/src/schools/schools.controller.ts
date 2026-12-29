@@ -4,6 +4,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Param,
   Body,
   UseGuards,
@@ -21,7 +22,6 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
-import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
 import { UpdateSchoolDto } from './dto/update-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
@@ -54,16 +54,6 @@ const SCHOOL_BRANDING_FILTER = (
 @Controller(['api/v1/schools', 'api/v2/schools', 'api/v2/etablissements'])
 export class SchoolsPublicController {
   constructor(private readonly schoolsService: SchoolsService) {}
-
-  /**
-   * POST /register — inscription publique d'un établissement.
-   * Crée l'école, génère un setupToken, envoie un email d'activation.
-   */
-  @Post('register')
-  @HttpCode(HttpStatus.CREATED)
-  register(@Body() dto: RegisterSchoolDto) {
-    return this.schoolsService.register(dto);
-  }
 
   /**
    * POST /setup/:token — finalisation du compte directeur.
@@ -368,6 +358,36 @@ export class SchoolsController {
     });
     return school;
   }
+
+  @Delete(':id')
+  @RequireRecentAuth()
+  @Roles(Role.SUPER_ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async deletePermanently(
+    @Param('id') id: string,
+    @Body('confirmationName') confirmationName: unknown,
+    @Req() req: Request,
+  ) {
+    const result = await this.schoolsService.deletePermanently(
+      id,
+      confirmationName,
+    );
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.DELETE',
+      targetId: id,
+      targetLabel: result.schoolName,
+      metadata: {
+        documentsDeleted: result.documentsDeleted,
+        filesDeleted: result.filesDeleted,
+      },
+    });
+    return {
+      message: 'École et données supprimées définitivement.',
+      ...result,
+    };
+  }
+
   @Post(':id/restaurer')
   @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
@@ -400,7 +420,7 @@ export class SchoolsController {
   @Roles(Role.SUPER_ADMIN)
   async invite(@Param('id') id: string, @Req() req: Request) {
     const school = await this.schoolsService.findById(id);
-    await this.schoolsService.resendSetupEmail(school.adminEmail);
+    await this.schoolsService.resendSetupEmail(school.adminEmail, id);
     await this.audit.log({
       ...auditContext(req),
       action: 'SCHOOL.INVITE',

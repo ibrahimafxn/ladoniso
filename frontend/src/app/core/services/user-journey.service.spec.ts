@@ -10,6 +10,8 @@ describe('UserJourneyService', () => {
     const groups = service.menuGroupsFor(['PARENT']);
     const routes = groups.flatMap((group) => group.links.map((link) => link.route));
 
+    expect(routes).not.toContain('/cahier');
+    expect(routes).not.toContain('/emploi-du-temps');
     expect(solo).toEqual([{ route: '/parent/dashboard', icon: '🏠', labelKey: 'menu.accueil' }]);
     expect(routes).toEqual(
       expect.arrayContaining([
@@ -190,6 +192,7 @@ it('ouvre les outils pédagogiques aux enseignants sans étendre les droits ATSE
   const liens = (role: 'ENSEIGNANT' | 'ATSEM') =>
     service.menuGroupsFor([role]).flatMap((g) => g.links.map((l) => l.route));
   for (const route of [
+    '/groupes',
     '/evaluations',
     '/bulletin-trimestre',
     '/emploi-du-temps',
@@ -203,6 +206,7 @@ it('ouvre les outils pédagogiques aux enseignants sans étendre les droits ATSE
     expect(liens(role)).not.toContain('/gestion-sorties');
   }
   expect(liens('ATSEM')).not.toContain('/evaluations');
+  expect(liens('ATSEM')).not.toContain('/groupes');
 });
 
 it('aligne le menu initial sur l’accueil professionnel des comptes mixtes', () => {

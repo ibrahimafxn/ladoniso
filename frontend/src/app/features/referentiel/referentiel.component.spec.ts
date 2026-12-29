@@ -6,6 +6,8 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
+import { SectionsApiService } from '../../core/services/sections-api.service';
 
 const COMPETENCES: CompetenceRef[] = [
   { _id: 'c1', ecoleId: 'e1', domaine: 'Langage', libelle: "S'exprimer", niveau: 'PS', ordre: 1 },
@@ -30,8 +32,14 @@ describe('ReferentielComponent', () => {
     repair: jest.Mock;
   };
   let authService: Partial<AuthService>;
+  const schoolsApi = { getMonEcole: jest.fn() };
+  const sectionsApi = { getByEcole: jest.fn() };
 
   beforeEach(async () => {
+    schoolsApi.getMonEcole.mockReset().mockReturnValue(
+      of({ pays: 'CI', typeEtablissement: 'prescolaire' }),
+    );
+    sectionsApi.getByEcole.mockReset().mockReturnValue(of([]));
     referentielApi = {
       getAll: jest.fn().mockReturnValue(of([])),
       create: jest.fn().mockReturnValue(of({})),
@@ -51,6 +59,8 @@ describe('ReferentielComponent', () => {
         provideRouter([]),
         { provide: ReferentielApiService, useValue: referentielApi },
         { provide: AuthService, useValue: authService },
+        { provide: SchoolsApiService, useValue: schoolsApi },
+        { provide: SectionsApiService, useValue: sectionsApi },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: TranslationService, useValue: { t: (k: string) => k } },
       ],
@@ -108,5 +118,48 @@ describe('ReferentielComponent', () => {
 
     expect(fixture.componentInstance.error()).toBe('Impossible de charger le référentiel.');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('actualise le contenu à chaque changement de niveau et conserve le niveau dans le lien de création', () => {
+    schoolsApi.getMonEcole.mockReturnValue(of({ pays: 'ML', typeEtablissement: 'mixte' }));
+    (authService.hasRole as jest.Mock).mockImplementation(role => role === 'DIRECTEUR');
+    const fixture = TestBed.createComponent(ReferentielComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const select = root.querySelector('select')!;
+    expect(select.options.length).toBe(17);
+    fixture.componentInstance.rechercheMali.set('aucun résultat');
+    for (const option of Array.from(select.options)) {
+      select.value = option.value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      const niveau = fixture.componentInstance.niveauMaliActif()!;
+      expect(niveau.code).toBe(option.value);
+      expect(root.querySelector('h3')?.textContent).toContain(niveau.name);
+      expect(root.querySelectorAll('tbody tr')).toHaveLength(niveau.domains.flatMap(d => d.subjects).length);
+      expect(root.querySelector('.mali-curriculum__level a')?.getAttribute('href')).toContain('niveau=' + option.value);
+    }
+    expect(root.textContent).not.toContain('Ce référentiel Mali remplace');
+  });
+
+  it('affiche le curriculum malien fourni sans charger le référentiel MENA-CI', () => {
+    schoolsApi.getMonEcole.mockReturnValue(
+      of({ pays: 'ML', typeEtablissement: 'mixte' }),
+    );
+    const fixture = TestBed.createComponent(ReferentielComponent);
+    fixture.detectChanges();
+
+    const page = fixture.componentInstance;
+    expect(page.ecoleMali()).toBe(true);
+    expect(page.niveauxMali().filter((niveau) => niveau.code.startsWith('ML_FOND1_'))).toHaveLength(6);
+    expect(page.niveauxMali().some((niveau) => niveau.code === 'ML_LYCEE_12')).toBe(true);
+    expect(page.niveauMaliActif()?.name).toBe('Petite Section (PS)');
+    expect(page.nombreMatieresMali()).toBeGreaterThan(0);
+    expect(referentielApi.getAll).not.toHaveBeenCalled();
+    expect(sectionsApi.getByEcole).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Référentiel pédagogique du Mali',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('Référentiel MENA CI');
   });
 });

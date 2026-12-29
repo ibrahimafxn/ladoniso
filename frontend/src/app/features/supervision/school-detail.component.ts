@@ -1,6 +1,7 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { schoolLogoFallback } from '../../shared/utils/school-logo-fallback';
 import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ReferentielTerritorialApiService,
   DrenaAvecIepps,
@@ -8,7 +9,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of, finalize, forkJoin } from 'rxjs';
 import { AdminApiService, SchoolKpis } from '../../core/services/admin-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -48,7 +49,14 @@ interface SchoolDraft extends UpdateMonEcoleDto {
 @Component({
   selector: 'app-school-detail',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective, SchoolBrandingComponent],
+  imports: [
+    ModuleBarComponent,
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    ActionButtonDirective,
+    SchoolBrandingComponent,
+  ],
   templateUrl: './school-detail.component.html',
   styleUrls: ['./school-detail.component.scss'],
 })
@@ -64,6 +72,7 @@ export class SchoolDetailComponent implements OnInit {
     () => this.territories().find((t) => t._id === this.selectedDrena())?.iepps ?? [],
   );
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private adminApi = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
   private logsApi = inject(LogsApiService);
@@ -78,6 +87,8 @@ export class SchoolDetailComponent implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly actionLoading = signal(false);
+  readonly showDeleteConfirmation = signal(false);
+  readonly deleteConfirmationName = signal('');
   readonly impersonating = signal(false);
   readonly supportReadOnly = signal(true);
   readonly logLoading = signal(false);
@@ -378,6 +389,41 @@ export class SchoolDetailComponent implements OnInit {
         next: () => this.loadAll(),
         error: () =>
           this.toast.error('Opération refusée : vérifiez votre authentification récente.'),
+      });
+  }
+
+  async deleteSchoolPermanently(): Promise<void> {
+    const school = this.school();
+    if (!school?.archivedAt || this.actionLoading() || this.deleteConfirmationName() !== school.nom)
+      return;
+    if (
+      !(await this.confirm.confirm({
+        title: 'Supprimer définitivement cette école',
+        message: `Supprimer « ${school.nom} » et toutes ses données ?`,
+        details: [
+          'Cette action est irréversible.',
+          'Les comptes, dossiers, données pédagogiques et fichiers associés seront supprimés.',
+          'Les journaux globaux de supervision seront conservés.',
+        ],
+        confirmLabel: 'Supprimer définitivement',
+        type: 'danger',
+      }))
+    )
+      return;
+
+    this.actionLoading.set(true);
+    this.adminApi
+      .deleteSchoolPermanently(school._id, this.deleteConfirmationName())
+      .pipe(finalize(() => this.actionLoading.set(false)))
+      .subscribe({
+        next: () => this.router.navigateByUrl('/supervision'),
+        error: (error: unknown) => {
+          const message =
+            error instanceof HttpErrorResponse && typeof error.error?.message === 'string'
+              ? error.error.message
+              : 'Suppression incomplète. Relancez-la depuis cette fiche ; les éléments déjà supprimés ne seront pas recréés.';
+          this.toast.error(message);
+        },
       });
   }
 

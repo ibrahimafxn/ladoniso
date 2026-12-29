@@ -1,3 +1,4 @@
+import { CampagneInscription, CampagneInscriptionDocument, CampagneInscriptionSchema } from '../inscriptions/campagne-inscription.schema';
 /**
  * Test d'intégration — chemin transactionnel des paiements contre une vraie
  * base MongoDB (replica set à un nœud, via mongodb-memory-server).
@@ -92,6 +93,7 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
     );
     sectionModel = mongoose.model<SectionDocument>(Section.name, SectionSchema);
 
+    const campagnes = mongoose.model<CampagneInscriptionDocument>(CampagneInscription.name, CampagneInscriptionSchema);
     service = new FraisService(
       fraisModel,
       paiementModel,
@@ -107,6 +109,7 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       {
         verifierAvantPaiement: jest.fn().mockResolvedValue(undefined),
       } as never,
+      campagnes,
     );
   });
 
@@ -133,8 +136,22 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
     const ecole = String(ECOLE_ID),
       acteur = String(ACTEUR_ID),
       annee = '2027-2028';
+    const autre = String(new Types.ObjectId());
+    await mongoose.connection.collection('schools').insertMany([
+      { _id: ECOLE_ID, typeEtablissement: 'maternelle_primaire', adminEmail: 'a@example.invalid' },
+      { _id: new Types.ObjectId(autre), typeEtablissement: 'primaire', adminEmail: 'b@example.invalid' },
+    ]);
+    await mongoose.connection.collection('campagnes_inscription').insertOne({
+      ecoleId: ECOLE_ID, anneeScol: annee, niveauxOuverts: ['CP1', 'CP2'],
+    });
     const initial = await service.editionGrille(ecole, annee);
+    expect(initial.niveauxProposes).toContain('CP2');
+    expect(initial.niveauxProposes).not.toContain('CP');
+    expect((await service.editionGrille(autre, annee)).niveauxProposes).toContain('CP');
+    expect((await service.editionGrille(ecole, '2028-2029')).niveauxProposes).toContain('CP');
     expect(initial.niveaux).toEqual([]);
+    expect(initial.remiseFratrie.active).toBe(false);
+    expect(initial.penaliteRetard.active).toBe(false);
     const tps = initial.modele.find((n) => n.niveau === 'TPS')!;
     const nido = initial.modele.find((n) => n.niveau === 'NIDO')!;
     tps.inscription = 135000;
@@ -168,11 +185,18 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       versionBase: 1,
       publier: true,
     });
-    const autre = String(new Types.ObjectId());
     expect((await service.editionGrille(autre, annee)).historique).toEqual([]);
     await expect(service.editionGrille(autre, annee, '1')).rejects.toThrow(
       'introuvable',
     );
+    await service.enregistrerGrille(autre, acteur, {
+      ...dto,
+      publier: true,
+      niveaux: [{ ...tps, inscription: 42000 }],
+    });
+    await expect(
+      service.getDroitEntreeAttendu(autre, annee, 'TPS', 'INSCRIPTION'),
+    ).resolves.toMatchObject({ montant: 42000 });
     await expect(
       service.getDroitEntreeAttendu(ecole, annee, 'TPS', 'INSCRIPTION'),
     ).resolves.toMatchObject({ montant: 135000 });

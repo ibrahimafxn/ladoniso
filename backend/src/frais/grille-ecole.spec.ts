@@ -49,6 +49,42 @@ describe('Édition des grilles par niveau', () => {
           );
         }
   });
+  it.each([
+    ['ML_PRESC_PS', 'PS', 'MATERNELLE'],
+    ['ML_FOND1_3A', 'CM2', 'ELEMENTAIRE'],
+    ['ML_FOND2_7A', 'CM2', 'COLLEGE'],
+    ['ML_LYCEE_10', 'CM2', 'LYCEE'],
+  ] as const)('valide, calcule et relit le tarif %s sans créer de niveaux parasites', async (niveau, source, categorie) => {
+    const dto = config();
+    expect(dto.niveaux.some(n => n.niveau.startsWith('ML_'))).toBe(false);
+    const base = dto.niveaux.find(n => n.niveau === source)!;
+    dto.niveaux = [{ ...base, niveau, inscription: 54000 }];
+    const grille = construireGrilleEcole(await valider(dto));
+    expect(tarifsParNiveau(grille)).toEqual(dto.niveaux);
+    expect(calculerEcheancierLadoniso(grille, {
+      anneeScol: dto.anneeScol, typeDemande: 'INSCRIPTION', niveauCode: niveau,
+      formule: base.formules[0].formule, planPaiement: 'ANNUEL', nombreEnfantsFoyerInscrits: 1,
+    }).categorie).toBe(categorie);
+  });
+
+  it('sépare le secondaire des anciens tarifs et conserve les montants saisis', async () => {
+    const dto = config();
+    expect(dto.niveaux.some(n => n.niveau === '6e')).toBe(false);
+    const base = dto.niveaux.find(n => n.niveau === 'CM2')!;
+    dto.niveaux = [
+      { ...base, niveau: '6e', inscription: 54000 },
+      { ...base, niveau: 'Tle', inscription: 80000 },
+    ];
+    const grille = construireGrilleEcole(await valider(dto));
+    expect(tarifsParNiveau(grille)).toEqual(dto.niveaux);
+    expect(grille.scolarites.map(s => s.categorie)).toEqual(['COLLEGE', 'COLLEGE', 'LYCEE', 'LYCEE']);
+    const params = {
+      anneeScol: dto.anneeScol, typeDemande: 'INSCRIPTION' as const, niveauCode: 'Tle' as const,
+      formule: base.formules[0].formule, planPaiement: 'ANNUEL' as const, nombreEnfantsFoyerInscrits: 1,
+    };
+    expect(() => calculerEcheancierLadoniso(modele, params)).toThrow();
+    expect(calculerEcheancierLadoniso(grille, params)).toMatchObject({ categorie: 'LYCEE' });
+  });
   it('refuse les doublons, les dates impossibles et les échéances manquantes', () => {
     const dto = config();
     const formule = dto.niveaux[0].formules[0];

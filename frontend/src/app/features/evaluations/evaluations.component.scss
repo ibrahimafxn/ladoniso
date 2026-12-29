@@ -695,3 +695,16 @@
     min-height: 44px;
   }
 }
+
+.cours {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  summary, label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+  summary { display: list-item; padding-top: .75rem; }
+  details > label { display: grid; margin-block: .75rem; }
+  fieldset { margin-block: 1rem; min-width: 0; max-height: 16rem; overflow: auto; }
+  input:not([type=checkbox]) { min-width: 0; width: 100%; min-height: 44px; box-sizing: border-box; }
+  .btn { max-width: 100%; min-height: 44px; white-space: normal; height: auto; }
+  [aria-pressed=true] { outline: 2px solid currentColor; }
+}
+.cours-options { display: flex; flex-wrap: wrap; gap: .6rem; }

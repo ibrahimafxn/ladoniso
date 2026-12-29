@@ -4,18 +4,8 @@ import { environment } from '../../../environments/environment';
 import { SKIP_GLOBAL_LOADING } from '../interceptors/loading.interceptor';
 import { TypeResponsable } from './famille-api.service';
 
-export type InscriptionNiveau =
-  | 'NIDO'
-  | 'NIDO_PLUS'
-  | 'TPS'
-  | 'PS'
-  | 'MS'
-  | 'GS'
-  | 'CP'
-  | 'CE1'
-  | 'CE2'
-  | 'CM1'
-  | 'CM2';
+import type { InscriptionNiveau } from '../../shared/utils/niveaux-inscription';
+export type { InscriptionNiveau };
 
 /** Snapshot d'un responsable dans le dossier d'un enfant. */
 export interface InscriptionIdentite {
@@ -43,6 +33,7 @@ export interface CampagnePublique {
   anneeScol: string;
   typesDemandeOuverts: TypeDemande[];
   niveauxOuverts: string[];
+  cpEnDeuxAns?: boolean;
   dateFermeture: string | null;
 }
 

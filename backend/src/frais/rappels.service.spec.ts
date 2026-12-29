@@ -8,7 +8,7 @@ const PARENT_ID = new Types.ObjectId().toHexString();
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find: jest.fn().mockReturnValue({ lean: jest.fn().mockReturnThis() }),
-    findById: jest.fn().mockReturnValue({
+    findOne: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
@@ -19,7 +19,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    findById: jest.fn().mockReturnValue({
+    findOne: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockResolvedValue(null),
     }),
@@ -73,7 +73,7 @@ describe('RappelsService', () => {
       find: jest.fn().mockReturnValue({
         lean: jest.fn().mockResolvedValue(frais),
       }),
-      findById: jest.fn().mockReturnValue({
+      findOne: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockResolvedValue(eleve),
       }),
@@ -82,7 +82,7 @@ describe('RappelsService', () => {
     const service = new RappelsService(
       model,
       makeEleveModel({
-        findById: jest.fn().mockReturnValue({
+        findOne: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockResolvedValue(eleve),
         }),
@@ -102,6 +102,18 @@ describe('RappelsService', () => {
     );
   });
 
+  it('écarte une référence élève extérieure à l’école facturée', async () => {
+    const frais = makeModel({find: jest.fn().mockReturnValue({lean: jest.fn().mockResolvedValue([
+      {eleveId: new Types.ObjectId(ELEVE_ID), montantDu: 100, montantPaye: 0}
+    ])})});
+    const eleves = makeEleveModel();
+    const sms = makeSms();
+    const service = new RappelsService(frais, eleves, makeModel(), sms);
+    expect(await service.envoyerRappelsEcole(ECOLE_ID, '2026-2027')).toEqual({envoyes: 0});
+    expect(eleves.findOne).toHaveBeenCalledWith({_id: new Types.ObjectId(ELEVE_ID), ecoleId: new Types.ObjectId(ECOLE_ID)});
+    expect(sms.triggerPaiementRetard).not.toHaveBeenCalled();
+  });
+
   it('ignore les élèves sans parent', async () => {
     const frais = [
       {
@@ -117,7 +129,7 @@ describe('RappelsService', () => {
       find: jest.fn().mockReturnValue({
         lean: jest.fn().mockResolvedValue(frais),
       }),
-      findById: jest.fn().mockReturnValue({
+      findOne: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockResolvedValue({
           _id: new Types.ObjectId(ELEVE_ID),
@@ -131,7 +143,7 @@ describe('RappelsService', () => {
     const service = new RappelsService(
       model,
       makeEleveModel({
-        findById: jest.fn().mockReturnValue({
+        findOne: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockResolvedValue({
             _id: new Types.ObjectId(ELEVE_ID),
@@ -179,7 +191,7 @@ describe('RappelsService', () => {
     const service = new RappelsService(
       model,
       makeEleveModel({
-        findById: jest.fn().mockReturnValue({
+        findOne: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockResolvedValue(eleve),
         }),

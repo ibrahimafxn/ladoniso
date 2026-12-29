@@ -133,7 +133,7 @@
           <div class="schedule-editor">
             <div class="schedule-editor__header">
               <strong>Créneaux horaires</strong>
-              <button type="button" class="ghost-button" (click)="addCreneau()">+ Ajouter</button>
+              <button data-create-action="with-icon" type="button" class="ghost-button" (click)="addCreneau()">+ Ajouter</button>
             </div>
 
             @for (creneau of form.creneaux; track $index; let i = $index) {
@@ -262,10 +262,15 @@
 
     <!-- ══════════ TAB PLANNING ══════════ -->
     @if (activeTab() === 'planning') {
-      <div class="planning-grid">
+      <div class="planning-grid" role="group" aria-label="Planning hebdomadaire">
         @for (jour of planning(); track jour.jour) {
           <div class="planning-day" [class.planning-day--empty]="jour.items.length === 0">
-            <div class="planning-day__head">{{ jour.jour }}</div>
+            <h2 class="planning-day__head">
+              {{ jour.libelle }}
+              @if (!jour.items.length) {
+                <span class="planning-day__empty">Aucun créneau</span>
+              }
+            </h2>
             <div class="planning-day__body">
               @for (
                 item of jour.items;
@@ -278,34 +283,28 @@
                 <button
                   type="button"
                   class="planning-chip"
-                  dnActionButton="open"
+                  data-button-action-ignore
                   [style.--chip-color]="activiteColor(item.activite)"
-                  [attr.aria-label]="
-                    item.activite.nom +
-                    ' le ' +
-                    jour.jour +
-                    ' de ' +
-                    item.creneau.heureDebut +
-                    ' à ' +
-                    item.creneau.heureFin
-                  "
                   (click)="openFromPlanning(item.activite)"
                 >
-                  <span class="planning-chip__time"
-                    >{{ item.creneau.heureDebut }}–{{ item.creneau.heureFin }}</span
-                  >
-                  <span class="planning-chip__nom"
-                    >{{ categorieMeta(item.activite.categorie).icon }} {{ item.activite.nom }}</span
-                  >
+                  <span class="planning-chip__details">
+                    <span class="planning-chip__time" dir="ltr">
+                      {{ item.creneau.heureDebut }} – {{ item.creneau.heureFin }}
+                    </span>
+                    <span class="planning-chip__fill">
+                      {{ item.activite.inscritsCount ?? 0 }}/{{ item.activite.capacite }} inscrits
+                    </span>
+                  </span>
+                  <span class="planning-chip__nom">
+                    <span aria-hidden="true">{{ categorieMeta(item.activite.categorie).icon }}</span>
+                    {{ item.activite.nom }}
+                  </span>
                   @if (item.activite.lieu) {
-                    <span class="planning-chip__lieu">📍 {{ item.activite.lieu }}</span>
+                    <span class="planning-chip__lieu">
+                      <span aria-hidden="true">📍</span> {{ item.activite.lieu }}
+                    </span>
                   }
-                  <span class="planning-chip__fill"
-                    >{{ item.activite.inscritsCount ?? 0 }}/{{ item.activite.capacite }}</span
-                  >
                 </button>
-              } @empty {
-                <span class="planning-day__empty">—</span>
               }
             </div>
           </div>

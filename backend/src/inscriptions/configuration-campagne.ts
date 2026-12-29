@@ -18,6 +18,9 @@ export async function enregistrerCampagne(
 ) {
   if (!estAnneeScolaire(anneeScol))
     throw new BadRequestException('Année scolaire invalide.');
+  const niveaux = patch.niveauxOuverts;
+  if (niveaux?.includes('CP') && (niveaux.includes('CP1') || niveaux.includes('CP2')))
+    throw new BadRequestException('Choisissez le CP unique ou le parcours CP1/CP2.');
   const types = patch.typesDemandeOuverts;
   if (
     types !== undefined &&

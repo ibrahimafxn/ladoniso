@@ -95,6 +95,11 @@ export class App implements OnInit {
         ? null
         : this.tenantTheme.presetId(this.preferences.themeBranding()),
   );
+  readonly standardNavigation = computed(() => {
+    const preset = this.tenantThemePreset();
+    return !this.darkAurore() && !this.roleUi.isPlatform() &&
+      (preset === 'standard-doniso' || preset === null);
+  });
   readonly isPremiumBlackGoldTheme = computed(() => this.tenantThemePreset() === 'premium-noir-or');
   readonly tenantThemeStyles = computed<Record<string, string>>(() =>
     this.darkAurore()

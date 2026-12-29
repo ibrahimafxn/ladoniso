@@ -305,6 +305,28 @@ describe('ParentDashboardComponent', () => {
     expect(parentApi.getSummary).toHaveBeenCalledTimes(1);
   });
 
+  it('place les actions enfant en tête et replie le formulaire d’absence', () => {
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.p-page')?.firstElementChild?.matches('.premium-page-header')).toBe(true);
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+    expect(root.querySelector('.np-appbar, .p-msg-action')).toBeNull();
+    expect(root.querySelector('.p-school-links, a[href^="/cahier"], a[href^="/emploi-du-temps"]')).toBeNull();
+    expect(root.querySelector('app-child-switcher + .p-actions a[href^="/mon-dossier"]')).toBeTruthy();
+    const toggle = root.querySelector<HTMLButtonElement>('.p-absence-toggle')!;
+    const form = root.querySelector<HTMLElement>('#parent-absence-form')!;
+    expect(form.hidden).toBe(true);
+    toggle.click();
+    fixture.detectChanges();
+    expect(form.hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(form.hidden).toBe(true);
+    expect(root.querySelector('a.p-critical-card--messages')?.getAttribute('href')).toBe('/messages');
+  });
+
   it('restaure l’enfant sélectionné et charge son résumé', () => {
     localStorage.setItem('parent-selected-child:ecole-1:parent-1', 'child-b');
 
@@ -344,6 +366,7 @@ describe('ParentDashboardComponent', () => {
     fixture = TestBed.createComponent(ParentDashboardComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+    component.absenceFormOpen.set(true);
     component.absenceNote.set('Ancien motif');
     component.absencePieceName.set('certificat.pdf');
     component.absenceError.set('Erreur');
@@ -353,6 +376,7 @@ describe('ParentDashboardComponent', () => {
 
     expect(component.selectedChildId()).toBe('child-b');
     expect(localStorage.getItem('parent-selected-child:ecole-1:parent-1')).toBe('child-b');
+    expect(component.absenceFormOpen()).toBe(false);
     expect(component.absenceNote()).toBe('');
     expect(component.absencePieceName()).toBeNull();
     expect(component.absenceError()).toBeNull();

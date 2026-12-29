@@ -1,0 +1,267 @@
+// Les deux barres partagent les couleurs résolues pour l'établissement.
+@mixin styles {
+  .standard-nav {
+    --menu-gap: 0.5rem;
+    --menu-radius: 0.875rem;
+    --menu-paper: var(--color-surface-alt);
+    --menu-ink: var(--color-primary-dark);
+
+    .main-nav {
+      background: linear-gradient(
+        165deg,
+        var(--color-nav-bg),
+        var(--color-nav-bg-strong)
+      ) !important;
+      height: 100dvh;
+    }
+
+    .nav-scroll,
+    .nav-foot {
+      padding-inline: 0.75rem;
+    }
+
+    .nav-solo,
+    .nav-group,
+    .nav-tools,
+    .nav-profil {
+      margin: 0 0 var(--menu-gap);
+    }
+
+    .nav-list {
+      display: grid;
+      gap: var(--menu-gap);
+      padding: 0;
+    }
+
+    .nav-group-body {
+      margin: 0;
+    }
+    .nav-group-links {
+      padding-inline-start: 0.625rem;
+      gap: 0.25rem;
+      li:first-child {
+        padding-top: 0.375rem;
+      }
+    }
+
+    .nav-group-header,
+    .nav-list :is(a, .nav-link-disabled),
+    .nav-profil,
+    .nav-logout {
+      box-sizing: border-box;
+      min-height: 48px;
+      padding: 0.45rem 0.625rem;
+      gap: 0.625rem;
+      border-radius: var(--menu-radius) !important;
+      font-family: inherit;
+      text-transform: none;
+      letter-spacing: normal;
+      transform: none;
+    }
+
+    .nav-group-header,
+    .nav-list :is(a, .nav-link-disabled) {
+      margin: 0;
+      border: 1px solid #ffffff30 !important;
+      background: #ffffff10 !important;
+      color: var(--color-nav-text) !important;
+      box-shadow: none;
+      transition:
+        background-color 160ms ease,
+        color 160ms ease;
+    }
+
+    .nav-group-links :is(a, .nav-link-disabled) {
+      min-height: 44px;
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+
+    .nav-list a.active::before {
+      display: none;
+    }
+
+    .nav-group:is(.is-open, .is-active) .nav-group-header,
+    .nav-list a.active,
+    .nav-tool {
+      background: var(--menu-paper) !important;
+      color: var(--menu-ink) !important;
+      box-shadow: none;
+    }
+
+    .nav-list a.active,
+    .nav-group.is-active:not(.is-open) .nav-group-header {
+      box-shadow: inset 4px 0 var(--color-accent);
+    }
+
+    .nav-group-icon,
+    .nav-list .nav-icon,
+    .nav-profil__icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 2rem;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.625rem;
+      font-size: 1.125rem;
+      line-height: 1;
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+
+    .nav-group-label,
+    .nav-label,
+    .nav-tool-label,
+    .bn-label {
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: normal;
+    }
+
+    .nav-group-chevron {
+      color: inherit;
+      font-size: 1rem;
+    }
+    .nav-tools {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--menu-gap);
+    }
+    .nav-tool {
+      min-width: 0;
+      min-height: 56px !important;
+      justify-content: center;
+      border-radius: var(--menu-radius) !important;
+    }
+    .nav-tool-icon {
+      font-size: 1.125rem;
+    }
+    .nav-tool-label {
+      max-width: 100%;
+      font-size: 0.6875rem;
+    }
+    .nav-foot :is(.nav-profil, .nav-logout) {
+      margin-inline: 0;
+      width: 100%;
+      min-height: 52px !important;
+      padding: 0.5rem 0.625rem !important;
+      justify-content: flex-start;
+      text-align: start;
+      white-space: normal;
+      font-size: 0.875rem;
+      font-weight: 700;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .nav-foot .nav-profil {
+      background: var(--menu-paper);
+      color: var(--menu-ink) !important;
+      &.active {
+        box-shadow: inset 4px 0 var(--color-accent);
+      }
+    }
+
+    .nav-foot .nav-logout {
+      background: linear-gradient(120deg, #b42328, #921e24) !important;
+      color: white !important;
+      &:hover {
+        background: #881c21 !important;
+      }
+    }
+
+    .nav-logout__icon {
+      width: 2rem;
+      height: 2rem;
+      flex-basis: 2rem;
+      border-radius: 0.625rem;
+      svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    .nav-profil__arrow,
+    .nav-profil__text strong,
+    .nav-profil__text small {
+      color: inherit;
+    }
+
+    .nav-profil__text strong {
+      font-size: 0.875rem;
+    }
+    .nav-profil__text small {
+      font-size: 0.75rem;
+      white-space: normal;
+    }
+
+    .bottom-nav {
+      background: var(--menu-paper);
+      border-color: var(--color-border);
+    }
+    .bn-item {
+      min-width: 0;
+      min-height: 56px;
+      gap: 0.25rem;
+      padding-inline: 0.125rem;
+      color: var(--color-text);
+      border-radius: 0.75rem;
+      &:active {
+        transform: scale(0.97);
+      }
+      &.bn-active {
+        color: var(--menu-ink);
+        background: var(--color-primary-light);
+        &::before {
+          background: var(--color-accent);
+        }
+      }
+    }
+    .bn-label {
+      font-size: clamp(0.625rem, 2.8vw, 0.75rem);
+      text-align: center;
+    }
+    .bn-icon {
+      font-size: 1.375rem;
+    }
+
+    :is(button, a, input):focus-visible {
+      outline: 3px solid var(--color-accent) !important;
+      outline-offset: -3px;
+    }
+
+    @media (hover: hover) {
+      :is(.nav-group-header, .nav-list a, .nav-tool, .nav-profil, .bn-item):hover {
+        background: var(--color-primary-light) !important;
+        color: var(--menu-ink) !important;
+      }
+      .nav-profil:hover .nav-profil__text :is(strong, small) {
+        color: inherit;
+      }
+    }
+
+    // Sur un écran court, le profil et les outils défilent avec les liens.
+    @media (max-height: 760px), (min-width: 769px) and (max-width: 1024px) {
+      .main-nav {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .nav-scroll {
+        flex: 1 0 auto;
+        overflow: visible;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :is(.main-nav, .nav-group-body, .nav-group-links, .nav-group-chevron, a, button, .bn-icon) {
+        transition: none;
+      }
+      .bn-item:active,
+      .bn-active .bn-icon {
+        transform: none;
+      }
+    }
+  }
+}

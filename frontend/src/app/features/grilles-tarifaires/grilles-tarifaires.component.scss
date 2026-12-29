@@ -24,7 +24,6 @@ details,
 }
 .line,
 .actions,
-.levels,
 .plans {
   display: flex;
   align-items: center;
@@ -103,12 +102,18 @@ button[aria-pressed='true'] {
   border-color: var(--brand);
 }
 .levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   margin: 0.75rem 0 0;
   gap: 0.45rem;
 }
 .levels button {
-  flex: 1 0 3.75rem;
+  width: 100%;
+  padding-inline: 0.35rem;
   font-size: 0.86rem;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .included[aria-pressed='false'],
 .level-count,

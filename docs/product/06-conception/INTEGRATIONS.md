@@ -440,9 +440,9 @@ La transaction MongoDB met à jour la fiche, les dossiers inscrits et les réins
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-22._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-28._
 
-**Synthèse** : 142 endpoints répartis sur 29 controllers.
+**Synthèse** : 148 endpoints répartis sur 30 controllers.
 
 ### AdminController
 
@@ -598,6 +598,17 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
 | `GET` | `/api/v1/galerie-partage/:token` | `getAlbumByToken` | — | — |
+
+### GroupesController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/groupes` | `classes` | — | — |
+| `GET` | `/api/v1/groupes/:section` | `lire` | — | — |
+| `PUT` | `/api/v1/groupes/:section` | `sauver` | — | — |
+| `GET` | `/api/v2/groupes` | `classes` | — | — |
+| `GET` | `/api/v2/groupes/:section` | `lire` | — | — |
+| `PUT` | `/api/v2/groupes/:section` | `sauver` | — | — |
 
 ### HealthController
 

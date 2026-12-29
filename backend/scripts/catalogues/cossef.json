@@ -1,0 +1,42 @@
+{
+  "ecoleId": "6b314d1b4635749e1c726f3b",
+  "slug": "cossef",
+  "pays": "ML",
+  "source": "https://cossef.com/personnels",
+  "groupes": {
+    "Direction et vie scolaire": {
+      "PROMOTEUR": "Promoteur",
+      "DIRECTION_GENERALE": "Directeur général",
+      "DIRECTION_ETUDES": "Directeur des études",
+      "SURVEILLANCE_GENERALE": "Surveillante générale"
+    },
+    "Maternelle": {
+      "MONITRICE_PS_MS": "Monitrice — Petite et moyenne sections",
+      "MONITRICE_GS": "Monitrice — Grande section"
+    },
+    "Primaire": {
+      "ENSEIGNANT_1A": "Enseignant — CP1 / 1re année",
+      "ENSEIGNANT_2A": "Enseignante — CP2 / 2e année",
+      "ENSEIGNANT_3A": "Enseignante — CE1 / 3e année",
+      "ENSEIGNANT_4A": "Enseignant — CE2 / 4e année",
+      "ENSEIGNANT_5A": "Enseignant — CM1 / 5e année",
+      "ENSEIGNANT_6A": "Enseignant — CM2 / 6e année"
+    },
+    "Enseignement transversal": {
+      "ANGLAIS_MATERNELLE_PRIMAIRE": "Professeure d’anglais — Maternelle et primaire",
+      "INFORMATIQUE_PRIMAIRE_COLLEGE": "Professeur d’informatique — Primaire et collège"
+    },
+    "Collège": {
+      "ANGLAIS_COLLEGE": "Professeur d’anglais — Collège",
+      "MATHEMATIQUES_COLLEGE": "Professeur de mathématiques — Collège",
+      "FRANCAIS_COLLEGE": "Professeur de français et littérature — Collège",
+      "SCIENCES_COLLEGE": "Professeur de sciences naturelles — Collège",
+      "HISTOIRE_GEO_COLLEGE": "Professeur d’histoire et géographie — Collège"
+    },
+    "Restauration et sécurité": {
+      "RESPONSABLE_CANTINE": "Responsable cantine",
+      "CUISINE": "Cuisinière",
+      "SECURITE": "Sécurité"
+    }
+  }
+}

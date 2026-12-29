@@ -1923,3 +1923,9 @@ td .dos-meta,
 }
 
 /* DONISO_FINAL_CENTERED_DOSSIER_ACTIONS_END */
+
+.dos-niveaux {
+  min-width: 0;
+  summary, .dos-check { min-height: 44px; cursor: pointer; }
+  > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .25rem; }
+}

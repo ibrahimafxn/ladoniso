@@ -1,0 +1,186 @@
+<div data-module-page class="page-container np-page">
+  <header dnModuleBar [primaryHeading]="true" caption="Élèves et groupes"></header>
+  <div class="workspace">
+    <section class="hero">
+      <div>
+        <span class="overline">Organisation de la classe · {{ annee() }}</span>
+        <h2>Mes élèves et groupes</h2>
+      </div>
+      @if (classes().length) {
+        <label
+          >Classe
+          <select #choix [disabled]="attente()" (change)="changer(choix)">
+            @for (c of classes(); track c._id) {
+              <option [value]="c._id" [selected]="classe() === c._id">{{ c.nom }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (initial()) {
+        <div class="progression">
+          <span>{{ affectations().size }} sur {{ eleves().length }} élèves en groupe fixe</span>
+          <progress
+            [max]="eleves().length || 1"
+            [value]="affectations().size"
+            aria-label="Répartition en groupes fixes"
+          ></progress>
+        </div>
+      }
+    </section>
+    @if (attente() && !initial()) {
+      <p role="status">Chargement de la classe…</p>
+    }
+    @if (!initial() && !attente()) {
+      <p>{{ erreur() || 'Aucune classe ne vous est affectée pour cette année.' }}</p>
+      <button (click)="actualiser()">Actualiser</button>
+    }
+    @if (initial()) {
+      <p class="conseil">
+        Utilisez des noms neutres, liés à une couleur ou une activité. La direction et les
+        enseignants affectés à cette classe partagent cette répartition.
+      </p>
+      <fieldset [disabled]="attente()" class="contenu">
+        <div class="colonnes">
+          @for (type of types; track type.code) {
+            <details class="panel" open>
+              <summary>
+                <span>{{ type.titre }}</span
+                ><b>{{ (type.code === 'fixe' ? fixes() : besoins()).length }}</b>
+              </summary>
+              <p>{{ type.aide }}</p>
+              @for (g of type.code === 'fixe' ? fixes() : besoins(); track g.index) {
+                <div class="group-row">
+                  <input
+                    maxlength="48"
+                    [attr.aria-label]="'Renommer ' + g.nom"
+                    [value]="g.nom"
+                    (input)="renommer(g.index, $any($event.target).value)"
+                  />
+                  <button
+                    class="nombre"
+                    [attr.aria-pressed]="filtre() === g.index"
+                    [attr.aria-label]="'Afficher les élèves de ' + g.nom"
+                    (click)="filtre.set(filtre() === g.index ? -1 : g.index); recherche.set('')"
+                  >
+                    {{ g.membres.length }} él.
+                  </button>
+                  <button
+                    class="remove"
+                    [attr.aria-label]="'Supprimer ' + g.nom"
+                    title="Supprimer le groupe"
+                    (click)="supprimer(g.index)"
+                  >
+                    ×
+                  </button>
+                </div>
+              }
+              <form (ngSubmit)="ajouter(type.code, nom)" class="ajout">
+                <input
+                  #nom
+                  required
+                  maxlength="48"
+                  [attr.aria-label]="'Nouveau groupe · ' + type.titre"
+                  [placeholder]="type.exemple"
+                />
+                <button type="submit" dnActionButton="new" [disabled]="groupes().length >= 60">
+                  Ajouter
+                </button>
+              </form>
+            </details>
+          }
+        </div>
+        <section class="panel">
+          <div class="titre">
+            <h3>
+              Élèves <b>{{ visibles().length }} / {{ eleves().length }}</b>
+            </h3>
+            @if (fixes().length && restants().length) {
+              <button class="auto" (click)="repartir()">
+                Répartir {{ restants().length }}
+                {{ restants().length === 1 ? 'élève' : 'élèves' }} sans groupe
+              </button>
+            }
+          </div>
+          <div class="outils">
+            <input
+              type="search"
+              placeholder="Rechercher un prénom…"
+              aria-label="Rechercher un prénom"
+              [ngModel]="recherche()"
+              (ngModelChange)="recherche.set($event)"
+            />
+            <select
+              aria-label="Filtrer les élèves"
+              [ngModel]="filtre()"
+              (ngModelChange)="filtre.set($event)"
+            >
+              <option [ngValue]="-1">Tous les élèves</option>
+              <option [ngValue]="-2">Sans groupe fixe ({{ restants().length }})</option>
+              @for (g of listes(); track g.index) {
+                <option [ngValue]="g.index">{{ g.nom }} ({{ g.membres.length }})</option>
+              }
+            </select>
+          </div>
+          <div class="eleves">
+            @for (e of visibles(); track e._id) {
+              <article>
+                <div class="identite">
+                  <strong>{{ e.libelle }}</strong>
+                  <select
+                    [attr.aria-label]="'Groupe fixe de ' + e.libelle"
+                    [disabled]="!fixes().length"
+                    [ngModel]="affectations().get(e._id) ?? -1"
+                    (ngModelChange)="affecter(e._id, $event)"
+                  >
+                    <option [ngValue]="-1">Sans groupe</option>
+                    @for (g of fixes(); track g.index) {
+                      <option [ngValue]="g.index">{{ g.nom }}</option>
+                    }
+                  </select>
+                </div>
+                @if (besoins().length) {
+                  <div class="ateliers" role="group" [attr.aria-label]="'Ateliers de ' + e.libelle">
+                    @for (g of besoins(); track g.index) {
+                      <button
+                        [attr.aria-pressed]="g.membres.includes(e._id)"
+                        (click)="basculer(e._id, g.index)"
+                      >
+                        {{ g.membres.includes(e._id) ? '✓' : '+' }} {{ g.nom }}
+                      </button>
+                    }
+                  </div>
+                }
+              </article>
+            } @empty {
+              <p>
+                {{
+                  eleves().length
+                    ? 'Aucun élève pour ce filtre.'
+                    : 'Aucun élève inscrit dans cette classe.'
+                }}
+              </p>
+            }
+          </div>
+        </section>
+      </fieldset>
+      <footer [class.en-attente]="modifie() || erreur()">
+        <span role="status">{{
+          erreur() ||
+            (invalide()
+              ? 'Chaque groupe doit avoir un nom distinct.'
+              : info() || (modifie() ? 'Modifications en attente' : 'À jour'))
+        }}</span>
+        <button (click)="recharger()" [disabled]="attente()">
+          {{ conflit() ? 'Recharger' : modifie() ? 'Annuler' : 'Actualiser' }}
+        </button>
+        <button
+          dnActionButton="save"
+          (click)="sauver()"
+          [disabled]="attente() || !modifie() || invalide() || conflit()"
+        >
+          {{ attente() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </footer>
+    }
+  </div>
+</div>

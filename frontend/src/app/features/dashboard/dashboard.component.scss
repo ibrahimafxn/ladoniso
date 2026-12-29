@@ -383,18 +383,30 @@
   }
 
   .d-hero {
+    width: 100%;
+    box-sizing: border-box;
     margin: 0;
-    padding: 1rem 1rem 0.9rem;
+    padding: 0.75rem 0.85rem;
     border-radius: 16px;
+
+    &__top {
+      gap: 0.45rem;
+      margin-bottom: 0.6rem;
+    }
+
+    &__title {
+      font-size: 1.12rem;
+      line-height: 1.15;
+    }
 
     &__stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
 
     &__stat {
       min-height: 0;
-      padding: 0.6rem 0.65rem;
+      padding: 0.5rem 0.6rem;
       border-radius: 12px;
     }
 
@@ -411,11 +423,37 @@
 
     &__stat-label {
       font-size: 0.78rem;
-      margin-top: 0.5rem;
+      margin-top: 0.25rem;
     }
 
     &__stat-sub {
-      font-size: 0.72rem;
+      display: none;
+    }
+  }
+
+  .d-school-year {
+    flex: 1 1 100%;
+    max-width: none;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+
+    &__main {
+      flex: 1 1 auto;
+      flex-wrap: nowrap;
+      gap: 0.1rem 0.4rem;
+      min-width: 0;
+      font-size: 0.9rem;
+    }
+
+    &__eyebrow {
+      flex-basis: auto;
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+
+    &__link {
+      min-height: 36px;
+      padding: 0.3rem 0.55rem;
     }
   }
 

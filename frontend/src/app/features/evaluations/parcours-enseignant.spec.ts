@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { SectionsApiService } from '../../core/services/sections-api.service';
+import { Section, SectionsApiService } from '../../core/services/sections-api.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { EvaluationsApiService, Evaluation } from '../../core/services/evaluations-api.service';
-import { ElevesApiService } from '../../core/services/eleves-api.service';
+import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ReferentielCiApiService } from '../../core/services/referentiel-ci-api.service';
 import { EmploiDuTempsApiService, Creneau } from '../../core/services/emploi-du-temps-api.service';
@@ -23,6 +23,7 @@ describe('Outils enseignant', () => {
   };
   const getBySection = jest.fn();
   beforeEach(() => {
+    jest.restoreAllMocks();
     jest.clearAllMocks();
     TestBed.configureTestingModule({
       imports: [EvaluationsComponent, EmploiDuTempsComponent],
@@ -62,8 +63,80 @@ describe('Outils enseignant', () => {
     coefficient: 1,
     commentaire: null,
   } as Evaluation;
+  const classe = { _id: 's', nom: '9A', niveau: 'ML_FOND2_9A', active: true, anneeScol: '2026-2027',
+    ecoleId: 'a', enseignantId: 't' } as Section;
+  const eleve = { _id: 'e', sectionId: 's', actif: true, ecoleId: 'a', nom: 'Test', prenom: 'Élève' } as Eleve;
+
+  it('propose uniquement les classes et matières affectées au professeur malien non titulaire', () => {
+    const auth = TestBed.inject(AuthService);
+    jest.spyOn(auth, 'currentUser').mockReturnValue({userId:'t', ecoleId:'a', ecolePays:'ML'} as any);
+    Object.assign(api, {
+      statutPeriode: () => of({cloturee:false}),
+      programme: () => of({
+        sections: [{...classe, enseignantId:'autre'}, {...classe,_id:'sans-cours'}], eleves:[eleve],
+        cours:[{_id:'c', sectionId:'s', libelle:'Anglais', coefficient:2}], enseignants:[], suggestions:{},
+      }),
+    });
+    Object.assign(TestBed.inject(AnneeScolaireActiveService), {resolve: () => of('2026-2027')});
+    const comp = TestBed.createComponent(EvaluationsComponent).componentInstance;
+    comp.ngOnInit();
+    expect(comp.visibleSections().map(s => s._id)).toEqual(['s']);
+    comp.selectEleve('e');
+    comp.openForm();
+    expect(comp.form()).toMatchObject({matiere:'Anglais', coefficient:2});
+    expect(comp.types).toEqual(expect.arrayContaining(['devoir','composition','exercice','examen']));
+    comp.onSectionChange('sans-cours');
+    expect(comp.matieresDisponibles()).toEqual([]);
+  });
+  it('limite la création aux classes du niveau demandé et attend le choix entre deux classes', () => {
+    const auth = TestBed.inject(AuthService);
+    jest.spyOn(auth, 'currentUser').mockReturnValue({userId:'d', ecoleId:'a', ecolePays:'ML'} as any);
+    jest.spyOn(auth, 'hasRole').mockImplementation(r => r === 'DIRECTEUR');
+    TestBed.inject(ActivatedRoute).snapshot.queryParams = { niveau:'ML_FOND2_9A', ajoutMatiere:'1' };
+    Object.assign(api, {
+      statutPeriode: () => of({cloturee:false}),
+      programme: () => of({ sections:[{...classe,_id:'autre',niveau:'ML_FOND1_3A'},classe,{...classe,_id:'b',niveau:'9e année'}],
+        eleves:[], cours:[], enseignants:[], suggestions:{} }),
+    });
+    Object.assign(TestBed.inject(AnneeScolaireActiveService), {resolve: () => of('2026-2027')});
+    const comp = TestBed.createComponent(EvaluationsComponent).componentInstance;
+    comp.ngOnInit();
+    expect(comp.visibleSections().map(c => c._id)).toEqual(['s','b']);
+    expect(comp.selectedSection()).toBe('');
+    comp.afficherToutesLesClasses();
+    expect(comp.visibleSections()).toHaveLength(3);
+  });
+  it('enregistre une suggestion COSSEF avec le professeur coché et le coefficient de la direction', async () => {
+    const auth = TestBed.inject(AuthService);
+    jest.spyOn(auth, 'currentUser').mockReturnValue({userId:'d', ecoleId:'a', ecolePays:'ML'} as any);
+    jest.spyOn(auth, 'hasRole').mockImplementation(r => r === 'DIRECTEUR');
+    const affecter = jest.fn(() => of({}));
+    Object.assign(api, {
+      affecter, statutPeriode: () => of({cloturee:false}),
+      programme: () => of({ sections:[classe], eleves:[], cours:[], enseignants:[{_id:'t',nom:'Test',prenom:'Prof'}],
+        suggestions:{s:['Mathématiques']}}),
+    });
+    Object.assign(TestBed.inject(ConfirmService), {confirm: async () => true});
+    Object.assign(TestBed.inject(AnneeScolaireActiveService), {resolve: () => of('2026-2027')});
+    const fixture = TestBed.createComponent(EvaluationsComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('.cours details button')!.click();
+    fixture.detectChanges();
+    const coef = root.querySelector<HTMLInputElement>('.cours input[type=number]')!;
+    coef.value = '3';
+    coef.dispatchEvent(new Event('input'));
+    root.querySelector<HTMLInputElement>('.cours input[type=checkbox]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.cours .btn-primary')!.click();
+    await fixture.whenStable();
+    expect(affecter).toHaveBeenCalledWith({sectionId:'s', anneeScol:'2026-2027', libelle:'Mathématiques', coefficient:3, enseignants:['t']});
+  });
   it('corrige la note en place et interdit la suppression au professeur', async () => {
     const comp = TestBed.createComponent(EvaluationsComponent).componentInstance;
+    comp.anneeScol.set('2026-2027');
+    comp.sections.set([classe]);
+    comp.eleves.set([eleve]);
     comp.selectedEleve.set('e');
     comp.selectedSection.set('s');
     comp.statutDisponible.set(true);

@@ -1,9 +1,11 @@
+import { TenantThemeService } from '../../../core/services/tenant-theme.service';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import {
   Component,
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -18,6 +20,10 @@ import {
   loginAudience,
   LoginAudience,
 } from '../../../core/auth/login-audience';
+import {
+  InscriptionsPubliquesApiService,
+  CampagnePublique,
+} from '../../../core/services/inscriptions-publiques-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { needsMfaChallenge } from '../../../core/auth/mfa-policy';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -95,40 +101,12 @@ export class LoginComponent {
     return this.routeSlug();
   }
   private brandingRequest?: Subscription;
-  private readonly slugBranding = computed<SchoolLoginBranding | null>(() =>
-    /ladoni-?s[oô]|ladoniso/i.test(this.slug ?? '')
-      ? {
-          _id: '',
-          slug: 'ladoniso',
-          nom: 'LadoniSô',
-          ville: 'Bamako',
-          typeEtablissement: 'mixte',
-          logoUrl: null,
-          loginMarketingUrl: null,
-        }
-      : /jin-a-school/i.test(this.slug ?? '')
-        ? {
-            _id: '',
-            slug: 'jin-a-school',
-            nom: 'ECOLE JIN-A SCHOOL',
-            ville: 'Abidjan',
-            typeEtablissement: 'mixte',
-            logoUrl: null,
-            loginMarketingUrl: null,
-          }
-        : /hills-view|hvis/i.test(this.slug ?? '')
-          ? {
-              _id: '',
-              slug: 'hills-view-international-school',
-              nom: 'Hills View International School',
-              ville: 'Abidjan - Palmeraie',
-              typeEtablissement: 'mixte',
-              logoUrl: null,
-              loginMarketingUrl: null,
-            }
-          : null,
-  );
-  readonly effectiveSchoolBranding = computed(() => this.schoolBranding() ?? this.slugBranding());
+  readonly effectiveSchoolBranding = this.schoolBranding;
+  private readonly tenantTheme = inject(TenantThemeService);
+  readonly portalPreset = computed(() => this.tenantTheme.presetId(this.effectiveSchoolBranding()));
+  readonly portalColors = computed(() => this.portalPreset() === 'cossef'
+    ? this.tenantTheme.cssVariables(this.effectiveSchoolBranding())
+    : {});
   readonly failedLogoUrl = signal<string | null>(null);
   readonly failedVisualUrl = signal<string | null>(null);
   /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
@@ -150,9 +128,16 @@ export class LoginComponent {
   readonly resolvedSchoolSlug = computed(
     () => this.effectiveSchoolBranding()?.slug?.trim() || this.slug?.trim() || null,
   );
-  readonly showLadonisoInscription = computed(
-    () => this.audienceIsFamily() && this.isLadonisoSchool() && !!this.resolvedSchoolSlug(),
-  );
+  private readonly inscriptions = inject(InscriptionsPubliquesApiService);
+  private readonly campagne = signal<CampagnePublique | null>(null);
+  readonly campagneInscription = computed(() => {
+    const campagne = this.campagne();
+    return this.audienceIsFamily() &&
+      campagne?.slug === this.resolvedSchoolSlug() &&
+      campagne?.typesDemandeOuverts.includes('INSCRIPTION')
+      ? campagne
+      : null;
+  });
 
   // ── Invitation & Inscription ──
   readonly dialogueInvitation = viewChild<ElementRef<HTMLDialogElement>>(
@@ -188,7 +173,8 @@ export class LoginComponent {
     }
 
     let token = raw;
-    let targetSlug = this.resolvedSchoolSlug() || 'ladoniso';
+    const targetSlug = this.resolvedSchoolSlug();
+    if (!targetSlug) return;
 
     // Extraction robuste si URL ou paramètres collés
     if (raw.includes('token=')) {
@@ -200,7 +186,10 @@ export class LoginComponent {
         }
         const match = urlObj.pathname.match(/\/invitation\/([^/?#]+)/);
         if (match && match[1]) {
-          targetSlug = match[1];
+          if (match[1] !== targetSlug) {
+            this.invitationErreur.set('Cette invitation concerne un autre établissement.');
+            return;
+          }
         }
       } catch {
         const match = raw.match(/token=([a-zA-Z0-9_-]+)/);
@@ -218,7 +207,8 @@ export class LoginComponent {
 
   seConnecterPourInscription(): void {
     this.fermerModalInvitation();
-    const slug = this.resolvedSchoolSlug() || 'ladoniso';
+    const slug = this.resolvedSchoolSlug();
+    if (!slug) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { audience: 'family', returnUrl: `/${slug}/logiciel/inscription` },
@@ -231,6 +221,16 @@ export class LoginComponent {
   }
 
   constructor() {
+    effect((onCleanup) => {
+      const slug = this.resolvedSchoolSlug();
+      this.campagne.set(null);
+      if (!slug || !this.audienceIsFamily()) return;
+      const request = this.inscriptions.campagne(slug).subscribe({
+        next: (campagne) => this.campagne.set(campagne),
+        error: () => this.campagne.set(null),
+      });
+      onCleanup(() => request.unsubscribe());
+    });
     this.bindPwaInstallEvents();
     this.initialiserEcole();
     // Angular réutilise le composant lorsque seuls les paramètres changent.
@@ -309,7 +309,6 @@ export class LoginComponent {
 
   displayName(): string {
     if (this.schoolBranding()?.nom) return this.schoolBranding()!.nom;
-    if (this.slugBranding()?.nom) return this.slugBranding()!.nom;
     return this.isSchoolLogin() ? this.ts.t('login.portailEcole') : this.ts.t('login.schoolName');
   }
 
@@ -322,7 +321,6 @@ export class LoginComponent {
   displaySubtext(): string {
     if (this.isSchoolLogin()) {
       const branding = this.schoolBranding();
-      if (!branding && this.slugBranding()?.ville) return this.slugBranding()!.ville;
       return branding?.ville ? branding.ville : this.ts.t('login.connexionDediee');
     }
     return this.ts.t('login.accesReserve');
@@ -341,10 +339,7 @@ export class LoginComponent {
   }
 
   visualImageUrl(): string {
-    const visual =
-      this.pwaBranding.loginVisualUrlFor(this.schoolBranding()) ??
-      this.pwaBranding.loginVisualUrlFor(this.slugBranding()) ??
-      null;
+    const visual = this.pwaBranding.loginVisualUrlFor(this.schoolBranding()) ?? null;
     return visual && visual !== this.failedVisualUrl()
       ? visual
       : 'assets/images/login-school-marketing.jpg';
@@ -356,9 +351,7 @@ export class LoginComponent {
   }
 
   logoUrl(): string {
-    const logo =
-      this.pwaBranding.logoUrlFor(this.effectiveSchoolBranding()) ??
-      null;
+    const logo = this.pwaBranding.logoUrlFor(this.effectiveSchoolBranding()) ?? null;
     return logo && logo !== this.failedLogoUrl() ? logo : 'assets/icons/doniso-logo.jpg';
   }
 
@@ -374,8 +367,7 @@ export class LoginComponent {
   }
 
   onVisualLoadError(event: Event): void {
-    const failed =
-      (event.target as HTMLImageElement | null)?.currentSrc || this.visualImageUrl();
+    const failed = (event.target as HTMLImageElement | null)?.currentSrc || this.visualImageUrl();
     if (failed.includes('assets/images/login-school-marketing.jpg')) return;
     this.failedVisualUrl.set(failed);
   }

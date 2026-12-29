@@ -15,21 +15,11 @@ import { EstDateNaissancePlausible } from '../../common/validators/date-naissanc
 import { QUALITES_RESPONSABLE } from '../../auth/user.schema';
 import type { QualiteResponsable } from '../../auth/user.schema';
 
-export const NIVEAUX_INSCRIPTION = [
-  'NIDO',
-  'NIDO_PLUS',
-  'TPS',
-  'PS',
-  'MS',
-  'GS',
-  'CP',
-  'CE1',
-  'CE2',
-  'CM1',
-  'CM2',
-] as const;
-
-export type NiveauInscription = (typeof NIVEAUX_INSCRIPTION)[number];
+import {
+  NIVEAUX_INSCRIPTION,
+  type NiveauInscription,
+} from '../../common/niveaux-scolaires';
+export { NIVEAUX_INSCRIPTION, type NiveauInscription };
 
 export const FORMULES_HORAIRE = [
   'journee_complete_cantine',

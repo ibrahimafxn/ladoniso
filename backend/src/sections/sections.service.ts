@@ -1,3 +1,9 @@
+import { cursusAnnee } from '../schools/cursus-annee';
+import {
+  CampagneInscription,
+  CampagneInscriptionDocument,
+} from '../inscriptions/campagne-inscription.schema';
+import { niveauVersSection, verifierSerie } from './niveau-section';
 import { parentLinkFilter } from '../eleves/student-scope';
 import {
   Injectable,
@@ -9,22 +15,16 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { contexteScolaire } from '../schools/annee-active';
-import { cyclesForSchool } from '../schools/country-profile';
+import { estAnneeScolaire } from '../common/validators/annee-scolaire.validator';
 import {
   GrilleTarifaire,
   GrilleTarifaireDocument,
 } from '../frais/grille-tarifaire.schema';
-import { NIVEAUX_LADONISO } from '../frais/tarification.types';
 import {
   categorieDepuisNiveau,
   droitEntreePourNiveau,
 } from '../frais/tarification-ladoniso';
-import {
-  Section,
-  SectionDocument,
-  NiveauSection,
-  NIVEAU_TO_CYCLE,
-} from './section.schema';
+import { Section, SectionDocument } from './section.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { CreateSectionDto } from './dto/create-section.dto';
@@ -54,6 +54,8 @@ export class SectionsService {
     private sectionAccess: SectionAccessService,
     @InjectModel(GrilleTarifaire.name)
     private grilles: Model<GrilleTarifaireDocument>,
+    @InjectModel(CampagneInscription.name)
+    private campagnes: Model<CampagneInscriptionDocument>,
   ) {}
 
   async findByEcole(
@@ -140,13 +142,17 @@ export class SectionsService {
         'Établissement requis pour créer une classe.',
       );
     }
-    const { active, type } = await contexteScolaire(this.schoolModel, ecoleId);
+    const { active, niveauxProposes } = await this.cursusCreation(ecoleId);
     if (dto.anneeScol !== active) {
       throw new BadRequestException(
         `Une classe ne peut être créée que pour l’année active (${active}). Actualisez la page.`,
       );
     }
-    this.assertCycle(cyclesForSchool(type), dto.niveau);
+    if (!niveauxProposes.some((code) => niveauVersSection(code) === dto.niveau))
+      throw new ForbiddenException(
+        'Ce niveau est incompatible avec le cursus de cette rentrée.',
+      );
+    verifierSerie(dto.niveau, dto.serie);
     const nom = dto.nom.trim();
     if (!nom) throw new BadRequestException('Indiquez le nom de la classe.');
     if (dto.enseignantId) {
@@ -209,9 +215,15 @@ export class SectionsService {
     vers: string;
     creees: string[];
     ignorees: string[];
+    horsCursus: string[];
     enseignantsNonRepris: string[];
   }> {
-    const vers = await this.resolveActiveSchoolYear(ecoleId);
+    const { active: vers, niveauxProposes } = await cursusAnnee(
+      this.schoolModel,
+      this.campagnes,
+      ecoleId,
+    );
+    const niveaux = new Set(niveauxProposes.map(niveauVersSection));
     const schoolId = ecoleObjectId(ecoleId);
 
     const depuis =
@@ -221,6 +233,10 @@ export class SectionsService {
         'Aucune année antérieure ne porte de classes à reconduire.',
       );
     }
+    if (!estAnneeScolaire(depuis) || depuis > vers)
+      throw new BadRequestException(
+        'Choisissez une année antérieure à la rentrée active.',
+      );
     if (depuis === vers) {
       throw new BadRequestException(
         `L'année ${vers} est déjà l'année active : il n'y a rien à reconduire.`,
@@ -248,6 +264,7 @@ export class SectionsService {
 
     const creees: string[] = [];
     const ignorees: string[] = [];
+    const horsCursus: string[] = [];
     const enseignantsNonRepris: string[] = [];
 
     for (const modele of modeles) {
@@ -258,9 +275,8 @@ export class SectionsService {
 
       // Le type d'établissement peut avoir changé depuis : une classe dont le
       // cycle n'est plus autorisé est écartée plutôt que recréée en fraude.
-      try {
-        await this.assertSectionAllowedForSchool(ecoleId, modele.niveau);
-      } catch {
+      if (!niveaux.has(modele.niveau)) {
+        horsCursus.push(modele.nom);
         ignorees.push(modele.nom);
         continue;
       }
@@ -292,7 +308,7 @@ export class SectionsService {
       existantes.add(modele.nom);
     }
 
-    return { depuis, vers, creees, ignorees, enseignantsNonRepris };
+    return { depuis, vers, creees, ignorees, horsCursus, enseignantsNonRepris };
   }
 
   /**
@@ -398,7 +414,11 @@ export class SectionsService {
 
       const maj = await this.eleveModel
         .updateOne(
-          { _id: new Types.ObjectId(eleveId), ecoleId: schoolId, sectionId: null },
+          {
+            _id: new Types.ObjectId(eleveId),
+            ecoleId: schoolId,
+            sectionId: null,
+          },
           { $set: { sectionId: new Types.ObjectId(sectionId), actif: true } },
         )
         .exec();
@@ -439,26 +459,28 @@ export class SectionsService {
   }
 
   /**
-   * Année la plus récente portant des classes, l'année cible exclue.
+   * Dernière année avec des classes avant la rentrée cible.
    *
    * Les années sont au format « 2025-2026 » : l'ordre lexicographique suffit
    * et évite d'analyser des dates que le champ ne contient pas.
    */
   private async derniereAnneeAvecClasses(
     ecoleId: string,
-    exclue: string,
+    cible: string,
   ): Promise<string | null> {
     const annees = await this.sectionModel
       .distinct('anneeScol', { ecoleId: ecoleObjectId(ecoleId) })
       .exec();
-    const candidates = annees.filter((a) => a && a !== exclue).sort();
+    const candidates = annees
+      .filter((a) => estAnneeScolaire(a) && a < cible)
+      .sort();
     return candidates.length ? candidates[candidates.length - 1] : null;
   }
 
   async update(id: string, dto: UpdateSectionDto, ecoleId: string) {
     const existing = await this.sectionModel
       .findById(id)
-      .select('ecoleId anneeScol active enseignantId')
+      .select('ecoleId anneeScol active enseignantId niveau')
       .lean()
       .exec();
     if (!existing) throw new NotFoundException('Section introuvable');
@@ -469,13 +491,21 @@ export class SectionsService {
     if (dto.nom !== undefined) update.nom = dto.nom;
     if (dto.capacite !== undefined) update.capacite = dto.capacite;
     if (dto.active !== undefined) update.active = dto.active;
-    if (dto.serie !== undefined) update.serie = dto.serie ?? null;
+    if (dto.serie !== undefined) {
+      verifierSerie(existing.niveau, dto.serie);
+      update.serie = dto.serie ?? null;
+    }
 
     if (dto.enseignantId !== undefined) {
-      if (dto.enseignantId && dto.enseignantId !== existing.enseignantId?.toString()) {
+      if (
+        dto.enseignantId &&
+        dto.enseignantId !== existing.enseignantId?.toString()
+      ) {
         const year = await this.resolveActiveSchoolYear(ecoleId);
         if (existing.anneeScol !== year || !(dto.active ?? existing.active)) {
-          throw new BadRequestException("Affectation réservée aux classes actives de l’année en cours.");
+          throw new BadRequestException(
+            'Affectation réservée aux classes actives de l’année en cours.',
+          );
         }
         await this.assertAssignableTeacher(ecoleId, dto.enseignantId);
       }
@@ -567,35 +597,27 @@ export class SectionsService {
     }
   }
 
-  private async assertSectionAllowedForSchool(
-    ecoleId: string,
-    niveau: NiveauSection,
-  ): Promise<void> {
-    const school = await this.schoolModel
-      .findById(ecoleId)
-      .select('typeEtablissement')
-      .lean()
-      .exec();
-    if (!school) throw new NotFoundException('Établissement introuvable');
-
-    this.assertCycle(cyclesForSchool(school.typeEtablissement), niveau);
-  }
-
-  private assertCycle(allowed: string[], niveau: NiveauSection) {
-    const cycle = NIVEAU_TO_CYCLE[niveau];
-    if (!allowed.includes(cycle)) {
-      throw new ForbiddenException(
-        "Ce niveau n'est pas compatible avec le type de l'établissement",
-      );
-    }
-  }
-
   private async resolveActiveSchoolYear(ecoleId: string): Promise<string> {
     return (await contexteScolaire(this.schoolModel, ecoleId)).active;
   }
 
+  // La saisie manuelle du CP1 reste possible même si la campagne propose un CP unique.
+  private async cursusCreation(ecoleId: string) {
+    const cursus = await cursusAnnee(this.schoolModel, this.campagnes, ecoleId);
+    const niveaux: string[] = [...cursus.niveauxProposes].map((niveau) => String(niveau));
+    if (
+      cursus.pays !== 'ML' &&
+      cursus.cycles.some((cycle) => cycle === 'primaire') &&
+      !niveaux.includes('CP1')
+    ) {
+      const cpIndex = niveaux.indexOf('CP');
+      niveaux.splice(cpIndex >= 0 ? cpIndex + 1 : 0, 0, 'CP1');
+    }
+    return { ...cursus, niveauxProposes: niveaux };
+  }
+
   async preparation(ecoleId: string) {
-    const { active, type } = await contexteScolaire(this.schoolModel, ecoleId);
+    const { active, cycles, niveauxProposes } = await this.cursusCreation(ecoleId);
     const g = await this.grilles
       .findOne({
         ecoleId: ecoleObjectId(ecoleId),
@@ -606,7 +628,7 @@ export class SectionsService {
       .lean()
       .exec();
     const tarifs = g
-      ? NIVEAUX_LADONISO.flatMap((niveau) => {
+      ? niveauxProposes.flatMap((niveau) => {
           const categorie = categorieDepuisNiveau(niveau);
           const inscription = droitEntreePourNiveau(
             g,
@@ -640,6 +662,7 @@ export class SectionsService {
           ];
         })
       : [];
-    return { active, cycles: cyclesForSchool(type), tarifs };
+    const anneeSource = await this.derniereAnneeAvecClasses(ecoleId, active);
+    return { active, cycles, niveauxProposes, tarifs, anneeSource };
   }
 }

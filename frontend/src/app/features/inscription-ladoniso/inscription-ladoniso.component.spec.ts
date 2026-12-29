@@ -248,6 +248,13 @@ describe('InscriptionLadonisoComponent', () => {
 
   // ── Fiche unique, niveau choisi en premier ───────────────────────────
 
+  it('affiche les niveaux du secondaire ouverts par la direction', () => {
+    const comp = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+    comp.niveauxOuverts.set(['6e', '1ere', 'Tle']);
+    expect(comp.niveaux().map(n => n.value)).toEqual(['6e', '1ere', 'Tle']);
+    expect(comp.niveaux()[2].label).toContain('Terminale');
+  });
+
   it('propose toutes les classes, de la crèche au CM2, dans un seul formulaire', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
@@ -285,6 +292,17 @@ describe('InscriptionLadonisoComponent', () => {
     // Dérivé de la campagne : à la rentrée 2026, la PS attend 2023.
     expect(labels).toContain('Petite Section (né(e) en 2023)');
     expect(labels).toContain('CM2 (né(e) en 2016)');
+  });
+
+  it('adapte les suggestions au CP en deux ans de la campagne', () => {
+    api.campagne.mockReturnValueOnce(of({
+      anneeScol: '2026-2027', typesDemandeOuverts: ['INSCRIPTION'], niveauxOuverts: ['CP1', 'CP2', 'CE1'],
+    }));
+    const comp = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+    expect(comp.niveaux().map(n => n.value)).toEqual(['CP1', 'CP2', 'CE1']);
+    remplirDossierComplet(comp, 'CE1', '2019-04-12');
+    expect(comp.niveauSuggere()).toBe('CP2');
+    expect(comp.niveaux()[2].label).toContain('2018');
   });
 
   it('n’affiche que les classes ouvertes par la campagne', () => {

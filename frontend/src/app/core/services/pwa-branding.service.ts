@@ -13,9 +13,6 @@ export class PwaBrandingService {
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly loginBrandingStorageKey = 'doniso-login-branding';
   private readonly installedPwaStorageKey = 'doniso-pwa-installed-schools';
-  private readonly ladonisoLoginVisual = 'assets/images/ladoniso_rentree_wide.png';
-  private readonly jinLoginVisual = 'assets/images/jin-a-school-login.jpg';
-  private readonly hillsLoginVisual = 'assets/images/hills-view-login.svg';
   private readonly darkThemeColor = '#07110f';
   private readonly contrastThemeColor = '#000000';
 
@@ -133,7 +130,7 @@ export class PwaBrandingService {
       'apple-mobile-web-app-title',
       this.shortTitle(appTitle === APP_NAME ? APP_NAME : `${APP_NAME} — ${appTitle}`),
     );
-    this.setThemeColor(this.themeColorFor(branding));
+    this.setThemeColor(this.tenantTheme.chromeColor(branding));
     this.document.title = appTitle === APP_NAME ? APP_NAME : `${appTitle} - ${APP_NAME}`;
   }
 
@@ -208,17 +205,7 @@ export class PwaBrandingService {
   }
 
   loginVisualUrlFor(branding?: SchoolLoginBranding | null): string | null {
-    if (branding?.loginMarketingUrl) return branding.loginMarketingUrl;
-    if (this.isLadonisoSchool(branding) && this.isPremiumAllowed(branding)) {
-      return this.ladonisoLoginVisual;
-    }
-    if (this.isJinSchool(branding)) {
-      return this.jinLoginVisual;
-    }
-    if (this.isHillsViewSchool(branding)) {
-      return this.hillsLoginVisual;
-    }
-    return null;
+    return branding?.loginMarketingUrl?.trim() || this.tenantTheme.legacyProfile(branding)?.visual || null;
   }
 
   markLogoLoadFailed(url?: string | null): void {
@@ -232,18 +219,15 @@ export class PwaBrandingService {
   }
 
   isLadonisoSchool(branding?: SchoolLoginBranding | null): boolean {
-    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    return /ladoni\s*-?\s*s[oô]/i.test(identity) || /ladoniso/i.test(identity);
+    return this.tenantTheme.legacyProfile(branding)?.id === 'ladoniso';
   }
 
   isJinSchool(branding?: SchoolLoginBranding | null): boolean {
-    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    return /\bjin\s*-?\s*a\b/i.test(identity) || /jin-a-school/i.test(identity);
+    return this.tenantTheme.legacyProfile(branding)?.id === 'jin';
   }
 
   isHillsViewSchool(branding?: SchoolLoginBranding | null): boolean {
-    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    return /hills?\s*-?\s*view/i.test(identity) || /hvis/i.test(identity);
+    return this.tenantTheme.legacyProfile(branding)?.id === 'hills';
   }
 
   isStandaloneApp(): boolean {
@@ -356,27 +340,6 @@ export class PwaBrandingService {
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 24) || 'DONISO'
-    );
-  }
-
-  private themeColorFor(branding?: SchoolLoginBranding | null): string {
-    if (this.tenantTheme.presetId(branding) === 'clair-de-lune')
-      return this.tenantTheme.chromeColor(branding);
-    const themeDisabled =
-      branding?.theme?.preset === 'premium-noir-or' && !this.isPremiumAllowed(branding);
-    const configured = themeDisabled
-      ? null
-      : (branding?.theme?.navBackground ?? branding?.theme?.primary);
-    if (configured) return configured;
-    if (this.isLadonisoSchool(branding) && this.isPremiumAllowed(branding)) return '#111111';
-    if (this.isJinSchool(branding)) return '#0b3f74';
-    if (this.isHillsViewSchool(branding)) return '#1f3a75';
-    return '#0f766e';
-  }
-
-  private isPremiumAllowed(branding?: SchoolLoginBranding | null): boolean {
-    return (
-      !branding?.allowedThemePresets || branding.allowedThemePresets.includes('premium-noir-or')
     );
   }
 

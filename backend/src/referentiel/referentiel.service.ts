@@ -33,6 +33,10 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, Cycle[]> = {
   college: ['college'],
   lycee: ['lycee'],
   mixte: ['maternelle', 'primaire', 'college', 'lycee'],
+  fondamental: [],
+  secondaire_general: [],
+  secondaire_technique: [],
+  formation_professionnelle: [],
 };
 
 @Injectable()

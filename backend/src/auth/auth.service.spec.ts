@@ -154,6 +154,28 @@ describe('AuthService', () => {
   // ── register ──────────────────────────────────────────────────────────────
 
   describe('register', () => {
+    it('vérifie la fonction dans la seule école de l’appelant sans ajouter de droit', async () => {
+      schoolModel.exists.mockResolvedValueOnce(true);
+      await service.register({
+        email: 'personnel@example.test', password: 'Test1234!', ecoleId: 'externe',
+        roles: [Role.SURVEILLANT], fonctionPersonnel: 'SECURITE',
+      }, { roles: [Role.ADMIN], ecoleId: 'locale' });
+      expect(schoolModel.exists).toHaveBeenCalledWith({ _id: 'locale', 'fonctionsPersonnel.code': 'SECURITE' });
+      expect(userModel.create).toHaveBeenCalledWith(expect.objectContaining({
+        ecoleId: 'locale', roles: [Role.SURVEILLANT], fonctionPersonnel: 'SECURITE',
+      }));
+    });
+
+    it('refuse une fonction hors catalogue et une affectation à un parent', async () => {
+      for (const role of [Role.ENSEIGNANT, Role.PARENT]) {
+        await expect(service.register({
+          email: 'personnel@example.test', password: 'Test1234!', ecoleId: 'externe',
+          roles: [role], fonctionPersonnel: 'PROMOTEUR',
+        }, { roles: [Role.ADMIN], ecoleId: 'locale' })).rejects.toThrow('Fonction indisponible');
+      }
+      expect(userModel.create).not.toHaveBeenCalled();
+    });
+
     it('crée un utilisateur et retourne userId/email/roles', async () => {
       userModel.findOne.mockResolvedValue(null);
       const result = await service.register(
@@ -549,7 +571,13 @@ describe('AuthService', () => {
         lean: jest.fn().mockReturnThis(),
         exec: jest
           .fn()
-          .mockResolvedValue({ slug: 'ecole-existante', nom: 'École', save }),
+          .mockResolvedValue({
+            slug: 'ecole-existante',
+            pays: 'ML',
+            anneeScolaireActive: '2030-2031',
+            nom: 'École',
+            save,
+          }),
       });
 
       await service.login({ email: 'test@test.com', password: 'pass' });
@@ -557,7 +585,11 @@ describe('AuthService', () => {
       expect(save).not.toHaveBeenCalled();
       expect(jwtService.sign).toHaveBeenNthCalledWith(
         1,
-        expect.objectContaining({ ecole_slug: 'ecole-existante' }),
+        expect.objectContaining({
+          ecole_slug: 'ecole-existante',
+          ecole_pays: 'ML',
+          annee_scolaire_active: '2030-2031',
+        }),
         expect.objectContaining({ expiresIn: '15m' }),
       );
     });

@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -23,6 +24,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { CURRICULUM_ML } from '../../core/constants/curriculum-mali';
 
 const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
   prescolaire: ['maternelle'],
@@ -37,7 +39,7 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
 @Component({
   selector: 'app-referentiel',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, PaginationComponent, ActionButtonDirective],
+  imports: [RouterLink, ModuleBarComponent, CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './referentiel.component.html',
   styleUrls: ['./referentiel.component.scss'],
 })
@@ -51,6 +53,61 @@ export class ReferentielComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly paysEcole = signal<string | null>(null);
+  readonly profilEcoleCharge = signal(false);
+  readonly curriculumMali = CURRICULUM_ML;
+  readonly ecoleMali = computed(() => this.paysEcole() === 'ML');
+  readonly niveauxMali = computed(() =>
+    this.curriculumMali.cycles.flatMap((cycle) => cycle.levels),
+  );
+  readonly niveauMaliSelectionne = signal<string>(
+    CURRICULUM_ML.cycles[0].levels[0].code,
+  );
+  readonly rechercheMali = signal('');
+  readonly gestionMatieres = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
+
+  changerNiveauMali(code: string): void {
+    this.niveauMaliSelectionne.set(code);
+    this.rechercheMali.set('');
+  }
+  readonly niveauMaliActif = computed(
+    () =>
+      this.niveauxMali().find(
+        (niveau) => niveau.code === this.niveauMaliSelectionne(),
+      ) ?? null,
+  );
+  readonly domainesMaliFiltres = computed(() => {
+    const level = this.niveauMaliActif();
+    const query = this.rechercheMali().trim().toLocaleLowerCase();
+    if (!level) return [];
+    return level.domains
+      .map((domain) => ({
+        ...domain,
+        subjects: domain.subjects.filter((subject) =>
+          `${subject.code} ${subject.name} ${domain.name}`
+            .toLocaleLowerCase()
+            .includes(query),
+        ),
+      }))
+      .filter((domain) => domain.subjects.length > 0);
+  });
+  readonly nombreMatieresMali = computed(() =>
+    this.niveauxMali().reduce(
+      (count, level) =>
+        count +
+        level.domains.reduce(
+          (domainCount, domain) => domainCount + domain.subjects.length,
+          0,
+        ),
+      0,
+    ),
+  );
+  readonly nombreMatieresMaliFiltrees = computed(() =>
+    this.domainesMaliFiltres().reduce(
+      (count, domain) => count + domain.subjects.length,
+      0,
+    ),
+  );
 
   /** Type d'établissement de l'école (chargé en ngOnInit). */
   typeEtablissement = signal<TypeEtablissement | null>(null);
@@ -58,7 +115,10 @@ export class ReferentielComponent implements OnInit {
   /** Cycles autorisés pour ce type (ex: maternelle_primaire → ['maternelle','primaire']). */
   readonly allowedCycles = computed<CycleScolaire[]>(() => {
     const t = this.typeEtablissement();
-    return t ? CYCLES_PAR_TYPE[t] : ['maternelle', 'primaire', 'college', 'lycee'];
+    if (this.ecoleMali()) return [];
+    return t
+      ? (CYCLES_PAR_TYPE[t] ?? [])
+      : ['maternelle', 'primaire', 'college', 'lycee'];
   });
 
   /** Niveaux autorisés (aplatissement des cycles). */
@@ -176,27 +236,33 @@ export class ReferentielComponent implements OnInit {
   ngOnInit(): void {
     this.schoolsApi.getMonEcole().subscribe({
       next: (ecole) => {
+        this.paysEcole.set(ecole.pays?.trim().toUpperCase() ?? null);
+        this.profilEcoleCharge.set(true);
         this.typeEtablissement.set(ecole.typeEtablissement);
         // Initialise le niveau par défaut sur le 1er niveau autorisé
         if (!this.newNiveau()) {
           const first = this.niveaux()[0];
           if (first) this.newNiveau.set(first);
         }
-      },
-      // En cas d'erreur, on garde la valeur null (tous les niveaux affichés)
-      error: () => {},
-    });
-    this.sectionsApi.getByEcole(this.ecoleId).subscribe({
-      next: (sections) => {
-        this.sections.set(sections);
-        if (!this.newClasseId()) {
-          const first = this.classesOptions()[0];
-          if (first) this.onClasseChange(first._id);
+        if (ecole.pays?.trim().toUpperCase() === 'CI') {
+          this.sectionsApi.getByEcole(this.ecoleId).subscribe({
+            next: (sections) => {
+              this.sections.set(sections);
+              if (!this.newClasseId()) {
+                const first = this.classesOptions()[0];
+                if (first) this.onClasseChange(first._id);
+              }
+            },
+            error: () => {},
+          });
+          this.load();
         }
       },
-      error: () => {},
+      error: () => {
+        this.profilEcoleCharge.set(true);
+        this.error.set("Impossible de déterminer le pays de l'établissement.");
+      },
     });
-    this.load();
   }
 
   load(): void {
@@ -237,7 +303,7 @@ export class ReferentielComponent implements OnInit {
     this.api
       .create({
         ecoleId: this.ecoleId,
-        niveau: niveau as NiveauSection,
+        niveau,
         domaine: this.newDomaine().trim(),
         libelle: this.newLibelle().trim(),
         ordre: this.newOrdre(),

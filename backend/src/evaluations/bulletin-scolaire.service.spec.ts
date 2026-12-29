@@ -153,6 +153,12 @@ describe('BulletinScolaireService', () => {
     expect(evaluationsService.getBulletinTrimestre).not.toHaveBeenCalled();
   });
 
+  it('utilise les notes du fondamental malien sans référentiel CI', async () => {
+    const { service } = makeService('ML_FOND1_3A');
+    const bulletin = await service.getBulletinTrimestre(ELEVE_ID, ECOLE_ID, '2025-2026', Trimestre.T2, true, USER);
+    expect(bulletin).toMatchObject({ format: 'notes', cycle: 'primaire' });
+  });
+
   it('conserve le bulletin par matières pour le secondaire', async () => {
     const { service, evaluationsService, acquisModel } = makeService('3e');
 

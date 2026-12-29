@@ -1,3 +1,4 @@
+@use './standard-navigation';
 @use './_school-forms.scss' as school-forms;
 /* =============================================
    ENT LadoniSô — Global Styles
@@ -9560,20 +9561,22 @@ html.dark .blog-album-card {
       border-radius: 16px;
 
       .sh-content {
-        grid-template-columns: 1fr;
-        gap: 0.4rem;
-        padding: 0.75rem 0.85rem 0.85rem;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        gap: 0.3rem;
+        padding: 0.55rem 0.75rem;
       }
 
-      .sh-admin-brand,
-      .sh-admin-trust {
+      .sh-admin-brand {
+        grid-column: 1;
+        grid-row: auto;
         justify-self: center;
       }
 
       .sh-admin-brand img {
-        width: 2.75rem;
-        height: 2.75rem;
-        border-radius: 13px;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 10px;
       }
 
       .sh-admin-brand span {
@@ -9581,37 +9584,50 @@ html.dark .blog-album-card {
       }
 
       .sh-title {
-        display: block;
+        display: flex;
+        justify-content: center;
+        flex-wrap: nowrap;
+        gap: 0;
+        margin: 0.05rem 0 0;
+        line-height: 1.1;
       }
 
       .sh-hello,
       .sh-name {
-        display: block;
+        display: inline;
+        white-space: nowrap;
       }
 
       .sh-hello {
-        font-size: 0.85rem;
+        font-size: 0.9rem;
       }
 
       .sh-name {
-        margin-top: 0.05rem;
-        font-size: 1.3rem;
+        margin-top: 0;
+        font-size: 1.08rem;
       }
 
       .sh-sub {
-        font-size: 0.72rem;
+        margin: 0.1rem auto 0;
+        font-size: 0.66rem;
+        line-height: 1.25;
+        text-align: center;
+      }
+
+      .sh-text {
+        grid-column: 1;
+        grid-row: auto;
+        width: 100%;
+        text-align: center;
       }
 
       .sh-admin-trust {
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        padding: 0.3rem 0.6rem;
-        border-radius: 999px;
+        display: none;
       }
 
-      .sh-admin-trust small {
-        display: none;
+      .sh-badge {
+        padding: 0.2rem 0.65rem;
+        font-size: 0.56rem;
       }
     }
 
@@ -15206,8 +15222,8 @@ html[data-theme='contrast'] .nav-hamburger {
 
 /* Force finale : le bouton de sortie doit rester rouge dans tous les thèmes
    et dans le menu mobile, même si des styles de bouton globaux passent après. */
-body .main-nav .nav-foot button.nav-logout,
-body .main-nav .nav-foot button.nav-logout[data-button-action-ignore] {
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout,
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout[data-button-action-ignore] {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -15224,15 +15240,15 @@ body .main-nav .nav-foot button.nav-logout[data-button-action-ignore] {
   opacity: 1 !important;
 }
 
-body .main-nav .nav-foot button.nav-logout:hover,
-body .main-nav .nav-foot button.nav-logout:focus-visible {
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout:hover,
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout:focus-visible {
   background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
   color: #ffffff !important;
 }
 
-body .main-nav .nav-foot button.nav-logout .nav-label,
-body .main-nav .nav-foot button.nav-logout .nav-icon,
-body .main-nav .nav-foot button.nav-logout svg {
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout .nav-label,
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout .nav-icon,
+body :where(app-nav:not(.standard-nav)) .main-nav .nav-foot button.nav-logout svg {
   display: inline-flex !important;
   color: #ffffff !important;
   opacity: 1 !important;
@@ -15337,3 +15353,5 @@ app-confirm-modal .modal-dialog {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+@include standard-navigation.styles;

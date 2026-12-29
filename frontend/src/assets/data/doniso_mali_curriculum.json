@@ -1,0 +1,473 @@
+{
+  "metadata": {
+    "countryCode": "ML",
+    "countryName": "Mali",
+    "educationSystem": "Cadre d'Orientation du Curriculum (COC) - Approche Par Compétences (APC)",
+    "version": "2026.1",
+    "isSystemDefault": true,
+    "targetPlatform": "Donisô",
+    "description": "Base de données transmise pour le Préscolaire et l'Enseignement Fondamental 1er cycle (1re à 6e année), complétée par des informations fournies séparément sur le secondaire général et technique.",
+    "validationStatus": "provided-content-pending-official-validation",
+    "supplementalContentStatus": "user-provided-general-secondary-and-technical-curriculum-pending-validation",
+    "supportedNationalLanguages": [
+      { "code": "bm", "name": "Bamanankan (Bambara)" },
+      { "code": "ff", "name": "Fulfulde (Peul)" },
+      { "code": "khq", "name": "Songhaï (Koyra Chiini / Koyraboro Senni)" },
+      { "code": "tmh", "name": "Tamasheq" },
+      { "code": "snk", "name": "Soninké" },
+      { "code": "boz", "name": "Bozo" },
+      { "code": "myk", "name": "Mamara (Minianka)" },
+      { "code": "ses", "name": "Sénoufo" },
+      { "code": "bom", "name": "Bobo (Bwa)" },
+      { "code": "djm", "name": "Dogon" }
+    ]
+  },
+  "cycles": [
+    {
+      "code": "ML_PRESC",
+      "name": "Préscolaire (Jardins d'enfants)",
+      "shortName": "Préscolaire",
+      "order": 1,
+      "ageRange": "3-5 ans",
+      "levels": [
+        {
+          "code": "ML_PRESC_PS", "name": "Petite Section (PS)", "shortName": "PS", "order": 1, "subCycle": "Préscolaire", "age": 3,
+          "domains": [
+            { "code": "ML_PRESC_PS_DOM_LANG", "name": "Langage et Communication", "order": 1, "subjects": [
+              { "code": "ML_PRESC_PS_LANG_ORAL", "name": "Expression orale et vocabulaire", "isRequired": true, "evaluationType": "APC", "weeklyHours": 4, "coefficient": 1 },
+              { "code": "ML_PRESC_PS_LANG_CONTE", "name": "Contes, comptines et écoute", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_PRESC_PS_LANG_GRAPH", "name": "Graphisme et initiation au geste d'écriture", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_PS_DOM_EVEIL", "name": "Éveil mathématique et sensoriel", "order": 2, "subjects": [
+              { "code": "ML_PRESC_PS_MATH_PRE", "name": "Pré-mathématiques (formes, couleurs, tailles)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_PRESC_PS_EVEIL_SENS", "name": "Découverte du milieu et éveil sensoriel", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_PS_DOM_MOTR", "name": "Motricité et Psychomotricité", "order": 3, "subjects": [
+              { "code": "ML_PRESC_PS_MOTR_GEN", "name": "Jeux moteurs et psychomotricité", "isRequired": true, "evaluationType": "APC", "weeklyHours": 3, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_PS_DOM_ARTS", "name": "Arts et Expression créatrice", "order": 4, "subjects": [
+              { "code": "ML_PRESC_PS_ART_DESS", "name": "Dessin, peinture et modelage", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_PRESC_PS_ART_CHANT", "name": "Chant, musique et rythme", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_PS_DOM_SOC", "name": "Socialisation, Vie pratique et Hygiène", "order": 5, "subjects": [
+              { "code": "ML_PRESC_PS_SOC_VIVRE", "name": "Vivre ensemble et socialisation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_PRESC_PS_SOC_HYG", "name": "Hygiène, propreté et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_PRESC_MS", "name": "Moyenne Section (MS)", "shortName": "MS", "order": 2, "subCycle": "Préscolaire", "age": 4,
+          "domains": [
+            { "code": "ML_PRESC_MS_DOM_LANG", "name": "Langage et Communication", "order": 1, "subjects": [
+              { "code": "ML_PRESC_MS_LANG_ORAL", "name": "Expression orale et vocabulaire", "isRequired": true, "evaluationType": "APC", "weeklyHours": 4, "coefficient": 1 },
+              { "code": "ML_PRESC_MS_LANG_CONTE", "name": "Contes, comptines et compréhension", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_PRESC_MS_LANG_GRAPH", "name": "Graphisme et pré-écriture", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_MS_DOM_EVEIL", "name": "Éveil mathématique et scientifique", "order": 2, "subjects": [
+              { "code": "ML_PRESC_MS_MATH_PRE", "name": "Pré-mathématiques (dénombrement, logique, espace)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 3, "coefficient": 1 },
+              { "code": "ML_PRESC_MS_EVEIL_MIL", "name": "Découverte du monde et du vivant", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_MS_DOM_MOTR", "name": "Motricité et Psychomotricité", "order": 3, "subjects": [
+              { "code": "ML_PRESC_MS_MOTR_GEN", "name": "Activités physiques et psychomotricité", "isRequired": true, "evaluationType": "APC", "weeklyHours": 3, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_MS_DOM_ARTS", "name": "Arts et Expression créatrice", "order": 4, "subjects": [
+              { "code": "ML_PRESC_MS_ART_DESS", "name": "Dessin, découpage et activités manuelles", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_PRESC_MS_ART_CHANT", "name": "Chant, musique et expression corporelle", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_MS_DOM_SOC", "name": "Socialisation, Vie pratique et Hygiène", "order": 5, "subjects": [
+              { "code": "ML_PRESC_MS_SOC_VIVRE", "name": "Vivre ensemble et règles de vie", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_PRESC_MS_SOC_HYG", "name": "Hygiène et éducation à la santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_PRESC_GS", "name": "Grande Section (GS)", "shortName": "GS", "order": 3, "subCycle": "Préscolaire", "age": 5,
+          "domains": [
+            { "code": "ML_PRESC_GS_DOM_LANG", "name": "Langage et Communication", "order": 1, "subjects": [
+              { "code": "ML_PRESC_GS_LANG_ORAL", "name": "Langage oral et communication", "isRequired": true, "evaluationType": "APC", "weeklyHours": 4, "coefficient": 1 },
+              { "code": "ML_PRESC_GS_LANG_LECT", "name": "Pré-lecture et conscience phonologique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_PRESC_GS_LANG_ECR", "name": "Graphisme et initiation à l'écriture", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_GS_DOM_EVEIL", "name": "Éveil mathématique et scientifique", "order": 2, "subjects": [
+              { "code": "ML_PRESC_GS_MATH_PRE", "name": "Pré-mathématiques (nombres, opérations simples, repérage)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 3.5, "coefficient": 1 },
+              { "code": "ML_PRESC_GS_EVEIL_MIL", "name": "Découverte du milieu naturel et social", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_GS_DOM_MOTR", "name": "Motricité et Psychomotricité", "order": 3, "subjects": [
+              { "code": "ML_PRESC_GS_MOTR_GEN", "name": "Éducation psychomotrice et jeux collectifs", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_GS_DOM_ARTS", "name": "Arts et Expression créatrice", "order": 4, "subjects": [
+              { "code": "ML_PRESC_GS_ART_DESS", "name": "Arts plastiques, dessin et bricolage", "isRequired": true, "evaluationType": "APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_PRESC_GS_ART_CHANT", "name": "Chant, récitation et rythme", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_PRESC_GS_DOM_SOC", "name": "Socialisation, Vie pratique et Hygiène", "order": 5, "subjects": [
+              { "code": "ML_PRESC_GS_SOC_VIVRE", "name": "Éducation morale, citoyenneté et vivre ensemble", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_PRESC_GS_SOC_HYG", "name": "Hygiène, santé et sécurité", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ML_FOND1",
+      "name": "Enseignement Fondamental - 1er Cycle (Primaire)",
+      "shortName": "Fondamental 1er cycle",
+      "order": 2,
+      "ageRange": "6-11 ans",
+      "levels": [
+        {
+          "code": "ML_FOND1_1A", "name": "1re année", "shortName": "1A", "order": 1, "subCycle": "Niveau 1 (1re-2e année)", "age": 6,
+          "domains": [
+            { "code": "ML_FOND1_1A_DOM_LC", "name": "Langues et Communication (LC)", "order": 1, "subjects": [
+              { "code": "ML_FOND1_1A_LC_LN", "name": "Langue nationale (au choix selon la région)", "isRequired": false, "isRegionalChoice": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 4, "coefficient": 2 },
+              { "code": "ML_FOND1_1A_LC_FR_ORAL", "name": "Français - Expression orale", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_FOND1_1A_LC_FR_LECT", "name": "Français - Lecture", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 3.5, "coefficient": 2 },
+              { "code": "ML_FOND1_1A_LC_FR_ECR", "name": "Français - Écriture / Copie", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_1A_DOM_SMT", "name": "Sciences, Mathématiques et Technologie (SMT)", "order": 2, "subjects": [
+              { "code": "ML_FOND1_1A_SMT_MATH", "name": "Mathématiques (Numération, Opérations, Géométrie, Mesures)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 5, "coefficient": 2 },
+              { "code": "ML_FOND1_1A_SMT_MIL", "name": "Étude du milieu / Sciences d'observation", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_1A_SMT_TECH", "name": "Initiation technologique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_1A_DOM_SH", "name": "Sciences Humaines (SH)", "order": 3, "subjects": [
+              { "code": "ML_FOND1_1A_SH_ECM", "name": "Éducation Civique et Morale (ECM)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_1A_DOM_ARTS", "name": "Arts", "order": 4, "subjects": [
+              { "code": "ML_FOND1_1A_ART_DESS", "name": "Dessin", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_1A_ART_CHANT", "name": "Chant / Musique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_1A_ART_RECI", "name": "Récitation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_1A_ART_TM", "name": "Travaux manuels / Artisanat", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_1A_DOM_DP", "name": "Développement de la Personne (DP)", "order": 5, "subjects": [
+              { "code": "ML_FOND1_1A_DP_EPS", "name": "Éducation Physique et Sportive (EPS)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_1A_DP_HYG", "name": "Hygiène et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_FOND1_2A", "name": "2e année", "shortName": "2A", "order": 2, "subCycle": "Niveau 1 (1re-2e année)", "age": 7,
+          "domains": [
+            { "code": "ML_FOND1_2A_DOM_LC", "name": "Langues et Communication (LC)", "order": 1, "subjects": [
+              { "code": "ML_FOND1_2A_LC_LN", "name": "Langue nationale (au choix selon la région)", "isRequired": false, "isRegionalChoice": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 3.5, "coefficient": 2 },
+              { "code": "ML_FOND1_2A_LC_FR_ORAL", "name": "Français - Expression orale", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_LC_FR_LECT", "name": "Français - Lecture", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 3.5, "coefficient": 2 },
+              { "code": "ML_FOND1_2A_LC_FR_ECR", "name": "Français - Écriture / Dictée", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_LC_FR_VOC", "name": "Français - Vocabulaire et initiation grammaticale", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_2A_DOM_SMT", "name": "Sciences, Mathématiques et Technologie (SMT)", "order": 2, "subjects": [
+              { "code": "ML_FOND1_2A_SMT_MATH", "name": "Mathématiques (Numération, Opérations, Géométrie, Mesures)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 5, "coefficient": 2 },
+              { "code": "ML_FOND1_2A_SMT_MIL", "name": "Étude du milieu / Sciences d'observation", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_SMT_TECH", "name": "Technologie", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_2A_DOM_SH", "name": "Sciences Humaines (SH)", "order": 3, "subjects": [
+              { "code": "ML_FOND1_2A_SH_ECM", "name": "Éducation Civique et Morale (ECM)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_2A_DOM_ARTS", "name": "Arts", "order": 4, "subjects": [
+              { "code": "ML_FOND1_2A_ART_DESS", "name": "Dessin", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_ART_CHANT", "name": "Chant / Musique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_ART_RECI", "name": "Récitation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_ART_TM", "name": "Travaux manuels / Artisanat", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_2A_DOM_DP", "name": "Développement de la Personne (DP)", "order": 5, "subjects": [
+              { "code": "ML_FOND1_2A_DP_EPS", "name": "Éducation Physique et Sportive (EPS)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_2A_DP_HYG", "name": "Hygiène et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_FOND1_3A", "name": "3e année", "shortName": "3A", "order": 3, "subCycle": "Niveau 2 (3e-4e année)", "age": 8,
+          "domains": [
+            { "code": "ML_FOND1_3A_DOM_LC", "name": "Langues et Communication (LC)", "order": 1, "subjects": [
+              { "code": "ML_FOND1_3A_LC_LN", "name": "Langue nationale (au choix selon la région)", "isRequired": false, "isRegionalChoice": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_LC_FR_LECT", "name": "Français - Lecture et compréhension", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 3, "coefficient": 2 },
+              { "code": "ML_FOND1_3A_LC_FR_GRAM", "name": "Français - Grammaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_LC_FR_CONJ", "name": "Français - Conjugaison", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_LC_FR_ORTH", "name": "Français - Orthographe / Dictée", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_LC_FR_VOC", "name": "Français - Vocabulaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_LC_FR_EXPR", "name": "Français - Expression orale et écrite", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_3A_DOM_SMT", "name": "Sciences, Mathématiques et Technologie (SMT)", "order": 2, "subjects": [
+              { "code": "ML_FOND1_3A_SMT_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 5, "coefficient": 2 },
+              { "code": "ML_FOND1_3A_SMT_SCI", "name": "Sciences d'observation", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_SMT_TECH", "name": "Technologie", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_3A_DOM_SH", "name": "Sciences Humaines (SH)", "order": 3, "subjects": [
+              { "code": "ML_FOND1_3A_SH_HIST", "name": "Histoire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_SH_GEO", "name": "Géographie", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_SH_ECM", "name": "Éducation Civique et Morale (ECM)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_3A_DOM_ARTS", "name": "Arts", "order": 4, "subjects": [
+              { "code": "ML_FOND1_3A_ART_DESS", "name": "Dessin", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_ART_CHANT", "name": "Chant / Musique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_ART_RECI", "name": "Récitation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_ART_TM", "name": "Travaux manuels / Artisanat", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_3A_DOM_DP", "name": "Développement de la Personne (DP)", "order": 5, "subjects": [
+              { "code": "ML_FOND1_3A_DP_EPS", "name": "Éducation Physique et Sportive (EPS)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_DP_HYG", "name": "Hygiène et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_3A_DP_AP", "name": "Activités pratiques (ruralisation, jardinage, élevage)", "isRequired": false, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_FOND1_4A", "name": "4e année", "shortName": "4A", "order": 4, "subCycle": "Niveau 2 (3e-4e année)", "age": 9,
+          "domains": [
+            { "code": "ML_FOND1_4A_DOM_LC", "name": "Langues et Communication (LC)", "order": 1, "subjects": [
+              { "code": "ML_FOND1_4A_LC_LN", "name": "Langue nationale (au choix selon la région)", "isRequired": false, "isRegionalChoice": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_LC_FR_LECT", "name": "Français - Lecture et compréhension", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 3, "coefficient": 2 },
+              { "code": "ML_FOND1_4A_LC_FR_GRAM", "name": "Français - Grammaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_LC_FR_CONJ", "name": "Français - Conjugaison", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_LC_FR_ORTH", "name": "Français - Orthographe / Dictée", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_LC_FR_VOC", "name": "Français - Vocabulaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_LC_FR_EXPR", "name": "Français - Expression orale et écrite", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_4A_DOM_SMT", "name": "Sciences, Mathématiques et Technologie (SMT)", "order": 2, "subjects": [
+              { "code": "ML_FOND1_4A_SMT_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 5, "coefficient": 2 },
+              { "code": "ML_FOND1_4A_SMT_SCI", "name": "Sciences d'observation", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_SMT_TECH", "name": "Technologie", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_4A_DOM_SH", "name": "Sciences Humaines (SH)", "order": 3, "subjects": [
+              { "code": "ML_FOND1_4A_SH_HIST", "name": "Histoire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_SH_GEO", "name": "Géographie", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_SH_ECM", "name": "Éducation Civique et Morale (ECM)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_4A_DOM_ARTS", "name": "Arts", "order": 4, "subjects": [
+              { "code": "ML_FOND1_4A_ART_DESS", "name": "Dessin", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_ART_CHANT", "name": "Chant / Musique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_ART_RECI", "name": "Récitation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_ART_TM", "name": "Travaux manuels / Artisanat", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_4A_DOM_DP", "name": "Développement de la Personne (DP)", "order": 5, "subjects": [
+              { "code": "ML_FOND1_4A_DP_EPS", "name": "Éducation Physique et Sportive (EPS)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_DP_HYG", "name": "Hygiène et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_4A_DP_AP", "name": "Activités pratiques (ruralisation, jardinage, élevage)", "isRequired": false, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_FOND1_5A", "name": "5e année", "shortName": "5A", "order": 5, "subCycle": "Niveau 3 (5e-6e année)", "age": 10,
+          "domains": [
+            { "code": "ML_FOND1_5A_DOM_LC", "name": "Langues et Communication (LC)", "order": 1, "subjects": [
+              { "code": "ML_FOND1_5A_LC_LN", "name": "Langue nationale (au choix selon la région)", "isRequired": false, "isRegionalChoice": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_LC_FR_LECT", "name": "Français - Lecture et compréhension", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2.5, "coefficient": 2 },
+              { "code": "ML_FOND1_5A_LC_FR_GRAM", "name": "Français - Grammaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_LC_FR_CONJ", "name": "Français - Conjugaison", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_LC_FR_ORTH", "name": "Français - Orthographe / Dictée", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_LC_FR_VOC", "name": "Français - Vocabulaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_LC_FR_RED", "name": "Français - Rédaction / Expression écrite", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 2 }
+            ] },
+            { "code": "ML_FOND1_5A_DOM_SMT", "name": "Sciences, Mathématiques et Technologie (SMT)", "order": 2, "subjects": [
+              { "code": "ML_FOND1_5A_SMT_MATH", "name": "Mathématiques (Opérations, Problèmes, Géométrie, Mesures)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 5, "coefficient": 2 },
+              { "code": "ML_FOND1_5A_SMT_SCI", "name": "Sciences d'observation", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_SMT_TECH", "name": "Technologie", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_5A_DOM_SH", "name": "Sciences Humaines (SH)", "order": 3, "subjects": [
+              { "code": "ML_FOND1_5A_SH_HIST", "name": "Histoire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_SH_GEO", "name": "Géographie", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_SH_ECM", "name": "Éducation Civique et Morale (ECM)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_5A_DOM_ARTS", "name": "Arts", "order": 4, "subjects": [
+              { "code": "ML_FOND1_5A_ART_DESS", "name": "Dessin", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_ART_CHANT", "name": "Chant / Musique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_ART_RECI", "name": "Récitation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_ART_TM", "name": "Travaux manuels / Artisanat", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_5A_DOM_DP", "name": "Développement de la Personne (DP)", "order": 5, "subjects": [
+              { "code": "ML_FOND1_5A_DP_EPS", "name": "Éducation Physique et Sportive (EPS)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_DP_HYG", "name": "Hygiène et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_5A_DP_AP", "name": "Activités pratiques / Orientation professionnelle", "isRequired": false, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_FOND1_6A", "name": "6e année", "shortName": "6A", "order": 6, "subCycle": "Niveau 3 (5e-6e année)", "age": 11,
+          "domains": [
+            { "code": "ML_FOND1_6A_DOM_LC", "name": "Langues et Communication (LC)", "order": 1, "subjects": [
+              { "code": "ML_FOND1_6A_LC_LN", "name": "Langue nationale (au choix selon la région)", "isRequired": false, "isRegionalChoice": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_LC_FR_LECT", "name": "Français - Lecture et compréhension", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2.5, "coefficient": 2 },
+              { "code": "ML_FOND1_6A_LC_FR_GRAM", "name": "Français - Grammaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_LC_FR_CONJ", "name": "Français - Conjugaison", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_LC_FR_ORTH", "name": "Français - Orthographe / Dictée", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_LC_FR_VOC", "name": "Français - Vocabulaire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_LC_FR_RED", "name": "Français - Rédaction / Expression écrite", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 2 }
+            ] },
+            { "code": "ML_FOND1_6A_DOM_SMT", "name": "Sciences, Mathématiques et Technologie (SMT)", "order": 2, "subjects": [
+              { "code": "ML_FOND1_6A_SMT_MATH", "name": "Mathématiques (Opérations, Problèmes, Géométrie, Mesures)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 5, "coefficient": 2 },
+              { "code": "ML_FOND1_6A_SMT_SCI", "name": "Sciences d'observation", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 2, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_SMT_TECH", "name": "Technologie", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_6A_DOM_SH", "name": "Sciences Humaines (SH)", "order": 3, "subjects": [
+              { "code": "ML_FOND1_6A_SH_HIST", "name": "Histoire", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_SH_GEO", "name": "Géographie", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_SH_ECM", "name": "Éducation Civique et Morale (ECM)", "isRequired": true, "evaluationType": "NOTE_ET_APC", "weeklyHours": 1, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_6A_DOM_ARTS", "name": "Arts", "order": 4, "subjects": [
+              { "code": "ML_FOND1_6A_ART_DESS", "name": "Dessin", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_ART_CHANT", "name": "Chant / Musique", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_ART_RECI", "name": "Récitation", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_ART_TM", "name": "Travaux manuels / Artisanat", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.75, "coefficient": 1 }
+            ] },
+            { "code": "ML_FOND1_6A_DOM_DP", "name": "Développement de la Personne (DP)", "order": 5, "subjects": [
+              { "code": "ML_FOND1_6A_DP_EPS", "name": "Éducation Physique et Sportive (EPS)", "isRequired": true, "evaluationType": "APC", "weeklyHours": 1.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_DP_HYG", "name": "Hygiène et santé", "isRequired": true, "evaluationType": "APC", "weeklyHours": 0.5, "coefficient": 1 },
+              { "code": "ML_FOND1_6A_DP_AP", "name": "Activités pratiques / Orientation professionnelle", "isRequired": false, "evaluationType": "APC", "weeklyHours": 1, "coefficient": 1 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ML_FOND2",
+      "name": "Fondamental 2e cycle",
+      "shortName": "Fondamental 2",
+      "order": 3,
+      "ageRange": "À confirmer",
+      "levels": [
+        { "code": "ML_FOND2_7A", "name": "7e année", "shortName": "7A", "order": 1, "subCycle": "Fondamental 2e cycle", "domains": [] },
+        { "code": "ML_FOND2_8A", "name": "8e année", "shortName": "8A", "order": 2, "subCycle": "Fondamental 2e cycle", "domains": [] },
+        { "code": "ML_FOND2_9A", "name": "9e année", "shortName": "9A", "order": 3, "subCycle": "Fondamental 2e cycle", "domains": [] }
+      ]
+    },
+    {
+      "code": "ML_LYCEE_GENERAL",
+      "name": "Secondaire général",
+      "shortName": "Lycée général",
+      "order": 4,
+      "ageRange": "À confirmer",
+      "levels": [
+        {
+          "code": "ML_LYCEE_10", "name": "10e année — Tronc commun", "shortName": "10e", "order": 1, "subCycle": "Tronc commun", "age": 15,
+          "domains": [
+            { "code": "ML_LYCEE_10_COMMON", "name": "Matières générales obligatoires", "order": 1, "subjects": [
+              { "code": "ML_LYCEE_10_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_PHILO", "name": "Philosophie (introduction / culture)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_LV2", "name": "Langue vivante 2 (LV2)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_PC", "name": "Physique-Chimie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_SVT", "name": "Sciences de la Vie et de la Terre (SVT)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_ECO_COMPTA", "name": "Économie / Comptabilité (initiation)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_ECM", "name": "Éducation civique et morale (ECM)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_10_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_LYCEE_11", "name": "11e année — Séries à confirmer", "shortName": "11e", "order": 2, "subCycle": "Programme et répartition par série à confirmer",
+          "domains": []
+        },
+        {
+          "code": "ML_LYCEE_12", "name": "Terminale — 12e année", "shortName": "12e", "order": 3, "subCycle": "Séries communiquées; détails officiels à confirmer",
+          "domains": [
+            { "code": "ML_LYCEE_12_TLL", "name": "Terminale Langues et Lettres (TLL)", "order": 1, "subjects": [
+              { "code": "ML_LYCEE_12_TLL_FR", "name": "Français / Littérature", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_PHILO", "name": "Philosophie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_LV2", "name": "LV2 (Arabe, Allemand, Espagnol ou Russe)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_MATH", "name": "Mathématiques (coefficient réduit; valeur à confirmer)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_LING", "name": "Linguistique", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TLL_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] },
+            { "code": "ML_LYCEE_12_TAL", "name": "Terminale Arts et Lettres (TAL)", "order": 2, "subjects": [
+              { "code": "ML_LYCEE_12_TAL_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_PHILO", "name": "Philosophie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_ARTS", "name": "Arts plastiques / Musique / Théâtre", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_LV2", "name": "LV2", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TAL_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] },
+            { "code": "ML_LYCEE_12_TSS", "name": "Terminale Sciences Sociales (TSS)", "order": 3, "subjects": [
+              { "code": "ML_LYCEE_12_TSS_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_PHILO", "name": "Philosophie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_SOCIO", "name": "Sociologie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_LV2", "name": "LV2", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_ECO", "name": "Économie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSS_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] },
+            { "code": "ML_LYCEE_12_TSECO", "name": "Terminale Sciences Économiques (TSECO)", "order": 4, "subjects": [
+              { "code": "ML_LYCEE_12_TSECO_ECO", "name": "Économie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_CC", "name": "Comptabilité et Commerce", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_PHILO", "name": "Philosophie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_LV2", "name": "LV2", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSECO_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] },
+            { "code": "ML_LYCEE_12_TSE", "name": "Terminale Sciences Exactes (TSE)", "order": 5, "subjects": [
+              { "code": "ML_LYCEE_12_TSE_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_PHYS", "name": "Physique", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_CHIM", "name": "Chimie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_BIO", "name": "Biologie (SVT)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_PHILO", "name": "Philosophie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSE_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] },
+            { "code": "ML_LYCEE_12_TSEXP", "name": "Terminale Sciences Expérimentales (TSEXP)", "order": 6, "subjects": [
+              { "code": "ML_LYCEE_12_TSEXP_BIO", "name": "Biologie (SVT)", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_PHYS", "name": "Physique", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_CHIM", "name": "Chimie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_PHILO", "name": "Philosophie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_HG", "name": "Histoire-Géographie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_LYCEE_12_TSEXP_EPS", "name": "Éducation physique et sportive (EPS)", "isRequired": true, "evaluationType": "À confirmer" }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ML_TECH_PRO",
+      "name": "Enseignement technique et professionnel",
+      "shortName": "Technique / professionnel",
+      "order": 5,
+      "ageRange": "Parcours à confirmer",
+      "diplomas": ["CAP", "BT", "Baccalauréat technique"],
+      "levels": [
+        {
+          "code": "ML_TECH_STI", "name": "Sciences et Techniques Industrielles (STI)", "shortName": "STI", "order": 1, "subCycle": "Niveaux et répartition par année à confirmer",
+          "domains": [
+            { "code": "ML_TECH_STI_SPECIALITES", "name": "Spécialités communiquées", "order": 1, "subjects": [
+              { "code": "ML_TECH_STI_GC", "name": "Génie civil", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_GM", "name": "Génie mécanique", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_GE", "name": "Génie énergétique", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_GMIN", "name": "Génie minier", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_GEL", "name": "Génie électronique", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_GET", "name": "Génie électrotechnique", "isRequired": true, "evaluationType": "À confirmer" }
+            ] },
+            { "code": "ML_TECH_STI_GENERAL", "name": "Matières générales mentionnées", "order": 2, "subjects": [
+              { "code": "ML_TECH_STI_FR", "name": "Français", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_EN", "name": "Anglais", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_MATH", "name": "Mathématiques", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STI_PHYS", "name": "Physique", "isRequired": true, "evaluationType": "À confirmer" }
+            ] }
+          ]
+        },
+        {
+          "code": "ML_TECH_STG_TE", "name": "Sciences et Techniques Tertiaires / Économie (STG / TE)", "shortName": "STG / TE", "order": 2, "subCycle": "Niveaux et répartition par année à confirmer",
+          "domains": [
+            { "code": "ML_TECH_STG_SPECIALITES", "name": "Spécialités communiquées", "order": 1, "subjects": [
+              { "code": "ML_TECH_STG_COMPTA", "name": "Comptabilité", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STG_SECRET", "name": "Secrétariat", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STG_GEST", "name": "Gestion", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STG_DROIT", "name": "Droit", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STG_ECO", "name": "Économie", "isRequired": true, "evaluationType": "À confirmer" },
+              { "code": "ML_TECH_STG_BUR", "name": "Bureautique", "isRequired": true, "evaluationType": "À confirmer" }
+            ] }
+          ]
+        }
+      ]
+    }
+  ]
+}

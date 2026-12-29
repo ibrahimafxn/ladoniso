@@ -1,3 +1,6 @@
+import { cursusAnnee } from '../schools/cursus-annee';
+import { CampagneInscription, CampagneInscriptionDocument } from '../inscriptions/campagne-inscription.schema';
+import { scopedByEcole } from '../common/tenant-scope';
 import { niveauVersSection } from '../sections/niveau-section';
 import { GrilleEcoleDto } from './dto/grille-ecole.dto';
 import {
@@ -43,6 +46,7 @@ import { GenererEngagementFinancierDto } from './dto/generer-engagement-financie
 import {
   droitEntreePourNiveau,
   categorieDepuisNiveau,
+  niveauTarifaire,
   calculerEcheancierLadoniso,
 } from './tarification-ladoniso';
 import type { MoyenPaiementFinancier } from './tarification.types';
@@ -106,6 +110,8 @@ export class FraisService {
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectConnection() private connection: Connection,
     private readonly planPaiementLifecycle: PlanPaiementLifecycleService,
+    @InjectModel(CampagneInscription.name)
+    private campagnes: Model<CampagneInscriptionDocument>,
     @Optional() private notifications?: NotificationsService,
     @Optional() private sms?: SmsService,
   ) {}
@@ -114,7 +120,8 @@ export class FraisService {
 
   async editionGrille(ecoleId: string, anneeScol: string, version?: string) {
     const modele = modeleTarifaire(anneeScol);
-    const filtre = { ecoleId: new Types.ObjectId(ecoleId), anneeScol };
+    const { niveauxProposes } = await cursusAnnee(this.schoolModel, this.campagnes, ecoleId, anneeScol);
+    const filtre = scopedByEcole(ecoleId, { anneeScol });
     const historique = await this.grilleModel
       .find(filtre)
       .sort({ version: -1 })
@@ -131,12 +138,17 @@ export class FraisService {
           .lean()
           .exec()
       : null;
-    const regles = grille?.regles ?? modele.regles;
+    // Les exemples servent à la saisie. Seule une grille enregistrée active une remise ou une pénalité.
+    const regles = grille?.regles ?? {
+      remiseFratrie: { ...modele.regles.remiseFratrie, active: false },
+      penaliteRetard: { ...modele.regles.penaliteRetard, active: false },
+    };
     return {
       anneeScol,
       historique,
       versionBase: historique[0]?.version ?? 0,
       version: cible ?? 0,
+      niveauxProposes,
       modele: tarifsParNiveau(modele),
       niveaux: grille ? tarifsParNiveau(grille) : [],
       remiseFratrie: regles.remiseFratrie,
@@ -262,15 +274,15 @@ export class FraisService {
       .exec();
   }
 
-  async getGrillePubliee(ecoleId: string, anneeScol: string) {
-    const grille = await this.grilleModel
-      .findOne({
-        ecoleId: new Types.ObjectId(ecoleId),
-        anneeScol,
-        statut: 'PUBLIEE',
-      })
+  private grillePubliee(ecoleId: string, anneeScol: string) {
+    return this.grilleModel
+      .findOne(scopedByEcole(ecoleId, { anneeScol, statut: 'PUBLIEE' as const }))
       .lean()
       .exec();
+  }
+
+  async getGrillePubliee(ecoleId: string, anneeScol: string) {
+    const grille = await this.grillePubliee(ecoleId, anneeScol);
     if (!grille) {
       throw new NotFoundException(
         `Aucune grille tarifaire publiée pour ${anneeScol}`,
@@ -285,20 +297,14 @@ export class FraisService {
     niveauCode: string,
     typeDemande: 'INSCRIPTION' | 'REINSCRIPTION',
   ): Promise<{ montant: number; libelle: string } | null> {
-    const grille = await this.grilleModel
-      .findOne({
-        ecoleId: new Types.ObjectId(ecoleId),
-        anneeScol,
-        statut: 'PUBLIEE',
-      })
-      .lean()
-      .exec();
+    const grille = await this.grillePubliee(ecoleId, anneeScol);
     if (!grille) return null;
     try {
+      const niveau = niveauTarifaire(niveauCode);
       const droit = droitEntreePourNiveau(
         grille,
-        categorieDepuisNiveau(niveauCode),
-        niveauCode,
+        categorieDepuisNiveau(niveau),
+        niveau,
         typeDemande,
       );
       return droit ? { montant: droit.montant, libelle: droit.libelle } : null;

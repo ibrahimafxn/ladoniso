@@ -29,6 +29,7 @@ services:
   # ----------------------------------------------------------
   mongodb:
     image: mongo:7.0
+    entrypoint: ["bash", "/doniso-mongo/start.sh"]
     container_name: ent-mongodb
     restart: unless-stopped
     ports:
@@ -39,12 +40,14 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_DB:-ent_maternelle}
     volumes:
       - mongo_data:/data/db
+      - ./scripts/mongodb:/doniso-mongo:ro
     networks:
       - ent-network
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000", "--quiet", "--norc", "--file", "/doniso-mongo/ready.js"]
+      start_period: 30s
       interval: 10s
-      timeout: 5s
+      timeout: 8s
       retries: 5
 
   # ----------------------------------------------------------
@@ -90,16 +93,11 @@ services:
     networks:
       - ent-network
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/ready || exit 1"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/master HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
       interval: 30s
       timeout: 10s
-      retries: 10
-      start_period: 60s
-
-  # ----------------------------------------------------------
-  # MinIO — stockage objets S3-compatible (photos élèves)
-  # Console : http://localhost:9001
-  # ----------------------------------------------------------
+      retries: 5
+      start_period: 40s
   minio:
     image: minio/minio:latest
     container_name: ent-minio

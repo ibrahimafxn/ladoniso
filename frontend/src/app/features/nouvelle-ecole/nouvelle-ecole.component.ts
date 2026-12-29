@@ -1,8 +1,31 @@
+import { ConfirmService } from '../../core/services/confirm.service';
+import { SCHOOL_PILOTS, type SchoolPilot } from './school-pilots';
+import {
+  indicatifPourPays,
+  longueurNumeroPourPays,
+  PAYS_CREATION_ECOLE,
+  placeholderTelephonePourPays,
+  whatsappValidePourPays,
+} from '../../shared/utils/indicatifs-pays';
+import {
+  NIVEAUX_PAR_CYCLE,
+  SERIES_LYCEE,
+  accepteSerie,
+  libelleSerie,
+} from '../../core/services/sections-api.service';
+import { currentSchoolYear, isSchoolYear } from '../../shared/utils/school-year';
 import { SCHOOL_THEME_CATALOG } from '../../core/services/school-theme-catalog';
 import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
 import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -42,6 +65,38 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
   styleUrls: ['./nouvelle-ecole.component.scss'],
 })
 export class NouvelleEcoleComponent implements OnInit {
+  readonly pilots = SCHOOL_PILOTS;
+  private readonly confirm = inject(ConfirmService);
+
+  async creerPilote(pilot: SchoolPilot): Promise<void> {
+    if (this.editing() || this.saving() || this.loading()) return;
+    this.saving.set(true);
+    this.error.set(null);
+    try {
+      const ok = await this.confirm.confirm({
+        title: 'Créer la démonstration ' + pilot.label + ' ?',
+        message: pilot.fiche.nom + ' · ' + pilot.fiche.adresse +
+          '. Le logo et le thème seront installés. Aucun courriel ne sera envoyé. Les classes et les tarifs restent à définir.',
+        confirmLabel: 'Créer la démonstration',
+      });
+      if (!ok) {
+        this.saving.set(false);
+        return;
+      }
+    } catch {
+      this.saving.set(false);
+      return;
+    }
+    this.api.createSchool(pilot.fiche).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: school => void this.router.navigate(['/supervision/ecoles', school._id]),
+      error: err => {
+        const message = err?.error?.message;
+        this.error.set(Array.isArray(message) ? message.join(' · ') :
+          message ?? 'Impossible de créer la démonstration. Vérifiez votre session.');
+      },
+    });
+  }
+
   private api = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
   private route = inject(ActivatedRoute);
@@ -58,6 +113,7 @@ export class NouvelleEcoleComponent implements OnInit {
   private fb = inject(FormBuilder);
   readonly brandingPending = signal(false);
   readonly ts = inject(TranslationService);
+  readonly paysCreation = PAYS_CREATION_ECOLE;
 
   saving = signal(false);
   geoLocating = signal(false);
@@ -76,7 +132,10 @@ export class NouvelleEcoleComponent implements OnInit {
     'Logo, style et validation',
   ];
   private creationKey = crypto.randomUUID();
-  readonly classes = signal<Array<{ nom: string; niveau: string; capacite: number }>>([]);
+  readonly classes = signal<NonNullable<CreateSchoolPayload['initialClasses']>>([]);
+  readonly series = SERIES_LYCEE;
+  readonly accepteSerie = accepteSerie;
+  readonly libelleSerie = libelleSerie;
   readonly portalOrigin = typeof window === 'undefined' ? '' : window.location.origin;
   portalLink(): string {
     const slug = this.form.controls.slug.value || this.loadedSchool?.slug;
@@ -100,14 +159,36 @@ export class NouvelleEcoleComponent implements OnInit {
         : control.value.filter((value) => value !== role),
     );
   }
-  readonly allCycles = ['maternelle', 'primaire', 'college', 'lycee'];
-  readonly cycleLevels: Record<string, string[]> = {
-    maternelle: ['PS', 'MS', 'GS'],
-    primaire: ['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'],
-    college: ['6e', '5e', '4e', '3e'],
-    lycee: ['2nde', '1ere', 'Tle'],
+  readonly ciCycleLevels: Record<string, string[]> = NIVEAUX_PAR_CYCLE;
+  readonly mlCycleLevels: Record<string, string[]> = {
+    prescolaire: [],
+    fondamental_1: ['1re année', '2e année', '3e année', '4e année', '5e année', '6e année'],
+    fondamental_2: ['7e année', '8e année', '9e année'],
+    secondaire_general: ['10e année', '11e année', '12e année'],
+    secondaire_technique: [],
+    formation_professionnelle: [],
   };
+  get cycleLevels(): Record<string, string[]> {
+    const pays = this.form.controls.pays.value;
+    if (pays === 'ML') return this.mlCycleLevels;
+    if (pays === 'CI') return this.ciCycleLevels;
+    return Object.fromEntries(Object.keys(this.ciCycleLevels).map((cycle) => [cycle, []]));
+  }
+  get allCycles(): string[] {
+    return Object.keys(this.cycleLevels);
+  }
   availableCycles(): string[] {
+    if (this.form.controls.pays.value === 'ML') {
+      const type = this.form.controls.typeEtablissement.value;
+      if (type === 'fondamental') return ['fondamental_1', 'fondamental_2'];
+      if (type === 'secondaire_general') return ['secondaire_general'];
+      if (type === 'secondaire_technique') return ['secondaire_technique'];
+      if (type === 'formation_professionnelle') return ['formation_professionnelle'];
+      if (type === 'prescolaire') return ['prescolaire'];
+      return this.allCycles.filter(
+        (cycle) => this.cycleLevels[cycle].length || cycle === 'prescolaire',
+      );
+    }
     const type = this.form.controls.typeEtablissement.value ?? 'prescolaire';
     return type === 'mixte'
       ? this.allCycles
@@ -119,13 +200,16 @@ export class NouvelleEcoleComponent implements OnInit {
   }
   onTypeChange(): void {
     this.form.controls.cycles.setValue(this.availableCycles());
-    this.classes.set([]);
+    this.conserverClassesCompatibles();
   }
   toggleCycle(cycle: string, checked: boolean): void {
     const current = this.form.controls.cycles.value;
     this.form.controls.cycles.setValue(
       checked ? [...current, cycle] : current.filter((c) => c !== cycle),
     );
+    this.conserverClassesCompatibles();
+  }
+  private conserverClassesCompatibles(): void {
     this.classes.update((list) =>
       list.filter((c) =>
         this.form.controls.cycles.value.some((cycle) => this.cycleLevels[cycle].includes(c.niveau)),
@@ -133,30 +217,82 @@ export class NouvelleEcoleComponent implements OnInit {
     );
   }
   levels(): string[] {
-    return this.form.controls.cycles.value.flatMap((c) => this.cycleLevels[c] ?? []);
+    const deuxAns = this.form.controls.cpEnDeuxAns.value;
+    return this.form.controls.cycles.value
+      .flatMap((c) => this.cycleLevels[c] ?? [])
+      .filter((n) => (deuxAns ? n !== 'CP' : n !== 'CP1' && n !== 'CP2'));
   }
-  addClass(): void {
-    const niveau = this.levels()[0];
-    if (niveau)
-      this.classes.update((list) => [
-        ...list,
-        { nom: `${niveau} ${String.fromCharCode(65 + list.length)}`, niveau, capacite: 25 },
-      ]);
+  addClass(niveau = this.levels()[0]): void {
+    if (!niveau || this.classes().length >= 100) return;
+    const names = new Set(this.classes().map((c) => c.nom.trim().toLowerCase()));
+    let index = 0;
+    let nom: string;
+    do {
+      nom = niveau + ' ' + (index < 26 ? String.fromCharCode(65 + index) : String(index + 1));
+      index++;
+    } while (names.has(nom.toLowerCase()));
+    this.classes.update((list) => [...list, { nom, niveau, capacite: 25 }]);
   }
-  updateClass(index: number, field: 'nom' | 'niveau' | 'capacite', value: string): void {
+
+  completeLevels(): void {
+    for (const niveau of this.levels()) {
+      if (!this.classes().some((c) => c.niveau === niveau)) this.addClass(niveau);
+    }
+  }
+
+  private validConfiguration(): boolean {
+    if (this.editing()) return true;
+    const names = this.classes().map((c) => c.nom.trim().toLowerCase());
+    let message = '';
+    if (this.classes().some((c) => !this.levels().includes(c.niveau)))
+      message = 'Modifiez les classes qui ne correspondent plus au cursus choisi.';
+    else if (!isSchoolYear(this.form.controls.anneeScolaire.value ?? ''))
+      message = 'Indiquez deux années consécutives, par exemple 2026-2027.';
+    else if (
+      names.some((name) => !name || name.length > 80) ||
+      new Set(names).size !== names.length
+    )
+      message = 'Chaque classe doit avoir un nom unique de 1 à 80 caractères.';
+    else if (
+      this.classes().some((c) => !Number.isInteger(c.capacite) || c.capacite < 1 || c.capacite > 80)
+    )
+      message = 'Chaque capacité doit être un nombre entier de 1 à 80 élèves.';
+    if (!message) return true;
+    this.error.set(message);
+    this.step.set(2);
+    return false;
+  }
+
+  updateClass(index: number, field: 'nom' | 'niveau' | 'capacite' | 'serie', value: string): void {
     this.classes.update((list) =>
-      list.map((c, i) =>
-        i === index ? { ...c, [field]: field === 'capacite' ? Number(value) : value } : c,
-      ),
+      list.map((c, i) => {
+        if (i !== index) return c;
+        const classe = { ...c };
+        if (field === 'capacite') classe.capacite = Number(value);
+        else if (field === 'serie') classe.serie = this.series.find((s) => s === value);
+        else classe[field] = value;
+        if (!accepteSerie(classe.niveau) || !classe.serie) delete classe.serie;
+        return classe;
+      }),
     );
   }
   removeClass(index: number): void {
     this.classes.update((list) => list.filter((_, i) => i !== index));
   }
   nextStep(): void {
+    if (this.step() === 2 && !this.validConfiguration()) return;
+    if (this.step() === 1) this.actualiserValidationWhatsApp();
     const groups = [
       ['nom', 'ville', 'pays', 'typeEtablissement', 'slug'],
-      ['telephone', 'adresse', 'latitude', 'longitude'],
+      [
+        'telephone',
+        'adresse',
+        'latitude',
+        'longitude',
+        'codeEtablissementMinisteriel',
+        'codeStatmen',
+        'numeroAgrement',
+      ],
       ['anneeScolaire', 'trialDays', 'cycles'],
       ['adminEmail', ...(this.creerCompteAdmin() ? ['adminPassword'] : [])],
     ];
@@ -202,13 +338,19 @@ export class NouvelleEcoleComponent implements OnInit {
     ],
     ville: ['', [Validators.required, Validators.maxLength(80)]],
     pays: ['CI', [Validators.required, Validators.pattern(/^[A-Z]{2}$/)]],
-    anneeScolaire: [this.defaultYear(), [Validators.required, Validators.pattern(/^\d{4}-\d{4}$/)]],
+    anneeScolaire: [
+      currentSchoolYear(),
+      [Validators.required, Validators.pattern(/^\d{4}-\d{4}$/)],
+    ],
     trialDays: [30, [Validators.required, Validators.min(1), Validators.max(90)]],
+    cpEnDeuxAns: this.fb.nonNullable.control(false),
     cycles: this.fb.control<string[]>(['maternelle'], {
       nonNullable: true,
       validators: [Validators.required],
     }),
     isDemo: [false],
+    planningActif: this.fb.nonNullable.control(true),
+    pointageActif: this.fb.nonNullable.control(true),
     typeEtablissement: ['prescolaire', Validators.required],
     typeGestion: ['prive_laic'],
 
@@ -217,12 +359,15 @@ export class NouvelleEcoleComponent implements OnInit {
 
     // Coordonnées
     telephone: ['', [Validators.pattern(/^[+0-9 .()-]{6,20}$/)]],
+    whatsappNumero: [''],
     adresse: ['', [Validators.maxLength(255)]],
     latitude: this.fb.control<number | null>(null, [Validators.min(-90), Validators.max(90)]),
     longitude: this.fb.control<number | null>(null, [Validators.min(-180), Validators.max(180)]),
 
     // Rattachement territorial — l'IEPP dérive la DRENA + le code IEPP.
     ieppId: [''],
+    codeEtablissementMinisteriel: ['', [Validators.maxLength(60)]],
+    codeStatmen: ['', [Validators.maxLength(60)]],
     numeroAgrement: ['', [Validators.maxLength(60)]],
 
     // Compte de connexion ADMIN (créé en même temps si activé)
@@ -238,13 +383,112 @@ export class NouvelleEcoleComponent implements OnInit {
     allowPremiumTheme: this.fb.control(true, { nonNullable: true }),
   });
 
+  private readonly whatsappValidator: ValidatorFn = (
+    control: AbstractControl,
+  ): ValidationErrors | null => {
+    const pays = this.form.controls.pays.value;
+    const obligatoire = pays === 'ML';
+    return whatsappValidePourPays(control.value, pays, obligatoire)
+      ? null
+      : obligatoire && !String(control.value ?? '').trim()
+        ? { required: true }
+        : { whatsappNumero: true };
+  };
+
+  get profilIvoirien(): boolean {
+    return this.form.controls.pays.value === 'CI';
+  }
+
+  get profilAvecWhatsApp(): boolean {
+    return this.profilIvoirien || this.form.controls.pays.value === 'ML';
+  }
+
+  get indicatifWhatsApp(): string {
+    return indicatifPourPays(this.form.controls.pays.value) ?? '';
+  }
+
+  get exempleWhatsApp(): string {
+    return placeholderTelephonePourPays(this.form.controls.pays.value)
+      .replace(this.indicatifWhatsApp, '')
+      .trim();
+  }
+
+  get longueurWhatsApp(): number | null {
+    return longueurNumeroPourPays(this.form.controls.pays.value);
+  }
+
+  private whatsappNumeroPourSaisie(school: SchoolProfile): string {
+    const numero = school.whatsappNumero ?? '';
+    const indicatif = indicatifPourPays(school.pays);
+    return indicatif && numero.startsWith(indicatif) ? numero.slice(indicatif.length) : numero;
+  }
+
+  onPaysChange(): void {
+    this.actualiserValidationWhatsApp();
+    if (!this.profilAvecWhatsApp) this.form.controls.whatsappNumero.setValue('');
+    if (this.form.controls.pays.value === 'ML') {
+      if (
+        ![
+          'prescolaire',
+          'fondamental',
+          'secondaire_general',
+          'secondaire_technique',
+          'formation_professionnelle',
+          'mixte',
+        ].includes(this.form.controls.typeEtablissement.value ?? '')
+      ) {
+        this.form.controls.typeEtablissement.setValue(
+          this.form.controls.typeEtablissement.value === 'lycee'
+            ? 'secondaire_general'
+            : this.form.controls.typeEtablissement.value === 'college'
+              ? 'fondamental'
+              : 'mixte',
+        );
+      }
+    } else if (
+      [
+        'fondamental',
+        'secondaire_general',
+        'secondaire_technique',
+        'formation_professionnelle',
+      ].includes(this.form.controls.typeEtablissement.value ?? '')
+    ) {
+      this.form.controls.typeEtablissement.setValue('mixte');
+    }
+    this.form.controls.cycles.setValue(this.availableCycles());
+    this.conserverClassesCompatibles();
+    if (this.profilIvoirien) this.loadTerritories();
+    else {
+      this.drenaSelectionnee.set('');
+      this.drenaControl.setValue('');
+      this.form.controls.ieppId.setValue('');
+      this.form.controls.codeStatmen.setValue('');
+      this.arborescence.set([]);
+      this.territoryLoading.set(false);
+      this.territoryError.set(false);
+    }
+  }
+
+  private actualiserValidationWhatsApp(): void {
+    const whatsapp = this.form.controls.whatsappNumero;
+    whatsapp.setValidators([this.whatsappValidator]);
+    whatsapp.updateValueAndValidity({ emitEvent: false });
+  }
+
+  get exempleTelephone(): string {
+    const pays = this.form.controls.pays.value;
+    return indicatifPourPays(pays)
+      ? placeholderTelephonePourPays(pays)
+      : 'Numéro avec indicatif international';
+  }
+
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
       this.schoolId.set(id);
       if (id) this.loadSchool(id);
     });
-    this.loadTerritories();
+    this.onPaysChange();
   }
 
   private loadSchool(id: string): void {
@@ -262,7 +506,10 @@ export class NouvelleEcoleComponent implements OnInit {
           this.adminExists.set(school.adminCompteActif === true);
           this.creerCompteAdmin.set(false);
           this.form.patchValue({
+            planningActif: school.planningActif !== false,
+            pointageActif: school.pointageActif !== false,
             mfaRequiredRoles: school.mfaRequiredRoles ?? [],
+            cpEnDeuxAns: school.cpEnDeuxAns === true,
             slug: school.slug ?? '',
             nom: school.nom,
             ville: school.ville,
@@ -271,6 +518,7 @@ export class NouvelleEcoleComponent implements OnInit {
               school.typeEtablissement === 'maternelle' ? 'prescolaire' : school.typeEtablissement,
             typeGestion: school.typeGestion ?? 'prive_laic',
             telephone: school.telephone ?? '',
+            whatsappNumero: this.whatsappNumeroPourSaisie(school),
             adresse: school.adresse ?? '',
             latitude: school.latitude ?? null,
             longitude: school.longitude ?? null,
@@ -279,9 +527,11 @@ export class NouvelleEcoleComponent implements OnInit {
             adminNom: '',
             adminPrenom: '',
             ieppId: school.ieppId ?? '',
+            codeEtablissementMinisteriel: school.codeEtablissementMinisteriel ?? '',
+            codeStatmen: school.codeStatmen ?? '',
             numeroAgrement: school.numeroAgrement ?? '',
             isDemo: school.isDemo ?? false,
-            anneeScolaire: school.anneeScolaireActive ?? this.defaultYear(),
+            anneeScolaire: school.anneeScolaireActive ?? currentSchoolYear(),
             themePreset:
               school.theme?.preset ?? school.allowedThemePresets?.[0] ?? 'standard-doniso',
             allowStandardTheme: (
@@ -291,6 +541,7 @@ export class NouvelleEcoleComponent implements OnInit {
               school.allowedThemePresets ?? [...PUBLIC_SCHOOL_THEME_PRESETS]
             ).includes('premium-noir-or'),
           });
+          this.onPaysChange();
           this.form.controls.cycles.setValue(
             school.cycles?.length ? school.cycles : this.availableCycles(),
           );
@@ -425,14 +676,36 @@ export class NouvelleEcoleComponent implements OnInit {
    * préscolaire → primaire → secondaire (1er cycle = collège,
    * 2nd cycle = lycée).
    */
-  readonly typeEtablissementOptions = [
+  private readonly typesStandards = [
     'prescolaire',
+    'maternelle',
     'maternelle_primaire',
     'primaire',
     'college',
     'lycee',
     'mixte',
   ];
+  private readonly typesMaliens = [
+    'prescolaire',
+    'fondamental',
+    'secondaire_general',
+    'secondaire_technique',
+    'formation_professionnelle',
+    'mixte',
+  ];
+  private readonly typesGeneriques = [
+    'prescolaire',
+    'maternelle',
+    'maternelle_primaire',
+    'primaire',
+    'college',
+    'lycee',
+    'mixte',
+  ];
+  get typeEtablissementOptions(): string[] {
+    if (this.form.controls.pays.value === 'ML') return this.typesMaliens;
+    return this.profilIvoirien ? this.typesStandards : this.typesGeneriques;
+  }
 
   readonly typeGestionOptions = [
     'public',
@@ -459,6 +732,15 @@ export class NouvelleEcoleComponent implements OnInit {
   ];
 
   typeEtablissementLabel(v: string): string {
+    const maliLabels: Record<string, string> = {
+      fondamental: 'Fondamental (1er + 2e cycle)',
+      secondaire_general: 'Secondaire général',
+      secondaire_technique: 'Secondaire technique',
+      formation_professionnelle: 'Formation professionnelle',
+    };
+    if (this.form.controls.pays.value === 'ML' && maliLabels[v]) {
+      return maliLabels[v];
+    }
     return this.ts.t(`nouvelleEcole.typesEtablissement.${v}`);
   }
 
@@ -469,6 +751,10 @@ export class NouvelleEcoleComponent implements OnInit {
   err(field: string): string | null {
     const ctrl = this.form.get(field);
     if (!ctrl || !ctrl.touched || !ctrl.errors) return null;
+    if (field === 'whatsappNumero') {
+      if (ctrl.errors['required']) return 'Un numéro WhatsApp de l’école est requis pour le Mali.';
+      return `Indiquez exactement ${this.longueurWhatsApp} chiffres nationaux pour ${this.indicatifWhatsApp}.`;
+    }
     if (ctrl.errors['required']) return this.ts.t('nouvelleEcole.errRequired');
     if (ctrl.errors['email']) return this.ts.t('nouvelleEcole.errEmail');
     if (ctrl.errors['maxlength'])
@@ -498,6 +784,7 @@ export class NouvelleEcoleComponent implements OnInit {
   }
 
   submit(): void {
+    if (!this.editing()) this.actualiserValidationWhatsApp();
     if (this.brandingPending()) {
       this.step.set(4);
       this.error.set(
@@ -510,7 +797,7 @@ export class NouvelleEcoleComponent implements OnInit {
       this.nextStep();
       return;
     }
-    if (this.saving()) return;
+    if (this.saving() || !this.validConfiguration()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.step.set(0);
@@ -552,6 +839,12 @@ export class NouvelleEcoleComponent implements OnInit {
     const payload: CreateSchoolPayload = Object.fromEntries(
       Object.entries(raw).filter(([, v]) => v !== '' && v !== null && v !== undefined),
     ) as unknown as CreateSchoolPayload;
+    if (!this.profilAvecWhatsApp) delete payload.whatsappNumero;
+    if (!this.profilIvoirien) {
+      delete payload.codeEtablissementMinisteriel;
+      delete payload.codeStatmen;
+      delete payload.numeroAgrement;
+    }
     if (this.editing()) {
       const update = payload as UpdateSchoolDto & Record<string, unknown>;
       for (const key of ['pays', 'anneeScolaire', 'trialDays', 'creationKey', 'initialClasses'])
@@ -559,7 +852,16 @@ export class NouvelleEcoleComponent implements OnInit {
       // Les champs effacés doivent réellement être vidés, contrairement à la création.
       update.telephone = this.form.controls.telephone.value ?? '';
       update.adresse = this.form.controls.adresse.value ?? '';
-      update.numeroAgrement = this.form.controls.numeroAgrement.value ?? '';
+      if (this.profilIvoirien) {
+        update.numeroAgrement = this.form.controls.numeroAgrement.value ?? '';
+        update.codeEtablissementMinisteriel =
+          this.form.controls.codeEtablissementMinisteriel.value?.trim() ?? '';
+        update.codeStatmen = this.form.controls.codeStatmen.value?.trim() ?? '';
+      } else {
+        delete update.numeroAgrement;
+        delete update.codeEtablissementMinisteriel;
+        delete update.codeStatmen;
+      }
       const ieppId = this.form.controls.ieppId.value || null;
       const drenaId = this.drenaSelectionnee() || null;
       if (
@@ -603,22 +905,24 @@ export class NouvelleEcoleComponent implements OnInit {
       return;
     }
     payload.creationKey = this.creationKey;
-    payload.drenaId = this.drenaSelectionnee() || undefined;
+    if (this.profilIvoirien) payload.drenaId = this.drenaSelectionnee() || undefined;
+    else {
+      delete payload.ieppId;
+      delete payload.codeStatmen;
+    }
     payload.initialClasses = this.classes();
     payload.theme = { preset: themePreset };
     payload.allowedThemePresets = allowedThemePresets;
 
-    const compteCree = this.creerCompteAdmin();
     this.api
       .createSchool(payload)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (ecole) => {
           this.success.set(
-            `✓ ${this.ts.t('nouvelleEcole.succesPrefix')} "${ecole.nom}" ${this.ts.t('nouvelleEcole.succesSuffix')}` +
-              (compteCree
-                ? ` ${this.ts.t('nouvelleEcole.succesCompte1')} "${payload.adminEmail}" ${this.ts.t('nouvelleEcole.succesCompte2')}`
-                : ` ${this.ts.t('nouvelleEcole.succesSansCompte')}`),
+            ecole.adminCompteActif
+              ? `École « ${ecole.nom} » créée avec son compte administrateur.`
+              : `École « ${ecole.nom} » créée. Suivez l’invitation sur sa fiche.`,
           );
           void this.router.navigate(['/supervision/ecoles', ecole._id]);
         },
@@ -637,12 +941,6 @@ export class NouvelleEcoleComponent implements OnInit {
     void this.router.navigate(
       this.editing() ? ['/supervision/ecoles', this.schoolId()] : ['/supervision'],
     );
-  }
-
-  private defaultYear(): string {
-    const now = new Date();
-    const start = now.getUTCFullYear() - (now.getUTCMonth() < 8 ? 1 : 0);
-    return `${start}-${start + 1}`;
   }
 
   private selectedAllowedThemePresets(): SchoolThemePreset[] {

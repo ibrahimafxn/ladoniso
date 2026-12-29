@@ -1,3 +1,4 @@
+import { needsMfaChallenge } from '../auth/mfa-policy';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -6,6 +7,9 @@ import { PoliciesApiService } from '../services/policies-api.service';
 
 export const policiesGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
+  const user = auth.currentUser();
+  // authGuard pilote la redirection, les gardes Angular démarrent en parallèle.
+  if (!user || user.mustChangePassword || needsMfaChallenge(user)) return false;
   const policiesApi = inject(PoliciesApiService);
   const router = inject(Router);
 

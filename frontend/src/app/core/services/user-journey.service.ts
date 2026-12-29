@@ -237,8 +237,6 @@ export class UserJourneyService {
         labelKey: 'menu.vieScolaire',
         icon: '🎓',
         links: [
-          { route: '/emploi-du-temps', icon: '🗓️', label: 'Emploi du temps' },
-          { route: '/cahier', icon: '📚', label: 'Cours et devoirs' },
           { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
           { route: '/mon-dossier', icon: '📄', label: 'Dossier d’inscription' },
           { route: '/bulletins', icon: '🗂️', labelKey: 'menu.bulletins' },
@@ -283,6 +281,7 @@ export class UserJourneyService {
       icon: '📘',
       links: [
         { route: '/emploi-du-temps', icon: '🗓️', label: 'Emploi du temps' },
+        { route: '/groupes', icon: '👥', label: 'Élèves et groupes' },
         { route: '/cahier', icon: '📚', label: 'Cours et devoirs' },
         ...(!options.preschoolOnly
           ? [{ route: '/evaluations', icon: '📝', label: 'Évaluations' }]
@@ -385,6 +384,7 @@ export class UserJourneyService {
         icon: '🏫',
         links: [
           { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
+          { route: '/groupes', icon: '👥', label: 'Élèves et groupes' },
           { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
           { route: '/inscriptions', icon: '✍️', labelKey: 'nav.inscriptions' },
           { route: '/utilisateurs', icon: '👥', labelKey: 'menu.enseignantsParents' },

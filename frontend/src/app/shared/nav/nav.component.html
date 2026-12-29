@@ -4,6 +4,8 @@
   class="nav-hamburger"
   data-button-action-ignore
   [class.nav-hamburger--desktop]="!navOpen()"
+  aria-controls="school-navigation"
+  [attr.aria-expanded]="navOpen()"
   (click)="toggleNav()"
   [attr.aria-label]="navOpen() ? ts.t('nav.fermerMenu') : ts.t('nav.ouvrirMenu')"
 >
@@ -16,6 +18,8 @@
 }
 
 <nav
+  id="school-navigation"
+  [attr.inert]="navOpen() ? null : ''"
   class="main-nav"
   [class.nav-open]="navOpen()"
   [class.nav-collapsed]="!navOpen()"
@@ -87,17 +91,17 @@
                 disabled
                 aria-disabled="true"
               >
-                <span class="nav-icon">{{ link.icon }}</span>
+                <span class="nav-icon" aria-hidden="true">{{ link.icon }}</span>
                 <span class="nav-label">{{ linkLabel(link) }}</span>
               </button>
             } @else {
               <a
                 [routerLink]="navRoute(link)"
                 [queryParams]="link.queryParams || null"
-                routerLinkActive="active"
+                routerLinkActive="active" ariaCurrentWhenActive="page"
                 (click)="closeNav()"
               >
-                <span class="nav-icon">{{ link.icon }}</span>
+                <span class="nav-icon" aria-hidden="true">{{ link.icon }}</span>
                 <span class="nav-label">{{ linkLabel(link) }}</span>
                 @if (badgeCount(link.badge) > 0) {
                   <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
@@ -133,7 +137,7 @@
           <span class="nav-group-chevron" aria-hidden="true">▾</span>
         </button>
 
-        <div class="nav-group-body">
+        <div class="nav-group-body" [attr.inert]="isGroupOpen(group) ? null : ''">
           <ul class="nav-list nav-group-links">
             @for (link of group.links; track link.route + (link.queryParams?.['action'] || '')) {
               <li>
@@ -145,17 +149,17 @@
                     disabled
                     aria-disabled="true"
                   >
-                    <span class="nav-icon">{{ link.icon }}</span>
+                    <span class="nav-icon" aria-hidden="true">{{ link.icon }}</span>
                     <span class="nav-label">{{ linkLabel(link) }}</span>
                   </button>
                 } @else {
                   <a
                     [routerLink]="navRoute(link)"
                     [queryParams]="link.queryParams || null"
-                    routerLinkActive="active"
+                    routerLinkActive="active" ariaCurrentWhenActive="page"
                     (click)="closeNav()"
                   >
-                    <span class="nav-icon">{{ link.icon }}</span>
+                    <span class="nav-icon" aria-hidden="true">{{ link.icon }}</span>
                     <span class="nav-label">{{ linkLabel(link) }}</span>
                     @if (badgeCount(link.badge) > 0) {
                       <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
@@ -212,8 +216,14 @@
       </button>
     </div>
 
-    <a routerLink="/profil" routerLinkActive="active" class="nav-profil" (click)="closeNav()">
-      <span class="nav-profil__icon" aria-hidden="true">👤</span>
+    <a routerLink="/profil" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-profil" (click)="closeNav()">
+      <span class="nav-profil__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" focusable="false">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-1a8 6 0 0 1 16 0v1" />
+        </svg>
+      </span>
       <span class="nav-profil__text">
         <strong>{{ ts.t('nav.monProfil') }}</strong>
         <small>{{ ts.t('nav.gererInfos') }}</small>

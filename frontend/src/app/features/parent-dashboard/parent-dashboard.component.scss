@@ -5,34 +5,12 @@
   max-width: 100%;
 }
 
-.p-msg-action {
-  position: relative;
-  font-size: 1.25rem !important;
+.p-absence-toggle:focus-visible,
+.p-critical-card--messages:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
-.p-msg-action__count {
-  position: absolute;
-  top: 0.15rem;
-  right: -0.05rem;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--ios-red);
-  color: var(--dark-on-primary, #fff);
-  font-size: 0.65rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 0 2px rgba(248, 248, 250, 0.95);
-}
-
-.p-msg-action--unread {
-  color: var(--ios-blue) !important;
-}
-
-/* Le grand titre natif ne doit pas avoir le fond gris uniforme — on garde la transparence pour laisser le blur de l'app-bar respirer */
 .p-page .np-large-title {
   background-color: #6d28d9;
   background-image:
@@ -126,7 +104,7 @@
 // ── Body wrapper ──────────────────────────────────────────────────────────────
 .p-body {
   max-width: 100%;
-  margin: -1.4rem auto 0;
+  margin: 0 auto;
   padding: 0 0.85rem;
   position: relative;
 }
@@ -293,6 +271,7 @@
   }
 
   &--messages {
+    text-decoration: none;
     border-left: 4px solid var(--p-pink);
   }
 
@@ -654,9 +633,30 @@
 }
 
 // ── Déclaration parent d'absence justifiée ───────────────────────────────────
+.p-absence-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  color: var(--p-slate-800, inherit);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+
+  span { font-size: 1.25rem; }
+}
+
 .p-absence-request {
-  margin: 0 1.5rem 1rem;
-  padding: 0.95rem;
+  margin: 0 0 1rem;
+
+  > div { padding: 0 0.95rem 0.95rem; }
   border-radius: 14px;
   background: var(--dark-surface, #fff);
   border: 1px solid rgba(245, 158, 11, 0.35);
@@ -1219,7 +1219,7 @@
 .p-actions {
   display: flex;
   gap: 0.6rem;
-  padding: 1rem 1.5rem 1.5rem;
+  padding-block: 0.75rem;
   flex-wrap: wrap;
 }
 
@@ -1665,7 +1665,7 @@
   }
 
   .p-page .p-body {
-    margin: -1.4rem auto 0;
+    margin: 0 auto;
     padding: 0.25rem 0.75rem 2rem;
   }
 
@@ -1770,7 +1770,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
-    padding: 0.9rem 1rem 1rem;
   }
 
   .p-action-btn {
@@ -1779,8 +1778,8 @@
     min-height: 44px;
   }
 
-  .p-action-btn--primary,
-  .p-action-btn--radar {
+  .p-actions > .p-action-btn--primary,
+  .p-action-btn--primary + .p-action-btn--passeport {
     grid-column: 1 / -1;
   }
 
@@ -1858,15 +1857,6 @@
 }
 
 @media (max-width: 480px) {
-  .p-actions {
-    grid-template-columns: 1fr;
-  }
-
-  .p-action-btn--primary,
-  .p-action-btn--radar {
-    grid-column: auto;
-  }
-
   .p-anim-grid {
     grid-template-columns: 1fr;
   }
@@ -1915,7 +1905,6 @@
   }
 
   .p-actions {
-    padding: 0.8rem 0.85rem 0.9rem;
     gap: 0.45rem;
   }
 

@@ -25,6 +25,7 @@ import {
   SchoolsApiService,
   SchoolThemePreset,
 } from '../../core/services/schools-api.service';
+import { SCHOOL_THEME_CATALOG, THEME_PRESETS } from '../../core/services/school-theme-catalog';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -65,7 +66,6 @@ interface ThemePresetOption {
   id: SchoolThemePreset;
   label: string;
   detail: string;
-  swatchClass: string;
 }
 
 @Component({
@@ -113,20 +113,9 @@ export class SupervisionComponent implements OnInit, OnDestroy {
   readonly grantFormOpenId = signal<string | null>(null);
   readonly grantForm = signal<GrantForm>({ plan: 'standard', dureeJours: 30, montant: null });
   readonly subscriptionActionId = signal<string | null>(null);
-  readonly themePresets: ThemePresetOption[] = [
-    {
-      id: 'standard-doniso',
-      label: 'DONISO Standard',
-      detail: 'Vert institutionnel, ivoire et orange.',
-      swatchClass: 'theme-swatch--standard',
-    },
-    {
-      id: 'premium-noir-or',
-      label: 'Premium Noir & Or',
-      detail: 'Noir profond, jaune or et rouge d’accent.',
-      swatchClass: 'theme-swatch--premium',
-    },
-  ];
+  readonly themePresets: ThemePresetOption[] = SCHOOL_THEME_CATALOG.map(
+    ({ id, label, detail }) => ({ id, label, detail }),
+  );
 
   readonly filteredSchools = computed(() => this.schools());
   readonly zones = computed(() => this.directoryZones());
@@ -661,6 +650,11 @@ export class SupervisionComponent implements OnInit, OnDestroy {
     return SCHOOL_THEME_PRESETS.includes(preset as SchoolThemePreset)
       ? (preset as SchoolThemePreset)
       : 'standard-doniso';
+  }
+
+  themeSwatch(preset: SchoolThemePreset): string {
+    const theme = THEME_PRESETS[preset];
+    return `linear-gradient(135deg, ${theme.primary} 0 34%, ${theme.secondary} 34% 67%, ${theme.accent} 67% 100%)`;
   }
 
   allowedThemePresets(school: SupervisionSchool): SchoolThemePreset[] {

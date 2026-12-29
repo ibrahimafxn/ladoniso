@@ -4,7 +4,7 @@ import { environment } from '../../../environments/environment';
 import { SKIP_GLOBAL_LOADING } from '../interceptors/loading.interceptor';
 
 export type TypeDemande = 'INSCRIPTION' | 'REINSCRIPTION';
-export type CategorieScolarite = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+export type CategorieScolarite = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE' | 'COLLEGE' | 'LYCEE';
 
 export type StatutDossier =
   | 'BROUILLON'

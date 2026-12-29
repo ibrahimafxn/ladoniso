@@ -1,4 +1,8 @@
 import {
+  categorieDepuisNiveau,
+  niveauTarifaire,
+} from '../frais/tarification-ladoniso';
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -20,8 +24,6 @@ import { FraisService } from '../frais/frais.service';
 import {
   FormuleTarifaire,
   MoyenPaiementFinancier,
-  NiveauLadoniso,
-  NIVEAUX_LADONISO,
   PlanPaiement,
 } from '../frais/tarification.types';
 
@@ -194,8 +196,8 @@ export class FinancesDossierService {
       throw new BadRequestException(
         'Le mode de paiement de l’engagement financier est invalide.',
       );
-    const niveauCode = this.niveauTarifaire(niveauRetenu);
-    const categorie = this.categorieTarifaireDepuisNiveau(niveauCode);
+    const niveauCode = niveauTarifaire(niveauRetenu);
+    const categorie = categorieDepuisNiveau(niveauCode);
     const formule = this.formuleTarifaireDepuisDossier(
       categorie,
       dossier.formuleHoraire,
@@ -316,21 +318,6 @@ export class FinancesDossierService {
       cheque: 'CHEQUE',
     };
     return moyen ? map[moyen] : undefined;
-  }
-
-  private niveauTarifaire(niveau: string): NiveauLadoniso {
-    if ((NIVEAUX_LADONISO as readonly string[]).includes(niveau)) {
-      return niveau as NiveauLadoniso;
-    }
-    throw new BadRequestException(`Niveau non tarifable : ${niveau}`);
-  }
-
-  private categorieTarifaireDepuisNiveau(
-    niveau: NiveauLadoniso,
-  ): CategorieScolarite {
-    if (['NIDO', 'NIDO_PLUS', 'TPS'].includes(niveau)) return 'CRECHE';
-    if (['PS', 'MS', 'GS'].includes(niveau)) return 'MATERNELLE';
-    return 'ELEMENTAIRE';
   }
 
   private formuleTarifaireDepuisDossier(

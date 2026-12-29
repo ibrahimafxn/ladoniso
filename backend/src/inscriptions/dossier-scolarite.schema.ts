@@ -1,3 +1,4 @@
+import { CATEGORIES_SCOLARITE, type CategorieScolarite as CategorieCommune } from '../common/niveaux-scolaires';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
@@ -12,7 +13,7 @@ export type DossierScolariteDocument = HydratedDocument<DossierScolarite>;
 export type TypeDemande = 'INSCRIPTION' | 'REINSCRIPTION';
 
 /** Catégorie tarifaire et calendaire, dérivée du niveau demandé. */
-export type CategorieScolarite = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+export type CategorieScolarite = CategorieCommune;
 
 export type FormuleHoraire =
   | 'journee_complete_cantine'
@@ -467,7 +468,8 @@ export class DossierScolarite {
 
   @Prop({
     required: true,
-    enum: ['CRECHE', 'MATERNELLE', 'ELEMENTAIRE'],
+    type: String,
+    enum: CATEGORIES_SCOLARITE,
     index: true,
   })
   categorie: CategorieScolarite;

@@ -1,0 +1,332 @@
+// Portée du preset accordé par Supervision, indépendamment du slug et du rôle.
+.app-body[data-school-theme='cossef'], app-bottom-nav[data-school-theme='cossef'] {
+  --cs-ink: #092f70;
+  --cs-gold: var(--color-accent);
+  --cs-divider: color-mix(in srgb, var(--color-primary) 24%, var(--color-surface));
+  --cs-line: 1px solid var(--cs-divider);
+  --cs-field-edge: color-mix(in srgb, var(--color-primary-dark) 62%, var(--color-surface));
+  --cs-tint: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  --cs-highlight: color-mix(in srgb, var(--color-primary) 15%, var(--color-surface));
+  --cs-shadow: 0 4px 16px rgb(13 71 161 / 6%);
+}
+
+.app-body[data-school-theme='cossef'] app-nav {
+  --dn-btn-neutral-bg: #ffffff12;
+  --dn-btn-neutral-text: white;
+  --dn-btn-neutral-border: #ffffff52;
+  .nav-hamburger { --dn-btn-neutral-bg: var(--color-nav-bg); }
+  .main-nav, .nav-hamburger {
+    color: var(--color-nav-text) !important;
+    background: var(--color-nav-bg) !important;
+  }
+  .main-nav {
+    &::before { background: none; }
+    .nav-head { border-bottom: 1px solid #ffffff45; }
+    .nav-school-name, .nav-school-sub, .nav-user-email, .nav-user-role {
+      color: #fff !important;
+      opacity: 1;
+    }
+    .nav-logo { background: white; padding: 3px; object-fit: contain; }
+    .nav-scroll { scrollbar-width: thin; scrollbar-color: #ffffff70 transparent; }
+    .nav-group-header, .nav-list a, .nav-tool, .nav-profil {
+      min-height: 46px;
+      border-radius: 12px !important;
+      border: 1px solid #ffffff52 !important;
+      color: white !important;
+      background: #ffffff12 !important;
+      box-shadow: none;
+      text-transform: none;
+      letter-spacing: normal;
+      &:hover, &:focus-visible {
+        --dn-btn-neutral-bg: #ffffff2b;
+        --dn-btn-neutral-border: white;
+        background: #ffffff2b !important;
+        border-color: white !important;
+      }
+      &:focus-visible { outline: 3px solid var(--cs-gold); outline-offset: 1px; }
+    }
+    .nav-group-label, .nav-label, .nav-profil__text {
+      color: inherit !important;
+      font-size: .865rem;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    .nav-tool-label { font-size: .69rem; }
+    .nav-group-chevron { color: inherit; opacity: 1; }
+    .nav-group-links { padding-inline-start: .55rem; border-inline-start: 2px solid #ffffff50; margin-inline-start: .5rem; }
+    .nav-group-links a { background: #001c562e !important; border-color: transparent !important; }
+    .nav-group-links a:hover { background: #ffffff24 !important; }
+    .nav-group:is(.is-open,.is-active) .nav-group-header, .nav-tool.nav-tool--active {
+      --dn-btn-neutral-bg: white;
+      --dn-btn-neutral-text: var(--cs-ink);
+      background: white !important;
+      color: var(--cs-ink) !important;
+      box-shadow: inset 4px 0 var(--cs-gold);
+    }
+    .nav-list a.active, .nav-profil.active {
+      background: var(--cs-gold) !important;
+      border-color: var(--cs-gold) !important;
+      color: var(--cs-ink) !important;
+      box-shadow: none !important;
+      .nav-label { font-weight: 800; }
+    }
+  }
+}
+
+app-bottom-nav[data-school-theme='cossef'] .bottom-nav {
+  background: var(--color-nav-bg) !important;
+  .bn-item { color: white !important; opacity: 1; }
+  .bn-item.bn-active {
+    color: var(--cs-gold) !important;
+    &::before { background: currentColor; }
+  }
+  .bn-label { color: inherit; font-weight: 700; }
+}
+
+// Même priorité que le contrat des surfaces privées, y compris dans les bandeaux.
+.app-body[data-school-theme='cossef']:not([data-school-theme='standard-doniso']):not([data-school-theme='premium-noir-or']) {
+  --dn-btn-primary-bg: var(--color-primary);
+  --dn-btn-primary-text: var(--color-bg);
+  --dn-btn-primary-border: var(--color-primary);
+  --dn-btn-validate-bg: var(--color-primary);
+  --dn-btn-validate-text: var(--color-bg);
+  --dn-btn-validate-border: var(--color-primary);
+  --dn-btn-neutral-bg: var(--color-surface);
+  --dn-btn-neutral-text: var(--color-text);
+  --dn-btn-neutral-border: var(--color-border);
+  --dn-btn-neutral-active-bg: var(--color-primary-light);
+  --dn-btn-neutral-active-text: var(--color-primary-dark);
+  --dn-btn-neutral-active-border: var(--color-primary);
+  --dn-btn-focus: var(--color-primary);
+  --dn-btn-new-bg: var(--cs-gold);
+  --dn-btn-new-text: var(--cs-ink);
+  --dn-btn-new-border: #dbb800;
+  --school-brand-shadow: var(--cs-shadow);
+  --school-panel-background: var(--color-surface);
+  --school-banner-background: linear-gradient(110deg, var(--color-nav-bg-strong), var(--color-nav-bg));
+
+  .app-route-frame--authenticated .premium-page-header,
+  .app-route-frame--authenticated {
+    :is([data-button-action='new'], [data-create-action], .btn-action--new, .btn-add, .btn-new) {
+      --dn-btn-neutral-bg: var(--cs-gold);
+      --dn-btn-neutral-text: var(--cs-ink);
+      --dn-btn-neutral-border: var(--dn-btn-new-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      box-sizing: border-box;
+      max-width: 100%;
+      min-height: 44px;
+      padding: .65rem 1rem;
+      background: var(--dn-btn-new-bg) !important;
+      color: var(--dn-btn-new-text) !important;
+      border: 1px solid var(--dn-btn-new-border) !important;
+      border-radius: 12px;
+      font-weight: 750;
+      line-height: 1.3;
+      white-space: normal;
+      text-align: center;
+      text-decoration: none;
+      box-shadow: 0 2px 3px #092f7017;
+      &:hover:not(:disabled) { --dn-btn-neutral-bg: #ffe34d; background: #ffe34d !important; color: var(--cs-ink) !important; }
+      &:active:not(:disabled) { background: #efc900 !important; }
+      &:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+      .btn-action__icon { background: var(--cs-ink); color: white !important; }
+    }
+    [data-create-action]:not([data-create-action='with-icon'])::before { content: '+'; font-size: 1.2em; font-weight: 800; }
+    details[open] > summary[data-create-action]::before { content: '−'; }
+  }
+
+  :is(app-evaluations, app-referentiel) {
+    .page-container { background: var(--color-bg); box-shadow: none; }
+    .premium-page-header {
+      border-bottom: 4px solid var(--cs-gold);
+      :is(h1,h2,p,a) { color: white !important; }
+      a { text-decoration: underline; text-underline-offset: .2em; }
+    }
+    :is(.mali-curriculum, .evaluations) {
+      padding: clamp(.65rem, 2vw, 1.4rem);
+      min-width: 0;
+      box-sizing: border-box;
+      color: var(--color-text);
+      :is(select, input:not([type='checkbox'], [type='radio'])) {
+        min-height: 46px;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        border-radius: 10px;
+        font-size: 1rem;
+        padding-inline: .75rem;
+      }
+      :is(input, select, button, summary):focus-visible {
+        outline: 3px solid var(--color-primary);
+        outline-offset: 2px;
+      }
+      :is(.card, .mali-domain, .mali-curriculum__intro, .mali-languages, .mali-curriculum__toolbar) {
+        background: var(--color-surface);
+        border: var(--cs-line);
+        border-radius: 16px;
+        box-shadow: var(--cs-shadow);
+      }
+    }
+  }
+
+  .mali-curriculum {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    > * { min-width: 0; margin-block: 0; }
+    .mali-curriculum__toolbar, .mali-curriculum__level { order: -1; }
+    .mali-curriculum__intro { order: 1; font-size: .875rem; border-inline-start: 4px solid var(--color-primary); }
+    .mali-curriculum__footnote { order: 2; }
+    .mali-curriculum__toolbar {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      padding: 1rem;
+      label { min-width: 0; color: var(--color-text); font-size: .875rem; }
+    }
+    .mali-curriculum__level {
+      flex-wrap: wrap;
+      > div { margin-inline-end: auto; }
+      > span { background: var(--color-primary-light); color: var(--color-primary-dark); padding: .4rem .8rem; border-radius: 2rem; font-weight: 700; }
+    }
+    .mali-domain summary, .mali-languages summary {
+      background: var(--color-surface-alt);
+      color: var(--color-primary-dark);
+      align-items: center;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: .5rem;
+      &::after { content: '＋'; margin-inline-start: auto; }
+      span:first-child { flex: 1 1 10rem; }
+    }
+    details[open] > summary::after { content: '−'; }
+    .mali-domain th { background: var(--color-primary-light); color: var(--color-primary-dark); }
+    .mali-domain summary { background: var(--color-nav-bg); color: white; }
+    .mali-domain summary span + span { color: white; font-weight: 650; }
+  }
+
+  .evaluations {
+    --eval-ink: var(--color-text);
+    --eval-muted: var(--color-text-light);
+    --eval-line: var(--color-border);
+    --eval-blue: var(--color-primary);
+    .filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .cours {
+      h3 { margin: 0 0 .85rem; color: var(--color-primary-dark); }
+      details { border-top: var(--cs-line); margin-top: 1rem; padding-top: 1rem; }
+      .cours-options { margin-block: .75rem; }
+      .cours-options :is(button,span) {
+        background: var(--color-surface-alt);
+        color: var(--color-primary-dark);
+        border: var(--cs-line);
+        border-radius: 10px;
+        padding: .65rem .85rem;
+      }
+      .cours-options button:not([data-create-action]):is(:hover,[aria-pressed='true']) {
+        --dn-btn-neutral-bg: var(--color-primary);
+        --dn-btn-neutral-text: var(--color-bg);
+        outline: revert;
+        color: var(--color-bg);
+        background: var(--color-primary);
+      }
+      fieldset { border: var(--cs-line); border-radius: 12px; }
+      input[type='checkbox'] { width: 1.2rem; height: 1.2rem; accent-color: var(--color-primary); }
+      fieldset label {
+        padding: .5rem .75rem;
+        gap: .75rem;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+        input { flex-shrink: 0; }
+      }
+      details > .btn-primary { background: var(--color-primary); color: var(--color-bg); min-height: 46px; }
+    }
+    .matiere-block h3 { background: var(--color-nav-bg); color: white; }
+    .cours-options button:not([data-create-action]) {
+      --dn-btn-neutral-border: var(--cs-field-edge);
+    }
+    @media (min-width: 960px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+  }
+  @media (max-width: 640px) {
+    .mali-curriculum__level [data-create-action], .cours summary, .cours details > .btn-primary { width: 100%; }
+    .mali-domain__table-wrap {
+      table { min-width: 0; }
+      thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+      tr { display: flex; flex-wrap: wrap; gap: .35rem .85rem; padding: .85rem; border-bottom: var(--cs-line); }
+      td { white-space: normal; padding: 0; border: 0; overflow-wrap: anywhere; }
+      td:first-child { width: 100%; }
+      td:nth-child(3)::before { content: 'H/sem. '; }
+      td:nth-child(4)::before { content: 'Coef. '; }
+    }
+  }
+}
+
+// Les champs gardent leurs icônes et leurs espacements propres à chaque formulaire.
+.app-body[data-school-theme='cossef'] .app-route-frame--authenticated {
+  :is(input:not([type]), input:is([type='text'], [type='email'], [type='password'],
+      [type='number'], [type='tel'], [type='search'], [type='date'], [type='time'],
+      [type='datetime-local'], [type='month'], [type='url']), textarea, select) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--cs-field-edge) !important;
+    background-color: var(--cs-tint) !important;
+    color: var(--color-text) !important;
+    caret-color: var(--color-primary);
+    &::placeholder { color: var(--color-text-light); opacity: 1; }
+    &:hover:not(:disabled) { border-color: var(--color-primary) !important; }
+    &:focus {
+      background-color: var(--color-surface) !important;
+      border-color: var(--color-primary) !important;
+      outline: 2px solid var(--color-primary) !important;
+      outline-offset: 1px;
+      box-shadow: 0 0 0 5px var(--cs-highlight);
+    }
+    &:is(:disabled, [readonly]) {
+      border-style: dashed !important;
+      color: var(--color-text-light) !important;
+      background-color: var(--color-bg) !important;
+      opacity: 1;
+    }
+    &:is([aria-invalid='true'], .ng-invalid.ng-touched, :user-invalid):not(:disabled) {
+      border-color: var(--color-danger) !important;
+      outline-color: var(--color-danger) !important;
+    }
+  }
+
+  // Les états métier des cellules (présence, paiement…) restent prioritaires.
+  :is(.mali-domain, .matiere-block, .table-wrap, .table-responsive, .data-table) tbody > tr,
+  :is(.cours fieldset > label, .observation, .tarifs .deadline, .detail-competences-list > li) {
+    &:nth-of-type(even) { background-color: var(--cs-tint); }
+    &:not(:first-of-type) { border-top: var(--cs-line); }
+    &:focus-within { background-color: var(--cs-highlight); }
+    @media (hover: hover) {
+      &:hover { background-color: var(--cs-highlight); }
+    }
+  }
+  :is(.mali-domain, .matiere-block) tbody > tr > td {
+    background-color: transparent;
+    color: var(--color-text);
+    border-bottom-color: var(--cs-divider);
+  }
+
+  :is(.eleve-chip, .eleve-card, .eleve-card-v2, .user-card, .scard, .pr-history-card) {
+    --dn-btn-neutral-border: var(--cs-divider);
+    border-color: var(--cs-divider);
+    box-shadow: 0 2px 5px rgb(9 47 112 / 9%);
+    &:nth-of-type(even) {
+      --dn-btn-neutral-bg: var(--cs-tint);
+      background-color: var(--cs-tint);
+    }
+    @media (hover: hover) {
+      &:hover { --dn-btn-neutral-border: var(--color-primary); border-color: var(--color-primary); }
+    }
+  }
+  .evaluations .eleve-chip.selected, .evaluations .cours fieldset label:has(input:checked) {
+    --dn-btn-neutral-bg: var(--cs-highlight);
+    --dn-btn-neutral-border: var(--color-primary);
+    background-color: var(--cs-highlight);
+    box-shadow: inset 5px 0 var(--cs-gold), inset 0 0 0 2px var(--color-primary);
+    font-weight: 700;
+  }
+}

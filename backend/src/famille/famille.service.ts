@@ -1,3 +1,5 @@
+import { verifierFonctionPersonnel } from '../schools/fonctions-personnel';
+import { School, SchoolDocument } from '../schools/school.schema';
 import {
   Injectable,
   NotFoundException,
@@ -55,6 +57,7 @@ export class FamilleService {
       userModel,
       crypto,
     ),
+    @InjectModel(School.name) private readonly schoolModel?: Model<SchoolDocument>,
   ) {}
 
   async getFamille(eleveId: string, user: ScopedCaller, ecoleId?: string) {
@@ -549,6 +552,16 @@ export class FamilleService {
       update.roles = dto.roles;
     }
 
+    if (dto.fonctionPersonnel !== undefined) {
+      if (dto.fonctionPersonnel !== null) {
+        await verifierFonctionPersonnel(this.schoolModel, targetUser.ecoleId,
+          dto.roles ?? targetUser.roles, dto.fonctionPersonnel);
+      }
+      update.fonctionPersonnel = dto.fonctionPersonnel;
+    } else if (targetUser.fonctionPersonnel && dto.roles?.includes(Role.PARENT)) {
+      update.fonctionPersonnel = null;
+    }
+
     const modifier = async (session?: ClientSession) => {
       const compte = await this.userModel
         .findByIdAndUpdate(
@@ -556,7 +569,7 @@ export class FamilleService {
           { $set: update },
           { returnDocument: 'after', ...(session ? { session } : {}) },
         )
-        .select('_id email nom prenom roles createdAt')
+        .select('_id email nom prenom roles fonctionPersonnel createdAt')
         .lean()
         .exec();
       if (
@@ -756,7 +769,8 @@ export class FamilleService {
     const users = await this.userModel
       .find(filter)
       .select(
-        '_id email nom prenom roles ecoleId createdAt photoMinioPath mfaSecret',
+        '_id email nom prenom roles ecoleId createdAt photoMinioPath mfaSecret' +
+          (isStaffFull || isSuper ? ' fonctionPersonnel' : ''),
       )
       .lean()
       .exec();

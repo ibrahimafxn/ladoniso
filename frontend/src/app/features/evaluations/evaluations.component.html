@@ -22,6 +22,17 @@
       <div class="alert alert-success">{{ success() }}</div>
     }
 
+    @if (niveauDemande() && programme()) {
+      <div class="card">
+        @if (!visibleSections().length) {
+          Aucune classe active pour ce niveau et cette année.
+          <a routerLink="../sections" [queryParams]="{ niveau: niveauDemande() }">Gérer les classes</a>
+        } @else {
+          Choisissez la classe pour laquelle ajouter une matière.
+        }
+        <button type="button" class="btn" (click)="afficherToutesLesClasses()">Tous les niveaux</button>
+      </div>
+    }
     <!-- Sélecteurs -->
     <section class="filters card">
       <app-class-picker
@@ -37,6 +48,61 @@
         (termChange)="onTrimestreChange($event)" (yearChange)="changerAnnee($event)"
       />
     </section>
+
+    @if (mali && programme(); as data) {
+      @if (selectedSection()) {
+        <section class="card cours">
+          <h3>{{ teacherView() ? 'Mes matières' : 'Matières et enseignants' }}</h3>
+          <div class="cours-options">
+            @for (c of coursClasse(); track c._id) {
+              @if (canGererCloture()) {
+                <button type="button" class="btn" (click)="choisirCours(c.libelle); ouvrirEditeur()" [attr.aria-pressed]="libelleCours === c.libelle">
+                  {{ c.libelle }} · coef. {{ c.coefficient }} · {{ c.enseignants?.length ?? 0 }} prof.
+                </button>
+              } @else {
+                <span>{{ c.libelle }} · coef. {{ c.coefficient }}</span>
+              }
+            } @empty { <p>Aucune matière configurée pour cette classe.</p> }
+          </div>
+          @if (canGererCloture()) {
+            <details #editeur [open]="!!niveauDemande() || !coursClasse().length">
+              <summary data-create-action>Ajouter ou modifier une matière</summary>
+              <p>Choisissez une suggestion du programme COSSEF ou saisissez une matière.</p>
+              <div class="cours-options">
+                @for (nom of data.suggestions[selectedSection()]; track nom) {
+                  <button type="button" class="btn" (click)="choisirCours(nom)">{{ nom }}</button>
+                }
+                <button data-create-action type="button" class="btn" (click)="choisirCours('')">Nouvelle matière</button>
+              </div>
+              <label>Matière
+                <input maxlength="90" [ngModel]="libelleCours" (ngModelChange)="choisirCours($event)" />
+              </label>
+              <label>Coefficient de la classe
+                <input type="number" min="0.01" step="0.01" [(ngModel)]="poidsCours" placeholder="À confirmer par la direction" />
+              </label>
+              <small>Le coefficient est verrouillé dès la première note.</small>
+              @if (niveau() === 'ML_FOND2_9A' || $any(niveau()) === '9e année') {
+                <p>Repères du DEF de 2010 à vérifier pour la session en cours. Mathématiques, physique-chimie et rédaction ×3. Sciences naturelles, dictée et questions, anglais ou arabe et histoire-géographie ×2. Éducation civique et morale ×1.
+                  <a href="https://www.sgg-mali.ml/JO/2010/mali-jo-2010-48.pdf#page=25" target="_blank" rel="noopener">Arrêté 10-0061, art. 2</a>
+                </p>
+              }
+              <fieldset>
+                <legend>Enseignants autorisés à noter</legend>
+                @for (prof of data.enseignants; track prof._id) {
+                  <label><input type="checkbox" [checked]="profs.includes(prof._id)" (change)="cocherProf(prof._id, $any($event.target).checked)" />
+                    {{ prof.prenom }} {{ prof.nom }} · {{ prof._id.slice(-6) }}
+                  </label>
+                } @empty { <p>Aucun compte enseignant dans cette école.</p> }
+              </fieldset>
+              <button type="button" class="btn btn-primary" (click)="enregistrerCours()"
+                [disabled]="affectationEnCours() || !libelleCours.trim() || !poidsCours || poidsCours < 0.01">Enregistrer la matière</button>
+            </details>
+          }
+        </section>
+      } @else if (teacherView() && !visibleSections().length) {
+        <p class="card">Aucun cours ne vous est affecté pour cette année.</p>
+      }
+    }
 
     <!-- Statut de clôture du trimestre -->
     <section class="card cloture-banner" [class.cloture-banner--fermee]="periodeCloturee()">
@@ -119,7 +185,7 @@
               class="btn btn-primary"
               dnActionButton="new"
               (click)="openForm()"
-              [disabled]="!statutDisponible() || periodeCloturee()"
+              [disabled]="!statutDisponible() || periodeCloturee() || (mali && !coursClasse().length)"
               [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ''"
             >
               {{ ts.t('evaluations.saisirNote') }}
@@ -159,7 +225,7 @@
                           <button
                             class="btn btn-danger btn-sm"
                             dnActionButton="delete"
-                            [disabled]="!statutDisponible() || periodeCloturee()"
+                            [disabled]="!statutDisponible() || periodeCloturee() || (mali && !coursClasse().length)"
                             (click)="deleteEvaluation(ev)"
                           >
                             {{ ts.t('common.delete') }}
@@ -227,7 +293,7 @@
                                     class="btn btn-danger btn-sm icon-btn"
                                     dnActionButton="delete"
                                     (click)="deleteEvaluation(ev)"
-                                    [disabled]="!statutDisponible() || periodeCloturee()"
+                                    [disabled]="!statutDisponible() || periodeCloturee() || (mali && !coursClasse().length)"
                                     [title]="
                                       periodeCloturee()
                                         ? ts.t('evaluations.trimestreClotureStatut')
@@ -265,9 +331,9 @@
           <div class="form-grid">
             <label>
               {{ ts.t('bulletinTrimestre.matiere') }}
-              @if (matieresDisponibles().length > 0) {
+              @if (mali || matieresDisponibles().length > 0) {
                 <select
-                  [value]="codeMatiere()"
+                  [disabled]="mali && teacherView() && !!editingId()" [value]="codeMatiere()"
                   (change)="onMatiereChange($any($event.target).value)"
                 >
                   <option value="">{{ ts.t('evaluations.choisirMatiere') }}</option>
@@ -342,7 +408,7 @@
                 type="number"
                 min="0"
                 step="0.5"
-                [value]="form().coefficient"
+                [readonly]="mali" [value]="form().coefficient"
                 (input)="form.update((f) => ({ ...f, coefficient: +$any($event.target).value }))"
               />
             </label>

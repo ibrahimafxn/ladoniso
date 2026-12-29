@@ -1,3 +1,4 @@
+import { NIVEAUX, cpEnDeuxAns, niveauxCampagne } from '../../shared/utils/niveaux-inscription';
 import type { InscriptionNiveau } from '../../core/services/inscriptions-publiques-api.service';
 
 /**
@@ -13,21 +14,6 @@ import type { InscriptionNiveau } from '../../core/services/inscriptions-publiqu
  * les seuils, mais le serveur, lui, n'impose plus rien : c'est la direction
  * qui rectifie le niveau à l'instruction.
  */
-
-/** Ordre de la scolarité — c'est celui du menu déroulant. */
-export const NIVEAUX_ORDONNES: InscriptionNiveau[] = [
-  'NIDO',
-  'NIDO_PLUS',
-  'TPS',
-  'PS',
-  'MS',
-  'GS',
-  'CP',
-  'CE1',
-  'CE2',
-  'CM1',
-  'CM2',
-];
 
 const NIVEAUX_CRECHE: InscriptionNiveau[] = ['NIDO', 'NIDO_PLUS', 'TPS'];
 const NIVEAUX_PETITE_ENFANCE: InscriptionNiveau[] = ['NIDO', 'NIDO_PLUS', 'TPS', 'PS', 'MS', 'GS'];
@@ -66,22 +52,21 @@ const ECART_ANNEE_NAISSANCE: Partial<Record<InscriptionNiveau, number>> = {
   CE2: 8,
   CM1: 9,
   CM2: 10,
+  '6e': 11,
+  '5e': 12,
+  '4e': 13,
+  '3e': 14,
+  '2nde': 15,
+  '1ere': 16,
+  Tle: 17,
 };
 
-/** Libellés lisibles par les familles — jamais les codes bruts. */
-const LIBELLES_NIVEAU: Record<InscriptionNiveau, string> = {
-  NIDO: 'NIDO',
-  NIDO_PLUS: 'NIDO+',
-  TPS: 'Très Petite Section',
-  PS: 'Petite Section',
-  MS: 'Moyenne Section',
-  GS: 'Grande Section',
-  CP: 'CP',
-  CE1: 'CE1',
-  CE2: 'CE2',
-  CM1: 'CM1',
-  CM2: 'CM2',
-};
+function ecartNiveau(niveau: InscriptionNiveau, deuxAns: boolean) {
+  if (niveau === 'CP1') return 6;
+  if (niveau === 'CP2') return 7;
+  const ecart = ECART_ANNEE_NAISSANCE[niveau];
+  return ecart !== undefined && ecart >= 7 && deuxAns ? ecart + 1 : ecart;
+}
 
 /** Année de la rentrée à partir du code d'année scolaire (« 2026-2027 » → 2026). */
 export function anneeRentree(anneeScol: string): number | null {
@@ -120,8 +105,10 @@ export function birthYear(dateValue: string): number | null {
 export function anneeNaissanceAttendue(
   niveau: InscriptionNiveau,
   anneeScol: string,
+  ouverts: readonly string[] = [],
+  deuxAns = cpEnDeuxAns(ouverts),
 ): number | null {
-  const ecart = ECART_ANNEE_NAISSANCE[niveau];
+  const ecart = ecartNiveau(niveau, deuxAns);
   const rentree = anneeRentree(anneeScol);
   if (ecart === undefined || rentree === null) return null;
   return rentree - ecart;
@@ -134,11 +121,11 @@ export function anneeNaissanceAttendue(
  * qui hésite, « CP (né en 2020) » tranche. Les repères sont dérivés de la
  * campagne, donc jamais à corriger à la rentrée suivante.
  */
-export function libelleNiveau(niveau: InscriptionNiveau, anneeScol: string): string {
-  const base = LIBELLES_NIVEAU[niveau] ?? niveau;
+export function libelleNiveau(niveau: InscriptionNiveau, anneeScol: string, ouverts: readonly string[] = [], deuxAns = cpEnDeuxAns(ouverts)): string {
+  const base = NIVEAUX.find(n => n.code === niveau)?.libelle ?? niveau;
   if (niveau === 'NIDO') return `${base} (2 à 18 mois)`;
   if (niveau === 'NIDO_PLUS') return `${base} (18 à 24 mois)`;
-  const annee = anneeNaissanceAttendue(niveau, anneeScol);
+  const annee = anneeNaissanceAttendue(niveau, anneeScol, ouverts, deuxAns);
   return annee === null ? base : `${base} (né(e) en ${annee})`;
 }
 
@@ -152,21 +139,21 @@ export function libelleNiveau(niveau: InscriptionNiveau, anneeScol: string): str
 export function niveauDepuisDateNaissance(
   dateValue: string,
   anneeScol: string,
+  ouverts: readonly string[] = [],
+  deuxAns = cpEnDeuxAns(ouverts),
 ): InscriptionNiveau | null {
   if (!dateValue || !anneeScol) return null;
 
   const ageMonths = ageMonthsFromDate(dateValue, anneeScol);
   if (ageMonths === null) return null;
-  if (ageMonths >= 2 && ageMonths < 18) return 'NIDO';
-  if (ageMonths >= 18 && ageMonths < 24) return 'NIDO_PLUS';
-
-  const rentree = anneeRentree(anneeScol);
+  const disponibles = niveauxCampagne(ouverts, deuxAns);
+  const propose = (code: InscriptionNiveau) => disponibles.includes(code);
+  if (ageMonths >= 2 && ageMonths < 18) return propose('NIDO') ? 'NIDO' : null;
+  if (ageMonths >= 18 && ageMonths < 24) return propose('NIDO_PLUS') ? 'NIDO_PLUS' : null;
   const annee = birthYear(dateValue);
-  if (rentree === null || annee === null) return null;
-
-  const ecart = rentree - annee;
-  for (const [niveau, attendu] of Object.entries(ECART_ANNEE_NAISSANCE)) {
-    if (attendu === ecart) return niveau as InscriptionNiveau;
-  }
-  return null;
+  if (annee === null) return null;
+  const candidats = NIVEAUX.filter(({code}) =>
+    propose(code) &&
+    anneeNaissanceAttendue(code, anneeScol, ouverts, deuxAns) === annee);
+  return candidats.length === 1 ? candidats[0].code : null;
 }

@@ -78,13 +78,14 @@ export class DefinirCampagneDto {
   typesDemandeOuverts?: TypeDemande[];
 
   /**
-   * Vide ou absent = tous les niveaux de l'école.
+   * Vide ou absent = cursus à CP unique. CP1 et CP2 nécessitent une sélection explicite.
    *
    * Contraint au référentiel : un niveau mal orthographié n'ouvrait aucune
    * inscription tout en affichant une campagne « ouverte ».
    */
   @IsOptional()
   @IsArray()
+  @ArrayUnique()
   @IsIn(NIVEAUX_INSCRIPTION, { each: true })
   niveauxOuverts?: string[];
 }

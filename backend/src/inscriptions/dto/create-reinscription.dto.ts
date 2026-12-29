@@ -14,21 +14,7 @@ import {
 import { Type } from 'class-transformer';
 import type { ReinscriptionParcours } from '../reinscription.schema';
 
-const NIVEAUX_CRECHE = ['NIDO', 'NIDO_PLUS', 'TPS'] as const;
-const NIVEAUX_MATERNELLE_ELEMENTAIRE = [
-  'PS',
-  'MS',
-  'GS',
-  'CP',
-  'CE1',
-  'CE2',
-  'CM1',
-  'CM2',
-] as const;
-const TOUS_NIVEAUX = [
-  ...NIVEAUX_CRECHE,
-  ...NIVEAUX_MATERNELLE_ELEMENTAIRE,
-] as const;
+import { NIVEAUX_INSCRIPTION as TOUS_NIVEAUX } from '../../common/niveaux-scolaires';
 
 export class ReinscriptionPersonneDto {
   @IsOptional()

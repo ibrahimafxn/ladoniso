@@ -1,3 +1,5 @@
+import { schoolLogoUrl } from '../schools/school-logos';
+import { currentSchoolYear } from '../common/school-year';
 import { isSchoolAssetPath } from '../upload/school-asset-path';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -46,12 +48,6 @@ export const SNPE_OPERATION_LABELS: Record<SnpeOperationCode, string> = {
 // SEC-FIX (2026-07) : l'ancien mot de passe de repli codé en dur a été
 // supprimé. Politique fail-closed : si `SUPERVISION_CONSOLE_PASSWORD` n'est
 // pas configurée, la console est verrouillée pour tout le monde.
-
-function currentSchoolYear(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -549,7 +545,7 @@ export class AdminService {
             ? await this.uploadService
                 .getSignedUrl(ecole.logoMinioPath)
                 .catch(() => null)
-            : null,
+            : schoolLogoUrl(ecole.logoCatalogue),
         loginMarketingUrl:
           ecole.loginMarketingMinioPath &&
           isSchoolAssetPath(

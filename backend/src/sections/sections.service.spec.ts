@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { SectionsService } from './sections.service';
-import { NiveauSection } from './section.schema';
+import { NiveauSection, SerieLycee } from './section.schema';
 import { Types } from 'mongoose';
 
 const ECOLE_ID = new Types.ObjectId();
@@ -34,6 +34,7 @@ const TEACHER_USER = {
 
 function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    distinct: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
     find: jest.fn().mockReturnValue({
       sort: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -123,6 +124,9 @@ function makeService(
   schoolModel = makeSchoolModel(),
   userModel = makeUserModel(),
   grilles = makeSchoolModel(),
+  campagnes = {
+    findOne: jest.fn().mockReturnValue(makeSchoolModel().findById()),
+  },
 ) {
   return new SectionsService(
     sectionModel as never,
@@ -131,10 +135,52 @@ function makeService(
     userModel as never,
     sectionAccess as never,
     grilles as never,
+    campagnes as never,
   );
 }
 
 describe('SectionsService', () => {
+  it('limite les classes et la préparation aux cycles choisis par une école mixte', async () => {
+    const school = makeSchoolModel();
+    school.findById().exec.mockResolvedValue({
+      typeEtablissement: 'mixte',
+      cycles: ['primaire'],
+      anneeScolaireActive: '2026-2027',
+    });
+    const grilles = Object.assign(makeSchoolModel(), {
+      findOne: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      }),
+    });
+    const service = makeService(
+      undefined,
+      undefined,
+      undefined,
+      school,
+      undefined,
+      grilles,
+    );
+    const id = ECOLE_ID.toHexString();
+    await expect(service.preparation(id)).resolves.toMatchObject({
+      anneeSource: null,
+      niveauxProposes: expect.arrayContaining(['CP', 'CP1']),
+      cycles: ['primaire'],
+    });
+    await expect(
+      service.create(
+        {
+          nom: 'PS A',
+          niveau: NiveauSection.PS,
+          capacite: 25,
+          anneeScol: '2026-2027',
+        },
+        id,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
   describe('findByEcole', () => {
     it('retourne la liste des sections', async () => {
       const model = makeSectionModel({
@@ -155,7 +201,9 @@ describe('SectionsService', () => {
       const school = ECOLE_ID.toHexString();
       const teacher = TEACHER_USER.userId;
       for (const scope of [teacher, { enseignantId: teacher }]) {
-        expect(await service.findByEcole(school, '2025-2026', scope)).toEqual([]);
+        expect(await service.findByEcole(school, '2025-2026', scope)).toEqual(
+          [],
+        );
       }
       expect(model.find).not.toHaveBeenCalled();
       await service.findByEcole(school, undefined, teacher);
@@ -261,6 +309,19 @@ describe('SectionsService', () => {
   });
 
   describe('create', () => {
+    it('refuse une série hors première et terminale', async () => {
+      const model = makeSectionModel();
+      await expect(
+        makeService(model).create({
+          ecoleId: ECOLE_ID.toHexString(),
+          nom: 'PS A',
+          niveau: NiveauSection.PS,
+          anneeScol: '2026-2027',
+          serie: SerieLycee.C,
+        }),
+      ).rejects.toThrow('Série réservée');
+      expect(model.create).not.toHaveBeenCalled();
+    });
     it('lève ConflictException si section déjà existante', async () => {
       const model = makeSectionModel({
         findOne: jest.fn().mockReturnValue({
@@ -277,6 +338,17 @@ describe('SectionsService', () => {
           anneeScol: '2026-2027',
         }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('accepte CP1 en création manuelle même avec un CP unique', async () => {
+      const model = makeSectionModel();
+      await makeService(model).create({
+        ecoleId: ECOLE_ID.toHexString(),
+        nom: 'CP1 B',
+        niveau: NiveauSection.CP1,
+        anneeScol: '2026-2027',
+      });
+      expect(model.create).toHaveBeenCalledWith(expect.objectContaining({ niveau: 'CP1' }));
     });
 
     it('crée la section si aucun doublon', async () => {
@@ -314,9 +386,13 @@ describe('SectionsService', () => {
           exec: jest.fn().mockResolvedValue(baseSection),
         }),
       });
-      await expect(makeService(model).update(
-        SECTION_ID.toHexString(), { enseignantId: TEACHER_USER.userId }, ECOLE_ID.toHexString(),
-      )).rejects.toThrow('Affectation réservée');
+      await expect(
+        makeService(model).update(
+          SECTION_ID.toHexString(),
+          { enseignantId: TEACHER_USER.userId },
+          ECOLE_ID.toHexString(),
+        ),
+      ).rejects.toThrow('Affectation réservée');
       expect(model.findByIdAndUpdate).not.toHaveBeenCalled();
     });
 
@@ -482,10 +558,13 @@ describe('SectionsService', () => {
       });
     }
 
-    function modeles(items: Array<Record<string, unknown>>) {
+    function modeles(
+      items: Array<Record<string, unknown>>,
+      annees = [ANCIENNE, '2026-2027'],
+    ) {
       return makeSectionModel({
         distinct: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue([ANCIENNE, '2026-2027']),
+          exec: jest.fn().mockResolvedValue(annees),
         }),
         find: jest
           .fn()
@@ -503,6 +582,57 @@ describe('SectionsService', () => {
           }),
       });
     }
+
+    it('utilise le parcours de la rentrée sans reconduire une année future', async () => {
+      const model = modeles(
+        [
+          { nom: 'CP', niveau: NiveauSection.CP },
+          { nom: 'CP1', niveau: NiveauSection.CP1 },
+          { nom: 'CE1', niveau: NiveauSection.CE1 },
+        ],
+        ['2027-2028', ANCIENNE, '2025-2030'],
+      );
+      const campagnes = {
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({ niveauxOuverts: ['CP1', 'CP2'] }),
+        }),
+      };
+      const service = makeService(
+        model,
+        undefined,
+        undefined,
+        ecoleApresCloture(),
+        undefined,
+        undefined,
+        campagnes,
+      );
+      const id = ECOLE_ID.toHexString();
+      await expect(service.reconduire(id)).resolves.toMatchObject({
+        depuis: ANCIENNE,
+        creees: ['CP1', 'CE1'],
+        ignorees: ['CP'],
+        horsCursus: ['CP'],
+      });
+      expect(campagnes.findOne).toHaveBeenCalledWith({
+        ecoleId: ECOLE_ID,
+        anneeScol: '2026-2027',
+      });
+      await expect(service.reconduire(id, '2027-2028')).rejects.toThrow(
+        'antérieure',
+      );
+      await expect(
+        service.create(
+          {
+            nom: 'CP B',
+            niveau: NiveauSection.CP,
+            anneeScol: '2026-2027',
+          },
+          id,
+        ),
+      ).rejects.toThrow('cursus');
+    });
 
     it('recrée les classes de la dernière année vers l’année active', async () => {
       const model = modeles([

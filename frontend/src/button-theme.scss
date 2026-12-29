@@ -302,7 +302,7 @@
  * Contrôles de contexte : onglets, chips, changement de vue, etc.
  * Même eux prennent désormais leurs couleurs ici.
  */
-.app-body button[data-button-action-ignore] {
+.app-body button[data-button-action-ignore]:not(:where(.standard-nav *)) {
   -webkit-appearance: none;
   appearance: none;
   background: var(--dn-btn-neutral-bg) !important;
@@ -328,7 +328,7 @@
  * data-button-action ont une spécificité supérieure et gardent leur rôle.
  */
 .app-body
-  button:not([data-button-action]):not(.btn-primary):not(.btn--primary):not(.btn-danger):not(
+  button:not(:where(.standard-nav *)):not([data-button-action]):not(.btn-primary):not(.btn--primary):not(.btn-danger):not(
     .btn--danger
   ):not(.btn-secondary):not(.btn--secondary):not(.auth-submit):not(.ministry-submit):not(
     .nav-logout

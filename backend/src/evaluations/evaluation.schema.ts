@@ -16,6 +16,8 @@ export enum TypeEvaluation {
   DEVOIR = 'devoir', // devoir surveillé
   COMPOSITION = 'composition', // examen trimestriel (gros coefficient)
   PARTICIPATION = 'participation',
+  EXERCICE = 'exercice',
+  EXAMEN = 'examen',
   EXAMEN_BLANC = 'examen_blanc', // simulation CEPE/BEPC/BAC
 }
 

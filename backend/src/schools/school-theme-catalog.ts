@@ -5,6 +5,7 @@ export const PRIVATE_SCHOOL_THEMES: Partial<
   Record<SchoolThemePreset, readonly string[]>
 > = {
   'clair-de-lune': ['6b19e6a83e4bb8ed148fda2f'],
+  'ds-dabo': ['6b2e29bbfafeb67cf96d876b'],
 };
 
 export function privateThemesForSchool(schoolId?: string): SchoolThemePreset[] {

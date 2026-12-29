@@ -166,6 +166,58 @@ export class UploadService implements OnModuleInit {
     await this.client.removeObject(this.bucket, objectPath);
   }
 
+  async deleteSchoolObjects(
+    schoolId: string,
+    additionalPrefixes: string[] = [],
+  ): Promise<number> {
+    const prefixes = new Set([
+      `${schoolId}/`,
+      `schools/${schoolId}/`,
+      `users/${schoolId}/`,
+      `portfolio/${schoolId}/`,
+      `agenda/${schoolId}/`,
+      `messages-vocaux/${schoolId}/`,
+      ...additionalPrefixes,
+    ]);
+    let deleted = 0;
+
+    try {
+      for (const prefix of prefixes) {
+        let batch: string[] = [];
+        const objects = this.client.listObjectsV2(this.bucket, prefix, true);
+        for await (const item of objects as AsyncIterable<Minio.BucketItem>) {
+          if ('name' in item && item.name) batch.push(item.name);
+          if (batch.length === 500) {
+            deleted += await this.removeObjectBatch(batch);
+            batch = [];
+          }
+        }
+        if (batch.length) deleted += await this.removeObjectBatch(batch);
+      }
+      return deleted;
+    } catch (error) {
+      this.logger.error(
+        `Purge MinIO incomplète école=${schoolId} objets supprimés=${deleted} cause=${this.errorSummary(error)}`,
+      );
+      throw new ServiceUnavailableException(
+        'La purge des fichiers est incomplète : certains fichiers ont peut-être déjà été supprimés, mais les enregistrements de l’école sont conservés. Relancez la suppression pour terminer.',
+      );
+    }
+  }
+
+  private async removeObjectBatch(objectNames: string[]): Promise<number> {
+    const errors = await this.client.removeObjects(this.bucket, objectNames);
+    const failures = errors.filter((result) => result?.Error);
+    if (failures.length) {
+      throw new Error(
+        `Échec suppression objet(s) MinIO : ${failures
+          .map((result) => result?.Error?.Key ?? 'inconnu')
+          .join(', ')}`,
+      );
+    }
+    return objectNames.length;
+  }
+
   async getObjectStream(objectPath: string): Promise<Readable> {
     return this.client.getObject(this.bucket, objectPath);
   }

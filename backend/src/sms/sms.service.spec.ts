@@ -41,7 +41,7 @@ function makeSettingsModel(settings: unknown = null) {
 
 function makeUserModel(user: unknown) {
   return {
-    findById: jest.fn().mockReturnValue({
+    findOne: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockResolvedValue(user),
     }),
@@ -105,6 +105,13 @@ describe('SmsService', () => {
     const sent = await service.triggerMessage(ECOLE_ID, DEST_ID, 'Mme Traoré');
 
     expect(sent).toBe(false);
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('refuse un destinataire absent de l’école du rappel', async () => {
+    const {service, userModel, queue} = build({userModel: makeUserModel(null)});
+    await expect(service.triggerPaiementRetard(ECOLE_ID, DEST_ID, 'Awa', 100)).resolves.toBe(false);
+    expect(userModel.findOne).toHaveBeenCalledWith({_id: DEST_ID, ecoleId: ECOLE_ID});
     expect(queue.add).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,8 @@
+import { cursusCP, niveauOuvertParCampagne } from '../common/niveaux-scolaires';
+import { assertNiveauOuvert, effectiveCycles, niveauDansCycles } from '../schools/country-profile';
+import { CycleScolaire } from '../sections/section.schema';
 import { enregistrerCampagne, ordreCampagne } from './configuration-campagne';
+import { effectuerRentree, type ChoixClasse } from './rentree';
 import { niveauVersSection } from '../sections/niveau-section';
 import {
   contexteScolaire,
@@ -60,7 +64,7 @@ import { NotificationsFamilleService } from './notifications-famille.service';
 import { CompletudeService } from '../completude/completude.service';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { UploadService } from '../upload/upload.service';
-import { DeposerDossierDto } from './dto/deposer-dossier.dto';
+import { DeposerDossierDto, NIVEAUX_INSCRIPTION } from './dto/deposer-dossier.dto';
 import { DeposerFratrieDto } from './dto/deposer-fratrie.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
@@ -282,7 +286,7 @@ export class DossiersService {
     }
 
     const niveauDemande = dto.niveauDemande;
-    this.assertNiveauOuvert(campagne, niveauDemande);
+    this.assertNiveauOuvert(campagne, niveauDemande, school.cpEnDeuxAns);
     DossiersService.assertParentsRenseignes(dto);
 
     // Rejouer une soumission identique doit rendre le même dossier, pas en
@@ -300,6 +304,7 @@ export class DossiersService {
     }
 
     const categorie = categorieDuNiveau(niveauDemande);
+    assertNiveauOuvert(school, niveauDemande);
     const numeroDossier = await this.genererNumeroDossier(
       ecoleId.toString(),
       campagne.anneeScol,
@@ -484,7 +489,8 @@ export class DossiersService {
     const campagne = await this.assertCampagneOuverte(ecoleId);
     this.assertTypeOuvert(campagne, 'INSCRIPTION');
     for (const enfant of dto.dossiers) {
-      this.assertNiveauOuvert(campagne, enfant.niveauDemande);
+      this.assertNiveauOuvert(campagne, enfant.niveauDemande, school.cpEnDeuxAns);
+      assertNiveauOuvert(school, enfant.niveauDemande);
       DossiersService.assertParentsRenseignes(enfant);
     }
 
@@ -691,6 +697,14 @@ export class DossiersService {
     const campagne = await this.assertCampagneOuverte(
       new Types.ObjectId(school._id.toString()),
     );
+    const cycles = effectiveCycles(school);
+    const niveauxOuverts = NIVEAUX_INSCRIPTION.filter(niveau =>
+      niveauDansCycles(cycles, niveau) &&
+      niveauOuvertParCampagne(niveau, campagne.niveauxOuverts, school.cpEnDeuxAns),
+    );
+    // Une liste vide signifie « tous les niveaux » pour les anciens clients.
+    if (!niveauxOuverts.length)
+      throw new BadRequestException('Aucun niveau ouvert pour cette campagne.');
     return {
       slug,
       pays: school.pays ?? null,
@@ -698,7 +712,8 @@ export class DossiersService {
       typesDemandeOuverts: campagne.typesDemandeOuverts?.length
         ? campagne.typesDemandeOuverts
         : (['INSCRIPTION', 'REINSCRIPTION'] as TypeDemande[]),
-      niveauxOuverts: campagne.niveauxOuverts ?? [],
+      niveauxOuverts,
+      cpEnDeuxAns: cursusCP(niveauxOuverts, school.cpEnDeuxAns),
       dateFermeture: campagne.dateFermeture ?? null,
       /*
        * Montants annoncés avant la saisie : une famille doit savoir ce que
@@ -2426,6 +2441,23 @@ export class DossiersService {
     return manquants;
   }
 
+  async rentree(ecole: string, annee: string, acteur: string) {
+    const contexte = await contexteScolaire(this.schoolModel, ecole);
+    verifierAnneeInscription(annee, contexte.active);
+    const campagne = await this.campagneModel.findOne({
+      ecoleId: new Types.ObjectId(ecole), anneeScol: annee,
+    }).select('niveauxOuverts').lean();
+    const niveaux = campagne?.niveauxOuverts ?? [];
+    const deuxAns = niveaux.some(n => ['CP', 'CP1', 'CP2'].includes(n))
+      ? cursusCP(niveaux)
+      : contexte.cpEnDeuxAns;
+    return effectuerRentree(
+      { classes: this.sectionModel, eleves: this.eleveModel, dossiers: this.dossierModel },
+      new Types.ObjectId(ecole), annee, contexte.cycles, deuxAns,
+      (id, choisir) => this.inscrireDepuisDossier(ecole, id, acteur, undefined, undefined, false, choisir),
+    );
+  }
+
   /**
    * Inscription effective : crée ou met à jour la fiche élève depuis le
    * dossier, l'affecte à une classe, puis passe le dossier à INSCRIT.
@@ -2445,6 +2477,7 @@ export class DossiersService {
     sectionIdExplicite?: string,
     niveauCorrige?: string,
     forcerDossierIncomplet?: boolean,
+    choisirClasse?: ChoixClasse,
   ) {
     const brut = await this.chargerPourEcole(ecoleIdStr, id);
     if (
@@ -2467,7 +2500,7 @@ export class DossiersService {
       );
     }
 
-    const { active } = await contexteScolaire(this.schoolModel, ecoleIdStr);
+    const { active, cycles } = await contexteScolaire(this.schoolModel, ecoleIdStr);
     verifierAnneeInscription(brut.anneeScol, active);
 
     /*
@@ -2520,7 +2553,8 @@ export class DossiersService {
     }
 
     const niveauRetenu = niveauCorrige?.trim() || brut.niveauDemande;
-    niveauVersSection(niveauRetenu);
+    if (!niveauDansCycles(cycles as readonly CycleScolaire[], niveauRetenu))
+      throw new BadRequestException('Ce niveau n’est pas ouvert dans cet établissement.');
     const categorieRetenue = categorieDuNiveau(
       niveauRetenu as Parameters<typeof categorieDuNiveau>[0],
     );
@@ -2556,7 +2590,7 @@ export class DossiersService {
       ecoleId,
       brut.anneeScol,
       niveauRetenu,
-      sectionIdExplicite,
+      choisirClasse ? await choisirClasse(niveauVersSection(niveauRetenu)) : sectionIdExplicite,
       brut.eleveId ?? brut.eleveReinscriptionId,
     );
 
@@ -3123,9 +3157,9 @@ export class DossiersService {
   private assertNiveauOuvert(
     campagne: { niveauxOuverts?: string[] },
     niveau: string,
+    cpEnDeuxAns = false,
   ) {
-    const ouverts = campagne.niveauxOuverts ?? [];
-    if (ouverts.length > 0 && !ouverts.includes(niveau)) {
+    if (!niveauOuvertParCampagne(niveau, campagne.niveauxOuverts, cpEnDeuxAns)) {
       throw new BadRequestException(
         `Le niveau ${niveau} n'est pas ouvert pour cette campagne.`,
       );

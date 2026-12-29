@@ -14,7 +14,7 @@
       {{ typeDemande() === 'REINSCRIPTION' ? 'Réinscription en ligne' : 'Inscription en ligne' }}
     </h1>
     <p>
-      Un seul dossier, de la crèche au CM2. Commencez par choisir la classe : le formulaire s’y
+      Commencez par choisir la classe : le formulaire s’y
       adapte. Vos informations sont transmises de manière sécurisée à l’école.
     </p>
   </section>
@@ -248,7 +248,7 @@
 
             <button
               type="button"
-              class="re-ajouter-enfant"
+              data-create-action="with-icon" class="re-ajouter-enfant"
               [disabled]="!peutAjouterEnfant()"
               (click)="ajouterEnfant()"
             >
@@ -837,7 +837,7 @@
             </button>
           }
         }
-        <button type="button" class="re-link-button" (click)="ajouterContactUrgence()">
+        <button data-create-action="with-icon" type="button" class="re-link-button" (click)="ajouterContactUrgence()">
           + Ajouter une personne
         </button>
       </section>

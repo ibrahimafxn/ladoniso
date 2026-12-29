@@ -1,11 +1,16 @@
+import { CATEGORIES_SCOLARITE, NIVEAUX_INSCRIPTION } from '../common/niveaux-scolaires';
+import { ML_NIVEAUX_PAR_CYCLE } from '../schools/education-profile-ml';
+import type { NiveauSection } from '../sections/section.schema';
+
+const niveauxMali = Object.values(ML_NIVEAUX_PAR_CYCLE).flat()
+  .filter((code): code is Extract<NiveauSection, `ML_${string}`> => code.startsWith('ML_'));
+export const NIVEAUX_TARIFAIRES = [...NIVEAUX_INSCRIPTION, ...niveauxMali] as const;
+export type NiveauTarifaire = `${(typeof NIVEAUX_TARIFAIRES)[number]}`;
+
 export const PLANS_PAIEMENT = ['MENSUEL', 'TRIMESTRIEL', 'ANNUEL'] as const;
 export type PlanPaiement = (typeof PLANS_PAIEMENT)[number];
 
-export const CATEGORIES_TARIFAIRES = [
-  'CRECHE',
-  'MATERNELLE',
-  'ELEMENTAIRE',
-] as const;
+export const CATEGORIES_TARIFAIRES = CATEGORIES_SCOLARITE;
 export type CategorieTarifaire = (typeof CATEGORIES_TARIFAIRES)[number];
 
 export const FORMULES_TARIFAIRES = [
@@ -64,22 +69,9 @@ export type StatutEngagementFinancier =
 export const STATUTS_FOYER = ['ACTIF', 'A_VERIFIER', 'ARCHIVE'] as const;
 export type StatutFoyer = (typeof STATUTS_FOYER)[number];
 
-export const NIVEAUX_LADONISO = [
-  'NIDO',
-  'NIDO_PLUS',
-  'TPS',
-  'PS',
-  'MS',
-  'GS',
-  'CP',
-  'CP1',
-  'CP2',
-  'CE1',
-  'CE2',
-  'CM1',
-  'CM2',
-] as const;
-export type NiveauLadoniso = (typeof NIVEAUX_LADONISO)[number];
+// Compatibilité des intégrations historiques.
+export const NIVEAUX_LADONISO = NIVEAUX_INSCRIPTION;
+export type NiveauLadoniso = NiveauTarifaire;
 
 export interface EcheanceTarifaire {
   code: string;

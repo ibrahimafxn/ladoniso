@@ -46,6 +46,13 @@
     </div>
   }
   @if (edition(); as g) {
+    @if (exempleDisponible()) {
+      <label class="check">
+        <input type="checkbox" [disabled]="enCours()" [ngModel]="utiliserExemples()"
+          (ngModelChange)="utiliserExemples.set($event)" />
+        Préremplir les niveaux de la crèche au primaire avec les montants du modèle Ladoniso
+      </label>
+    }
     <fieldset [disabled]="enCours()" (input)="modifier()">
       <details [open]="!dossier">
         <summary>
@@ -66,12 +73,12 @@
               (click)="niveau.set(n.niveau)"
               [class.included]="actif(n.niveau)"
             >
-              {{ actif(n.niveau) ? '✓ ' : '' }}{{ n.niveau === 'NIDO_PLUS' ? 'NIDO+' : n.niveau }}
+              {{ actif(n.niveau) ? '✓ ' : '' }}{{ niveauLabel(n.niveau) }}
             </button>
           }
         </div>
         @if (g.niveaux.length < g.modele.length) {
-          <button type="button" class="text-btn" data-button-action-ignore (click)="ajouter(true)">
+          <button data-create-action type="button" class="text-btn" data-button-action-ignore (click)="ajouter(true)">
             Ajouter tous les niveaux manquants
           </button>
         }
@@ -80,7 +87,7 @@
       @if (actif(niveau()); as n) {
         <section>
           <div class="line">
-            <h2>{{ n.niveau }} · Droits d’entrée</h2>
+            <h2>{{ niveauLabel(n.niveau) }} · Droits d’entrée</h2>
             <small>FCFA</small>
           </div>
           @if (exemples.has(n.niveau)) {
@@ -107,7 +114,7 @@
         </section>
 
         <section>
-          <h2>Scolarité · {{ n.niveau }}</h2>
+          <h2>Scolarité · {{ niveauLabel(n.niveau) }}</h2>
           <label
             >Formule
             <select
@@ -173,17 +180,19 @@
             data-button-action-ignore
             (click)="retirer(n)"
           >
-            Retirer {{ n.niveau }} de cette grille
+            Retirer {{ niveauLabel(n.niveau) }} de cette grille
+          </button>
+        </section>
+      } @else if (niveau()) {
+        <section>
+          <h2>{{ niveauLabel(niveau()) }} · Niveau à ajouter</h2>
+          <p>{{ utiliserExemples() && exempleDisponible(niveau()) ? modeleAnnonce : 'Renseignez les droits et chaque échéance. Saisissez 0 pour un montant gratuit.' }}</p>
+          <button data-create-action type="button" class="primary" dnActionButton="validate" (click)="ajouter()">
+            Ajouter {{ niveauLabel(niveau()) }} à la grille
           </button>
         </section>
       } @else {
-        <section>
-          <h2>{{ niveau() }} · Niveau à ajouter</h2>
-          <p>{{ modeleAnnonce }}</p>
-          <button type="button" class="primary" dnActionButton="validate" (click)="ajouter()">
-            Ajouter {{ niveau() }} à la grille
-          </button>
-        </section>
+        <p role="alert">Aucun niveau tarifable disponible. Vérifiez les cycles de cette année scolaire.</p>
       }
 
       <details>
@@ -265,7 +274,7 @@
         <details>
           <summary>Récapitulatif des tarifs</summary>
           @for (n of g.niveaux; track n.niveau) {
-            <h3>{{ n.niveau }}</h3>
+            <h3>{{ niveauLabel(n.niveau) }}</h3>
             <p>
               Inscription {{ n.inscription | number }} F · Réinscription
               {{ n.reinscription | number }} F

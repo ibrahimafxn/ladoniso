@@ -1,3 +1,4 @@
+import { type CategorieScolarite as CategorieCommune } from '../common/niveaux-scolaires';
 import {
   BadRequestException,
   Injectable,
@@ -336,7 +337,7 @@ export class PiecesService {
     anneeScol: string;
     campagneId?: Types.ObjectId | null;
     typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
-    categorie: 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+    categorie: CategorieCommune;
     eleveId?: Types.ObjectId | null;
     responsables?: Array<{ prenom?: string; nom?: string }>;
     personnesAutorisees?: Array<{ nomComplet: string }>;
@@ -445,7 +446,7 @@ export class PiecesService {
   private async attenduesPour(dossier: {
     campagneId?: Types.ObjectId | null;
     typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
-    categorie: 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+    categorie: CategorieCommune;
     responsables?: Array<{ prenom?: string; nom?: string }>;
     personnesAutorisees?: Array<{ nomComplet: string }>;
   }): Promise<PieceAGenerer[]> {
@@ -480,7 +481,7 @@ export class PiecesService {
     anneeScol: string;
     campagneId?: Types.ObjectId | null;
     typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
-    categorie: 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+    categorie: CategorieCommune;
     eleveId?: Types.ObjectId | null;
     responsables?: Array<{ prenom?: string; nom?: string }>;
     personnesAutorisees?: Array<{ nomComplet: string }>;

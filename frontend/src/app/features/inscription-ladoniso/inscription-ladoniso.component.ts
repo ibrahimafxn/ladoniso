@@ -1,3 +1,4 @@
+import { niveauxCampagne } from '../../shared/utils/niveaux-inscription';
 import { finalize, timeout, TimeoutError } from 'rxjs';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { CommonModule } from '@angular/common';
@@ -16,7 +17,6 @@ import {
   TypeResponsable,
 } from '../../core/services/famille-api.service';
 import {
-  NIVEAUX_ORDONNES,
   estNiveauCreche,
   estNiveauPetiteEnfance,
   libelleNiveau,
@@ -146,7 +146,7 @@ export class InscriptionLadonisoComponent {
     this.route.snapshot.paramMap.get('slug') ??
     this.route.parent?.snapshot.paramMap.get('schoolSlug') ??
     this.route.parent?.snapshot.paramMap.get('slug') ??
-    'ladoniso';
+    '';
   readonly loading = signal(false);
   readonly submitted = signal(false);
   readonly error = signal<string | null>(null);
@@ -155,6 +155,7 @@ export class InscriptionLadonisoComponent {
   readonly anneeScol = signal<string | null>(null);
   readonly paysEcole = signal<string | null>(null);
   readonly niveauxOuverts = signal<string[]>([]);
+  readonly cursusDeuxAns = signal<boolean | undefined>(undefined);
   readonly inscriptionOuverte = signal(true);
   readonly typesOuverts = signal<Array<'INSCRIPTION' | 'REINSCRIPTION'>>(['INSCRIPTION']);
   readonly typeDemande = signal<'INSCRIPTION' | 'REINSCRIPTION'>('INSCRIPTION');
@@ -245,9 +246,7 @@ export class InscriptionLadonisoComponent {
     const annee = this.anneeScol();
     if (!annee) return [];
     const ouverts = this.niveauxOuverts();
-    return NIVEAUX_ORDONNES.filter(
-      (niveau) => ouverts.length === 0 || ouverts.includes(niveau),
-    ).map((value) => ({ value, label: libelleNiveau(value, annee) }));
+    return niveauxCampagne(ouverts).map(value => ({ value, label: libelleNiveau(value, annee, ouverts, this.cursusDeuxAns()) }));
   });
 
   readonly niveauChoisi = computed(() => this.form().niveauDemande);
@@ -258,14 +257,14 @@ export class InscriptionLadonisoComponent {
     const annee = this.anneeScol();
     const naissance = this.form().enfant.dateNaissance;
     if (!annee || !naissance) return null;
-    return niveauDepuisDateNaissance(naissance, annee);
+    return niveauDepuisDateNaissance(naissance, annee, this.niveauxOuverts(), this.cursusDeuxAns());
   });
 
   readonly ecartNiveauSuggere = computed(() => {
     const suggere = this.niveauSuggere();
     const choisi = this.niveauChoisi();
     if (!suggere || !choisi || suggere === choisi) return null;
-    return libelleNiveau(suggere, this.anneeScol() ?? '');
+    return libelleNiveau(suggere, this.anneeScol() ?? '', this.niveauxOuverts(), this.cursusDeuxAns());
   });
 
   readonly champsObligatoiresManquants = computed(() =>
@@ -329,6 +328,11 @@ export class InscriptionLadonisoComponent {
 
   constructor() {
     this.brouillonsFratrie.set([this.creerBrouillon(this.form(), null)]);
+    if (!this.slug) {
+      this.campagneIndisponible.set(true);
+      this.error.set('Ouvrez le portail de votre école pour vous inscrire.');
+      return;
+    }
     this.chargerCampagne();
     this.chargerProfilParent();
   }
@@ -381,6 +385,7 @@ export class InscriptionLadonisoComponent {
         this.anneeScol.set(campagne.anneeScol);
         this.paysEcole.set(campagne.pays ?? null);
         this.niveauxOuverts.set(campagne.niveauxOuverts ?? []);
+        this.cursusDeuxAns.set(campagne.cpEnDeuxAns);
         const types = campagne.typesDemandeOuverts ?? [];
         this.inscriptionOuverte.set(types.length === 0 || types.includes('INSCRIPTION'));
         this.typesOuverts.set(types.length ? types : ['INSCRIPTION', 'REINSCRIPTION']);
@@ -459,7 +464,7 @@ export class InscriptionLadonisoComponent {
   classeBrouillon(brouillon: BrouillonFratrie, index: number): string {
     const form = index === this.enfantActifIndex() ? this.form() : brouillon.form;
     return form.niveauDemande
-      ? libelleNiveau(form.niveauDemande, this.anneeScol() ?? '')
+      ? libelleNiveau(form.niveauDemande, this.anneeScol() ?? '', this.niveauxOuverts(), this.cursusDeuxAns())
       : 'Classe à choisir';
   }
 
@@ -826,6 +831,7 @@ export class InscriptionLadonisoComponent {
   }
 
   submit(): void {
+    if (!this.slug || this.campagneIndisponible()) return;
     if (this.loading() || this.submitted()) return;
     this.sauvegarderEnfantActif();
     const brouillons = this.brouillonsFratrie();

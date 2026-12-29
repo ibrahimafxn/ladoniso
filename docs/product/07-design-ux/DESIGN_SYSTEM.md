@@ -27,6 +27,16 @@ Les paramètres montrent le logo par défaut avant tout téléversement. La phot
 de profil d'un utilisateur et le visuel de fond de connexion sont des images
 distinctes du logo de l'établissement.
 
+### Bibliothèque de styles par école
+
+Les palettes de marque sont des presets partagés définis dans
+`frontend/src/app/core/services/school-theme-catalog.ts`. La supervision peut
+ajouter un preset au pack d'une école et en choisir le défaut ; seuls les
+presets activés sont proposés aux utilisateurs du tenant. Les droits du pack
+sont administrés par `SUPER_ADMIN`, sans rapprochement par nom ou slug.
+`DS Dabo` utilise une identité rouge signature, bleu nuit et or, avec des
+neutres dérivés de cette palette.
+
 Les icônes web/PWA, favicons, icônes natives et écrans de lancement sont dérivés
 du même fichier source avec `node frontend/scripts/sync-brand-assets.mjs`,
 depuis la racine du dépôt, après installation des dépendances backend

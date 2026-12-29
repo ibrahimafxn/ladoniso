@@ -271,7 +271,7 @@ describe('ParametresEcoleComponent', () => {
     expect(component.numeroAgrementBadgeLabel()).toBe('Non requis public');
   });
 
-  it('affiche les placeholders Mali pour les contacts officiels de Ladoniso uniquement', () => {
+  it('privilégie le pays configuré même si la marque change', () => {
     const phoneInputs = () =>
       fixture.nativeElement.querySelectorAll('input[type="tel"]') as NodeListOf<HTMLInputElement>;
     const officialEmailInput = () =>
@@ -294,6 +294,9 @@ describe('ParametresEcoleComponent', () => {
 
     expect(phoneInputs()[0].placeholder).toBe('+225 XX XX XX XX XX');
     expect(phoneInputs()[1].placeholder).toBe('+225 XX XX XX XX XX');
+    expect(officialEmailInput().placeholder).toBe('contact@ecole.ci');
+    component.ecole.update(school => ({ ...school!, pays: 'ML' }));
+    fixture.detectChanges();
     expect(officialEmailInput().placeholder).toBe('contact@ecole.ml');
   });
 

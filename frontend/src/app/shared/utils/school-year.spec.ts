@@ -1,29 +1,17 @@
 import {
   currentSchoolYearForContext,
-  isLadonisoContext,
-  LADONISO_RENTREE_SCHOOL_YEAR,
+  currentSchoolYear,
   schoolYearOptionsForContext,
 } from './school-year';
 
 describe('school-year utilities', () => {
-  it('detects Ladonisô contexts from normalized school identity', () => {
-    expect(isLadonisoContext({ ecoleSlug: 'ladoniso' })).toBe(true);
-    expect(isLadonisoContext({ ecoleSlug: 'la-donisô-junior' })).toBe(true);
-    expect(isLadonisoContext({ email: 'direction@ladoniso.test' })).toBe(true);
-    expect(isLadonisoContext({ ecoleSlug: 'hills-view-international-school' })).toBe(false);
-  });
-
-  it('uses the 2026-2027 rentrée year for Ladonisô before the generic September switch', () => {
-    expect(currentSchoolYearForContext({ ecoleSlug: 'ladoniso' })).toBe(
-      LADONISO_RENTREE_SCHOOL_YEAR,
+  it('utilise la configuration indépendamment du nom et du domaine', () => {
+    const school = { ecoleSlug: 'ladoniso', anneeScolaireActive: '2030-2031' };
+    expect(currentSchoolYearForContext(school)).toBe('2030-2031');
+    expect(schoolYearOptionsForContext(school)).toEqual(['2029-2030', '2030-2031', '2031-2032']);
+    expect(currentSchoolYearForContext({ email: 'admin@ladoniso.test' })).toBe(currentSchoolYear());
+    expect(currentSchoolYearForContext({ anneeScolaireActive: '2030-2033' })).toBe(
+      currentSchoolYear(),
     );
-  });
-
-  it('centers selector options around the Ladonisô rentrée year', () => {
-    expect(schoolYearOptionsForContext({ ecoleSlug: 'ladoniso' })).toEqual([
-      '2025-2026',
-      '2026-2027',
-      '2027-2028',
-    ]);
   });
 });

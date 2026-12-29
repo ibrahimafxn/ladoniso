@@ -9,34 +9,19 @@ import { SCHOOL_THEME_PRESETS, PUBLIC_SCHOOL_THEME_PRESETS } from './schools-api
 
 type TenantColorMode = 'light' | 'dark' | 'contrast';
 
-const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> }> = [
+// Compatibilité des anciens portails sans thème explicite. Aucun rapprochement par nom.
+const LEGACY_THEMES: Array<{
+  id: string;
+  slug: string;
+  visual: string;
+  theme: Partial<ResolvedTenantTheme>;
+}> = [
   {
-    match: /ladoni\s*-?\s*s[oô]|ladoniso/i,
-    theme: {
-      primary: '#141414',
-      primaryDark: '#050505',
-      primaryLight: '#fff7cf',
-      secondary: '#e30613',
-      accent: '#ffd600',
-      accentDark: '#f0ad00',
-      accentLight: '#fff7cc',
-      background: '#fffaf0',
-      surface: '#ffffff',
-      surfaceAlt: '#fff7dc',
-      text: '#171717',
-      textMuted: '#645f56',
-      border: '#eadfbe',
-      navBackground: '#111111',
-      navBackgroundStrong: '#050505',
-      navText: '#fffdf4',
-      navActiveText: '#ffd600',
-      success: '#00a651',
-      warning: '#ffd600',
-      danger: '#e30613',
-    },
+    id: 'ladoniso', slug: 'ladoniso', visual: 'assets/images/ladoniso_rentree_wide.png',
+    theme: THEME_PRESETS['premium-noir-or'],
   },
   {
-    match: /\bjin\s*-?\s*a\b|jin-a-school/i,
+    id: 'jin', slug: 'jin-a-school', visual: 'assets/images/jin-a-school-login.jpg',
     theme: {
       primary: '#1461c9',
       primaryDark: '#0e4aa0',
@@ -60,7 +45,7 @@ const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> 
     },
   },
   {
-    match: /hills?\s*-?\s*view|hvis/i,
+    id: 'hills', slug: 'hills-view-international-school', visual: 'assets/images/hills-view-login.svg',
     theme: {
       primary: '#1f3a75',
       primaryDark: '#142757',
@@ -87,6 +72,15 @@ const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> 
 
 @Injectable({ providedIn: 'root' })
 export class TenantThemeService {
+  legacyProfile(branding?: SchoolLoginBranding | null) {
+    if (!branding?.slug || branding.theme?.preset) return undefined;
+    const slug = branding.slug.trim().toLowerCase();
+    const entry = LEGACY_THEMES.find(profile => profile.slug === slug);
+    const preset = entry?.theme.preset;
+    if (preset && !this.allowedPresetSet(branding).has(preset)) return undefined;
+    return entry;
+  }
+
   presetId(branding?: SchoolLoginBranding | null): SchoolThemePreset | null {
     const allowed = this.allowedPresetSet(branding);
     const configured = branding?.theme?.preset;
@@ -94,21 +88,11 @@ export class TenantThemeService {
       return configured;
     }
 
-    // Compatibilité historique : Ladonisô garde le rendu premium tant que
-    // l'établissement n'a pas fait un choix explicite.
-    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    return /ladoni\s*-?\s*s[oô]|ladoniso/i.test(identity) && allowed.has('premium-noir-or')
-      ? 'premium-noir-or'
-      : null;
+    return this.legacyProfile(branding)?.theme.preset ?? null;
   }
 
   resolve(branding?: SchoolLoginBranding | null): ResolvedTenantTheme {
-    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    const legacyEntry = LEGACY_THEMES.find((entry) => entry.match.test(identity));
-    const legacyPremiumDisabled =
-      legacyEntry?.match.test('ladoniso') &&
-      !this.allowedPresetSet(branding).has('premium-noir-or');
-    const legacy = legacyPremiumDisabled ? {} : (legacyEntry?.theme ?? {});
+    const legacy = this.legacyProfile(branding)?.theme ?? {};
     const presetId = this.presetId(branding);
     const preset = presetId ? THEME_PRESETS[presetId] : {};
     const theme =

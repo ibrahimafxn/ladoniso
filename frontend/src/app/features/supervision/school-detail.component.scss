@@ -209,6 +209,38 @@
   padding: 1rem;
 }
 
+.school-delete-confirmation {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--dark-danger-border, #f3c4c4);
+  border-radius: 14px;
+  background: var(--dark-raised, #fff7f7);
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  p {
+    color: var(--sd-slate);
+  }
+
+  label {
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--sd-line);
+    border-radius: 10px;
+    font: inherit;
+  }
+}
+
 .panel-header {
   display: flex;
   justify-content: space-between;
@@ -301,7 +333,6 @@
 .finance-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
 
 .logs-table {
   width: 100%;

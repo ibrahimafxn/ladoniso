@@ -14,6 +14,7 @@
       <h2>{{ anneeScol() || ts.t('moduleContext.sections') }}</h2>
     </div>
     <div class="page-header-actions dn-actions">
+      <a routerLink="../groupes" class="btn-secondary">Élèves et groupes</a>
       <span class="sections-total-badge" role="status">{{ filteredSections().length }}</span>
       <button
         class="btn-primary"
@@ -81,29 +82,38 @@
       </div>
     }
 
-    <!--
-      La clôture d'année archive les classes sans rien recréer : l'école
-      repart avec zéro classe, et l'oubli d'un cycle entier ne se découvre
-      qu'au moment où une classe manque à l'appel. Le bouton n'apparaît que
-      lorsqu'il a un sens — aucune classe pour l'année active.
-    -->
-    @if (contexte() && !loading() && !error() && !showForm() && sections().length === 0) {
-      <div class="sections-reconduction">
-        <p>Aucune classe pour {{ anneeScol() }}.</p>
-        <button type="button" class="btn-primary" dnActionButton="new" (click)="showForm.set(true)">
-          Créer une classe
-        </button>
-        <p class="sections-reconduction-note">
-          Vous pouvez aussi reprendre les classes de l’an dernier sans leurs élèves.
-        </p>
-        <button
-          class="btn-primary"
-          [disabled]="reconductionEnCours()"
-          (click)="reconduireClasses()"
-        >
-          {{ reconductionEnCours() ? 'Reconduction…' : 'Reconduire les classes de l’an dernier' }}
-        </button>
-      </div>
+    @if (contexte() && !loading() && !error() && !showForm()) {
+      @if (direction) {
+        <details class="sections-reconduction">
+          <summary>Rentrée {{ anneeScol() }} · Passage et inscriptions</summary>
+          <p class="sections-reconduction-note">
+            Les dossiers acceptés sont traités en premier. Les élèves de l’année précédente sans dossier
+            passent au niveau supérieur selon les places disponibles. Les affectations actuelles sont conservées.
+          </p>
+          <button type="button" class="btn-primary" [disabled]="reconductionEnCours()" (click)="lancerRentree()">
+            {{ reconductionEnCours() ? 'Traitement…' : 'Reconduire les élèves et inscrire les dossiers acceptés' }}
+          </button>
+        </details>
+      }
+      @if (sections().length === 0) {
+        <div class="sections-reconduction">
+          <p>Aucune classe pour {{ anneeScol() }}.</p>
+          <button type="button" class="btn-primary" dnActionButton="new" (click)="showForm.set(true)">
+            Créer une classe
+          </button>
+        </div>
+      }
+      @if (contexte()?.anneeSource; as source) {
+        <details class="sections-reconduction" [open]="sections().length === 0">
+          <summary>Reprendre les classes de {{ source }}</summary>
+          <p class="sections-reconduction-note">
+            Conservez les classes déjà créées et ajoutez les classes manquantes sans leurs élèves.
+          </p>
+          <button type="button" class="btn-primary" [disabled]="reconductionEnCours()" (click)="reconduireClasses()">
+            {{ reconductionEnCours() ? 'Reconduction…' : 'Compléter les classes' }}
+          </button>
+        </details>
+      }
     }
 
     <!-- ── Formulaire de création ── -->
@@ -128,22 +138,22 @@
               [value]="niveau()"
               (change)="niveau.set($any($event.target).value); serie.set('')"
             >
-              @for (group of visibleNiveauFilterGroups(); track group.cycle) {
+              @for (group of groupesCreation(); track group.cycle) {
                 <optgroup [label]="groupLabel(group.cycle)">
                   @for (n of group.niveaux; track n) {
-                    <option [selected]="niveau() === n" [value]="n">{{ n }}</option>
+                    <option [selected]="niveau() === n" [value]="n">{{ niveauLabel(n) }}</option>
                   }
                 </optgroup>
               }
             </select>
           </div>
-          @if (isLyceeNiveau(niveau())) {
+          @if (accepteSerie(niveau())) {
             <div class="form-group">
               <label>{{ ts.t('sectionsPage.serie') }}</label>
               <select [value]="serie()" (change)="serie.set($any($event.target).value)">
                 <option value="">{{ ts.t('sectionsPage.sansSerie') }}</option>
                 @for (s of serieOptions; track s) {
-                  <option [value]="s">{{ s }}</option>
+                  <option [value]="s">{{ libelleSerie(s) }}</option>
                 }
               </select>
             </div>
@@ -216,7 +226,7 @@
               [attr.aria-pressed]="filterNiveau() === n"
               (click)="onFilterNiveau(n)"
             >
-              {{ n }}
+              {{ niveauShortLabel(n) }}
             </button>
           }
         }
@@ -241,7 +251,7 @@
             "
           >
             <div class="scard-niveau-badge niveau-badge--{{ section.niveau | lowercase }}">
-              {{ section.niveau }}
+              {{ niveauShortLabel(section.niveau) }}
             </div>
 
             <div class="scard-info">
@@ -292,12 +302,12 @@
             <a
               class="class-link"
               routerLink="../grilles-tarifaires"
-              [queryParams]="{ anneeScol: section.anneeScol, niveau: codeTarif(section.niveau) }"
+              [queryParams]="{ anneeScol: section.anneeScol, niveau: codeTarif(niveauCanonique(section.niveau)) }"
             >
-              @if (tarifs().get(codeTarif(section.niveau)); as t) {
+              @if (tarifs().get(codeTarif(niveauCanonique(section.niveau))); as t) {
                 Grille {{ section.niveau }} publiée · v{{ t.version }} →
               } @else {
-                Configurer la grille {{ section.niveau }} →
+                Configurer la grille {{ niveauLabel(section.niveau) }} →
               }
             </a>
           }

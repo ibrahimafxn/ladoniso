@@ -400,6 +400,44 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     if (app) await app.close();
   });
 
+  describe('Enrôlement réservé à la supervision', () => {
+    const payload = {
+      creationKey: '13b8a5e9-9e45-4b6c-8e2d-07bafcb4d736',
+      nom: 'Collège pilote', ville: 'Man', typeEtablissement: 'college',
+      planningActif: false, pointageActif: true, codeEtablissementMinisteriel: 'CI-PILOTE',
+      adminEmail: 'direction-pilote@example.org', adminPassword: 'Temporaire123!',
+      anneeScolaire: '2028-2029', initialClasses: [{ nom: '6e A', niveau: '6e', capacite: 24 }],
+    };
+    const recent = (role: string) => jwt.sign({
+      sub: new Types.ObjectId().toHexString(), email: 'supervision@example.org',
+      realm_access: { roles: [role] }, token_use: 'access', mfa_verified: true,
+      auth_time: Math.floor(Date.now() / 1000),
+      ecole_id: role === 'SUPER_ADMIN' ? undefined : ecoleA.toHexString(),
+    }, { secret: JWT_SECRET });
+
+    it.each(['v1/schools', 'v2/schools', 'v2/etablissements'])('ferme la création publique via %s', async path => {
+      await request(app.getHttpServer()).post('/api/' + path + '/register').send(payload).expect(404);
+      await request(app.getHttpServer()).post('/api/' + path).send(payload).expect(401);
+    });
+
+    it.each(['DIRECTEUR', 'ADMIN'])('refuse la création à un %s local', async role => {
+      await request(app.getHttpServer()).post('/api/v1/schools')
+        .set('Authorization', 'Bearer ' + recent(role)).send(payload).expect(403);
+    });
+
+    it('crée une école une seule fois depuis la supervision, même après un nouvel envoi', async () => {
+      const auth = 'Bearer ' + recent('SUPER_ADMIN');
+      const creer = () => request(app.getHttpServer()).post('/api/v1/schools')
+        .set('Authorization', auth).send(payload).expect(201);
+      const premier = await creer();
+      expect(premier.body).toMatchObject({
+        provisioningStatus: 'ready', adminCompteActif: true, anneeScolaireActive: '2028-2029',
+        cycles: ['college'], planningActif: false, pointageActif: true, codeEtablissementMinisteriel: 'CI-PILOTE',
+      });
+      expect((await creer()).body._id).toBe(premier.body._id);
+    });
+  });
+
   describe('Durcissement des frontières de session et de stockage', () => {
     const pendingToken = (claims: Record<string, unknown> = {}) =>
       jwt.sign(

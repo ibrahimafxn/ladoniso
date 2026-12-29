@@ -1,3 +1,6 @@
+import { SCHOOL_LOGOS, type SchoolLogo } from '../school-logos';
+import { IdentiteAdministrativeDto } from './identite-administrative.dto';
+import { SCHOOL_TYPES } from '../school.schema';
 import { IsIn } from 'class-validator';
 import { Role } from '../../common/enums/roles.enum';
 import { SCHOOL_MFA_ROLES } from '../../auth/school-mfa-policy';
@@ -33,6 +36,7 @@ import {
   SerieLycee,
 } from '../../sections/section.schema';
 import { SchoolThemeDto } from './update-mon-ecole.dto';
+import { ML_CYCLES } from '../education-profile-ml';
 
 export class InitialClassDto {
   @IsString() @IsNotEmpty() @MaxLength(80) nom: string;
@@ -46,7 +50,7 @@ export class InitialClassDto {
  * Utilisée par le SUPER_ADMIN (concepteur DONISO) pour enrôler une école
  * directement sans flow d'auto-inscription par email.
  */
-export class CreateSchoolDto {
+export class CreateSchoolDto extends IdentiteAdministrativeDto {
   @IsOptional()
   @IsArray()
   @ArrayUnique()
@@ -66,22 +70,12 @@ export class CreateSchoolDto {
 
   @IsString()
   @IsOptional()
+  @Matches(/^[a-zA-Z]{2}$/, { message: 'Utilisez le code pays à deux lettres.' })
   pays?: string;
 
-  @IsEnum(
-    [
-      'prescolaire',
-      'maternelle',
-      'maternelle_primaire',
-      'primaire',
-      'college',
-      'lycee',
-      'mixte',
-    ],
-    {
-      message: "Type d'établissement invalide.",
-    },
-  )
+  @IsEnum(SCHOOL_TYPES, {
+    message: "Type d'établissement invalide.",
+  })
   typeEtablissement: TypeEtablissement;
 
   // ── Administrateur initial ────────────────────────────────────────────────
@@ -93,6 +87,13 @@ export class CreateSchoolDto {
   @IsOptional()
   @Matches(/^[+0-9 .()-]{6,20}$/, { message: 'Numéro de téléphone invalide.' })
   telephone?: string;
+
+  @IsString()
+  @IsOptional()
+  @Matches(/^[+0-9 .()-]{6,24}$/, {
+    message: 'Numéro WhatsApp invalide.',
+  })
+  whatsappNumero?: string;
 
   @IsString()
   @IsOptional()
@@ -114,29 +115,6 @@ export class CreateSchoolDto {
   longitude?: number;
 
   // ── Référentiel administratif MENA-CI ─────────────────────────────────────
-  /** Type de gestion STATMEN — distingue privé/public/communautaire. */
-  @IsEnum(
-    [
-      'prive_laic',
-      'prive_catholique',
-      'prive_protestant',
-      'prive_musulman',
-      'public',
-      'communautaire',
-    ],
-    {
-      message: 'Type de gestion invalide.',
-    },
-  )
-  @IsOptional()
-  typeGestion?: string;
-
-  /** Numéro d'agrément MENA (privés uniquement) — facultatif à la création. */
-  @IsString()
-  @IsOptional()
-  @MaxLength(60)
-  numeroAgrement?: string;
-
   /** Code IEPP de rattachement (ex : IEPP-ABJ-01-A). */
   @IsString()
   @IsOptional()
@@ -163,13 +141,16 @@ export class CreateSchoolDto {
   @IsOptional() @IsMongoId() drenaId?: string;
   @IsOptional() @IsUUID() creationKey?: string;
   @IsOptional() @IsBoolean() isDemo?: boolean;
+  @IsOptional() @IsBoolean() reporterInvitation?: boolean;
+  @IsOptional() @IsIn(SCHOOL_LOGOS) logoCatalogue?: SchoolLogo;
   @IsOptional() @Matches(/^\d{4}-\d{4}$/) anneeScolaire?: string;
   @IsOptional()
   @IsArray()
   @ArrayNotEmpty()
   @ArrayUnique()
-  @IsEnum(CycleScolaire, { each: true })
-  cycles?: CycleScolaire[];
+  @IsIn([...Object.values(CycleScolaire), ...ML_CYCLES], { each: true })
+  cycles?: string[];
+  @IsOptional() @IsBoolean() cpEnDeuxAns?: boolean;
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(100)
@@ -181,8 +162,8 @@ export class CreateSchoolDto {
   // ── Compte de connexion ADMIN (facultatif) ────────────────────────────────
   /**
    * Si fourni, un compte utilisateur de rôle ADMIN est créé en même temps
-   * que l'école, rattaché à celle-ci (email = adminEmail). Sinon l'école
-   * est créée sans compte de connexion (à provisionner ultérieurement).
+   * que l'école, rattaché à celle-ci (email = adminEmail). Sinon la direction
+   * reçoit une invitation après validation de la transaction.
    */
   @IsString()
   @IsOptional()

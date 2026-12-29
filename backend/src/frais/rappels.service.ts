@@ -1,3 +1,5 @@
+import { scopedByEcole } from '../common/tenant-scope';
+import { anneeActive } from '../schools/annee-active';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
@@ -23,8 +25,8 @@ export class RappelsService {
   async rappelsHebdo() {
     this.logger.log('Cron rappels impayés — démarrage');
     const ecoles = await this.schoolModel
-      .find({})
-      .select('_id anneeScolaireActive')
+       .find({ archivedAt: null, statut: { $ne: 'suspended' }, provisioningStatus: { $in: [null, 'ready'] } })
+      .select('_id anneeScolaireActive anneesScolaires')
       .lean();
     for (const ecole of ecoles) {
       // L'année de référence est celle que l'école a ouverte, pas celle que
@@ -32,7 +34,7 @@ export class RappelsService {
       // dès que la rentrée suivante est déclarée, et relancer sur l'année
       // close revient à réclamer des soldes gelés en ignorant les impayés
       // de l'année en cours.
-      const annee = ecole.anneeScolaireActive?.trim() || this.currentAnnee();
+      const annee = anneeActive(ecole);
       await this.envoyerRappelsEcole(ecole._id.toString(), annee).catch((err) =>
         this.logger.error(
           `Rappels échoués pour école ${ecole._id}: ${String(err)}`,
@@ -49,7 +51,7 @@ export class RappelsService {
   ): Promise<{ envoyes: number }> {
     const impayes = await this.fraisModel
       .find({
-        ecoleId: new Types.ObjectId(ecoleId),
+        ...scopedByEcole(ecoleId),
         anneeScol,
         statut: { $in: ['IMPAYE', 'PARTIEL'] },
       })
@@ -70,7 +72,7 @@ export class RappelsService {
     let envoyes = 0;
     for (const [eleveId, restant] of parEleve) {
       const eleve = await this.eleveModel
-        .findById(eleveId)
+        .findOne(scopedByEcole(ecoleId, { _id: new Types.ObjectId(eleveId) }))
         .select('prenom nom parentIds')
         .lean();
       if (!eleve?.parentIds?.length) continue;
@@ -99,9 +101,4 @@ export class RappelsService {
     return { envoyes };
   }
 
-  private currentAnnee(): string {
-    const y = new Date().getFullYear();
-    const m = new Date().getMonth();
-    return m >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
-  }
 }

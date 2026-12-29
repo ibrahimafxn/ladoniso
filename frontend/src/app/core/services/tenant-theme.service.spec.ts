@@ -18,6 +18,22 @@ describe('TenantThemeService', () => {
     service = TestBed.inject(TenantThemeService);
   });
 
+  it('réserve le bleu de navigation COSSEF au style autorisé', () => {
+    const branding = {
+      _id: 'pilot', nom: 'COSSEF', ville: 'Bamako',
+      theme: { preset: 'cossef' as const },
+    };
+    const colors = service.cssVariables({ ...branding, allowedThemePresets: ['cossef'] });
+    expect(colors['--color-nav-bg']).toBe('#0d47a1');
+    expect(colors['--color-primary']).toBe('#0d47a1');
+    expect(colors['--color-accent']).toBe('#ffd700');
+    expect(colors['--color-nav-active-text']).toBe('#ffd700');
+    const ink = luminance(colors['--color-primary-dark']);
+    expect((luminance(colors['--color-accent']) + 0.05) / (ink + 0.05)).toBeGreaterThan(7);
+    expect(service.cssVariables({ ...branding, allowedThemePresets: ['standard-doniso'] })['--color-nav-bg'])
+      .not.toBe('#0d47a1');
+  });
+
   it.each([...SCHOOL_THEME_PRESETS, 'personnalisé' as const])(
     'garde les surfaces sombres et les libellés lisibles avec le style %s',
     (preset) => {
@@ -127,6 +143,13 @@ describe('TenantThemeService', () => {
     });
     expect(ladoniso.accent).toBe('#ffd600');
     expect(autre.accent).toBe('#f68f22');
+  });
+
+  it('respecte le preset configuré même pour un ancien portail et ignore les noms proches', () => {
+    const school = { _id: 'autre', slug: 'ladoniso-bis', nom: 'LadoniSô', ville: 'Abidjan' };
+    expect(service.presetId(school)).toBeNull();
+    expect(service.resolve(school).accent).toBe('#f68f22');
+    expect(service.chromeColor({ ...school, slug: 'ladoniso', theme: {preset: 'standard-doniso'} })).toBe('#173b2e');
   });
 
   it('produit uniquement des variables CSS du tenant courant', () => {

@@ -1,3 +1,4 @@
+import { SchoolsApiService, type FonctionPersonnel } from '../../core/services/schools-api.service';
 import { ModuleSearchComponent } from '../../shared/module-search/module-search.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
@@ -33,6 +34,20 @@ export class UtilisateursComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
+  private readonly schools = inject(SchoolsApiService);
+  readonly fonctions = signal<FonctionPersonnel[]>([]);
+  readonly groupes = computed(() => {
+    const groupes = new Map<string, FonctionPersonnel[]>();
+    for (const f of this.fonctions()) {
+      if (!groupes.has(f.groupe)) groupes.set(f.groupe, []);
+      groupes.get(f.groupe)!.push(f);
+    }
+    return Array.from(groupes, ([nom, items]) => ({ nom, items }));
+  });
+  readonly libelles = computed(() => new Map(this.fonctions().map(f => [f.code, f.libelle])));
+  readonly fonction = signal('');
+  readonly filtreFonction = signal('');
+
   users = signal<UtilisateurStaff[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
@@ -55,7 +70,8 @@ export class UtilisateursComponent implements OnInit {
         : role
           ? this.users().filter((u) => u.roles.includes(role) && !u.roles.includes('PARENT'))
           : this.users().filter((u) => !u.roles.includes('PARENT'));
-    return smartFilter(byRole, this.searchQuery(), ['prenom', 'nom', 'email']);
+    const code = this.filtreFonction();
+    return smartFilter(code ? byRole.filter(u => u.fonctionPersonnel === code) : byRole, this.searchQuery(), ['prenom', 'nom', 'email']);
   });
 
   isEditingParent = computed(() => {
@@ -73,6 +89,7 @@ export class UtilisateursComponent implements OnInit {
   }
   onRoleFilter(r: string): void {
     this.filterRole.set(r);
+    this.filtreFonction.set('');
     this.page.set(1);
   }
 
@@ -122,7 +139,7 @@ export class UtilisateursComponent implements OnInit {
   formNom = signal('');
   formEmail = signal('');
   formPassword = signal('');
-  formRole = signal<RoleStaff>('ENSEIGNANT');
+  formRole = signal<RoleStaff | ''>('ENSEIGNANT');
 
   readonly roleOptions: { value: RoleStaff; label: string }[] = [
     { value: 'ENSEIGNANT', label: 'Enseignant(e)' },
@@ -135,7 +152,7 @@ export class UtilisateursComponent implements OnInit {
   ];
 
   readonly roleFilterOptions = [
-    { value: '', label: 'Tous le staff' },
+    { value: '', label: 'Tout le personnel' },
     { value: 'ENSEIGNANT', label: 'Enseignants' },
     { value: 'ATSEM', label: 'ATSEM' },
     { value: 'SURVEILLANT', label: 'Surveillants' },
@@ -188,7 +205,22 @@ export class UtilisateursComponent implements OnInit {
     return u.email[0].toUpperCase();
   }
 
+  basculerCreation(): void {
+    this.cancelEdit();
+    this.showForm.update(open => !open);
+  }
+
   ngOnInit(): void {
+    if (this.ecoleId && (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'))) {
+      this.schools.getMonEcole().subscribe({
+        next: school => {
+          if (school._id !== this.ecoleId) return;
+          this.fonctions.set(school.fonctionsPersonnel ?? []);
+          if (this.fonctions().length && !this.editingId() && !this.showForm()) this.formRole.set('');
+        },
+        error: () => this.error.set('Catalogue des fonctions indisponible. Les affectations existantes sont conservées.'),
+      });
+    }
     this.loadUsers();
   }
 
@@ -209,17 +241,8 @@ export class UtilisateursComponent implements OnInit {
     this.formNom.set(u.nom ?? '');
     this.formEmail.set(u.email);
     this.formPassword.set('');
-    const staffRole = u.roles.find((r): r is RoleStaff =>
-      [
-        'ENSEIGNANT',
-        'ATSEM',
-        'SURVEILLANT',
-        'DIRECTEUR',
-        'ADMIN',
-        'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE',
-      ].includes(r),
-    );
-    this.formRole.set(staffRole ?? 'ENSEIGNANT');
+    this.fonction.set(u.fonctionPersonnel ?? '');
+    this.formRole.set(this.roleOptions.find(opt => u.roles.includes(opt.value))?.value ?? '');
     this.showForm.set(false);
     this.error.set(null);
     this.success.set(null);
@@ -232,7 +255,10 @@ export class UtilisateursComponent implements OnInit {
 
   async saveEdit(): Promise<void> {
     const id = this.editingId();
-    if (!id || !this.formEmail()) return;
+    const original = this.users().find(u => u._id === id);
+    if (!id || !original || !this.formEmail()) return;
+    const role = this.formRole();
+    const poste = this.fonction() || null;
     this.saving.set(true);
     this.error.set(null);
     this.api
@@ -240,12 +266,14 @@ export class UtilisateursComponent implements OnInit {
         prenom: this.formPrenom() || undefined,
         nom: this.formNom() || undefined,
         email: this.formEmail(),
-        ...(!this.isEditingParent() && { roles: [this.formRole()] }),
+        ...(!this.isEditingParent() && role && !original.roles.includes(role) && { roles: [role] }),
+        ...(!this.isEditingParent() && this.fonctions().length && poste !== (original.fonctionPersonnel ?? null)
+          ? { fonctionPersonnel: poste } : {}),
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (updated) => {
-          this.users.update((list) => list.map((u) => (u._id === updated._id ? updated : u)));
+          this.users.update((list) => list.map((u) => (u._id === updated._id ? { ...u, ...updated } : u)));
           this.success.set('Compte mis à jour.');
           this.editingId.set(null);
           this.resetForm();
@@ -255,7 +283,9 @@ export class UtilisateursComponent implements OnInit {
   }
 
   async createUser(): Promise<void> {
-    if (!this.formEmail() || !this.formPassword()) return;
+    const role = this.formRole();
+    const poste = this.fonction();
+    if (!role || !this.formEmail() || !this.formPassword()) return;
     const ok = await this.confirmSvc.confirm({
       title: 'Créer le compte',
       message: `Créer le compte ${this.roleOptions.find((r) => r.value === this.formRole())?.label} pour ${this.formEmail()} ?`,
@@ -269,7 +299,8 @@ export class UtilisateursComponent implements OnInit {
         password: this.formPassword(),
         nom: this.formNom() || undefined,
         prenom: this.formPrenom() || undefined,
-        roles: [this.formRole()],
+        roles: [role],
+        ...(poste && { fonctionPersonnel: poste }),
         ecoleId: this.ecoleId,
       })
       .pipe(finalize(() => this.saving.set(false)))
@@ -307,6 +338,7 @@ export class UtilisateursComponent implements OnInit {
     this.formEmail.set('');
     this.formPassword.set('');
     this.showFormPassword.set(false);
-    this.formRole.set('ENSEIGNANT');
+    this.formRole.set(this.fonctions().length ? '' : 'ENSEIGNANT');
+    this.fonction.set('');
   }
 }

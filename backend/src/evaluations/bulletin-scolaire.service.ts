@@ -143,7 +143,7 @@ export class BulletinScolaireService {
     }
 
     if (
-      (cycle === CycleScolaire.PRIMAIRE && section.bulletinNotesPrimaire) ||
+      (cycle === CycleScolaire.PRIMAIRE && (section.bulletinNotesPrimaire || !isNiveauPrimaire(section.niveau))) ||
       cycle === CycleScolaire.COLLEGE ||
       cycle === CycleScolaire.LYCEE
     ) {

@@ -31,12 +31,7 @@ export class CalendrierScolaireComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
 
-  // Repli le temps de charger le profil école ci-dessous. `currentSchoolYearForContext`
-  // force '2026-2027' pour tout compte Ladonisô, quelle que soit l'année scolaire
-  // réellement active en base (`School.anneeScolaireActive`) — un décalage constaté
-  // en juillet 2026 alors que 2025-2026 était toujours l'année active configurée.
-  // Ce repli ne doit donc JAMAIS rester la valeur affichée : `load()` l'écrase dès
-  // que le profil école répond.
+  // Le profil actualisé prend le relais de l’année reçue à la connexion.
   readonly anneeScolaireCode = signal(currentSchoolYearForContext(this.auth.currentUser()));
   readonly anneesScolaires = signal<AnneeScolaireConfig[]>([]);
 

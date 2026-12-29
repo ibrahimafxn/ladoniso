@@ -196,6 +196,23 @@
               >
             }
           </fieldset>
+          <details class="dos-niveaux">
+            <summary>Niveaux proposés aux familles</summary>
+            <p class="dos-help">
+              Choisissez les niveaux ouverts pour cette rentrée. Le CP unique et le cursus CP1/CP2 sont exclusifs.
+            </p>
+            <div>
+              @for (niveau of niveauxDisponibles(); track niveau.code) {
+                <label class="dos-check">
+                  <input type="checkbox" [checked]="campagneNiveaux().includes(niveau.code)"
+                    (change)="changerNiveauCampagne(niveau.code, $any($event.target).checked)" />
+                  {{ niveau.libelle }}
+                </label>
+              } @empty {
+                <p class="dos-help">Aucun niveau disponible. Vérifiez les cycles de l’établissement.</p>
+              }
+            </div>
+          </details>
           <details>
             <summary>Dates d’ouverture et de fermeture (facultatif)</summary>
             <p class="dos-help">

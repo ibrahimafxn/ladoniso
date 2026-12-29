@@ -22,11 +22,13 @@ export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider
 export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
-export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or' | 'clair-de-lune';
+export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or' | 'clair-de-lune' | 'ds-dabo' | 'cossef';
 export const SCHOOL_THEME_PRESETS: readonly SchoolThemePreset[] = [
   'standard-doniso',
   'premium-noir-or',
   'clair-de-lune',
+  'ds-dabo',
+  'cossef',
 ] as const;
 
 /** Styles publics uniquement lorsque le serveur ne fournit pas de droits. */
@@ -59,7 +61,14 @@ export interface SchoolThemeConfig {
   danger?: string;
 }
 
+export interface FonctionPersonnel {
+  code: string;
+  libelle: string;
+  groupe: string;
+}
+
 export interface SchoolProfile {
+  fonctionsPersonnel?: FonctionPersonnel[];
   planningActif?: boolean;
   pointageActif?: boolean;
   mfaRequiredRoles?: string[];
@@ -72,10 +81,12 @@ export interface SchoolProfile {
   provisioningError?: string | null;
   countryProfileVersion?: string | null;
   calendarNeedsValidation?: boolean;
-  invitationStatus?: 'pending' | 'sent' | 'failed' | null;
+  logoCatalogue?: string | null;
+  invitationStatus?: 'deferred' | 'pending' | 'sent' | 'failed' | null;
   invitationLastAttempt?: string | null;
   suspensionReason?: 'manual' | 'security' | 'billing' | null;
   cycles?: string[];
+  cpEnDeuxAns?: boolean;
 
   _id: string;
   nom: string;
@@ -214,6 +225,7 @@ export interface UpdateSchoolDto extends UpdateMonEcoleDto {
   adminPrenom?: string;
   isDemo?: boolean;
   cycles?: string[];
+  cpEnDeuxAns?: boolean;
 }
 
 export interface SchoolProfileLeger {

@@ -12,6 +12,7 @@ export type RoleStaff =
   | 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE';
 
 export interface UtilisateurStaff {
+  fonctionPersonnel?: string | null;
   _id: string;
   email: string;
   nom: string | null;
@@ -28,6 +29,7 @@ export interface UtilisateurStaff {
 }
 
 export interface CreateUtilisateurDto {
+  fonctionPersonnel?: string;
   email: string;
   password: string;
   nom?: string;
@@ -65,7 +67,7 @@ export class UtilisateursApiService {
     return this.http.patch(`${environment.apiUrl}/users/${userId}/reset-password`, { password });
   }
 
-  update(userId: string, dto: { nom?: string; prenom?: string; email?: string; roles?: string[] }) {
+  update(userId: string, dto: { fonctionPersonnel?: string | null; nom?: string; prenom?: string; email?: string; roles?: string[] }) {
     return this.http.patch<UtilisateurStaff>(`${environment.apiUrl}/users/${userId}`, dto);
   }
 

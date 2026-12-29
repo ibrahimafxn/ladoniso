@@ -574,6 +574,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'groupes',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canDeactivate: [(page: { peutQuitter(): Promise<boolean> }) => page.peutQuitter()],
+        data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
+        loadComponent: () => import('./features/groupes/groupes.component').then(m => m.GroupesComponent),
+      },
+      {
         path: 'evaluations',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },

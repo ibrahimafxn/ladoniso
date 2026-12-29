@@ -1359,6 +1359,19 @@
   text-align: center;
 }
 
+.sections-reconduction .btn-primary {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sections-reconduction summary {
+  min-height: 44px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
 .sections-reconduction p {
   margin: 0 0 0.6rem;
   text-wrap: balance;

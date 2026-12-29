@@ -13,8 +13,8 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { FORMULES_TARIFAIRES, NIVEAUX_LADONISO } from '../tarification.types';
-import type { FormuleTarifaire, NiveauLadoniso } from '../tarification.types';
+import { FORMULES_TARIFAIRES, NIVEAUX_TARIFAIRES } from '../tarification.types';
+import type { FormuleTarifaire, NiveauTarifaire } from '../tarification.types';
 
 class EcheanceEcoleDto {
   @Matches(/^(MOIS_JUIN|M\d\d|T[123]|ANNUEL)$/) code: string;
@@ -34,7 +34,7 @@ class FormuleEcoleDto {
 }
 
 class NiveauEcoleDto {
-  @IsIn(NIVEAUX_LADONISO) niveau: NiveauLadoniso;
+  @IsIn(NIVEAUX_TARIFAIRES) niveau: NiveauTarifaire;
   @IsInt() @Min(0) @Max(999999999) inscription: number;
   @IsInt() @Min(0) @Max(999999999) reinscription: number;
   @IsArray()
@@ -74,7 +74,7 @@ export class GrilleEcoleDto {
   @IsBoolean() publier: boolean;
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(NIVEAUX_LADONISO.length)
+  @ArrayMaxSize(NIVEAUX_TARIFAIRES.length)
   @Type(() => NiveauEcoleDto)
   @ValidateNested({ each: true })
   niveaux: NiveauEcoleDto[];

@@ -1,5 +1,4 @@
 import { messageErreurApi } from '../../core/http/message-erreur';
-import { SchoolModulesService } from '../../core/services/school-modules.service';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { todayPresenceLabelKey } from './today-presence-label';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
@@ -16,7 +15,6 @@ import { TranslationService } from '../../core/services/translation.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { Acquis } from '../../core/services/acquis-api.service';
 import {
   AbsenceJustification,
@@ -61,7 +59,6 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
   styleUrls: ['./parent-dashboard.component.scss'],
 })
 export class ParentDashboardComponent implements OnInit {
-  readonly schoolModules = inject(SchoolModulesService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
   private readonly pwaBranding = inject(PwaBrandingService);
@@ -111,6 +108,7 @@ export class ParentDashboardComponent implements OnInit {
   sections = signal<Section[]>([]);
   childBadges = signal<Record<string, number>>({});
   summaryLoading = signal(false);
+  readonly absenceFormOpen = signal(false);
   absenceDate = signal(new Date().toISOString().slice(0, 10));
   absenceSession = signal<SessionPresence>('matin');
   absenceNote = signal('');
@@ -120,7 +118,6 @@ export class ParentDashboardComponent implements OnInit {
   absenceError = signal<string | null>(null);
   absenceSuccess = signal<string | null>(null);
   readonly evenements = computed(() => this.selectedChildSummary()?.upcomingEvents ?? []);
-  readonly messagesNonLus = inject(UnreadMessagesService).count;
   loading = signal(true);
   exportingDossierId = signal<string | null>(null);
 
@@ -225,6 +222,7 @@ export class ParentDashboardComponent implements OnInit {
   selectChild(childId: string): void {
     if (this.selectedChildId() === childId || !this.enfants().some((e) => e._id === childId))
       return;
+    this.absenceFormOpen.set(false);
     this.selectionVersion++;
     this.childReads.cancel();
     this.radarLightboxId.set(null);

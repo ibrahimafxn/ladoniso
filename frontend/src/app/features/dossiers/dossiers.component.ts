@@ -1,3 +1,5 @@
+import { niveauDansCycles } from '../../core/services/sections-api.service';
+import { NIVEAUX, niveauxCampagne } from '../../shared/utils/niveaux-inscription';
 import { CommonModule } from '@angular/common';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
@@ -56,21 +58,6 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
  */
 const DECISIONS_MOTIVEES: StatutDossier[] = ['REFUSE', 'PIECES_MANQUANTES', 'ANNULE'];
 
-/** Classes proposées à l'affectation, dans l'ordre de la scolarité. */
-const NIVEAUX: Array<{ code: string; libelle: string }> = [
-  { code: 'NIDO', libelle: 'NIDO' },
-  { code: 'NIDO_PLUS', libelle: 'NIDO+' },
-  { code: 'TPS', libelle: 'TPS' },
-  { code: 'PS', libelle: 'Petite Section' },
-  { code: 'MS', libelle: 'Moyenne Section' },
-  { code: 'GS', libelle: 'Grande Section' },
-  { code: 'CP', libelle: 'CP' },
-  { code: 'CE1', libelle: 'CE1' },
-  { code: 'CE2', libelle: 'CE2' },
-  { code: 'CM1', libelle: 'CM1' },
-  { code: 'CM2', libelle: 'CM2' },
-];
-
 @Component({
   selector: 'app-dossiers',
   standalone: true,
@@ -126,6 +113,10 @@ export class DossiersComponent {
    */
   readonly niveauInscription = signal('');
   readonly niveaux = NIVEAUX;
+  readonly niveauxDisponibles = computed(() => {
+    const cycles = this.auth.currentUser()?.ecoleCycles;
+    return NIVEAUX.filter(({code}) => niveauDansCycles(code, cycles));
+  });
 
   /** Toutes les campagnes de l'école, telles qu'elles sont en base. */
   readonly campagnes = signal<Campagne[]>([]);
@@ -140,6 +131,14 @@ export class DossiersComponent {
   readonly emailEnvoye = signal<boolean | null>(null);
   private communicationRequest = 0;
   private emailRequest = 0;
+  readonly campagneNiveaux = signal<string[]>([]);
+  changerNiveauCampagne(code: string, actif: boolean): void {
+    this.campagneNiveaux.update(liste => {
+      if (!actif) return liste.filter(n => n !== code);
+      const autres = code === 'CP' ? ['CP1', 'CP2'] : ['CP1', 'CP2'].includes(code) ? ['CP'] : [];
+      return [...new Set([...liste.filter(n => !autres.includes(n)), code])];
+    });
+  }
   readonly campagneDatesOuverture = signal('');
   readonly campagneDatesFermeture = signal('');
   readonly campagneMode = computed(() =>
@@ -444,6 +443,8 @@ export class DossiersComponent {
   private refleterCampagne(): void {
     const c = this.campagne();
     this.campagneOuverte.set(c?.ouverte ?? false);
+    const selection = niveauxCampagne(c?.niveauxOuverts ?? [], this.auth.currentUser()?.cpEnDeuxAns, !c);
+    this.campagneNiveaux.set(selection.filter(code => this.niveauxDisponibles().some(n => n.code === code)));
     this.campagneTypes.set(
       c
         ? c.typesDemandeOuverts?.length
@@ -717,6 +718,12 @@ export class DossiersComponent {
       return;
     }
 
+    const niveauxOuverts = this.campagneNiveaux();
+    const ouverte = this.campagneOuverte();
+    if (ouverte && !niveauxOuverts.length) {
+      this.toast.error('Choisissez au moins un niveau.');
+      return;
+    }
     if (!this.campagneTypes().length) {
       this.toast.error('Choisissez au moins un type de demande.');
       return;
@@ -729,7 +736,6 @@ export class DossiersComponent {
       this.toast.error('La fermeture doit suivre l’ouverture.');
       return;
     }
-    const ouverte = this.campagneOuverte();
     const autres = this.autresOuvertes().join(', ');
     const ok = await this.confirmSvc.confirm({
       title: ouverte
@@ -754,6 +760,7 @@ export class DossiersComponent {
         anneeScol,
         ouverte,
         typesDemandeOuverts: this.campagneTypes(),
+        ...(niveauxOuverts.length ? { niveauxOuverts } : {}),
         dateOuverture: this.campagneDatesOuverture()
           ? this.campagneDatesOuverture() + ':00.000Z'
           : null,

@@ -17,6 +17,12 @@ import {
 } from '../../core/services/schools-api.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { MeteoEcoleComponent } from '../meteo-ecole/meteo-ecole.component';
+import { SectionsApiService, type Section } from '../../core/services/sections-api.service';
+import {
+  estNiveauMali,
+  filtrerSectionsNiveauxProposes,
+  filtrerSectionsVisibles,
+} from '../../shared/utils/sections-visibles';
 
 @Component({
   selector: 'app-dashboard',
@@ -32,6 +38,7 @@ export class DashboardComponent implements OnInit {
   private overviewRequest: Subscription | null = null;
   private presencesApi = inject(PresencesApiService);
   private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
   private schoolsApi = inject(SchoolsApiService);
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly auth = inject(AuthService);
@@ -60,6 +67,18 @@ export class DashboardComponent implements OnInit {
   data = signal<VueEnsemble | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
+  readonly sectionsPage = signal<Section[]>([]);
+  readonly sectionsPageLoading = signal(false);
+  readonly sectionsPageError = signal<string | null>(null);
+  readonly nombreClassesSections = computed(() =>
+    this.sectionsPageError() ? null : this.sectionsPage().length,
+  );
+  readonly sectionsDashboard = computed(() => {
+    const idsVisibles = new Set(this.sectionsPage().map((section) => section._id));
+    return (this.data()?.elevesParSection ?? []).filter((section) =>
+      idsVisibles.has(section.sectionId),
+    );
+  });
 
   // Graphique barres présences 7 jours — les samedis et dimanches (pas
   // d'école) ne sont pas pris en compte dans la tendance.
@@ -166,6 +185,7 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     // Le serveur connaît l'année active : inutile de retarder les compteurs derrière sa configuration.
     this.loadVueEnsemble(true);
+    this.loadSectionsPage();
     if (this.canManageSchoolYear()) {
       this.loadSchoolYears(false);
     } else {
@@ -177,6 +197,41 @@ export class DashboardComponent implements OnInit {
         });
     }
     this.loadAlertes();
+  }
+
+  private loadSectionsPage(): void {
+    this.sectionsPageLoading.set(true);
+    this.sectionsPageError.set(null);
+    forkJoin({
+      sections: this.sectionsApi.getByEcole(this.ecoleId),
+      contexte: this.sectionsApi.preparation(),
+      ecole: this.schoolsApi.getMonEcole(),
+    })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.sectionsPageLoading.set(false)),
+      )
+      .subscribe({
+        next: ({ sections, contexte, ecole }) => {
+          const cursusMalien =
+            ecole.pays.trim().toUpperCase() === 'ML' ||
+            sections.some((section) => estNiveauMali(section.niveau));
+          const sectionsVisibles = filtrerSectionsVisibles(
+            sections,
+            contexte.cycles,
+            cursusMalien,
+          );
+          this.sectionsPage.set(
+            filtrerSectionsNiveauxProposes(
+              sectionsVisibles,
+              contexte.niveauxProposes,
+            ),
+          );
+        },
+        error: () => {
+          this.sectionsPageError.set('Impossible de charger les classes de la page Sections.');
+        },
+      });
   }
 
   loadSchoolYears(reloadOverview = true): void {

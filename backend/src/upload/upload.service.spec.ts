@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UploadService } from './upload.service';
 import { ConfigService } from '@nestjs/config';
 import { ServiceUnavailableException } from '@nestjs/common';
+import { Readable } from 'node:stream';
 
 // Mock du client MinIO
 const mockMinioClient = {
@@ -10,6 +11,8 @@ const mockMinioClient = {
   putObject: jest.fn(),
   presignedGetObject: jest.fn(),
   removeObject: jest.fn(),
+  removeObjects: jest.fn(),
+  listObjectsV2: jest.fn(),
   statObject: jest.fn(),
 };
 
@@ -208,6 +211,54 @@ describe('UploadService', () => {
       expect(mockMinioClient.removeObject).toHaveBeenCalledWith(
         'ent-photos',
         'ecole1/eleve1/photo.jpeg',
+      );
+    });
+  });
+
+  describe('deleteSchoolObjects', () => {
+    it('supprime les objets par préfixes sans charger tout le bucket', async () => {
+      mockMinioClient.removeObject.mockResolvedValue(undefined);
+      mockMinioClient.removeObjects.mockResolvedValue([]);
+      mockMinioClient.listObjectsV2.mockImplementation(
+        (_bucket: string, prefix: string) =>
+          Readable.from(
+            prefix === 'ecole1/'
+              ? [{ name: 'ecole1/logo.png' }, { name: 'ecole1/file.pdf' }]
+              : [],
+          ),
+      );
+
+      await expect(
+        service.deleteSchoolObjects('ecole1', [
+          'justificatifs-versement/dossier1/',
+        ]),
+      ).resolves.toBe(2);
+      expect(mockMinioClient.removeObjects).toHaveBeenCalledWith('ent-photos', [
+        'ecole1/logo.png',
+        'ecole1/file.pdf',
+      ]);
+      expect(mockMinioClient.listObjectsV2).toHaveBeenCalledWith(
+        'ent-photos',
+        'justificatifs-versement/dossier1/',
+        true,
+      );
+      expect(mockMinioClient.removeObject).not.toHaveBeenCalled();
+    });
+
+    it('signale les suppressions MinIO incomplètes', async () => {
+      mockMinioClient.removeObject.mockResolvedValue(undefined);
+      mockMinioClient.removeObjects.mockResolvedValue([
+        { Error: { Key: 'ecole1/logo.png' } },
+      ]);
+      mockMinioClient.listObjectsV2.mockImplementation(
+        (_bucket: string, prefix: string) =>
+          Readable.from(
+            prefix === 'ecole1/' ? [{ name: 'ecole1/logo.png' }] : [],
+          ),
+      );
+
+      await expect(service.deleteSchoolObjects('ecole1')).rejects.toThrow(
+        ServiceUnavailableException,
       );
     });
   });

@@ -579,3 +579,70 @@
     }
   }
 }
+
+// L'identité suit le style actif, même après retrait par la supervision.
+.school-login-page[data-portal-theme='cossef'] {
+  --dn-btn-open-bg: var(--color-primary);
+  --dn-btn-open-border: var(--color-primary);
+  --dn-btn-open-hover-bg: var(--color-primary-dark);
+  background:
+    radial-gradient(ellipse at 0% 85%, var(--color-primary) 0%, transparent 64%),
+    linear-gradient(140deg, var(--color-nav-bg-strong), var(--color-nav-bg) 62%, var(--color-primary-dark));
+  color: var(--dark-text, var(--color-text));
+
+  &::before {
+    background: repeating-radial-gradient(circle at 50% 110%, transparent 0 42px, #ffffff15 43px 44px);
+    opacity: .8;
+    filter: none;
+  }
+
+  .school-login-watermark, .school-login-card::before { display: none; }
+  .school-login-shell { width: min(100%, 33rem); padding: .75rem; align-content: center; }
+  .school-login-card {
+    border: 0;
+    border-radius: 20px;
+    background: var(--dark-surface, var(--color-surface));
+    padding: 1.15rem;
+    box-shadow: 0 22px 65px #0f122845;
+  }
+  .school-login-profile {
+    padding: 1.2rem 1rem;
+    margin: -1.15rem -1.15rem 1rem;
+    border-bottom: 4px solid var(--color-accent);
+    background: linear-gradient(120deg, var(--color-nav-bg-strong), var(--color-nav-bg));
+    .school-login-logo {
+      width: 5.2rem;
+      height: 5.2rem;
+      border-radius: 50%;
+      border: 2px solid var(--color-nav-active-text);
+      padding: .18rem;
+      margin-bottom: .65rem;
+    }
+    .school-login-kicker { color: var(--color-nav-active-text); letter-spacing: .16em; }
+    h1 { font: 700 1.35rem/1.16 Georgia, serif; color: #fff; text-wrap: balance; }
+    span { color: #dce5ef; font-weight: 500; font-size: .82rem; }
+  }
+  .school-space-choice {
+    color: var(--dark-text, var(--color-secondary));
+    button { color: var(--dark-primary, var(--color-primary)); }
+  }
+  .school-login-form-head h2, .auth-field > span { color: var(--dark-text, var(--color-text)); }
+  .auth-field input { border-color: var(--dark-border, var(--color-border)); }
+  .auth-submit { background: var(--color-primary); color: #fff; min-height: 48px; }
+  .auth-submit:hover:not(:disabled) { background: var(--color-primary-dark); }
+
+  @media (min-width: 440px) {
+    .school-login-shell { padding: 1rem; }
+    .school-login-card { padding: 1.65rem; }
+    .school-login-profile {
+      margin: -1.65rem -1.65rem 1.25rem;
+      padding: 1.5rem;
+      grid-template-columns: auto 1fr;
+      column-gap: 1.1rem;
+      text-align: left;
+      justify-items: start;
+      .school-login-logo { grid-row: 1 / 4; width: 6rem; height: 6rem; align-self: center; margin: 0; }
+      h1 { font-size: 1.5rem; }
+    }
+  }
+}

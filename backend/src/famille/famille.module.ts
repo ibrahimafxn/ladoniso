@@ -1,3 +1,4 @@
+import { School, SchoolSchema } from '../schools/school.schema';
 import { ResponsablesLiesModule } from './responsables-lies.module';
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -26,6 +27,7 @@ import { AuthModule } from '../auth/auth.module';
   imports: [
     ResponsablesLiesModule,
     MongooseModule.forFeature([
+      { name: School.name, schema: SchoolSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: User.name, schema: UserSchema },
       { name: DossierScolarite.name, schema: DossierScolariteSchema },

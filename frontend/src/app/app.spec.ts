@@ -34,6 +34,19 @@ describe('App', () => {
     }).compileComponents();
   });
 
+  it('réserve la navigation ivoire au thème standard et au thème par défaut', () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    const preset = signal<ReturnType<typeof app.tenantThemePreset>>(null);
+    jest.spyOn(app, 'tenantThemePreset').mockImplementation(() => preset());
+    expect(app.standardNavigation()).toBe(true);
+    preset.set('premium-noir-or');
+    expect(app.standardNavigation()).toBe(false);
+    preset.set('clair-de-lune');
+    expect(app.standardNavigation()).toBe(false);
+    preset.set('standard-doniso');
+    expect(app.standardNavigation()).toBe(true);
+  });
+
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
     expect(fixture.componentInstance).toBeTruthy();

@@ -430,8 +430,11 @@
   }
 }
 
-.ladoniso-inscription {
+.school-inscription {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 0.7rem;
   margin: 1.05rem 0 0;
   padding: 1rem;
@@ -477,7 +480,7 @@
   }
 
   a,
-  .ladoniso-inscription-btn {
+  .school-inscription-btn {
     min-height: 2.6rem;
     display: inline-flex;
     align-items: center;
@@ -1156,25 +1159,19 @@
 .school-login-audience button,
 .parent-install__button,
 .parent-install__done,
-.ladoniso-inscription-btn,
+.school-inscription-btn,
 .ministry-submit {
   -webkit-appearance: none;
   appearance: none;
 }
 
-/* DONISO_FAMILY_INSCRIPTION_PRIORITY */
-
-/*
- * Sur le portail famille Ladonisô, l'inscription est l'action principale.
- * Elle passe avant le formulaire de connexion sans modifier les autres
- * tenants ni l'audience équipe.
- */
-.school-login-page--family.school-login-page--ladoniso {
+/* Campagne ouverte sur le portail famille. */
+.school-login-page--family.school-login-page--enrolment {
   .school-login-profile {
     padding-bottom: 0.7rem;
   }
 
-  .ladoniso-inscription--priority {
+  .school-inscription--priority {
     margin: 0 0 1rem;
     padding: 1.05rem;
     gap: 0.85rem;
@@ -1196,15 +1193,18 @@
       color: var(--dark-text, #514a37);
     }
 
-    .ladoniso-inscription-btn {
+    .school-inscription-btn {
       width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
       min-height: 3.15rem;
       border-radius: 12px;
       font-size: 0.92rem;
     }
   }
 
-  .ladoniso-inscription__topline {
+  .school-inscription__topline {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1212,7 +1212,7 @@
     flex-wrap: wrap;
   }
 
-  .ladoniso-inscription__badge {
+  .school-inscription__badge {
     width: fit-content;
     padding: 0.3rem 0.7rem;
     border-radius: 999px;
@@ -1224,18 +1224,18 @@
     text-transform: uppercase;
   }
 
-  .ladoniso-inscription__meta {
+  .school-inscription__meta {
     color: var(--dark-text, #5f5845);
     font-size: 0.72rem;
     font-weight: 800;
   }
 
-  .ladoniso-inscription__content {
+  .school-inscription__content {
     display: grid;
     gap: 0.28rem;
   }
 
-  .ladoniso-inscription__eyebrow {
+  .school-inscription__eyebrow {
     margin: 0;
     color: var(--dark-danger, #9b1c24) !important;
     font-size: 0.72rem !important;
@@ -1286,12 +1286,12 @@
 }
 
 @media (min-width: 560px) {
-  .school-login-page--family.school-login-page--ladoniso {
-    .ladoniso-inscription--priority {
+  .school-login-page--family.school-login-page--enrolment {
+    .school-inscription--priority {
       padding: 1.2rem;
     }
 
-    .ladoniso-inscription--priority .ladoniso-inscription-btn {
+    .school-inscription--priority .school-inscription-btn {
       width: auto;
       min-width: 17rem;
       justify-self: center;

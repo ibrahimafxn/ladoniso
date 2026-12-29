@@ -1,3 +1,4 @@
+import { CampagneInscription } from '../inscriptions/campagne-inscription.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
@@ -136,6 +137,7 @@ describe('FraisService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FraisService,
+        { provide: getModelToken(CampagneInscription.name), useValue: makeModel() },
         { provide: getModelToken(Frais.name), useValue: fraisModel },
         { provide: getModelToken(Paiement.name), useValue: paiementModel },
         { provide: getModelToken(Counter.name), useValue: counterModel },

@@ -33,6 +33,7 @@ const baseSection = {
 const baseSchool = {
   _id: ECOLE_ID,
   slug: 'ladoniso',
+    typeEtablissement: 'maternelle_primaire',
   nom: 'Ladonisô Bamako',
 };
 
@@ -468,7 +469,11 @@ describe('InscriptionsService', () => {
       // clôturée restait comptée comme l'effectif courant de l'école.
       expect(eleveModel.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ ecoleId: expect.anything() }),
-        { $unset: { sectionId: '' }, $set: { actif: false } },
+        [
+              { $set: { sectionAvantCloture: { $cond: ['$actif', '$sectionId', '$$REMOVE'] }, actif: false } },
+              { $unset: 'sectionId' },
+            ],
+            { updatePipeline: true },
       );
       expect(schoolsService.basculerApresCloture).toHaveBeenCalledWith(
         ECOLE_ID.toHexString(),

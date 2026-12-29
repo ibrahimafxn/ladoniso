@@ -1,3 +1,5 @@
+import { IdentiteAdministrativeDto } from './identite-administrative.dto';
+import { SCHOOL_TYPES } from '../school.schema';
 import {
   ArrayNotEmpty,
   ArrayUnique,
@@ -6,8 +8,6 @@ import {
   IsMongoId,
   IsEmail,
   IsArray,
-  IsBoolean,
-  ValidateIf,
   IsISO8601,
   IsNumber,
   IsOptional,
@@ -65,16 +65,9 @@ import type {
  * Volontairement restreint : le directeur ne peut PAS toucher à
  * `adminEmail`, `statut`, `trialEndsAt`, `setupToken`, `adminCompteActif`
  * — ces champs relèvent de l'administration SaaS DONISO. Il ne peut
- * pas non plus changer `pays` (fixé à CI).
+ * pas non plus changer le pays défini lors de l’enrôlement.
  */
-export class UpdateMonEcoleDto {
-  @ValidateIf((_, value) => value !== undefined)
-  @IsBoolean()
-  planningActif?: boolean;
-  @ValidateIf((_, value) => value !== undefined)
-  @IsBoolean()
-  pointageActif?: boolean;
-
+export class UpdateMonEcoleDto extends IdentiteAdministrativeDto {
   @IsOptional()
   @IsString()
   @Length(1, 200)
@@ -129,42 +122,8 @@ export class UpdateMonEcoleDto {
   sourceGeolocalisation?: string;
 
   @IsOptional()
-  @IsEnum([
-    'prescolaire',
-    'maternelle',
-    'maternelle_primaire',
-    'primaire',
-    'college',
-    'lycee',
-    'mixte',
-  ])
+  @IsEnum(SCHOOL_TYPES)
   typeEtablissement?: TypeEtablissement;
-
-  @IsOptional()
-  @IsEnum([
-    'prive_laic',
-    'prive_catholique',
-    'prive_protestant',
-    'prive_musulman',
-    'public',
-    'communautaire',
-  ])
-  typeGestion?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  codeEtablissementMinisteriel?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  codeStatmen?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  numeroAgrement?: string;
 
   @IsOptional()
   @IsISO8601()

@@ -1,3 +1,5 @@
+import { AffectationDto, AnneeCoursDto } from './cours.schema';
+import { CoursService } from './cours.service';
 import {
   Controller,
   Get,
@@ -43,7 +45,20 @@ export class EvaluationsController {
     private readonly bulletinScolaire: BulletinScolaireService,
     private readonly bulletinPdf: BulletinPdfService,
     private readonly periodeCloture: PeriodeClotureService,
+    private readonly cours: CoursService,
   ) {}
+
+  @Get('cours')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  programme(@CurrentEcole() ecoleId: string, @Query() query: AnneeCoursDto, @Request() req: AuthRequest) {
+    return this.cours.programme(ecoleId, query.anneeScol, req.user);
+  }
+
+  @Put('cours')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  affecter(@CurrentEcole() ecoleId: string, @Body() dto: AffectationDto, @Request() req: AuthRequest) {
+    return this.cours.affecter(ecoleId, dto, req.user);
+  }
 
   /** GET /periode/statut — Le trimestre est-il clôturé ? */
   @Get('periode/statut')

@@ -26,7 +26,8 @@ import { ToastService } from '../../core/services/toast.service';
 import { InscriptionsApiService } from '../../core/services/inscriptions-api.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
-import { currentSchoolYear, isLadonisoContext } from '../../shared/utils/school-year';
+import { isMaliSchool } from '../../shared/utils/entete-officielle';
+import { currentSchoolYear } from '../../shared/utils/school-year';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { DEFAULT_APP_LOGO } from '../../core/branding/app-brand';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
@@ -186,34 +187,31 @@ export class ParametresEcoleComponent implements OnInit {
     if (score >= 50) return this.ts.t('parametresEcole.conformite.aCompleter');
     return this.ts.t('parametresEcole.conformite.nonConforme');
   });
-  readonly isLadonisoSchoolContext = computed(() => {
+  readonly isMaliSchoolContext = computed(() => {
     const user = this.auth.currentUser();
     const school = this.ecole();
-    return (
-      this.branding.isLadonisoSchool(this.branding.currentBranding()) ||
-      isLadonisoContext({
-        ecoleSlug: user?.ecoleSlug,
-        email: user?.email,
-        nom: school?.nom,
-      })
-    );
+    return isMaliSchool({
+      pays: school?.pays,
+      ecoleSlug: user?.ecoleSlug,
+      nom: school?.nom,
+    });
   });
   readonly isMenaContext = computed(() => {
     const school = this.ecole();
-    if (this.isLadonisoSchoolContext()) return false;
+    if (this.isMaliSchoolContext()) return false;
     return (school?.pays ?? 'CI').toUpperCase() === 'CI';
   });
   readonly officialPhonePlaceholder = computed(() =>
     placeholderTelephonePourPays(
-      this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI'),
+      this.ecole()?.pays ?? (this.isMaliSchoolContext() ? 'Mali' : 'CI'),
     ),
   );
   readonly officialEmailPlaceholder = computed(() =>
-    this.isLadonisoSchoolContext() ? 'contact@ecole.ml' : 'contact@ecole.ci',
+    this.isMaliSchoolContext() ? 'contact@ecole.ml' : 'contact@ecole.ci',
   );
   readonly directionPhonePlaceholder = computed(() =>
     placeholderTelephonePourPays(
-      this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI'),
+      this.ecole()?.pays ?? (this.isMaliSchoolContext() ? 'Mali' : 'CI'),
     ),
   );
 

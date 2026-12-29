@@ -54,6 +54,39 @@ export enum NiveauSection {
   SECONDE = '2nde', // (16-17 ans)
   PREMIERE = '1ere', // (17-18 ans)
   TERMINALE = 'Tle', // Examen BAC (18-19 ans)
+
+  // ── Mali — niveaux génériques à activer par profil ML ──
+  ML_PREMIERE_ANNEE = '1re année',
+  ML_DEUXIEME_ANNEE = '2e année',
+  ML_TROISIEME_ANNEE = '3e année',
+  ML_QUATRIEME_ANNEE = '4e année',
+  ML_CINQUIEME_ANNEE = '5e année',
+  ML_SIXIEME_ANNEE = '6e année',
+  ML_SEPTIEME_ANNEE = '7e année',
+  ML_HUITIEME_ANNEE = '8e année',
+  ML_NEUVIEME_ANNEE = '9e année',
+  ML_DIXIEME_ANNEE = '10e année',
+  ML_ONZIEME_ANNEE = '11e année',
+  ML_DOZIEME_ANNEE = '12e année',
+
+  // Codes canoniques Mali (JSON curriculum)
+  ML_PRESC_PS = 'ML_PRESC_PS',
+  ML_PRESC_MS = 'ML_PRESC_MS',
+  ML_PRESC_GS = 'ML_PRESC_GS',
+  ML_FOND1_1A = 'ML_FOND1_1A',
+  ML_FOND1_2A = 'ML_FOND1_2A',
+  ML_FOND1_3A = 'ML_FOND1_3A',
+  ML_FOND1_4A = 'ML_FOND1_4A',
+  ML_FOND1_5A = 'ML_FOND1_5A',
+  ML_FOND1_6A = 'ML_FOND1_6A',
+  ML_FOND2_7A = 'ML_FOND2_7A',
+  ML_FOND2_8A = 'ML_FOND2_8A',
+  ML_FOND2_9A = 'ML_FOND2_9A',
+  ML_LYCEE_10 = 'ML_LYCEE_10',
+  ML_LYCEE_11 = 'ML_LYCEE_11',
+  ML_LYCEE_12 = 'ML_LYCEE_12',
+  ML_TECH_STI = 'ML_TECH_STI',
+  ML_TECH_STG_TE = 'ML_TECH_STG_TE',
 }
 
 /** Cycle scolaire — utile pour les regroupements UI et les statistiques MENA-CI. */
@@ -86,6 +119,35 @@ export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
   [NiveauSection.SECONDE]: CycleScolaire.LYCEE,
   [NiveauSection.PREMIERE]: CycleScolaire.LYCEE,
   [NiveauSection.TERMINALE]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_PREMIERE_ANNEE]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_DEUXIEME_ANNEE]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_TROISIEME_ANNEE]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_QUATRIEME_ANNEE]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_CINQUIEME_ANNEE]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_SIXIEME_ANNEE]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_SEPTIEME_ANNEE]: CycleScolaire.COLLEGE,
+  [NiveauSection.ML_HUITIEME_ANNEE]: CycleScolaire.COLLEGE,
+  [NiveauSection.ML_NEUVIEME_ANNEE]: CycleScolaire.COLLEGE,
+  [NiveauSection.ML_DIXIEME_ANNEE]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_ONZIEME_ANNEE]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_DOZIEME_ANNEE]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_PRESC_PS]: CycleScolaire.MATERNELLE,
+  [NiveauSection.ML_PRESC_MS]: CycleScolaire.MATERNELLE,
+  [NiveauSection.ML_PRESC_GS]: CycleScolaire.MATERNELLE,
+  [NiveauSection.ML_FOND1_1A]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_FOND1_2A]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_FOND1_3A]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_FOND1_4A]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_FOND1_5A]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_FOND1_6A]: CycleScolaire.PRIMAIRE,
+  [NiveauSection.ML_FOND2_7A]: CycleScolaire.COLLEGE,
+  [NiveauSection.ML_FOND2_8A]: CycleScolaire.COLLEGE,
+  [NiveauSection.ML_FOND2_9A]: CycleScolaire.COLLEGE,
+  [NiveauSection.ML_LYCEE_10]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_LYCEE_11]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_LYCEE_12]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_TECH_STI]: CycleScolaire.LYCEE,
+  [NiveauSection.ML_TECH_STG_TE]: CycleScolaire.LYCEE,
 };
 
 @Schema({ timestamps: true })

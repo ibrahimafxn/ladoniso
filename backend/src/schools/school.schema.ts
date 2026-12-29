@@ -1,3 +1,5 @@
+import type { FonctionPersonnel } from './fonctions-personnel';
+import { SCHOOL_LOGOS, type SchoolLogo } from './school-logos';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Role } from '../common/enums/roles.enum';
 import { SCHOOL_MFA_ROLES } from '../auth/school-mfa-policy';
@@ -6,19 +8,35 @@ import { HydratedDocument } from 'mongoose';
 export type SchoolDocument = HydratedDocument<School>;
 
 // Système éducatif ivoirien : préscolaire → primaire → secondaire (2 cycles).
-export type TypeEtablissement =
-  | 'prescolaire' // Préscolaire / Maternelle — TPS/PS/MS/GS
-  | 'maternelle' // conservé pour compatibilité — synonyme de prescolaire
-  | 'maternelle_primaire' // TPS/PS/MS/GS + CP1→CM2
-  | 'primaire' // CP1→CM2
-  | 'college' // Secondaire 1er cycle — 6e→3e
-  | 'lycee' // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
-  | 'mixte'; // établissement couvrant plusieurs cycles (très fréquent en CI)
+export const SCHOOL_MANAGEMENT_TYPES = [
+  'prive_laic',
+  'prive_catholique',
+  'prive_protestant',
+  'prive_musulman',
+  'public',
+  'communautaire',
+] as const;
+export const SCHOOL_TYPES = [
+  'prescolaire',
+  'maternelle',
+  'maternelle_primaire',
+  'primaire',
+  'college',
+  'lycee',
+  'mixte',
+  'fondamental',
+  'secondaire_general',
+  'secondaire_technique',
+  'formation_professionnelle',
+] as const;
+export type TypeEtablissement = (typeof SCHOOL_TYPES)[number];
 export type StatutEcole = 'trial' | 'active' | 'suspended';
 export const SCHOOL_THEME_PRESETS = [
   'standard-doniso',
   'premium-noir-or',
   'clair-de-lune',
+  'ds-dabo',
+  'cossef',
 ] as const;
 export type SchoolThemePreset = (typeof SCHOOL_THEME_PRESETS)[number];
 export const DEFAULT_ALLOWED_THEME_PRESETS: SchoolThemePreset[] = [
@@ -117,15 +135,8 @@ export class School {
 
   @Prop({
     required: true,
-    enum: [
-      'prescolaire',
-      'maternelle',
-      'maternelle_primaire',
-      'primaire',
-      'college',
-      'lycee',
-      'mixte',
-    ],
+    type: String,
+    enum: SCHOOL_TYPES,
     default: 'prescolaire',
   })
   typeEtablissement: TypeEtablissement;
@@ -191,8 +202,14 @@ export class School {
   @Prop({ type: [String], default: [] })
   cycles: string[];
 
-  @Prop({ type: String })
+  @Prop({ type: Boolean, default: false })
+  cpEnDeuxAns?: boolean;
+
+  @Prop({ type: String, select: false })
   creationKey?: string;
+
+  @Prop({ type: [{ _id: false, code: String, libelle: String, groupe: String }], default: undefined })
+  fonctionsPersonnel?: FonctionPersonnel[];
 
   @Prop({ type: String, select: false })
   creationFingerprint?: string;
@@ -209,8 +226,8 @@ export class School {
   @Prop({ type: String, default: null })
   ieppId: string | null;
 
-  @Prop({ type: String, enum: ['pending', 'sent', 'failed'], default: null })
-  invitationStatus: 'pending' | 'sent' | 'failed' | null;
+  @Prop({ type: String, enum: ['pending', 'sent', 'failed', 'deferred'], default: null })
+  invitationStatus: 'deferred' | 'pending' | 'sent' | 'failed' | null;
 
   @Prop({ type: Date, default: null })
   invitationLastAttempt: Date | null;
@@ -251,7 +268,13 @@ export class School {
   sourceGeolocalisation: string | null;
 
   // Requis STATMEN — fiche signalétique de l'établissement
-  @Prop({ type: String, default: null, index: true })
+  @Prop({
+    type: String,
+    default: null,
+    index: true,
+    trim: true,
+    uppercase: true,
+  })
   codeEtablissementMinisteriel: string | null;
 
   @Prop({ type: String, default: null, index: true })
@@ -259,14 +282,7 @@ export class School {
 
   @Prop({
     required: false,
-    enum: [
-      'prive_laic',
-      'prive_catholique',
-      'prive_protestant',
-      'prive_musulman',
-      'public',
-      'communautaire',
-    ],
+    enum: SCHOOL_MANAGEMENT_TYPES,
     default: 'prive_laic',
   })
   typeGestion: string;
@@ -327,7 +343,7 @@ export class School {
   @Prop({ type: String, default: null })
   whatsappNumero: string | null;
 
-  @Prop({ type: String, default: null, index: true })
+  @Prop({ type: String, default: null, index: true, select: false })
   setupToken: string | null;
 
   @Prop({ type: Date, default: null })
@@ -338,6 +354,9 @@ export class School {
 
   @Prop({ type: String, default: null })
   logoMinioPath: string | null;
+
+  @Prop({ type: String, enum: SCHOOL_LOGOS, default: null })
+  logoCatalogue: SchoolLogo | null;
 
   @Prop({ type: String, default: null })
   loginMarketingMinioPath: string | null;
@@ -426,4 +445,12 @@ export class School {
 export const SchoolSchema = SchemaFactory.createForClass(School);
 SchoolSchema.index({ ville: 1, statut: 1 });
 
+SchoolSchema.index(
+  { pays: 1, codeEtablissementMinisteriel: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { codeEtablissementMinisteriel: { $gt: '' } },
+    collation: { locale: 'fr', strength: 2 },
+  },
+);
 SchoolSchema.index({ creationKey: 1 }, { unique: true, sparse: true });

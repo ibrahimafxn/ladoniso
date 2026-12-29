@@ -1,3 +1,4 @@
+import type { SerieLycee } from './sections-api.service';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -266,6 +267,15 @@ export class AdminApiService {
     );
   }
 
+  deleteSchoolPermanently(id: string, confirmationName: string) {
+    return this.http.delete<{
+      message: string;
+      schoolName: string;
+      documentsDeleted: number;
+      filesDeleted: number;
+    }>(`${this.schoolsBase}/${id}`, { body: { confirmationName } });
+  }
+
   resumeProvisioning(id: string) {
     return this.http.post<SchoolProfile>(`${this.schoolsBase}/${id}/preparer`, {});
   }
@@ -288,6 +298,10 @@ export class AdminApiService {
 
 /** Payload accepté par POST /api/v1/schools (SUPER_ADMIN). */
 export interface CreateSchoolPayload {
+  reporterInvitation?: boolean;
+  logoCatalogue?: 'cossef';
+  planningActif?: boolean;
+  pointageActif?: boolean;
   mfaRequiredRoles?: string[];
   nom: string;
   ville: string;
@@ -296,12 +310,14 @@ export interface CreateSchoolPayload {
   isDemo?: boolean;
   anneeScolaire?: string;
   cycles?: string[];
-  initialClasses?: Array<{ nom: string; niveau: string; capacite: number }>;
+  cpEnDeuxAns?: boolean;
+  initialClasses?: Array<{ nom: string; niveau: string; capacite: number; serie?: SerieLycee }>;
   trialDays?: number;
   pays?: string;
   typeEtablissement: TypeEtablissement;
   adminEmail: string;
   telephone?: string;
+  whatsappNumero?: string;
   adresse?: string;
   latitude?: number;
   longitude?: number;
@@ -312,6 +328,8 @@ export interface CreateSchoolPayload {
     | 'prive_musulman'
     | 'public'
     | 'communautaire';
+  codeEtablissementMinisteriel?: string;
+  codeStatmen?: string;
   numeroAgrement?: string;
   codeIepp?: string;
   regionDrena?: string;

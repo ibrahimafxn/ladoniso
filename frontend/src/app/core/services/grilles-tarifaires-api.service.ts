@@ -4,7 +4,7 @@ import { environment } from '../../../environments/environment';
 
 export interface Echeance {
   code: string;
-  montant: number;
+  montant: number | null;
   dateLimite: string;
 }
 export interface Formule {
@@ -14,8 +14,8 @@ export interface Formule {
 }
 export interface TarifNiveau {
   niveau: string;
-  inscription: number;
-  reinscription: number;
+  inscription: number | null;
+  reinscription: number | null;
   formules: Formule[];
 }
 export type Plan = 'MENSUEL' | 'TRIMESTRIEL' | 'ANNUEL';
@@ -37,6 +37,7 @@ export interface VersionGrille {
   createdAt?: string;
 }
 export interface EditionGrille extends ConfigurationGrille {
+  niveauxProposes?: string[];
   version: number;
   historique: VersionGrille[];
   modele: TarifNiveau[];

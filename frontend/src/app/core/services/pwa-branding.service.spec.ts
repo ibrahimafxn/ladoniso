@@ -97,6 +97,13 @@ describe('PwaBrandingService', () => {
     service = TestBed.inject(PwaBrandingService);
   });
 
+  it('ne transmet pas les visuels historiques à une école homonyme ou au thème standard', () => {
+    const school = { _id: 'nouvelle', slug: 'ladoniso-annexe', nom: 'LadoniSô', ville: 'Abidjan' };
+    expect(service.loginVisualUrlFor(school)).toBeNull();
+    expect(service.loginVisualUrlFor({ ...school, slug: 'ladoniso', theme: { preset: 'standard-doniso' } })).toBeNull();
+    expect(service.loginVisualUrlFor({ ...school, slug: 'hills-view-bis', nom: 'Hills View' })).toBeNull();
+  });
+
   it('applique le visuel historique HILLS sans perturber JIN-A', () => {
     const hills = {
       _id: 'school-hills',
@@ -187,7 +194,7 @@ describe('PwaBrandingService', () => {
         slug: 'ladoniso',
       }),
     );
-    expect(service.isLadonisoSchool(branding)).toBe(true);
+    expect(service.isLadonisoSchool(branding)).toBe(false);
     expect(service.logoUrlFor(branding)).toBe('assets/icons/doniso-logo.jpg');
   });
 

@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../core/services/confirm.service';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -12,7 +13,12 @@ import { translationStub } from '../../../testing/translation-stub';
 describe('Assistant de création SaaS', () => {
   let component: NouvelleEcoleComponent;
   const api = { createSchool: jest.fn() };
-  const router = { navigate: jest.fn() };
+  const router = {
+    navigate: jest.fn(),
+    events: of(),
+    createUrlTree: () => ({}),
+    serializeUrl: () => '/',
+  };
   const schoolApi = { getSchool: jest.fn(), updateSchool: jest.fn() };
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   const existing = {
@@ -55,6 +61,109 @@ describe('Assistant de création SaaS', () => {
     });
     component = TestBed.runInInjectionContext(() => new NouvelleEcoleComponent());
   });
+  it('crée le pilote COSSEF uniquement après confirmation et ouvre sa fiche', async () => {
+    const confirm = jest.spyOn(TestBed.inject(ConfirmService), 'confirm');
+    const pilot = component.pilots.find(p => p.label === 'COSSEF')!;
+    confirm.mockResolvedValueOnce(false);
+    await component.creerPilote(pilot);
+    expect(api.createSchool).not.toHaveBeenCalled();
+    confirm.mockResolvedValueOnce(true);
+    await component.creerPilote(pilot);
+    expect(api.createSchool).toHaveBeenCalledWith(expect.objectContaining({
+      pays: 'ML', logoCatalogue: 'cossef', reporterInvitation: true, isDemo: true,
+      theme: { preset: 'cossef' }, cycles: ['prescolaire', 'fondamental_1', 'fondamental_2'],
+    }));
+    expect(router.navigate).toHaveBeenCalledWith(['/supervision/ecoles', 'school-1']);
+  });
+
+  it('affiche le niveau et la série dès le premier rendu des classes générées', () => {
+    const fixture = TestBed.createComponent(NouvelleEcoleComponent);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.form.controls.typeEtablissement.setValue('lycee');
+    page.onTypeChange();
+    page.step.set(2);
+    page.completeLevels();
+    page.updateClass(2, 'serie', 'PRO_COMMERCE');
+    fixture.detectChanges();
+    const rows = fixture.nativeElement.querySelectorAll('.class-row');
+    expect(rows[0].querySelectorAll('select')).toHaveLength(1);
+    const selects = rows[2].querySelectorAll('select');
+    expect(selects[0].value).toBe('Tle');
+    expect(selects[1].value).toBe('PRO_COMMERCE');
+  });
+
+  it('conserve les classes compatibles et transmet la série uniquement aux niveaux concernés', () => {
+    valid();
+    component.addClass('CE1');
+    component.form.controls.typeEtablissement.setValue('mixte');
+    component.onTypeChange();
+    component.addClass('Tle');
+    component.updateClass(1, 'serie', 'PRO_COMMERCE');
+    component.updateClass(1, 'niveau', '2nde');
+    expect(component.classes()[1].serie).toBeUndefined();
+    component.updateClass(1, 'niveau', '1ere');
+    component.updateClass(1, 'serie', 'D');
+    component.submit();
+    expect(api.createSchool.mock.calls[0][0].initialClasses).toMatchObject([
+      { niveau: 'CE1' },
+      { niveau: '1ere', serie: 'D' },
+    ]);
+  });
+
+  it('prépare le cursus CP1 et CP2 choisi par le super-admin', () => {
+    valid();
+    component.form.controls.cpEnDeuxAns.setValue(true);
+    component.completeLevels();
+    expect(component.classes().map((c) => c.niveau)).toEqual([
+      'CP1',
+      'CP2',
+      'CE1',
+      'CE2',
+      'CM1',
+      'CM2',
+    ]);
+    component.submit();
+    expect(api.createSchool.mock.calls[0][0].cpEnDeuxAns).toBe(true);
+  });
+
+  it('complète les niveaux une seule fois sans écraser les classes saisies', () => {
+    valid();
+    component.addClass();
+    component.updateClass(0, 'nom', 'Groupe A');
+    component.completeLevels();
+    component.completeLevels();
+    expect(component.classes().map((c) => c.niveau)).toEqual(component.levels());
+    expect(component.classes()[0].nom).toBe('Groupe A');
+    component.updateClass(1, 'nom', ' groupe a ');
+    component.submit();
+    expect(component.step()).toBe(2);
+    expect(api.createSchool).not.toHaveBeenCalled();
+  });
+  it('charge les cycles et niveaux Mali indépendamment des niveaux ivoiriens', () => {
+    valid();
+    component.form.patchValue({
+      pays: 'ML',
+      ville: 'Bamako',
+      typeEtablissement: 'fondamental',
+      whatsappNumero: '78 04 50 50',
+    });
+    component.onPaysChange();
+    expect(component.form.controls.cycles.value).toEqual(['fondamental_1', 'fondamental_2']);
+    component.completeLevels();
+    expect(component.classes().map((classe) => classe.niveau)).toEqual([
+      '1re année',
+      '2e année',
+      '3e année',
+      '4e année',
+      '5e année',
+      '6e année',
+      '7e année',
+      '8e année',
+      '9e année',
+    ]);
+  });
+
   function valid() {
     component.form.patchValue({
       nom: 'École test',
@@ -83,6 +192,77 @@ describe('Assistant de création SaaS', () => {
     expect(component.step()).toBe(0);
     expect(api.createSchool).not.toHaveBeenCalled();
   });
+  it('adapte les paramètres à un changement de pays avant validation', () => {
+    valid();
+    component.drenaSelectionnee.set('ancienne-drena');
+    component.form.patchValue({
+      planningActif: false,
+      pointageActif: true,
+      pays: 'ML',
+      whatsappNumero: '78 04 50 50',
+      ieppId: 'ancienne-iepp',
+      codeStatmen: 'ancien-code',
+      codeEtablissementMinisteriel: 'ML-12',
+    });
+
+    expect(component.exempleTelephone).toContain('+223');
+    component.submit();
+    const payload = api.createSchool.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      planningActif: false,
+      pointageActif: true,
+    });
+    for (const key of [
+      'ieppId',
+      'drenaId',
+      'codeStatmen',
+      'codeEtablissementMinisteriel',
+      'numeroAgrement',
+    ])
+      expect(payload).not.toHaveProperty(key);
+  });
+
+  it('masque les champs pays-spécifiques et les retire du payload hors CI et Mali', () => {
+    valid();
+    component.form.patchValue({
+      pays: 'GH',
+      typeEtablissement: 'primaire',
+      whatsappNumero: '12345678',
+      codeEtablissementMinisteriel: 'GH-1',
+      codeStatmen: 'STATMEN-GH-1',
+      numeroAgrement: 'AG-GH-1',
+    });
+    component.onPaysChange();
+
+    expect(component.profilAvecWhatsApp).toBe(false);
+    expect(component.typeEtablissementOptions).not.toContain('fondamental');
+    expect(component.form.controls.whatsappNumero.value).toBe('');
+    expect(Object.values(component.cycleLevels).every((levels) => levels.length === 0)).toBe(true);
+
+    component.submit();
+    const payload = api.createSchool.mock.calls[0][0];
+    for (const key of [
+      'whatsappNumero',
+      'codeEtablissementMinisteriel',
+      'codeStatmen',
+      'numeroAgrement',
+    ])
+      expect(payload).not.toHaveProperty(key);
+  });
+
+  it('exige un WhatsApp malien à huit chiffres et transmet le numéro à la création', () => {
+    valid();
+    component.form.patchValue({ pays: 'ML' });
+    component.onPaysChange();
+    component.step.set(4);
+    component.submit();
+    expect(api.createSchool).not.toHaveBeenCalled();
+    component.form.controls.whatsappNumero.setValue('78 04 50 50');
+    component.step.set(4);
+    component.submit();
+    expect(api.createSchool.mock.calls[0][0].whatsappNumero).toBe('78 04 50 50');
+  });
+
   it('réutilise la même clé après une erreur réseau', () => {
     valid();
     api.createSchool.mockReturnValue(throwError(() => new Error('network')));
@@ -133,6 +313,33 @@ describe('Assistant de création SaaS', () => {
     ])
       expect(payload[key]).toBeUndefined();
     expect(router.navigate).toHaveBeenCalledWith(['/supervision/ecoles', 'school-1']);
+  });
+  it('charge le profil malien dans le formulaire de modification et transmet les cycles Mali valides', () => {
+    schoolApi.getSchool.mockReturnValue(
+      of({
+        ...existing,
+        pays: 'ML',
+        typeEtablissement: 'fondamental',
+        cycles: ['fondamental_1', 'fondamental_2'],
+        whatsappNumero: '+22378045050',
+        numeroAgrement: 'ne-doit-pas-apparaitre',
+      }),
+    );
+    params.next(convertToParamMap({ id: 'school-ml' }));
+    component.ngOnInit();
+
+    expect(component.cycleLevels['fondamental_1']).toContain('1re année');
+    expect(component.typeEtablissementOptions).toContain('fondamental');
+    expect(component.form.controls.whatsappNumero.value).toBe('78045050');
+
+    component.step.set(4);
+    component.submit();
+    const payload = schoolApi.updateSchool.mock.calls[0][1];
+    expect(payload.cycles).toEqual(['fondamental_1', 'fondamental_2']);
+    expect(payload.whatsappNumero).toBe('78045050');
+    expect(payload).not.toHaveProperty('numeroAgrement');
+    expect(payload).not.toHaveProperty('codeEtablissementMinisteriel');
+    expect(payload).not.toHaveProperty('codeStatmen');
   });
   it('permet de créer le compte manquant après un échec d’invitation', () => {
     schoolApi.getSchool.mockReturnValue(

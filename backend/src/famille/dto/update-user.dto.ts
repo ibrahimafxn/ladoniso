@@ -4,6 +4,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsOptional,
+  Matches,
   IsString,
 } from 'class-validator';
 import { Role } from '../../common/enums/roles.enum';
@@ -30,4 +31,8 @@ export class UpdateUserDto {
   @IsArray()
   @IsEnum(Role, { each: true })
   roles?: Role[];
+
+  @IsOptional()
+  @Matches(/^[A-Z][A-Z0-9_]{0,63}$/)
+  fonctionPersonnel?: string | null;
 }

@@ -298,6 +298,60 @@
                         [queryParams]="{ etape: 'identite' }"
                         >Logo et styles</a
                       >
+                      <details class="theme-pack">
+                        <summary>
+                          Bibliothèque de styles
+                          <span>{{ allowedThemePresets(school).length }} autorisé(s)</span>
+                        </summary>
+                        <p class="theme-pack__hint">
+                          Cochez un style pour l’ajouter au pack de cette école.
+                        </p>
+                        <div class="theme-library">
+                          @for (style of themePresets; track style.id) {
+                            <div class="theme-option">
+                              <label class="theme-option__choice">
+                                <input
+                                  type="checkbox"
+                                  [checked]="isThemePresetAllowed(school, style.id)"
+                                  [disabled]="isThemeBusy(school._id)"
+                                  [attr.aria-label]="'Autoriser ' + style.label + ' pour ' + school.nom"
+                                  (change)="toggleThemePreset(
+                                    school,
+                                    style.id,
+                                    $any($event.target).checked
+                                  )"
+                                />
+                                <span
+                                  class="theme-swatch"
+                                  aria-hidden="true"
+                                  [style.background]="themeSwatch(style.id)"
+                                ></span>
+                                <span class="theme-option__copy">
+                                  <strong>{{ style.label }}</strong>
+                                  <small>{{ style.detail }}</small>
+                                </span>
+                              </label>
+                              @if (isThemePresetAllowed(school, style.id)) {
+                                @if (currentThemePreset(school) === style.id) {
+                                  <span class="theme-option__default">Par défaut</span>
+                                } @else {
+                                  <button
+                                    type="button"
+                                    class="theme-option__default-button"
+                                    [disabled]="isThemeBusy(school._id)"
+                                    (click)="setDefaultTheme(school, style.id)"
+                                  >
+                                    Définir par défaut
+                                  </button>
+                                }
+                              }
+                            </div>
+                          }
+                        </div>
+                        @if (isThemeBusy(school._id)) {
+                          <small role="status">Enregistrement du pack…</small>
+                        }
+                      </details>
                     </div>
                   </td>
                   <td class="actions-cell">

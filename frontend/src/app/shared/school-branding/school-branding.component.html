@@ -36,7 +36,7 @@
           (change)="select($event, 'logo')"
       /></label>
       <small>JPEG, PNG ou WebP · 5 Mo maximum.</small>
-      @if (school().logoMinioPath) {
+      @if (school().logoMinioPath || school().logoCatalogue) {
         <button type="button" class="secondary" [disabled]="busy()" (click)="reset('logo')">
           Rétablir DONISO
         </button>

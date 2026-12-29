@@ -1,18 +1,6 @@
 import { IsBoolean, IsIn, IsMongoId, IsOptional } from 'class-validator';
 
-const TOUS_NIVEAUX = [
-  'NIDO',
-  'NIDO_PLUS',
-  'TPS',
-  'PS',
-  'MS',
-  'GS',
-  'CP',
-  'CE1',
-  'CE2',
-  'CM1',
-  'CM2',
-] as const;
+import { NIVEAUX_INSCRIPTION as TOUS_NIVEAUX } from '../../common/niveaux-scolaires';
 
 export class InscrireDossierDto {
   /**

@@ -162,6 +162,7 @@ function makeSchoolModel(
   school: unknown = {
     _id: ECOLE_ID,
     slug: 'ladoniso',
+    typeEtablissement: 'maternelle_primaire',
     anneeScolaireActive: '2026-2027',
   },
 ) {
@@ -378,6 +379,28 @@ function dossierPS(overrides: Record<string, unknown> = {}) {
 beforeEach(() => jest.clearAllMocks());
 
 describe('DossiersService — dépôt public', () => {
+  it('limite le dépôt secondaire aux niveaux sélectionnés dans le cycle de l’école', async () => {
+    const schoolModel = makeSchoolModel({ _id: ECOLE_ID, typeEtablissement: 'lycee' });
+    const campagneModel = makeCampagneModel({ ...baseCampagne, niveauxOuverts: ['6e', 'Tle'] });
+    const service = makeService({ schoolModel, campagneModel });
+    expect((await service.campagnePublique('pilote')).niveauxOuverts).toEqual(['Tle']);
+    await expect(service.deposer('pilote', dossierPS({ niveauDemande: '6e' }))).rejects.toThrow();
+    await expect(service.deposer('pilote', dossierPS({ niveauDemande: 'Tle' }))).resolves.toMatchObject({ statut: 'SOUMIS' });
+    await expect(makeService({ schoolModel }).campagnePublique('pilote')).rejects.toThrow(/Aucun niveau/);
+  });
+
+  it('limite la campagne et le dépôt aux cycles activés', async () => {
+    const schoolModel = makeSchoolModel({
+      _id: ECOLE_ID, typeEtablissement: 'mixte', cycles: ['primaire'],
+    });
+    const dossierModel = makeDossierModel();
+    const service = makeService({schoolModel, dossierModel});
+    const campagne = await service.campagnePublique('ecole-pilote');
+    expect(campagne.niveauxOuverts).toEqual(['CP', 'CE1', 'CE2', 'CM1', 'CM2']);
+    await expect(service.deposer('ecole-pilote', dossierPS())).rejects.toThrow('pas ouvert');
+    expect(dossierModel.create).not.toHaveBeenCalled();
+  });
+
   it('crée un dossier de première inscription avec un numéro INS', async () => {
     const dossierModel = makeDossierModel();
     const service = makeService({ dossierModel });
@@ -437,6 +460,30 @@ describe('DossiersService — dépôt public', () => {
       /nouvelle inscription/,
     );
     expect(dossierModel.create).not.toHaveBeenCalled();
+  });
+
+  it('applique le parcours primaire de l’école sans sélection explicite', async () => {
+    const schoolModel = makeSchoolModel({
+      _id: ECOLE_ID, typeEtablissement: 'primaire', cycles: ['primaire'], cpEnDeuxAns: true,
+    });
+    const campagne = await makeService({ schoolModel }).campagnePublique('pilote');
+    expect(campagne.niveauxOuverts).toEqual(['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2']);
+  });
+
+  it('refuse de mélanger les deux parcours de CP', async () => {
+    await expect(makeService({}).definirCampagne(String(ECOLE_ID), '2026-2027', {
+      niveauxOuverts: ['CP', 'CP1'],
+    })).rejects.toThrow(/CP unique/);
+  });
+
+  it('réserve CP1 et CP2 aux campagnes qui les proposent explicitement', async () => {
+    const dto = { ...dossierPS(), niveauDemande: 'CP2' as const };
+    await expect(makeService({}).deposer('ecole', dto)).rejects.toThrow(/CP2/);
+    const service = makeService({ campagneModel: makeCampagneModel({
+      ...baseCampagne, niveauxOuverts: ['CP1', 'CP2'],
+    }) });
+    expect((await service.campagnePublique('ecole')).niveauxOuverts).toEqual(['CP1', 'CP2']);
+    await expect(service.deposer('ecole', dto)).resolves.toMatchObject({ statut: 'SOUMIS' });
   });
 
   it('refuse un niveau non ouvert par la campagne', async () => {

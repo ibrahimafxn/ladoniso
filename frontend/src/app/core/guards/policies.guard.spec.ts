@@ -7,12 +7,12 @@ import { policiesGuard } from './policies.guard';
 
 describe('policiesGuard', () => {
   let policiesApi: { requiredForMe: jest.Mock };
-  let auth: { hasRole: jest.Mock };
+  let auth: { currentUser: jest.Mock; hasRole: jest.Mock };
   let router: Router;
 
   beforeEach(() => {
     policiesApi = { requiredForMe: jest.fn() };
-    auth = { hasRole: jest.fn().mockReturnValue(false) };
+    auth = { currentUser: jest.fn().mockReturnValue({}), hasRole: jest.fn().mockReturnValue(false) };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

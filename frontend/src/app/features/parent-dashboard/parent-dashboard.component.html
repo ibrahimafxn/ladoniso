@@ -1,75 +1,154 @@
-<ng-template #absenceJustificationTpl let-enfant>
-  <section class="p-absence-request">
-    <div class="p-absence-request__head">
-      <div>
-        <span>{{ ts.t('parentDashboard.absenceJustifEyebrow') }}</span>
-        <strong>{{ ts.t('parentDashboard.absenceJustifTitre') }}</strong>
-      </div>
-      <span class="p-absence-request__child">{{ enfant.prenom }}</span>
-    </div>
-
-    <div class="p-absence-request__grid">
-      <label class="p-absence-field">
-        <span>{{ ts.t('presences.colDate') }}</span>
-        <input
-          type="date"
-          [value]="absenceDate()"
-          (input)="absenceDate.set($any($event.target).value)"
-        />
-      </label>
-      <label class="p-absence-field">
-        <span>{{ ts.t('presences.session') }}</span>
-        <select [value]="absenceSession()" (change)="absenceSession.set($any($event.target).value)">
-          <option value="matin">{{ ts.t('presences.matin') }}</option>
-          <option value="apres_midi">{{ ts.t('presences.apresMidi') }}</option>
-        </select>
-      </label>
-    </div>
-
-    <label class="p-absence-field">
-      <span>{{ ts.t('parentDashboard.absenceJustifNote') }}</span>
-      <textarea
-        rows="3"
-        [value]="absenceNote()"
-        (input)="absenceNote.set($any($event.target).value)"
-        [placeholder]="ts.t('parentDashboard.absenceJustifNotePlaceholder')"
-      ></textarea>
-    </label>
-
-    <label class="p-absence-file">
-      <input
-        type="file"
-        accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
-        (change)="onAbsencePieceChange($event)"
-      />
-      <span class="p-absence-file__icon">📎</span>
-      <span>{{ absencePieceName() || ts.t('parentDashboard.absenceJustifPiece') }}</span>
-    </label>
-
-    @if (absenceError()) {
-      <p class="p-absence-request__message p-absence-request__message--error">
-        {{ absenceError() }}
-      </p>
+<ng-template #childActionsTpl let-enfant>
+  @if (downloadError()) {
+    <p role="alert">{{ ts.t('bulletin.erreurExportPdf') }}</p>
+  }
+  <!-- Actions rapides -->
+  <div class="p-actions">
+    <a
+      routerLink="/mon-dossier"
+      [queryParams]="{ liste: 1 }"
+      class="p-action-btn p-action-btn--outline"
+      data-button-action-ignore
+    >
+      📋 {{ ts.t('parentDashboard.dossier') }}
+    </a>
+    @if (!isSecondaryChild(enfant._id)) {
+      <a
+        [routerLink]="['/bulletin', enfant._id]"
+        class="p-action-btn p-action-btn--outline"
+        data-button-action-ignore
+      >
+        📄 {{ ts.t('parentDashboard.bulletinSimple') }}
+      </a>
+      <a
+        routerLink="/parent/carnet"
+        [queryParams]="{ eleveId: enfant._id }"
+        class="p-action-btn p-action-btn--outline"
+        data-button-action-ignore
+      >
+        📘 {{ ts.t('parentDashboard.carnet') }}
+      </a>
     }
-    @if (absenceSuccess()) {
-      <p class="p-absence-request__message p-absence-request__message--success">
-        {{ absenceSuccess() }}
-      </p>
-    }
-
+    <a
+      routerLink="/mes-paiements"
+      [queryParams]="{ eleveId: enfant._id }"
+      class="p-action-btn p-action-btn--outline"
+      data-button-action-ignore
+    >
+      {{ ts.t('menu.paiements') }}
+    </a>
     <button
-      type="button"
-      class="p-action-btn p-action-btn--primary p-absence-request__submit"
-      dnActionButton="validate"
-      [disabled]="absenceLoading() || !absenceDate()"
-      (click)="submitAbsenceJustification()"
+      class="p-action-btn p-action-btn--primary"
+      dnActionButton="export"
+      (click)="exportDossierPdf(enfant)"
+      [disabled]="exportingDossierId() === enfant._id"
     >
       {{
-        absenceLoading()
-          ? '⏳ ' + ts.t('parentDashboard.absenceJustifEnvoi')
-          : '✓ ' + ts.t('parentDashboard.absenceJustifEnvoyer')
+        exportingDossierId() === enfant._id
+          ? '⏳ ' + ts.t('parentDashboard.exportEnCours')
+          : '⬇️ ' + ts.t('parentDashboard.telechargerDossier')
       }}
     </button>
+    @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
+      <button
+        class="p-action-btn p-action-btn--radar"
+        data-button-action-ignore
+        (click)="radarLightboxId.set(enfant._id)"
+      >
+        🕸️ {{ ts.t('parentDashboard.radar') }}
+      </button>
+    }
+    @if (!isSecondaryChild(enfant._id)) {
+      <button
+        class="p-action-btn p-action-btn--passeport"
+        data-button-action-ignore
+        (click)="passeportEleveId.set(enfant._id)"
+      >
+        📖 {{ ts.t('parentDashboard.passeport') }}
+      </button>
+    }
+  </div>
+
+  <section class="p-absence-request">
+    <button
+      type="button"
+      class="p-absence-toggle"
+      data-button-action-ignore
+      aria-controls="parent-absence-form"
+      [attr.aria-expanded]="absenceFormOpen()"
+      (click)="absenceFormOpen.set(!absenceFormOpen())"
+    >
+      {{ ts.t('parentDashboard.absenceJustifTitre') }}
+      <span aria-hidden="true">{{ absenceFormOpen() ? '−' : '+' }}</span>
+    </button>
+    <div id="parent-absence-form" [hidden]="!absenceFormOpen()">
+      <div class="p-absence-request__head">
+        <span>{{ ts.t('parentDashboard.absenceJustifEyebrow') }}</span>
+        <span class="p-absence-request__child">{{ enfant.prenom }}</span>
+      </div>
+      <div class="p-absence-request__grid">
+        <label class="p-absence-field">
+          <span>{{ ts.t('presences.colDate') }}</span>
+          <input
+            type="date"
+            [value]="absenceDate()"
+            (input)="absenceDate.set($any($event.target).value)"
+          />
+        </label>
+        <label class="p-absence-field">
+          <span>{{ ts.t('presences.session') }}</span>
+          <select [value]="absenceSession()" (change)="absenceSession.set($any($event.target).value)">
+            <option value="matin">{{ ts.t('presences.matin') }}</option>
+            <option value="apres_midi">{{ ts.t('presences.apresMidi') }}</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="p-absence-field">
+        <span>{{ ts.t('parentDashboard.absenceJustifNote') }}</span>
+        <textarea
+          rows="3"
+          [value]="absenceNote()"
+          (input)="absenceNote.set($any($event.target).value)"
+          [placeholder]="ts.t('parentDashboard.absenceJustifNotePlaceholder')"
+        ></textarea>
+      </label>
+
+      <label class="p-absence-file">
+        <input
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+          (change)="onAbsencePieceChange($event)"
+        />
+        <span class="p-absence-file__icon">📎</span>
+        <span>{{ absencePieceName() || ts.t('parentDashboard.absenceJustifPiece') }}</span>
+      </label>
+
+      @if (absenceError()) {
+        <p class="p-absence-request__message p-absence-request__message--error">
+          {{ absenceError() }}
+        </p>
+      }
+      @if (absenceSuccess()) {
+        <p class="p-absence-request__message p-absence-request__message--success">
+          {{ absenceSuccess() }}
+        </p>
+      }
+
+      <button
+        type="button"
+        class="p-action-btn p-action-btn--primary p-absence-request__submit"
+        dnActionButton="validate"
+        [disabled]="absenceLoading() || !absenceDate()"
+        (click)="submitAbsenceJustification()"
+      >
+        {{
+          absenceLoading()
+            ? '⏳ ' + ts.t('parentDashboard.absenceJustifEnvoi')
+            : '✓ ' + ts.t('parentDashboard.absenceJustifEnvoyer')
+        }}
+      </button>
+    </div>
 
     @if (recentAbsenceDemandes().length > 0) {
       <div class="p-absence-request__list">
@@ -109,14 +188,6 @@
   </div>
 }
 
-@if (selectedChildId()) {
-  <nav aria-label="Suivi scolaire" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
-    <a class="np-btn" routerLink="/parent/carnet">Notes et acquis</a
-    ><a class="np-btn" routerLink="/cahier">Cours et devoirs</a
-    >
-    @if (schoolModules.planning()) { <a class="np-btn" routerLink="/emploi-du-temps">Planning</a> }
-  </nav>
-}
 @if (auroreActive()) {
   @if (enfants().length > 1) {
     <div class="aurore-childrow">
@@ -128,43 +199,19 @@
       />
     </div>
   }
+  @if (selectedChild; as enfant) {
+    <ng-container
+      [ngTemplateOutlet]="childActionsTpl"
+      [ngTemplateOutletContext]="{ $implicit: enfant }"
+    />
+  }
   <app-aurore-dashboard-view
     [summary]="selectedChildSummary()?.indisponibles?.length ? null : selectedChildSummary()"
     [enfant]="selectedChild"
     [loading]="loading() || summaryLoading()"
   />
-  @if (selectedChild; as enfant) {
-    <ng-container
-      [ngTemplateOutlet]="absenceJustificationTpl"
-      [ngTemplateOutletContext]="{ $implicit: enfant }"
-    />
-  }
 } @else {
   <div data-school-surface="page" class="page-container np-page p-page">
-    <header class="np-appbar">
-      <div class="np-appbar__row">
-        <span aria-hidden="true"></span>
-        <h1 class="np-appbar__title">{{ ts.t('nav.monEspace') }}</h1>
-        <a
-          routerLink="/messages"
-          class="np-appbar__action np-appbar__action--bold p-msg-action"
-          [class.p-msg-action--unread]="messagesNonLus() > 0"
-          [attr.aria-label]="
-            messagesNonLus() > 0
-              ? messagesNonLus() + ' ' + ts.t('parentDashboard.messagesNonLus')
-              : ts.t('nav.messages')
-          "
-        >
-          ✉
-          @if (messagesNonLus() > 0) {
-            <span class="p-msg-action__count">{{
-              messagesNonLus() > 9 ? '9+' : messagesNonLus()
-            }}</span>
-          }
-        </a>
-      </div>
-    </header>
-
     <div data-school-surface="hero" class="np-large-title premium-page-header" data-page-icon="🏠">
       @if (schoolLogoUrl(); as logoUrl) {
         <img
@@ -215,6 +262,11 @@
           @let nAcquis = acquisCount(enfant._id);
           @let badge = progressBadge(enfant._id);
           @let section = sectionFor(enfant._id);
+
+          <ng-container
+            [ngTemplateOutlet]="childActionsTpl"
+            [ngTemplateOutletContext]="{ $implicit: enfant }"
+          />
 
           @if (summaryLoading()) {
             <div class="p-summary-loading">{{ ts.t('parentDashboard.actualisation') }}</div>
@@ -280,7 +332,7 @@
                   }
                 </article>
 
-                <article class="p-critical-card p-critical-card--messages">
+                <a class="p-critical-card p-critical-card--messages" routerLink="/messages">
                   <span class="p-critical-card__label">{{ ts.t('nav.messages') }}</span>
                   <strong>{{ summary.unreadMessages }}</strong>
                   <span>{{
@@ -288,8 +340,9 @@
                       ? ts.t('parentDashboard.nonLus')
                       : ts.t('parentDashboard.nonLu')
                   }}</span>
-                </article>
+                </a>
               </div>
+
 
               <div class="p-parent-feed">
                 <a
@@ -443,10 +496,6 @@
                 </div>
               </div>
             }
-            <ng-container
-              [ngTemplateOutlet]="absenceJustificationTpl"
-              [ngTemplateOutletContext]="{ $implicit: enfant }"
-            />
 
             @if (
               selectedChildSummary() &&
@@ -561,14 +610,6 @@
                   >
                     📄 {{ ts.t('menu.bulletinTrimestriel') }}
                   </a>
-                  @if (schoolModules.planning()) {
-                  <a
-                    routerLink="/emploi-du-temps"
-                    class="p-action-btn p-action-btn--outline"
-                    data-button-action-ignore
-                    >📝 {{ ts.t('nav.emploiDuTemps') }}</a
-                  >
-                  }
                 </div>
               </div>
             }
@@ -644,76 +685,6 @@
                 </div>
               </div>
             }
-
-            @if (downloadError()) {
-              <p role="alert">{{ ts.t('bulletin.erreurExportPdf') }}</p>
-            }
-            <!-- Actions rapides -->
-            <div class="p-actions">
-              <a
-                routerLink="/mon-dossier"
-                [queryParams]="{ liste: 1 }"
-                class="p-action-btn p-action-btn--outline"
-                data-button-action-ignore
-              >
-                📋 {{ ts.t('parentDashboard.dossier') }}
-              </a>
-              @if (!isSecondaryChild(enfant._id)) {
-                <a
-                  [routerLink]="['/bulletin', enfant._id]"
-                  class="p-action-btn p-action-btn--outline"
-                  data-button-action-ignore
-                >
-                  📄 {{ ts.t('parentDashboard.bulletinSimple') }}
-                </a>
-                <a
-                  routerLink="/parent/carnet"
-                  [queryParams]="{ eleveId: enfant._id }"
-                  class="p-action-btn p-action-btn--outline"
-                  data-button-action-ignore
-                >
-                  📘 {{ ts.t('parentDashboard.carnet') }}
-                </a>
-              }
-              <a
-                routerLink="/mes-paiements"
-                [queryParams]="{ eleveId: enfant._id }"
-                class="p-action-btn p-action-btn--outline"
-                data-button-action-ignore
-              >
-                {{ ts.t('menu.paiements') }}
-              </a>
-              <button
-                class="p-action-btn p-action-btn--primary"
-                dnActionButton="export"
-                (click)="exportDossierPdf(enfant)"
-                [disabled]="exportingDossierId() === enfant._id"
-              >
-                {{
-                  exportingDossierId() === enfant._id
-                    ? '⏳ ' + ts.t('parentDashboard.exportEnCours')
-                    : '⬇️ ' + ts.t('parentDashboard.telechargerDossier')
-                }}
-              </button>
-              @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
-                <button
-                  class="p-action-btn p-action-btn--radar"
-                  data-button-action-ignore
-                  (click)="radarLightboxId.set(enfant._id)"
-                >
-                  🕸️ {{ ts.t('parentDashboard.radar') }}
-                </button>
-              }
-              @if (!isSecondaryChild(enfant._id)) {
-                <button
-                  class="p-action-btn p-action-btn--passeport"
-                  data-button-action-ignore
-                  (click)="passeportEleveId.set(enfant._id)"
-                >
-                  📖 {{ ts.t('parentDashboard.passeport') }}
-                </button>
-              }
-            </div>
 
             <!-- Radar compact (bandes de progression) -->
             @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {

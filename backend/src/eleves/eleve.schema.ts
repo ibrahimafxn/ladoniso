@@ -360,6 +360,10 @@ export class Eleve {
   @Prop({ type: Types.ObjectId })
   sectionId?: Types.ObjectId;
 
+  /** Dernière classe à la clôture, pour le passage à la rentrée suivante. */
+  @Prop({ type: Types.ObjectId, select: false })
+  sectionAvantCloture?: Types.ObjectId;
+
   // Chemin objet MinIO — URL signée générée à la volée, jamais stockée
   @Prop({ type: String, default: null })
   photoMinioPath: string | null;

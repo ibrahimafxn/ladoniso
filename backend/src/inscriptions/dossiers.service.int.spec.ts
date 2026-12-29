@@ -1,3 +1,4 @@
+import { InscriptionsService } from './inscriptions.service';
 import { DossierFamillePrefillService } from './dossier-famille-prefill.service';
 import { FinancesDossierService } from './finances-dossier.service';
 /**
@@ -448,6 +449,7 @@ describe('DossiersService — intégration MongoDB', () => {
       sectionModel,
       mongoose.connection,
       {} as never,
+      campagneModel,
     );
     service = new DossiersService(
       dossierModel,
@@ -513,6 +515,7 @@ describe('DossiersService — intégration MongoDB', () => {
         _id: ECOLE_A,
         nom: 'Ladonisô',
         slug: 'ladoniso',
+    typeEtablissement: 'maternelle_primaire',
         ville: 'Bamako',
         adminEmail: 'a@ladoniso.ml',
         anneeScolaireActive: '2026-2027',
@@ -529,6 +532,94 @@ describe('DossiersService — intégration MongoDB', () => {
       { ecoleId: ECOLE_A, anneeScol: '2026-2027', ouverte: true },
       { ecoleId: ECOLE_B, anneeScol: '2026-2027', ouverte: true },
     ]);
+  });
+
+  describe('Rentrée automatique', () => {
+    const anneeScol = '2026-2027';
+    const ecoleId = ECOLE_A;
+    const lancement = () => service.rentree(String(ecoleId), anneeScol, 'direction');
+
+    it('répartit 180 élèves sur une rentrée primaire avec deux CE1 de capacités différentes', async () => {
+      await schoolModel.updateOne({ _id: ecoleId }, { $unset: { cpEnDeuxAns: 1 } });
+      const effectifs = { TPS: 12, PS: 14, MS: 17, GS: 17, CP1: 22, CP2: 21, CE1: 18, CE2: 22, CM1: 19, CM2: 18 };
+      for (const [niveau, nombre] of Object.entries(effectifs)) {
+        const classe = { ecoleId, niveau, nom: niveau + ' A', capacite: 30 };
+        const ancienne = await sectionModel.create({ ...classe, anneeScol: '2025-2026' });
+        await sectionModel.create({ ...classe, anneeScol });
+        await eleveModel.collection.insertMany(Array.from({ length: nombre }, () => ({
+          ecoleId, sectionId: ancienne._id, actif: true,
+        })));
+      }
+      await sectionModel.create({ ecoleId, anneeScol, niveau: 'CE1', nom: 'CE1 B', capacite: 25 });
+      expect(await lancement()).toMatchObject({ promus: 162, aVerifier: 18, creees: [] });
+      const repartition: Record<string, number> = {};
+      for (const c of await sectionModel.find({ ecoleId, anneeScol })) {
+        repartition[c.nom] = await eleveModel.countDocuments({ ecoleId, sectionId: c._id, actif: true });
+      }
+      expect(repartition).toEqual({
+        'TPS A': 0, 'PS A': 12, 'MS A': 14, 'GS A': 17, 'CP1 A': 17, 'CP2 A': 22,
+        'CE1 A': 11, 'CE1 B': 10, 'CE2 A': 18, 'CM1 A': 22, 'CM2 A': 19,
+      });
+    });
+
+    it('retrouve la classe après clôture et garde les élèves déjà inactifs archivés', async () => {
+      const annee = '2025-2026';
+      const source = await sectionModel.create({ ecoleId, nom: 'MS A', niveau: 'MS', anneeScol: annee });
+      await eleveModel.collection.insertMany([true, false].map(actif => ({ ecoleId, sectionId: source._id, actif })));
+      const cloture = new InscriptionsService(
+        eleveModel, sectionModel, schoolModel, undefined as never, undefined as never,
+        { assertAnneeCloturable: jest.fn(), basculerApresCloture: jest.fn().mockResolvedValue({ anneeActivee: anneeScol }) } as never,
+        undefined as never, undefined as never,
+      );
+      await cloture.clotureAnnee(String(ecoleId), { anneeScol: annee });
+      expect(await eleveModel.countDocuments({ sectionAvantCloture: source._id })).toBe(1);
+      expect(await lancement()).toMatchObject({ promus: 1, creees: ['GS A'] });
+      expect(await eleveModel.countDocuments({ ecoleId, actif: false })).toBe(1);
+    });
+
+    it('répartit les anciens CE1, crée CE2 C, admet un dossier validé et ne double pas la rentrée', async () => {
+      const origine = await sectionModel.create({
+        ecoleId, nom: 'CE1 A', niveau: 'CE1', anneeScol: '2025-2026',
+      });
+      const a = await sectionModel.create({ ecoleId, anneeScol, niveau: 'CE2', nom: 'CE2 A', capacite: 2 });
+      const b = await sectionModel.create({ ecoleId, anneeScol, niveau: 'CE2', nom: 'CE2 B', capacite: 3 });
+      await eleveModel.collection.insertMany([
+        { ecoleId, actif: true, sectionId: a._id },
+        { ecoleId, actif: false, sectionAvantCloture: origine._id },
+        ...Array.from({ length: 4 }, () => ({ ecoleId, actif: true, sectionId: origine._id })),
+        { ecoleId: ECOLE_B, actif: true, sectionId: origine._id },
+      ]);
+      const depot = await service.deposer('ladoniso', dossierPS());
+      await service.changerStatut(String(ecoleId), depot.id, 'EN_INSTRUCTION', 'direction');
+      await service.changerStatut(String(ecoleId), depot.id, 'ACCEPTE_SOUS_RESERVE_PAIEMENT', 'direction');
+      await validerToutesLesPieces(depot.id);
+      await preparerAdmission(depot.id);
+      const bilan = await lancement();
+      expect(bilan).toMatchObject({ promus: 5, admissions: 1, creees: ['PS A', 'CE2 C'], dossiersBloques: 0 });
+      const c = await sectionModel.findOne({ ecoleId, anneeScol, nom: 'CE2 C' }).orFail();
+      const effectifs = await Promise.all([a, b, c].map(s => eleveModel.countDocuments({ ecoleId, sectionId: s._id, actif: true })));
+      expect(effectifs).toEqual([2, 3, 1]);
+      expect(c.capacite).toBe(2);
+      expect(await dossierModel.findById(depot.id)).toMatchObject({ statut: 'INSCRIT' });
+      expect(await eleveModel.countDocuments({ ecoleId: ECOLE_B, sectionId: origine._id })).toBe(1);
+      expect(await lancement()).toMatchObject({ promus: 0, admissions: 0, creees: [] });
+    });
+
+    it('respecte les dossiers en attente, les fins de cycle et l’année active', async () => {
+      const source = await sectionModel.create({ ecoleId, nom: 'CP1 A', niveau: 'CP1', anneeScol: '2025-2026' });
+      const fin = await sectionModel.create({ ecoleId, nom: 'CM2 A', niveau: 'CM2', anneeScol: '2025-2026' });
+      const attente = new Types.ObjectId();
+      await eleveModel.collection.insertMany([
+        { _id: attente, ecoleId, actif: true, sectionId: source._id },
+        { ecoleId, actif: true, sectionId: source._id },
+        { ecoleId, actif: true, sectionId: fin._id },
+      ]);
+      const depot = await service.deposer('ladoniso', dossierPS());
+      await dossierModel.updateOne({ _id: depot.id }, { $set: { eleveReinscriptionId: attente } });
+      await expect(service.rentree(String(ecoleId), '2025-2026', 'direction')).rejects.toThrow();
+      expect(await lancement()).toMatchObject({ promus: 1, aVerifier: 2, creees: ['CP2 A'] });
+      expect(String((await eleveModel.findById(attente))?.sectionId)).toBe(String(source._id));
+    });
   });
 
   it('bascule les dépôts vers une année antérieure sans toucher aux autres écoles ni aux réglages', async () => {
@@ -616,6 +707,20 @@ describe('DossiersService — intégration MongoDB', () => {
       ),
     );
     expect(numeros.size).toBe(1);
+  });
+
+  it('enregistre une terminale exclusivement dans le lycée qui ouvre ce niveau', async () => {
+    await schoolModel.updateOne({ _id: ECOLE_B }, {
+      $set: { typeEtablissement: 'lycee', cycles: ['lycee'] },
+    });
+    await service.definirCampagne(String(ECOLE_B), '2026-2027', { niveauxOuverts: ['Tle'] });
+    const dto = dossierPS({ niveauDemande: 'Tle' });
+    dto.enfant.dateNaissance = '2009-04-12';
+    await expect(service.deposer('ladoniso', dto)).rejects.toThrow(/pas ouvert/);
+    const depot = await service.deposer('autre-ecole', dto);
+    expect(await dossierModel.findById(depot.id).lean()).toMatchObject({
+      ecoleId: ECOLE_B, categorie: 'LYCEE', niveauDemande: 'Tle',
+    });
   });
 
   it('la même clé dans deux écoles reste deux dossiers distincts', async () => {

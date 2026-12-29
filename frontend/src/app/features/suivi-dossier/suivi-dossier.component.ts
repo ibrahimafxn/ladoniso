@@ -86,7 +86,7 @@ export class SuiviDossierComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InscriptionsPubliquesApiService);
 
-  readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
+  readonly slug = this.route.snapshot.paramMap.get('slug') ?? '';
 
   /*
    * Préremplis depuis un lien email ou « Mon dossier ». Les emails ne portent
@@ -99,7 +99,7 @@ export class SuiviDossierComponent {
   readonly resultat = signal<SuiviDossier | null>(null);
 
   readonly peutChercher = computed(
-    () => this.numeroDossier().trim() !== '' && this.dateNaissance() !== '',
+    () => !!this.slug && this.numeroDossier().trim() !== '' && this.dateNaissance() !== '',
   );
 
   readonly etat = computed(() => {

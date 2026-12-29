@@ -28,6 +28,8 @@ describe('enteteOfficiellePourEcole', () => {
   });
 
   it('le pays explicite prime sur la détection de contexte', () => {
+    expect(enteteOfficiellePourEcole({ pays: 'CI', ecoleSlug: 'ladoniso' })).toBeNull();
+    expect(enteteOfficiellePourEcole({ email: 'direction@ladoniso.test' })).toBeNull();
     // Cas théorique : fiche corrigée en base → c'est la donnée qui fait foi.
     const entete = enteteOfficiellePourEcole({ pays: 'ML', ecoleSlug: 'autre-ecole' });
     expect(entete?.republique).toBe('République du Mali');

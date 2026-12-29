@@ -1,10 +1,147 @@
 <div data-module-page class="page-container np-page">
-  <header dnModuleBar [caption]="ts.t('referentiel.title')"></header>
+  <header
+    dnModuleBar
+    [caption]="ecoleMali() ? 'Référentiel pédagogique Mali' : ts.t('referentiel.title')"
+  ></header>
 
   <header class="np-large-title premium-page-header no-print" data-page-icon="📚">
-    <h1>{{ ts.t('moduleContext.referentiel') }}</h1>
+    <h1>
+      {{
+        ecoleMali()
+          ? 'Référentiel pédagogique du Mali'
+          : ts.t('moduleContext.referentiel')
+      }}
+    </h1>
   </header>
 
+  @if (!profilEcoleCharge()) {
+    <p class="loading" role="status">Chargement du profil pédagogique de l’établissement…</p>
+  } @else if (ecoleMali()) {
+    <section class="referentiel mali-curriculum" aria-labelledby="mali-curriculum-title">
+      <div class="mali-curriculum__intro">
+        <p class="mali-curriculum__eyebrow">
+          {{ curriculumMali.metadata.educationSystem }}
+        </p>
+        <h2 id="mali-curriculum-title">
+          Programme transmis · version {{ curriculumMali.metadata.version }}
+        </h2>
+        <p>
+          {{ curriculumMali.metadata.description }}
+          La validation officielle des matières, horaires et coefficients reste à confirmer
+          avant leur utilisation comme règles de calcul.
+        </p>
+        <p>
+          Les éléments complémentaires sur le lycée général, les filières techniques et les
+          diplômes CAP/BT sont présentés comme des données de cadrage, à valider avant activation.
+        </p>
+      </div>
+
+      <div class="mali-curriculum__toolbar">
+        <label>
+          <span>Niveau</span>
+          <select
+            [value]="niveauMaliSelectionne()"
+            (change)="changerNiveauMali($any($event.target).value)"
+          >
+            @for (cycle of curriculumMali.cycles; track cycle.code) {
+              <optgroup [label]="cycle.name">
+                @for (niveau of cycle.levels; track niveau.code) {
+                  <option [value]="niveau.code">
+                    {{ niveau.name }}{{ niveau.age ? ' · ' + niveau.age + ' ans' : '' }}
+                  </option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Rechercher une matière</span>
+          <input
+            type="search"
+            [value]="rechercheMali()"
+            (input)="rechercheMali.set($any($event.target).value)"
+            placeholder="Ex. mathématiques, français, APC…"
+          />
+        </label>
+      </div>
+
+      @if (niveauMaliActif(); as niveau) {
+        <div class="mali-curriculum__level">
+          <div>
+            <h3>{{ niveau.name }}</h3>
+            <p>{{ niveau.subCycle }} @if (niveau.age) { · {{ niveau.age }} ans }</p>
+          </div>
+          <span aria-live="polite">{{ nombreMatieresMaliFiltrees() }} matières affichées</span>
+          @if (gestionMatieres()) {
+            <a data-create-action class="btn btn-primary" routerLink="../evaluations"
+              [queryParams]="{ niveau: niveau.code, ajoutMatiere: 1 }">Ajouter une matière</a>
+          }
+        </div>
+
+        @if (niveau.domains.length === 0) {
+          <p class="mali-curriculum__notice" role="note">
+            Le référentiel national intégré ne détaille pas ce niveau.
+            Les matières de chaque classe sont disponibles dans Évaluations.
+          </p>
+        } @else {
+        <div class="mali-curriculum__domains">
+          @for (domaine of domainesMaliFiltres(); track domaine.code) {
+            <details class="mali-domain" open>
+              <summary>
+                <span>{{ domaine.name }}</span>
+                <span>{{ domaine.subjects.length }} matière(s)</span>
+              </summary>
+              <div class="mali-domain__table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Matière</th>
+                      <th>Évaluation</th>
+                      <th>Heures / semaine</th>
+                      <th>Coef.</th>
+                      <th>Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (matiere of domaine.subjects; track matiere.code) {
+                      <tr>
+                        <td>
+                          <strong>{{ matiere.name }}</strong>
+                          @if (matiere.isRegionalChoice) {
+                            <small>Choix régional · {{ curriculumMali.metadata.supportedNationalLanguages.length }} langues proposées</small>
+                          }
+                        </td>
+                        <td>{{ matiere.evaluationType }}</td>
+                        <td>{{ matiere.weeklyHours ?? '—' }}</td>
+                        <td>{{ matiere.coefficient ?? '—' }}</td>
+                        <td>{{ matiere.isRequired ? 'Obligatoire' : 'Optionnelle' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          } @empty {
+            <p class="empty">Aucune matière ne correspond à cette recherche.</p>
+          }
+        </div>
+        }
+      }
+
+      <details class="mali-languages">
+        <summary>Langues nationales proposées dans le référentiel transmis</summary>
+        <div class="mali-languages__list">
+          @for (langue of curriculumMali.metadata.supportedNationalLanguages; track langue.code) {
+            <span><strong>{{ langue.code }}</strong> {{ langue.name }}</span>
+          }
+        </div>
+      </details>
+      <p class="mali-curriculum__footnote">
+        {{ nombreMatieresMali() }} matières dans le jeu de données intégré.
+        Les cycles et niveaux non présents dans le JSON fourni ne sont pas inventés ici.
+      </p>
+    </section>
+  } @else if (paysEcole() === 'CI') {
   <div class="referentiel">
     @if (error()) {
       <p class="error">{{ error() }}</p>
@@ -313,4 +450,9 @@
       </div>
     }
   </div>
+  } @else {
+    <p class="error" role="alert">
+      Le référentiel pédagogique n’est pas configuré pour le pays de cet établissement.
+    </p>
+  }
 </div>

@@ -23,7 +23,7 @@
     @if (showAuroreParentShell()) {
       <app-aurore-topbar />
     } @else if (showAuthenticatedChrome()) {
-      <app-nav />
+      <app-nav [class.standard-nav]="standardNavigation()" />
     }
     <div
       class="app-content"
@@ -55,7 +55,7 @@
     <app-preferences-panel [ngStyle]="tenantThemeStyles()" />
   }
 } @else if (showAuthenticatedChrome() && !roleUi.isPlatform()) {
-  <app-bottom-nav [ngStyle]="tenantThemeStyles()" />
+  <app-bottom-nav [attr.data-school-theme]="tenantThemePreset()" [class.standard-nav]="standardNavigation()" [ngStyle]="tenantThemeStyles()" />
   @defer (on idle) {
     <app-preferences-panel [ngStyle]="tenantThemeStyles()" />
   }

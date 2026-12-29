@@ -1,5 +1,9 @@
 <div data-module-page class="school-detail-page">
-  <header dnModuleBar [caption]="ts.t('schoolDetail.etablissement')" backLink="/supervision"></header>
+  <header
+    dnModuleBar
+    [caption]="ts.t('schoolDetail.etablissement')"
+    backLink="/supervision"
+  ></header>
 
   <header class="detail-hero">
     <div class="detail-hero__main">
@@ -136,7 +140,7 @@
         <div>
           <dt>Profil</dt>
           <dd>
-            {{ school.countryProfileVersion || 'Historique' }} · {{ school.cycles?.join(', ') }}
+            {{ school.countryProfileVersion || school.pays }} · {{ school.cycles?.join(', ') }}
           </dd>
         </div>
         <div>
@@ -147,11 +151,15 @@
           <dt>Invitation</dt>
           <dd>
             {{
-              school.invitationStatus === 'sent'
-                ? 'Envoyée'
-                : school.invitationStatus === 'failed'
-                  ? 'Échec — nouvelle tentative automatique'
-                  : 'En attente'
+              school.adminCompteActif
+                ? 'Compte déjà actif'
+                : school.invitationStatus === 'deferred'
+                  ? 'Différée par la supervision'
+                  : school.invitationStatus === 'sent'
+                  ? 'Envoyée'
+                  : school.invitationStatus === 'failed'
+                    ? 'Échec — nouvelle tentative automatique'
+                    : 'En attente'
             }}
           </dd>
         </div>
@@ -206,6 +214,54 @@
           >Gérer l’abonnement</a
         >
       </div>
+      @if (school.archivedAt) {
+        <div class="school-delete-confirmation">
+          <h3>Suppression définitive</h3>
+          <p>
+            Cette opération efface les données et fichiers de l’école. Les journaux globaux d’audit
+            sont conservés.
+          </p>
+          @if (showDeleteConfirmation()) {
+            <label for="delete-school-name">Tapez le nom exact de l’école : {{ school.nom }}</label>
+            <input
+              id="delete-school-name"
+              type="text"
+              autocomplete="off"
+              [value]="deleteConfirmationName()"
+              (input)="deleteConfirmationName.set($any($event.target).value)"
+              [disabled]="actionLoading()"
+            />
+            <div class="preparation-actions">
+              <button
+                type="button"
+                class="btn-soft btn-soft--danger"
+                (click)="deleteSchoolPermanently()"
+                [disabled]="actionLoading() || deleteConfirmationName() !== school.nom"
+              >
+                Supprimer définitivement
+              </button>
+              <button
+                type="button"
+                class="btn-soft"
+                (click)="showDeleteConfirmation.set(false); deleteConfirmationName.set('')"
+                [disabled]="actionLoading()"
+              >
+                Annuler
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="btn-soft btn-soft--danger"
+              (click)="showDeleteConfirmation.set(true)"
+              [disabled]="actionLoading()"
+              [attr.aria-expanded]="showDeleteConfirmation()"
+            >
+              Supprimer définitivement
+            </button>
+          }
+        </div>
+      }
     </section>
     <section class="summary-grid">
       <article class="panel">
@@ -606,7 +662,12 @@
       } @else if (logRows().length === 0) {
         <p class="empty">{{ ts.t('schoolDetail.aucunJournal') }}</p>
       } @else {
-        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="school-detail-operations">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-labelledby="school-detail-operations"
+        >
           <table class="logs-table">
             <thead>
               <tr>

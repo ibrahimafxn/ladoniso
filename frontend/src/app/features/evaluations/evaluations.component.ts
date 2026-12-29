@@ -1,13 +1,15 @@
+import { niveauSectionCanonique } from '../../shared/utils/sections-visibles';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { ClassPickerComponent } from '../../shared/class-picker/class-picker.component';
 import { createClassRoster } from '../../core/services/class-roster';
 import { PeriodPickerComponent, termLabel } from '../../shared/period-picker/period-picker.component';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, viewChild, ElementRef } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, finalize, forkJoin, type Observable } from 'rxjs';
 import {
+  ProgrammeCours,
   EvaluationsApiService,
   Evaluation,
   TypeEvaluation,
@@ -59,6 +61,12 @@ export class EvaluationsComponent implements OnInit {
   });
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly niveauDemande = signal<string | null>(null);
+  readonly mali = this.auth.currentUser()?.ecolePays === 'ML';
+  readonly programme = signal<ProgrammeCours | null>(null);
+  readonly coursClasse = computed(() => this.programme()?.cours.filter(c => c.sectionId === this.selectedSection()) ?? []);
+  readonly niveau = computed(() => this.sections().find(s => s._id === this.selectedSection())?.niveau);
   readonly currentUserId = this.auth.currentUser()?.userId ?? '';
 
   readonly canEdit = computed(
@@ -151,6 +159,8 @@ export class EvaluationsComponent implements OnInit {
     'composition',
     'participation',
     'examen_blanc',
+    'exercice',
+    'examen',
   ];
   /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
   private tOr(key: string, fallback: string): string {
@@ -172,6 +182,8 @@ export class EvaluationsComponent implements OnInit {
 
   private readonly roster = createClassRoster({
     auth: this.auth,
+    assignedCourses: computed(() => this.mali
+      ? new Set(this.programme()?.cours.map(c => c.sectionId)) : null),
     school: this.ecoleId,
     year: this.anneeScol,
     sections: this.sections,
@@ -214,6 +226,9 @@ export class EvaluationsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.mali && this.canGererCloture() && this.params.get('ajoutMatiere') === '1') {
+      this.niveauDemande.set(this.params.get('niveau'));
+    }
     this.anneeActive.resolve().subscribe((code) => {
       this.anneeScol.set(code);
       this.loadStatutPeriode();
@@ -300,6 +315,23 @@ export class EvaluationsComponent implements OnInit {
     this.requeteClasses?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
+    if (this.mali) {
+      this.programme.set(null);
+      this.requeteClasses = this.api.programme(this.anneeScol())
+        .pipe(finalize(() => this.loading.set(false))).subscribe({
+          next: data => {
+            this.programme.set(data);
+            const niveau = this.niveauDemande();
+            const classes = niveau ? data.sections.filter(s => niveauSectionCanonique(s.niveau) === niveau) : data.sections;
+            this.sections.set(classes);
+            this.eleves.set(data.eleves);
+            this.onSectionChange(niveau && classes.length > 1 && !this.selectedSection()
+              ? '' : this.roster.initialClass());
+          },
+          error: () => this.error.set('Impossible de charger les cours de cette année.'),
+        });
+      return;
+    }
     this.requeteClasses = forkJoin({
       sections: this.sectionsApi.getByEcole(this.ecoleId, this.anneeScol()),
       eleves: this.elevesApi.getEleves(this.ecoleId),
@@ -316,6 +348,12 @@ export class EvaluationsComponent implements OnInit {
       });
   }
 
+  afficherToutesLesClasses() {
+    this.niveauDemande.set(null);
+    this.sections.set(this.programme()?.sections ?? []);
+    this.onSectionChange('');
+  }
+
   readonly maternelle = computed(() => {
     const section = this.roster.currentClass();
     return !!section && NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
@@ -324,6 +362,7 @@ export class EvaluationsComponent implements OnInit {
   onSectionChange(sid: string): void {
     this.requeteNotes?.unsubscribe();
     this.closeForm();
+    this.choisirCours('');
     this.selectedSection.set(this.roster.validClass(sid));
     this.selectedEleve.set('');
     this.evaluations.set([]);
@@ -334,6 +373,13 @@ export class EvaluationsComponent implements OnInit {
   private loadMatieresForSection(): void {
     this.requeteMatieres?.unsubscribe();
     const section = this.roster.currentClass();
+    if (this.mali) {
+      this.sourceMatieres.set('ecole');
+      this.matieresDisponibles.set(this.coursClasse().map(c => ({
+        code: c._id, libelle: c.libelle, coefficient: c.coefficient, obligatoire: true,
+      })));
+      return;
+    }
     if (!section || this.maternelle()) {
       this.matieresDisponibles.set([]);
       this.sourceMatieres.set(null);
@@ -396,16 +442,62 @@ export class EvaluationsComponent implements OnInit {
       });
   }
 
+  private readonly editeur = viewChild<ElementRef<HTMLDetailsElement>>('editeur');
+  ouvrirEditeur() {
+    const details = this.editeur()?.nativeElement;
+    if (details) details.open = true;
+  }
+
+  libelleCours = '';
+  poidsCours: number | null = null;
+  profs: string[] = [];
+  affectationEnCours = signal(false);
+
+  choisirCours(libelle: string) {
+    const row = this.coursClasse().find(c => c.libelle === libelle);
+    this.libelleCours = libelle;
+    this.poidsCours = row?.coefficient ?? null;
+    this.profs = [...(row?.enseignants ?? [])];
+  }
+
+  cocherProf(id: string, checked: boolean) {
+    this.profs = checked ? [...this.profs, id] : this.profs.filter(p => p !== id);
+  }
+
+  async enregistrerCours() {
+    const sectionId = this.selectedSection(), anneeScol = this.anneeScol();
+    const libelle = this.libelleCours.trim(), coefficient = this.poidsCours;
+    if (!sectionId || !libelle || !coefficient || coefficient < 0.01 || !this.canGererCloture() || this.affectationEnCours()) return;
+    const enseignants = [...this.profs];
+    if (!await this.confirm.confirm({ title: 'Enregistrer la matière',
+      message: libelle + ' · coefficient ' + coefficient + ' · ' + enseignants.length + ' enseignant(s). Confirmer cette affectation ?',
+      type: 'primary' })) return;
+    const current = () => sectionId === this.selectedSection() && anneeScol === this.anneeScol();
+    if (!current() || this.affectationEnCours()) return;
+    this.affectationEnCours.set(true);
+    this.api.affecter({ sectionId, anneeScol, libelle, coefficient, enseignants })
+      .pipe(finalize(() => this.affectationEnCours.set(false))).subscribe({
+        next: () => {
+          if (!current()) return;
+          this.success.set('Matière enregistrée.');
+          this.loadReferentiels();
+        },
+        error: err => {
+          if (current()) this.error.set(err.error?.message ?? 'Enregistrement impossible.');
+        },
+      });
+  }
+
   openForm(): void {
     if (!this.canWriteGrade(this.selectedEleve())) return;
     this.editingId.set(null);
     this.form.set({
       eleveId: this.selectedEleve(),
-      matiere: this.suggestedMatiere(),
+      matiere: this.mali ? this.coursClasse()[0]?.libelle ?? '' : this.suggestedMatiere(),
       type: this.maternelle() ? 'participation' : 'devoir',
       note: null,
       bareme: this.maternelle() ? 4 : 20,
-      coefficient: 1,
+      coefficient: this.mali ? this.coursClasse()[0]?.coefficient ?? 1 : 1,
       commentaire: '',
     });
     this.showForm.set(true);

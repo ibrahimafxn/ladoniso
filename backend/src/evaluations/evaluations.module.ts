@@ -1,3 +1,6 @@
+import { Cours, CoursSchema } from './cours.schema';
+import { CoursService } from './cours.service';
+import { User, UserSchema } from '../auth/user.schema';
 import { CahierController } from './cahier.controller';
 import { LeconSchema, CopieSchema } from './cahier.schema';
 import { UploadModule } from '../upload/upload.module';
@@ -20,6 +23,8 @@ import { PeriodeClotureService } from './periode-cloture.service';
   imports: [
     UploadModule,
     MongooseModule.forFeature([
+      { name: Cours.name, schema: CoursSchema },
+      { name: User.name, schema: UserSchema },
       { name: 'LeconCahier', schema: LeconSchema },
       { name: 'CopieCahier', schema: CopieSchema },
       { name: Evaluation.name, schema: EvaluationSchema },
@@ -32,6 +37,7 @@ import { PeriodeClotureService } from './periode-cloture.service';
     SectionsModule,
   ],
   providers: [
+    CoursService,
     EvaluationsService,
     BulletinScolaireService,
     BulletinPdfService,

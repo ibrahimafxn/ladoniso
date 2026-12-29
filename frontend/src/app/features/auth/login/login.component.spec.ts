@@ -1,3 +1,4 @@
+import { InscriptionsPubliquesApiService } from '../../../core/services/inscriptions-publiques-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, ParamMap, convertToParamMap } from '@angular/router';
@@ -47,6 +48,10 @@ describe('LoginComponent', () => {
           { path: 'eleves', component: LoginComponent },
           { path: 'institutionnel', component: LoginComponent },
         ]),
+        {
+          provide: InscriptionsPubliquesApiService,
+          useValue: { campagne: jest.fn().mockReturnValue(NEVER) },
+        },
         { provide: AuthService, useValue: authService },
         { provide: TranslationService, useValue: translationStub() },
         { provide: ActivatedRoute, useValue: activatedRoute },
@@ -595,6 +600,30 @@ describe('LoginComponent', () => {
 
     expect(comp.error()).toBe('Erreur lors de la connexion: erreur inattendue.');
     expect(comp.loading()).toBe(false);
+  });
+
+  it('affiche la campagne du portail famille et la retire au changement d’école', () => {
+    const api = TestBed.inject(InscriptionsPubliquesApiService);
+    (api.campagne as jest.Mock).mockReturnValueOnce(
+      of({
+        slug: 'ecole-a',
+        anneeScol: '2031-2032',
+        typesDemandeOuverts: ['INSCRIPTION'],
+        niveauxOuverts: ['CE1'],
+      }),
+    );
+    activatedRoute.snapshot.paramMap.get.mockImplementation((k) =>
+      k === 'slug' ? 'ecole-a' : null,
+    );
+    activatedRoute.snapshot.queryParamMap.get.mockReturnValue('family');
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.campagneInscription()?.anneeScol).toBe('2031-2032');
+    activatedRoute.paramMap.next(convertToParamMap({ slug: 'ecole-a' }));
+    activatedRoute.paramMap.next(convertToParamMap({ slug: 'ecole-b' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.campagneInscription()).toBeNull();
+    expect(api.campagne).toHaveBeenLastCalledWith('ecole-b');
   });
 
   describe('modale invitation parent', () => {

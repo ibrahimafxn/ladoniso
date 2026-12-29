@@ -1,33 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import type { NiveauSection } from './sections-api.service';
 
 /**
  * Niveau d'une compétence du référentiel.
  * Couvre tous les cycles du système éducatif ivoirien (préscolaire → terminale).
  * Aligné sur `NiveauSection` de sections-api.service.ts.
  */
-export type NiveauSection =
-  | 'NIDO'
-  | 'NIDO+'
-  | 'TPS'
-  | 'PS'
-  | 'MS'
-  | 'GS' // Maternelle
-  | 'CP'
-  | 'CP1'
-  | 'CP2'
-  | 'CE1'
-  | 'CE2'
-  | 'CM1'
-  | 'CM2' // Primaire
-  | '6e'
-  | '5e'
-  | '4e'
-  | '3e' // Collège
-  | '2nde'
-  | '1ere'
-  | 'Tle'; // Lycée
+export type { NiveauSection };
 
 export interface CompetenceRef {
   _id: string;

@@ -1,8 +1,13 @@
+import { NIVEAU_TO_CYCLE } from '../sections/section.schema';
+import { niveauVersSection } from '../sections/niveau-section';
+import { categorieNiveau, NIVEAUX_INSCRIPTION } from '../common/niveaux-scolaires';
+import { BadRequestException } from '@nestjs/common';
+import { NIVEAUX_TARIFAIRES } from './tarification.types';
 import {
   CategorieTarifaire,
   FormuleTarifaire,
   LigneEcheancierCalculee,
-  NiveauLadoniso,
+  NiveauTarifaire,
   PlanPaiement,
   RemiseTarifaireCalculee,
   TypeDemandeFinancier,
@@ -289,17 +294,24 @@ export function calculerDroitEntreeLadoniso(
   return { categorie, montant: droit.montant, libelle: droit.libelle };
 }
 
+export function niveauTarifaire(code: string): NiveauTarifaire {
+  const niveau = code === 'NIDO+' ? 'NIDO_PLUS' : code;
+  const valeur = NIVEAUX_TARIFAIRES.find((n) => n === niveau);
+  if (!valeur) throw new BadRequestException(`Niveau non tarifable : ${code}`);
+  return valeur;
+}
+
 export function categorieDepuisNiveau(niveau: string): CategorieTarifaire {
-  if (['NIDO', 'NIDO_PLUS', 'TPS'].includes(niveau)) return 'CRECHE';
-  if (['PS', 'MS', 'GS'].includes(niveau)) return 'MATERNELLE';
-  if (['CP', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'].includes(niveau)) {
-    return 'ELEMENTAIRE';
-  }
-  throw new Error(`Niveau non tarifable par Ladoniso: ${niveau}`);
+  const code = niveauTarifaire(niveau);
+  const historique = NIVEAUX_INSCRIPTION.find(n => n === code);
+  if (historique) return categorieNiveau(historique);
+  return ({
+    maternelle: 'MATERNELLE', primaire: 'ELEMENTAIRE', college: 'COLLEGE', lycee: 'LYCEE',
+  } as const)[NIVEAU_TO_CYCLE[niveauVersSection(code)]];
 }
 
 function droitsCreche(
-  niveauCode: NiveauLadoniso,
+  niveauCode: NiveauTarifaire,
   reinscription: number,
   inscription: number,
 ) {
@@ -471,15 +483,10 @@ function validerFormulePourCategorie(
   categorie: CategorieTarifaire,
   formule: FormuleTarifaire,
 ) {
-  const autorisees: Record<CategorieTarifaire, FormuleTarifaire[]> = {
-    CRECHE: [
-      'BEBE_MOINS_12_MOIS_SANS_CANTINE',
-      'BEBE_12_MOIS_PLUS_AVEC_CANTINE',
-    ],
-    MATERNELLE: ['DEMI_JOURNEE_SANS_CANTINE', 'JOURNEE_COMPLETE_CANTINE'],
-    ELEMENTAIRE: ['DEMI_JOURNEE_SANS_CANTINE', 'JOURNEE_COMPLETE_CANTINE'],
-  };
-  if (!autorisees[categorie].includes(formule)) {
+  const autorisees: FormuleTarifaire[] = categorie === 'CRECHE'
+    ? ['BEBE_MOINS_12_MOIS_SANS_CANTINE', 'BEBE_12_MOIS_PLUS_AVEC_CANTINE']
+    : ['DEMI_JOURNEE_SANS_CANTINE', 'JOURNEE_COMPLETE_CANTINE'];
+  if (!autorisees.includes(formule)) {
     throw new Error(`Formule ${formule} non disponible pour ${categorie}`);
   }
 }

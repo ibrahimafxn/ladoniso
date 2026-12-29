@@ -9,6 +9,7 @@ import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService } from '../../core/services/eleves-api.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
+import { SectionsApiService } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { translationStub } from '../../../testing/translation-stub';
@@ -31,7 +32,17 @@ describe('DashboardComponent — chargement parallèle', () => {
           },
         },
         { provide: DashboardApiService, useValue: dashboard },
-        { provide: SchoolsApiService, useValue: { getAnneesScolaires: () => years } },
+        {
+          provide: SchoolsApiService,
+          useValue: { getAnneesScolaires: () => years, getMonEcole: () => of({ pays: 'CI' }) },
+        },
+        {
+          provide: SectionsApiService,
+          useValue: {
+            getByEcole: () => of([]),
+            preparation: () => of({ cycles: [], tarifs: [], active: '2026-2027' }),
+          },
+        },
         { provide: PresencesApiService, useValue: presences },
         { provide: ElevesApiService, useValue: { getEleves: () => eleves } },
         { provide: AnneeScolaireActiveService, useValue: { resolve: () => of('2026-2027') } },
@@ -83,7 +94,14 @@ describe('DashboardComponent — menus directeur', () => {
         { provide: DashboardApiService, useValue: { getVueEnsemble: () => NEVER } },
         { provide: PresencesApiService, useValue: { getAlertes: () => NEVER } },
         { provide: ElevesApiService, useValue: { getEleves: () => NEVER } },
-        { provide: SchoolsApiService, useValue: { getAnneesScolaires: () => NEVER } },
+        {
+          provide: SchoolsApiService,
+          useValue: { getAnneesScolaires: () => NEVER, getMonEcole: () => NEVER },
+        },
+        {
+          provide: SectionsApiService,
+          useValue: { getByEcole: () => NEVER, preparation: () => NEVER },
+        },
         { provide: AnneeScolaireActiveService, useValue: {} },
       ],
     });
@@ -105,5 +123,138 @@ describe('DashboardComponent — menus directeur', () => {
     fixture.detectChanges();
     expect(links()).not.toContain('/pointage');
     expect(links()).toHaveLength(7);
+  });
+});
+
+describe('DashboardComponent — nombre de classes', () => {
+  it('reprend le même cursus filtré que la page Sections et reste dans le tenant courant', () => {
+    const dashboardSections = [
+      { sectionId: 'cp1', nom: 'CP', niveau: 'CP', capacite: 25, nbEleves: 10, tauxRemplissage: 40 },
+      { sectionId: 'cp2', nom: 'CP1', niveau: 'CP1', capacite: 25, nbEleves: 10, tauxRemplissage: 40 },
+      { sectionId: 'college', nom: '6e', niveau: '6e', capacite: 25, nbEleves: 10, tauxRemplissage: 40 },
+    ];
+    const sectionsApi = {
+      getByEcole: jest.fn(() =>
+        of([
+          { _id: 'cp1', niveau: 'CP', ecoleId: 'school' },
+          { _id: 'cp2', niveau: 'CP1', ecoleId: 'school' },
+          { _id: 'college', niveau: '6e', ecoleId: 'school' },
+        ]),
+      ),
+      preparation: jest.fn(() =>
+        of({
+          active: '2026-2027',
+          cycles: ['primaire'],
+          niveauxProposes: ['CP'],
+          tarifs: [],
+        }),
+      ),
+    };
+    const dashboardApi = {
+      getVueEnsemble: jest.fn(() => of({ elevesParSection: dashboardSections })),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({ ecoleId: 'school', roles: ['DIRECTEUR'] }),
+            hasRole: () => true,
+          },
+        },
+        { provide: DashboardApiService, useValue: dashboardApi },
+        { provide: SectionsApiService, useValue: sectionsApi },
+        {
+          provide: SchoolsApiService,
+          useValue: {
+            getAnneesScolaires: () => of({ anneeScolaireActive: '2026-2027', anneesScolaires: [] }),
+            getMonEcole: () => of({ pays: 'CI' }),
+          },
+        },
+        { provide: PresencesApiService, useValue: { getAlertes: () => of([]) } },
+        { provide: ElevesApiService, useValue: { getEleves: () => of([]) } },
+        { provide: AnneeScolaireActiveService, useValue: { resolve: () => of('2026-2027') } },
+        { provide: TranslationService, useValue: translationStub() },
+      ],
+    });
+
+    const component = TestBed.runInInjectionContext(() => new DashboardComponent());
+    component.ngOnInit();
+
+    expect(sectionsApi.getByEcole).toHaveBeenCalledWith('school');
+    expect(component.nombreClassesSections()).toBe(1);
+    expect(component.sectionsDashboard().map((section) => section.sectionId)).toEqual([
+      'cp1',
+    ]);
+  });
+
+  it('compte uniquement les classes des niveaux maliens proposés', () => {
+    const niveaux = Array.from({ length: 9 }, (_, index) => {
+      const annee = index + 1;
+      return annee === 1 ? '1re année' : `${annee}e année`;
+    });
+    const codesProposes = Array.from({ length: 6 }, (_, index) => `ML_FOND1_${index + 1}A`);
+    const sections = niveaux.map((niveau, index) => ({
+      _id: `section-${index + 1}`,
+      ecoleId: 'school',
+      niveau,
+      nom: `Classe ${niveau}`,
+      capacite: 25,
+      anneeScol: '2026-2027',
+      active: true,
+    }));
+    const dashboardSections = sections.map((section) => ({
+      sectionId: section._id,
+      nom: section.nom,
+      niveau: section.niveau,
+      capacite: section.capacite,
+      nbEleves: 0,
+      tauxRemplissage: 0,
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: () => ({ ecoleId: 'school', roles: ['DIRECTEUR'] }),
+            hasRole: () => true,
+          },
+        },
+        {
+          provide: DashboardApiService,
+          useValue: { getVueEnsemble: () => of({ elevesParSection: dashboardSections }) },
+        },
+        {
+          provide: SectionsApiService,
+          useValue: {
+            getByEcole: () => of(sections),
+            preparation: () =>
+              of({
+                active: '2026-2027',
+                cycles: ['fondamental_1'],
+                niveauxProposes: codesProposes,
+                tarifs: [],
+              }),
+          },
+        },
+        {
+          provide: SchoolsApiService,
+          useValue: {
+            getAnneesScolaires: () => of({ anneeScolaireActive: '2026-2027', anneesScolaires: [] }),
+            getMonEcole: () => of({ pays: 'ML' }),
+          },
+        },
+        { provide: PresencesApiService, useValue: { getAlertes: () => of([]) } },
+        { provide: ElevesApiService, useValue: { getEleves: () => of([]) } },
+        { provide: AnneeScolaireActiveService, useValue: { resolve: () => of('2026-2027') } },
+        { provide: TranslationService, useValue: translationStub() },
+      ],
+    });
+
+    const component = TestBed.runInInjectionContext(() => new DashboardComponent());
+    component.ngOnInit();
+
+    expect(component.nombreClassesSections()).toBe(6);
+    expect(component.sectionsDashboard()).toHaveLength(6);
   });
 });

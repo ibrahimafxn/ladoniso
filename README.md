@@ -21,6 +21,18 @@ Positionnement à tenir : DONISO ne remplace pas le SIGE. DONISO fiabilise la do
 
 ---
 
+## Dossier COSSEF — Mali
+
+Support de présentation et inventaire fonctionnel préparés pour un échange avec la direction du Complexe Scolaire Bilingue SEKOU FOFANA (Kalaban-Coro, Bamako). Le catalogue distingue les fonctions présentes dans le dépôt des adaptations et développements à valider; il ne prétend pas que DONISO est déjà déployé ou conforme au contexte malien.
+
+- [`docs/mali/README.md`](docs/mali/README.md) — index du dossier et statut documentaire
+- [`docs/mali/FONCTIONNALITES_DONISO_COSSEF.md`](docs/mali/FONCTIONNALITES_DONISO_COSSEF.md) — inventaire fonctionnel et adéquation avec le COSSEF
+- [`docs/mali/COSSEF_DONISO_Presentation.pptx`](docs/mali/COSSEF_DONISO_Presentation.pptx) — présentation modifiable
+- [`docs/mali/COSSEF_DONISO_Presentation.pdf`](docs/mali/COSSEF_DONISO_Presentation.pdf) — présentation pour lecture et partage
+- [`docs/mali/COSSEF_DONISO_Cadrage.md`](docs/mali/COSSEF_DONISO_Cadrage.md) — synthèse de l’audit du site et cadrage du pilote
+
+---
+
 ## Documentation utilisateur
 
 Documents destinés aux directeurs et administrateurs d'établissement :

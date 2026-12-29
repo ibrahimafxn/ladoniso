@@ -1,6 +1,9 @@
 @if (isSchoolLogin()) {
   <div
     class="school-login-page"
+    [attr.data-portal-theme]="portalPreset()"
+    [ngStyle]="portalColors()"
+    [class.school-login-page--enrolment]="!!campagneInscription()"
     [class.school-login-page--family]="audienceIsFamily()"
     [class.school-login-page--ladoniso]="isLadonisoSchool()"
     [class.school-login-page--jin]="isJinSchool()"
@@ -50,37 +53,41 @@
         </div>
 
         <!-- DONISO_FAMILY_INSCRIPTION_PRIORITY -->
-        @if (showLadonisoInscription()) {
+        @if (campagneInscription()) {
           <!--
             Parcours famille {{ displayName() }} :
             l'action principale est l'inscription. La connexion reste juste
             après pour les parents qui ont déjà un compte.
           -->
           <section
-            class="ladoniso-inscription ladoniso-inscription--priority"
-            aria-labelledby="ladoniso-inscription-title"
+            class="school-inscription school-inscription--priority"
+            aria-labelledby="school-inscription-title"
           >
-            <div class="ladoniso-inscription__topline">
-              <span class="ladoniso-inscription__badge">Rentrée 2026-2027</span>
-              <span class="ladoniso-inscription__meta">Crèche · Maternelle · Élémentaire</span>
+            <div class="school-inscription__topline">
+              <span class="school-inscription__badge"
+                >Rentrée {{ campagneInscription()?.anneeScol }}</span
+              >
+              <span class="school-inscription__meta">{{
+                campagneInscription()?.niveauxOuverts?.join(' · ')
+              }}</span>
             </div>
 
-            <div class="ladoniso-inscription__content">
-              <p class="ladoniso-inscription__eyebrow">Nouvelle inscription</p>
-              <h2 id="ladoniso-inscription-title">Inscrire mon enfant</h2>
+            <div class="school-inscription__content">
+              <p class="school-inscription__eyebrow">Nouvelle inscription</p>
+              <h2 id="school-inscription-title">Inscrire mon enfant</h2>
               <p>
-                Déposez un seul dossier en ligne, de la crèche au CM2. Vous pourrez ensuite suivre
-                son avancement avec l'école.
+                Déposez votre dossier en ligne. Vous pourrez ensuite suivre son avancement avec
+                l'école.
               </p>
             </div>
 
             <button
               type="button"
-              class="ladoniso-inscription-btn"
+              class="school-inscription-btn"
               dnActionButton="new"
               (click)="ouvrirModalInvitation()"
             >
-              Commencer l'inscription 2026-2027
+              Commencer l’inscription
             </button>
           </section>
         }
@@ -152,7 +159,7 @@
           </section>
         }
 
-        @if (showLadonisoInscription()) {
+        @if (campagneInscription()) {
           <div class="school-login-existing-account" role="separator" aria-label="Connexion parent">
             <span>Déjà un compte parent ?</span>
             <p>Connectez-vous pour accéder à votre espace famille.</p>
@@ -261,7 +268,9 @@
         <div class="login-invitation-card" role="document">
           <header class="login-invitation-header">
             <div class="login-invitation-title-group">
-              <span class="login-invitation-badge">Inscription 2026-2027</span>
+              <span class="login-invitation-badge"
+                >Inscription {{ campagneInscription()?.anneeScol }}</span
+              >
               <h2 id="titre-modal-invitation">{{ displayName() }}</h2>
             </div>
             <button

@@ -1,3 +1,4 @@
+import { needsMfaChallenge } from '../auth/mfa-policy';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -46,6 +47,7 @@ export class SchoolModulesService {
 /** Recharge les options à l'entrée de l'école et lors d'un accès direct au planning. */
 export const schoolModulesGuard: CanActivateFn = (route) => {
   const user = inject(AuthService).currentUser();
+  if (user?.mustChangePassword || needsMfaChallenge(user)) return false;
   if (!user?.ecoleId || !user.roles.some((r) =>
     ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'].includes(r))) return true;
   const modules = inject(SchoolModulesService);

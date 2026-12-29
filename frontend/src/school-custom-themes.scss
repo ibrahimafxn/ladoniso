@@ -1,5 +1,6 @@
 @use './school-theme-surfaces';
 @use './module-directories';
+@use './cossef-theme';
 
 /* Identité Clair de lune. Tous les sélecteurs restent dans le tenant actif. */
 .app-body[data-school-theme='clair-de-lune'] {

@@ -11,6 +11,7 @@ interface ClassContext {
   sections: Signal<Section[]>;
   pupils: Signal<Eleve[]>;
   selected: Signal<string>;
+  assignedCourses?: Signal<Set<string> | null>;
   family?: Signal<boolean>;
   compare: (a: Eleve, b: Eleve) => number;
 }
@@ -32,8 +33,10 @@ export function createClassRoster(ctx: ClassContext) {
   const visibleSections = computed(() => {
     const user = ctx.auth.currentUser();
     if (!user || user.ecoleId !== ctx.school) return [];
-    const classes = activeClasses(ctx.sections(), ctx.school, ctx.year(),
-      teacherView() ? (user.userId ?? '') : undefined);
+    const assigned = teacherView() ? ctx.assignedCourses?.() : null;
+    const rows = assigned ? ctx.sections().filter(s => assigned.has(s._id)) : ctx.sections();
+    const classes = activeClasses(rows, ctx.school, ctx.year(),
+      teacherView() && !assigned ? (user.userId ?? '') : undefined);
     return ctx.family?.() ? classes.filter((s) => bySection().has(s._id)) : classes;
   });
   const classesById = computed(() => new Map(visibleSections().map((s) => [s._id, s] as const)));

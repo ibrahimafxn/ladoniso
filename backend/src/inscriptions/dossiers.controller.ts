@@ -63,6 +63,17 @@ export class DossiersController {
     private readonly relances: RelancesInscriptionService,
   ) {}
 
+  @Post('rentree/:annee')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  rentree(
+    @CurrentEcole() ecoleId: string,
+    @Param('annee') annee: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.dossiers.rentree(ecoleId, annee, req.user.userId);
+  }
+
   /** GET / — dossiers de l'école, résumés seuls (aucun déchiffrement). */
   @Get()
   @Roles(Role.ADMIN, Role.DIRECTEUR)

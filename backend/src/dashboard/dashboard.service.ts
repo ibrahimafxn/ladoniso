@@ -1,3 +1,5 @@
+import { anneeActive } from '../schools/annee-active';
+import { currentSchoolYear } from '../common/school-year';
 import { Injectable, Optional } from '@nestjs/common';
 import { acquisPeriodesAnnee } from '../acquis/acquis-periode';
 import { InjectModel } from '@nestjs/mongoose';
@@ -334,14 +336,7 @@ export class DashboardService {
           .lean()
           .exec()
       : null;
-    const active =
-      school?.anneeScolaireActive ??
-      school?.anneesScolaires?.find((annee) => annee.statut === 'active')?.code;
-    if (active) return active;
-
-    const now = new Date();
-    const year = now.getFullYear();
-    return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+    return school ? anneeActive(school) : currentSchoolYear();
   }
 
   /** Synthèse des acquis par niveau pour une école et une période */

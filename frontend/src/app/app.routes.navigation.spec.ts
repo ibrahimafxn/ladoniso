@@ -68,6 +68,7 @@ describe('Navigation — refus d’accès aux pages non autorisées (SEC)', () =
           // masquerait le garde qu'on veut réellement éprouver.
           provide: SchoolsApiService,
           useValue: {
+            getMonEcoleProfil: jest.fn().mockReturnValue(of({ nom: 'École' })),
             getPublicLoginBrandingBySlug: jest.fn().mockReturnValue(of({ nom: 'École' })),
           },
         },

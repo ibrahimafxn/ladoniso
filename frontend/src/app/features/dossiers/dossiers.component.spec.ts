@@ -358,6 +358,28 @@ describe('DossiersComponent', () => {
     expect(comp.anneeScol()).toBe('2026-2027');
   });
 
+  it('permet une campagne CP1 et CP2 sans ouvrir le CP unique', async () => {
+    api.definirCampagne.mockReturnValue(of({ anneeScol: '2026-2027', ouverte: true }));
+    const { comp } = creer();
+    comp.changerNiveauCampagne('CP1', true);
+    comp.changerNiveauCampagne('CP2', true);
+    await comp.enregistrerCampagne();
+    const selection = api.definirCampagne.mock.calls.at(-1)?.[0].niveauxOuverts;
+    expect(selection).toEqual(expect.arrayContaining(['CP1','CP2']));
+    expect(selection).not.toContain('CP');
+  });
+
+  it('permet de fermer sans écraser les niveaux indisponibles', async () => {
+    api.definirCampagne.mockReturnValue(of({ anneeScol: '2026-2027', ouverte: false }));
+    const { comp } = creer();
+    comp.campagneOuverte.set(false);
+    comp.campagneNiveaux.set([]);
+    await comp.enregistrerCampagne();
+    const patch = api.definirCampagne.mock.calls.at(-1)?.[0];
+    expect(patch.ouverte).toBe(false);
+    expect(patch).not.toHaveProperty('niveauxOuverts');
+  });
+
   it('ouvre la campagne sur l’année choisie', async () => {
     api.definirCampagne.mockReturnValue(of({ anneeScol: '2027-2028', ouverte: true }));
     const { comp } = creer();

@@ -3,7 +3,7 @@ import { Observable, of, shareReplay } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { SchoolsApiService } from './schools-api.service';
 import { AuthService } from '../auth/auth.service';
-import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext, isSchoolYear } from '../../shared/utils/school-year';
 
 /**
  * Résout « l'année scolaire courante » d'une école, avec une source de
@@ -11,8 +11,7 @@ import { currentSchoolYearForContext } from '../../shared/utils/school-year';
  *
  *  1. `anneeScolaireActive` configurée sur la fiche établissement — c'est
  *     elle que le protocole de clôture d'année fait basculer ;
- *  2. repli : année du contexte école (ex. 2026-2027 pour Ladonisô tant
- *     que la bascule n'a pas eu lieu), sinon année calendaire (septembre).
+ *  2. repli : année de la session, sinon année calendaire (septembre).
  *
  * Passe par `GET /schools/mon-ecole/profil` (accessible à tout rôle du
  * tenant — parent, staff, direction), PAS `GET /schools/mon-ecole` qui est
@@ -52,7 +51,7 @@ export class AnneeScolaireActiveService {
    */
   resolveFromProfil(profil: { anneeScolaireActive?: string | null } | null | undefined): string {
     const configuree = profil?.anneeScolaireActive?.trim();
-    return configuree && /^\d{4}-\d{4}$/.test(configuree) ? configuree : this.fallback();
+    return configuree && isSchoolYear(configuree) ? configuree : this.fallback();
   }
 
   /**

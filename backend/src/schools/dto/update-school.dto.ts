@@ -11,11 +11,11 @@ import {
   IsArray,
   ArrayNotEmpty,
   ArrayUnique,
-  IsEnum,
   Matches,
 } from 'class-validator';
 import { UpdateMonEcoleDto } from './update-mon-ecole.dto';
 import { CycleScolaire } from '../../sections/section.schema';
+import { ML_CYCLES } from '../education-profile-ml';
 
 /** Réservé à la supervision ; ne jamais utiliser sur /mon-ecole. */
 export class UpdateSchoolDto extends UpdateMonEcoleDto {
@@ -38,8 +38,9 @@ export class UpdateSchoolDto extends UpdateMonEcoleDto {
   @IsArray()
   @ArrayNotEmpty()
   @ArrayUnique()
-  @IsEnum(CycleScolaire, { each: true })
-  cycles?: CycleScolaire[];
+  @IsIn([...Object.values(CycleScolaire), ...ML_CYCLES], { each: true })
+  cycles?: string[];
+  @IsOptional() @IsBoolean() cpEnDeuxAns?: boolean;
   /** Crée uniquement un compte manquant ; ne réinitialise jamais un compte existant. */
   @IsOptional()
   @IsString()

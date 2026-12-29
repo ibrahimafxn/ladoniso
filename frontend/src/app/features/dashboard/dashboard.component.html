@@ -84,9 +84,9 @@
           <span class="d-hero__stat-label">{{ ts.t('dashboard.elevesActifsLabel') }}</span>
           <span class="d-hero__stat-sub"
             >{{ d.elevesArchives }} {{ ts.t('dashboard.archivesMin') }} ·
-            {{ d.elevesParSection.length }}
+            {{ nombreClassesSections() ?? '—' }}
             {{
-              ts.t(d.elevesParSection.length === 1 ? 'dashboard.oneClass' : 'dashboard.classesMin')
+              ts.t(nombreClassesSections() === 1 ? 'dashboard.oneClass' : 'dashboard.classesMin')
             }}</span
           >
         </a>
@@ -338,18 +338,22 @@
           <div class="d-card__header">
             <h2 class="d-card__title">{{ ts.t('dashboard.sections') }}</h2>
             <span class="d-card__badge"
-              >{{ d.elevesParSection.length }}
+              >{{ nombreClassesSections() ?? '—' }}
               {{
                 ts.t(
-                  d.elevesParSection.length === 1 ? 'dashboard.oneClass' : 'dashboard.classesMin'
+                  nombreClassesSections() === 1 ? 'dashboard.oneClass' : 'dashboard.classesMin'
                 )
               }}</span
             >
           </div>
 
-          @if (d.elevesParSection.length > 0) {
+          @if (sectionsPageError(); as erreurSections) {
+            <p class="d-card__empty" role="alert">{{ erreurSections }}</p>
+          } @else if (sectionsPageLoading()) {
+            <p class="d-card__empty">{{ ts.t('common.loading') }}</p>
+          } @else if (sectionsDashboard().length > 0) {
             <div class="d-sections">
-              @for (s of d.elevesParSection; track s.sectionId) {
+              @for (s of sectionsDashboard(); track s.sectionId) {
                 <div class="d-section-item">
                   <div class="d-section-item__header">
                     <span

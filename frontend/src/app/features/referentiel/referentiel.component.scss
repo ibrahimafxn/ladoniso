@@ -210,6 +210,185 @@
   color: var(--rf-slate-900);
 }
 
+.mali-curriculum {
+  max-width: 1100px;
+}
+
+.mali-curriculum__intro {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--rf-slate-200);
+  border-radius: var(--rf-radius);
+  background: var(--dark-surface, #fff);
+  box-shadow: var(--rf-shadow);
+
+  h2 {
+    margin: 0.3rem 0 0.5rem;
+    color: var(--rf-slate-900);
+    font-size: 1.2rem;
+  }
+
+  p {
+    color: var(--rf-slate-600);
+    margin: 0.5rem 0 0;
+    line-height: 1.5;
+  }
+}
+
+.mali-curriculum__eyebrow {
+  color: var(--rf-teal) !important;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mali-curriculum__notice {
+  padding: 0.75rem;
+  border-left: 4px solid var(--rf-amber);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--rf-amber) 12%, transparent);
+}
+
+.mali-curriculum__toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(240px, 1.2fr);
+  gap: 0.75rem;
+  margin: 1rem 0;
+
+  label {
+    display: grid;
+    gap: 0.35rem;
+    color: var(--rf-slate-600);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  select,
+  input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--rf-slate-200);
+    border-radius: 0.65rem;
+    background: var(--dark-surface, #fff);
+    color: var(--rf-slate-900);
+    font: inherit;
+  }
+}
+
+.mali-curriculum__level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.75rem;
+
+  h3 {
+    margin: 0;
+    color: var(--rf-slate-900);
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    color: var(--rf-slate-600);
+    font-size: 0.85rem;
+  }
+
+  > span {
+    color: var(--rf-slate-600);
+    font-size: 0.8rem;
+  }
+}
+
+.mali-curriculum__domains {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.mali-domain,
+.mali-languages {
+  overflow: hidden;
+  border: 1px solid var(--rf-slate-200);
+  border-radius: var(--rf-radius);
+  background: var(--dark-surface, #fff);
+  box-shadow: var(--rf-shadow);
+
+  summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    color: var(--rf-slate-900);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  summary span + span {
+    color: var(--rf-slate-600);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+}
+
+.mali-domain__table-wrap {
+  overflow-x: auto;
+  border-top: 1px solid var(--rf-slate-200);
+
+  table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 0.7rem 0.85rem;
+    border-bottom: 1px solid var(--rf-slate-200);
+    color: var(--rf-slate-600);
+    font-size: 0.82rem;
+  }
+
+  th {
+    color: var(--rf-slate-900);
+    background: var(--rf-slate-50);
+    white-space: nowrap;
+  }
+
+  td strong {
+    color: var(--rf-slate-900);
+    font-weight: 650;
+  }
+
+  td small {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--rf-teal);
+  }
+}
+
+.mali-languages {
+  margin-top: 1rem;
+}
+
+.mali-languages__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.5rem;
+  padding: 0 1rem 1rem;
+  color: var(--rf-slate-600);
+  font-size: 0.82rem;
+
+  strong {
+    color: var(--rf-teal);
+  }
+}
+
+.mali-curriculum__footnote {
+  margin-top: 0.8rem;
+  color: var(--rf-slate-600);
+  font-size: 0.78rem;
+}
+
 .ref-niveau-badge {
   font-size: 0.62rem;
   font-weight: 800;
@@ -237,6 +416,26 @@
 .ref-actions {
   display: flex;
   gap: 0.3rem;
+}
+
+@media (max-width: 640px) {
+  .mali-curriculum {
+    padding: 1rem;
+  }
+
+  .mali-curriculum__toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .mali-curriculum__level {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .mali-domain summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 // ── Formulaire ajout ──────────────────────────────────────────────────────────

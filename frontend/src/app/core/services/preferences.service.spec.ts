@@ -78,6 +78,22 @@ describe('PreferencesService', () => {
     expect(restored.effectivePalette()).toBe('clair-de-lune');
   });
 
+  it('propose le thème DS Dabo aux utilisateurs autorisés de cette école', () => {
+    const service = configure('user-a');
+    TestBed.inject(PwaBrandingService).currentBranding.set({
+      _id: 'ecole-1',
+      nom: 'DS Dabo',
+      ville: 'Bamako',
+      allowedThemePresets: ['standard-doniso', 'premium-noir-or', 'ds-dabo'],
+    });
+
+    expect(service.schoolStyles().map(style => style.id)).toContain('ds-dabo');
+    service.update('palette', 'ds-dabo');
+    TestBed.tick();
+    expect(service.effectivePalette()).toBe('ds-dabo');
+    expect(service.themeBranding()?.theme?.preset).toBe('ds-dabo');
+  });
+
   it('retire le style si les droits disparaissent et refuse sa sélection', () => {
     const service = configure('user-a');
     service.update('palette', 'clair-de-lune');

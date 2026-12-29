@@ -1,3 +1,4 @@
+import { schoolModulesGuard } from './core/services/school-modules.service';
 import { Route, Routes } from '@angular/router';
 import { routes } from './app.routes';
 import { authGuard } from './core/guards/auth.guard';
@@ -168,16 +169,17 @@ describe('app routes access rules', () => {
       ['aide-maison', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['evaluations', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
       ['sante', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
-      ['suivi-journalier', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
-      ['gestion-sorties', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
+      ['suivi-journalier', ['ATSEM', 'DIRECTEUR', 'ADMIN']],
+      ['groupes', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
       ['surveillance', ['SURVEILLANT']],
       ['pointage', ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN']],
       ['sante-classe', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['bulletins-section', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
     ];
 
+    expect(findRoute('gestion-sorties').redirectTo).toBe('pointage');
     for (const [path, expectedRoles] of staffRoutes) {
-      expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard]);
+      expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard, ...(path === 'pointage' ? [schoolModulesGuard] : [])]);
       expect(roles(path)).toEqual(expectedRoles);
     }
   });

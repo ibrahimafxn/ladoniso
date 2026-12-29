@@ -1,3 +1,4 @@
+import { CATEGORIES_SCOLARITE, type CategorieScolarite as CategorieCommune } from '../common/niveaux-scolaires';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
@@ -15,7 +16,7 @@ export type ReinscriptionStatut = 'soumise' | 'validee' | 'rejetee';
  * maternelle et l'élémentaire courent d'octobre à juin (9 mois), avec des
  * tarifs et des horaires de demi-journée distincts. Cf. ADR-018.
  */
-export type ReinscriptionCategorie = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+export type ReinscriptionCategorie = CategorieCommune;
 
 @Schema({ timestamps: true, collection: 'reinscriptions' })
 export class Reinscription {
@@ -38,7 +39,7 @@ export class Reinscription {
    */
   @Prop({
     type: String,
-    enum: ['CRECHE', 'MATERNELLE', 'ELEMENTAIRE'],
+    enum: CATEGORIES_SCOLARITE,
     default: null,
     index: true,
   })

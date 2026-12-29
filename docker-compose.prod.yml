@@ -55,7 +55,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-Donisô <noreply@doniso.ci>}
-      MONGO_URI: mongodb://${MONGO_ROOT_USER:?MONGO_ROOT_USER is required}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD is required}@mongodb:27017/${MONGO_DB:-ent_maternelle}?authSource=admin
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:?MONGO_ROOT_USER is required}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD is required}@mongodb:27017/${MONGO_DB:-ent_maternelle}?authSource=admin&replicaSet=rs0
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
       REDIS_ENABLED: "true"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
@@ -151,6 +151,7 @@ services:
   # ----------------------------------------------------------
   mongodb:
     image: mongo:7.0
+    entrypoint: ["bash", "/doniso-mongo/start.sh"]
     container_name: ent-mongodb
     restart: unless-stopped
     environment:
@@ -159,14 +160,16 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_DB:-ent_maternelle}
     volumes:
       - mongo_data:/data/db
+      - ./scripts/mongodb:/doniso-mongo:ro
     expose:
       - "27017"
     networks:
       - ent-internal
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep 1"]
+      test: ["CMD", "mongosh", "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000", "--quiet", "--norc", "--file", "/doniso-mongo/ready.js"]
+      start_period: 30s
       interval: 10s
-      timeout: 5s
+      timeout: 8s
       retries: 5
 
   # ----------------------------------------------------------

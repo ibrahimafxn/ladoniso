@@ -34,7 +34,7 @@
         class="btn-primary"
         [class.btn-action--new]="!showForm()"
         [dnActionButton]="showForm() ? 'cancel' : 'new'"
-        (click)="showForm.set(!showForm())"
+        (click)="basculerCreation()"
       >
         {{ showForm() ? ts.t('utilisateurs.annuler') : ts.t('utilisateurs.nouveauCompte') }}
       </button>
@@ -48,6 +48,28 @@
     @if (success()) {
       <p class="success">{{ success() }}</p>
     }
+
+    <ng-template #optionsFonctions let-valeur>
+      @for (g of groupes(); track g.nom) {
+        <optgroup [label]="g.nom">
+          @for (f of g.items; track f.code) {
+            <option [value]="f.code" [selected]="valeur === f.code">{{ f.libelle }}</option>
+          }
+        </optgroup>
+      }
+    </ng-template>
+    <ng-template #poste>
+      @if (fonctions().length) {
+        <label class="poste">
+          Fonction dans l’établissement
+          <select [value]="fonction()" (change)="fonction.set($any($event.target).value)">
+            <option value="">Non renseignée</option>
+            <ng-container *ngTemplateOutlet="optionsFonctions; context: { $implicit: fonction() }" />
+          </select>
+          <small>La fonction décrit le poste. Seul le rôle d’accès détermine les modules autorisés.</small>
+        </label>
+      }
+    </ng-template>
 
     <!-- Formulaire création -->
     @if (showForm()) {
@@ -85,18 +107,20 @@
             />
           </div>
           <div class="form-group">
-            <label for="user-create-role">{{ ts.t('utilisateurs.role') }}</label>
+            <label for="user-create-role">{{ fonctions().length ? 'Rôle d’accès Doniso' : ts.t('utilisateurs.role') }}</label>
             <select
               id="user-create-role"
               [value]="formRole()"
               (change)="formRole.set($any($event.target).value)"
             >
+              @if (fonctions().length) { <option disabled value="">Choisir un rôle d’accès</option> }
               @for (opt of roleOptions; track opt.value) {
-                <option [value]="opt.value">{{ opt.label }}</option>
+                <option [value]="opt.value" [selected]="formRole() === opt.value">{{ opt.label }}</option>
               }
             </select>
           </div>
         </div>
+        <ng-container *ngTemplateOutlet="poste" />
         <div class="form-row dn-fields">
           <div class="form-group">
             <label for="user-create-password">{{
@@ -128,13 +152,22 @@
           class="btn-primary"
           dnActionButton="save"
           (click)="createUser()"
-          [disabled]="saving() || !formEmail() || !formPassword()"
+          [disabled]="saving() || !formEmail() || !formPassword() || !formRole()"
         >
           {{ saving() ? ts.t('utilisateurs.creation') : ts.t('utilisateurs.creerCompte') }}
         </button>
       </div>
     }
 
+    @if (fonctions().length && filterRole() !== 'PARENT') {
+      <label class="poste">
+        Filtrer par fonction
+        <select [value]="filtreFonction()" (change)="filtreFonction.set($any($event.target).value); page.set(1)">
+          <option value="">Toutes les fonctions ({{ fonctions().length }})</option>
+          <ng-container *ngTemplateOutlet="optionsFonctions; context: { $implicit: filtreFonction() }" />
+        </select>
+      </label>
+    }
     <!-- Filtres + recherche -->
     <div class="search-row dn-tools">
       <div class="filter-tabs">
@@ -203,26 +236,27 @@
                 </div>
                 @if (!isEditingParent()) {
                   <div class="form-group">
-                    <label for="user-edit-role">{{ ts.t('utilisateurs.role') }}</label>
+                    <label for="user-edit-role">{{ fonctions().length ? 'Rôle d’accès Doniso' : ts.t('utilisateurs.role') }}</label>
                     <select
                       id="user-edit-role"
                       [value]="formRole()"
                       (change)="formRole.set($any($event.target).value)"
                     >
                       @for (opt of roleOptions; track opt.value) {
-                        <option [value]="opt.value">{{ opt.label }}</option>
+                        <option [value]="opt.value" [selected]="formRole() === opt.value">{{ opt.label }}</option>
                       }
                     </select>
                   </div>
                 } @else {
                   <div class="form-group">
-                    <label>{{ ts.t('utilisateurs.role') }}</label>
+                    <label>{{ fonctions().length ? 'Rôle d’accès Doniso' : ts.t('utilisateurs.role') }}</label>
                     <span class="role-badge" style="background: #546e7a">{{
                       ts.t('roles.parent')
                     }}</span>
                   </div>
                 }
               </div>
+              @if (!isEditingParent()) { <ng-container *ngTemplateOutlet="poste" /> }
               <div class="form-actions">
                 <button
                   class="btn-primary btn-sm"
@@ -255,6 +289,9 @@
                     }}</em>
                   }
                 </span>
+                @if (u.fonctionPersonnel && libelles().get(u.fonctionPersonnel); as libelle) {
+                  <strong class="poste-libelle">{{ libelle }}</strong>
+                }
                 <span class="user-email">{{ u.email }}</span>
               </div>
             </div>

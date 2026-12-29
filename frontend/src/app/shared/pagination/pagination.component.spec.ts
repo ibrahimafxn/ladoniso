@@ -9,10 +9,10 @@ describe('Pagination', () => {
       providers: [{ provide: TranslationService, useValue: { t: (key: string) => key } }],
     });
     const fixture = TestBed.createComponent(PaginationComponent);
-    fixture.componentInstance.total = total;
-    fixture.componentInstance.pageSize = 8;
+    fixture.componentRef.setInput('total', total);
+    fixture.componentRef.setInput('pageSize', 8);
     fixture.componentInstance.pageChange.subscribe((page) => {
-      fixture.componentInstance.page = page;
+      fixture.componentRef.setInput('page', page);
     });
     fixture.detectChanges();
     return fixture;
@@ -39,9 +39,9 @@ describe('Pagination', () => {
   it('suit la dernière page disponible quand la liste rétrécit', () => {
     const fixture = render(21);
     const view = fixture.componentInstance;
-    view.page = 3;
+    fixture.componentRef.setInput('page', 3);
     fixture.detectChanges();
-    view.total = 12;
+    fixture.componentRef.setInput('total', 12);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('[aria-live]')?.textContent).toContain('9–12 / 12');

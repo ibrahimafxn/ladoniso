@@ -25,6 +25,27 @@
   @if (loading()) {
     <p role="status">Chargement de l’école…</p>
   }
+  @if (!editing() && !loading() && step() === 0) {
+    <details class="pilot-library">
+      <summary>Écoles de démonstration prêtes à créer</summary>
+      @for (pilot of pilots; track pilot.fiche.creationKey) {
+        <article class="pilot-card">
+          <img [src]="'/assets/schools/' + pilot.fiche.logoCatalogue + '.webp'"
+            [alt]="'Logo ' + pilot.label" width="82" height="82" />
+          <div>
+            <h2>{{ pilot.fiche.nom }}</h2>
+            <p>{{ pilot.fiche.adresse }} · {{ pilot.fiche.anneeScolaire }}</p>
+            <p>{{ pilot.parcours }}</p>
+            <p>Invitation différée · {{ pilot.fiche.adminEmail }}</p>
+          </div>
+          <button type="button" [disabled]="saving()" (click)="creerPilote(pilot)">
+            Créer la démo {{ pilot.label }}
+          </button>
+        </article>
+      }
+    </details>
+  }
+
   <nav class="wizard-steps" aria-label="Étapes du formulaire école">
     @for (label of steps; track label; let i = $index) {
       @if (editing()) {
@@ -109,7 +130,15 @@
 
         <label class="field">
           <span>{{ ts.t('nouvelleEcole.pays') }}</span>
-          <input type="text" formControlName="pays" />
+          <select formControlName="pays" (change)="onPaysChange()">
+            @for (pays of paysCreation; track pays.code) {
+              <option [value]="pays.code">{{ pays.libelle }} ({{ pays.code }})</option>
+            }
+          </select>
+          <small>Le pays applique automatiquement son profil à chaque école créée.</small>
+          @if (err('pays'); as e) {
+            <small class="err">{{ e }}</small>
+          }
         </label>
 
         <label class="field">
@@ -187,81 +216,96 @@
     <!-- Section 2 — Rattachement administratif -->
     <fieldset [hidden]="step() !== 1">
       <legend>{{ ts.t('nouvelleEcole.section2') }}</legend>
-      @if (savedTerritory(); as territory) {
-        <p class="hint">
-          Rattachement enregistré : <strong>{{ territory }}</strong>
-        </p>
-      }
-      @if (territoryLoading()) {
-        <p role="status">Chargement du référentiel…</p>
-      }
-      @if (territoryError()) {
-        <p class="hint hint-warn">
-          Le référentiel est indisponible. Le rattachement enregistré sera conservé.
-          <button type="button" class="btn-ghost" (click)="loadTerritories()">Réessayer</button>
-        </p>
-      }
-      @if (!territoryLoading() && !territoryError() && referentielVide()) {
-        <p class="hint hint-warn">
-          ⚠️ {{ ts.t('nouvelleEcole.referentielVide1') }}
-          <a routerLink="/referentiel-territorial">Configurer le référentiel territorial</a>
-          {{ ts.t('nouvelleEcole.referentielVide2') }}
-        </p>
-      }
-      <div class="grid">
-        <label class="field">
-          <span>{{ ts.t('nouvelleEcole.drena') }}</span>
-          <select
-            [formControl]="drenaControl"
-            (change)="onDrenaChange($any($event.target).value)"
-            [attr.aria-busy]="territoryLoading()"
-          >
-            <option value="">{{ ts.t('nouvelleEcole.selectionnerDrena') }}</option>
-            @if (hasMissingDrenaOption()) {
-              <option [value]="drenaSelectionnee()">
-                {{ savedTerritory() || 'DRENA enregistrée (hors référentiel actif)' }}
-              </option>
-            }
-            @for (d of arborescence(); track d._id) {
-              <option [value]="d._id">{{ d.nom }}</option>
-            }
-          </select>
-        </label>
+      @if (profilIvoirien) {
+        @if (savedTerritory(); as territory) {
+          <p class="hint">
+            Rattachement enregistré : <strong>{{ territory }}</strong>
+          </p>
+        }
+        @if (territoryLoading()) {
+          <p role="status">Chargement du référentiel…</p>
+        }
+        @if (territoryError()) {
+          <p class="hint hint-warn">
+            Le référentiel est indisponible. Le rattachement enregistré sera conservé.
+            <button type="button" class="btn-ghost" (click)="loadTerritories()">Réessayer</button>
+          </p>
+        }
+        @if (!territoryLoading() && !territoryError() && referentielVide()) {
+          <p class="hint hint-warn">
+            ⚠️ {{ ts.t('nouvelleEcole.referentielVide1') }}
+            <a routerLink="/referentiel-territorial">Configurer le référentiel territorial</a>
+            {{ ts.t('nouvelleEcole.referentielVide2') }}
+          </p>
+        }
+        <div class="grid">
+          <label class="field">
+            <span>{{ ts.t('nouvelleEcole.drena') }}</span>
+            <select
+              [formControl]="drenaControl"
+              (change)="onDrenaChange($any($event.target).value)"
+              [attr.aria-busy]="territoryLoading()"
+            >
+              <option value="">{{ ts.t('nouvelleEcole.selectionnerDrena') }}</option>
+              @if (hasMissingDrenaOption()) {
+                <option [value]="drenaSelectionnee()">
+                  {{ savedTerritory() || 'DRENA enregistrée (hors référentiel actif)' }}
+                </option>
+              }
+              @for (d of arborescence(); track d._id) {
+                <option [value]="d._id">{{ d.nom }}</option>
+              }
+            </select>
+          </label>
 
-        <label class="field">
-          <span>{{ ts.t('nouvelleEcole.iepp') }}</span>
-          <select formControlName="ieppId" [disabled]="!drenaSelectionnee()">
-            <option value="">
-              {{
-                drenaSelectionnee()
-                  ? ts.t('nouvelleEcole.selectionnerIepp')
-                  : ts.t('nouvelleEcole.choisirDrenaDabord')
-              }}
-            </option>
-            @if (hasMissingIeppOption()) {
-              <option [value]="form.controls.ieppId.value">
-                IEPP enregistrée ({{ savedTerritory() }})
+          <label class="field">
+            <span>{{ ts.t('nouvelleEcole.iepp') }}</span>
+            <select formControlName="ieppId" [disabled]="!drenaSelectionnee()">
+              <option value="">
+                {{
+                  drenaSelectionnee()
+                    ? ts.t('nouvelleEcole.selectionnerIepp')
+                    : ts.t('nouvelleEcole.choisirDrenaDabord')
+                }}
               </option>
-            }
-            @for (i of ieppsDisponibles(); track i._id) {
-              <option [value]="i._id">{{ i.nom }} ({{ i.code }})</option>
-            }
-          </select>
-        </label>
+              @if (hasMissingIeppOption()) {
+                <option [value]="form.controls.ieppId.value">
+                  IEPP enregistrée ({{ savedTerritory() }})
+                </option>
+              }
+              @for (i of ieppsDisponibles(); track i._id) {
+                <option [value]="i._id">{{ i.nom }} ({{ i.code }})</option>
+              }
+            </select>
+          </label>
 
-        <label class="field">
-          <span>{{ ts.t('nouvelleEcole.numeroAgrement') }}</span>
-          <input
-            type="text"
-            formControlName="numeroAgrement"
-            [placeholder]="ts.t('nouvelleEcole.numeroAgrementPlaceholder')"
-          />
-          @if (err('numeroAgrement'); as e) {
-            <small class="err">{{ e }}</small>
-          }
-        </label>
-      </div>
-      <p class="hint">{{ ts.t('nouvelleEcole.rattachementHint') }}</p>
+          <label class="field">
+            <span>Code STATMEN</span>
+            <input type="text" maxlength="60" formControlName="codeStatmen" />
+          </label>
+        </div>
+        <p class="hint">{{ ts.t('nouvelleEcole.rattachementHint') }}</p>
+      }
+      @if (profilIvoirien) {
+        <div class="grid">
+          <label class="field">
+            <span>Code ministériel de l’établissement</span>
+            <input type="text" maxlength="60" formControlName="codeEtablissementMinisteriel" />
+            <small>Facultatif. Un seul établissement par code dans chaque pays.</small>
+          </label>
+          <label class="field">
+            <span>{{ ts.t('nouvelleEcole.numeroAgrement') }}</span>
+            <input
+              type="text"
+              formControlName="numeroAgrement"
+              [placeholder]="ts.t('nouvelleEcole.numeroAgrementPlaceholder')"
+            />
+            @if (err('numeroAgrement'); as e) {
+              <small class="err">{{ e }}</small>
+            }
+          </label>
+        </div>
+      }
     </fieldset>
 
     <!-- Section 3 — Coordonnées -->
@@ -282,11 +326,42 @@
 
         <label class="field">
           <span>{{ ts.t('nouvelleEcole.telephone') }}</span>
-          <input type="text" formControlName="telephone" placeholder="+225 XX XX XX XX XX" />
+          <input type="text" formControlName="telephone" [placeholder]="exempleTelephone" />
           @if (err('telephone'); as e) {
             <small class="err">{{ e }}</small>
           }
         </label>
+
+        @if (profilAvecWhatsApp) {
+          <label class="field">
+            <span
+              >WhatsApp de l’école
+              <span class="req-mark" *ngIf="form.controls.pays.value === 'ML'">*</span></span
+            >
+            <div class="phone-field">
+              <span class="phone-field__prefix">{{ indicatifWhatsApp }}</span>
+              <input
+                type="tel"
+                inputmode="numeric"
+                autocomplete="tel-national"
+                formControlName="whatsappNumero"
+                [placeholder]="exempleWhatsApp"
+                [attr.aria-required]="form.controls.pays.value === 'ML'"
+              />
+            </div>
+            @if (form.controls.pays.value === 'ML') {
+              <small
+                >Requis au Mali : saisissez exactement 8 chiffres. L’indicatif +223 est ajouté à
+                l’enregistrement.</small
+              >
+            } @else {
+              <small>Facultatif. Le numéro sera contrôlé selon le profil du pays.</small>
+            }
+            @if (err('whatsappNumero'); as e) {
+              <small class="err">{{ e }}</small>
+            }
+          </label>
+        }
 
         <label class="field">
           <span>{{ ts.t('nouvelleEcole.latitude') }}</span>
@@ -416,8 +491,10 @@
     <fieldset [hidden]="step() !== 2">
       <legend>Configuration de l’école</legend>
       <p>
-        Profil ivoirien : français, XOF, heure d’Abidjan, programmes des cycles choisis et logo
-        DONISO. Les dates initiales sont un modèle à valider dans les paramètres.
+        @if (form.controls.pays.value === 'CI') {
+          Les programmes ivoiriens seront préparés pour les cycles choisis.
+        }
+        Vérifiez les dates du calendrier dans les paramètres de l’école.
       </p>
       <div class="grid">
         <label class="field"
@@ -441,6 +518,23 @@
           >
         }
       </div>
+      @if (form.controls.cycles.value.includes('primaire')) {
+        <label class="field">
+          Cursus du primaire
+          <select formControlName="cpEnDeuxAns">
+            <option [ngValue]="false">CP unique, puis CE1</option>
+            <option [ngValue]="true">CP1 et CP2, puis CE1</option>
+          </select>
+        </label>
+        <p>Ce choix guide la création des classes et les campagnes sans sélection de niveaux.</p>
+      }
+      <h3>Modules de l’école</h3>
+      <label class="toggle-row"
+        ><input type="checkbox" formControlName="planningActif" /> Planning</label
+      >
+      <label class="toggle-row"
+        ><input type="checkbox" formControlName="pointageActif" /> Pointage</label
+      >
       <h3>Double authentification obligatoire</h3>
       <p>
         Choisissez les comptes qui doivent configurer leur propre application Authenticator. La
@@ -472,11 +566,25 @@
       } @else {
         <h3>Classes initiales (facultatif)</h3>
         <p>
-          Vérifiez les noms, niveaux et capacités. Vous pourrez aussi créer vos classes après
-          l’activation.
+          Le bouton ajoute une classe par niveau manquant. Vous pourrez aussi créer vos classes
+          après l’activation.
         </p>
+        @if (!profilIvoirien && form.controls.pays.value !== 'ML') {
+          <p class="hint">
+            Le référentiel des niveaux de ce pays n’est pas encore configuré. Les classes pourront
+            être créées après validation de son cursus.
+          </p>
+        }
+        <button
+          type="button"
+          class="btn-ghost"
+          (click)="completeLevels()"
+          [disabled]="!levels().length || classes().length >= 100"
+        >
+          Compléter les niveaux
+        </button>
         @for (classe of classes(); track $index; let i = $index) {
-          <div class="class-row">
+          <div class="class-row" [class.with-series]="accepteSerie(classe.niveau)">
             <label
               >Nom<input
                 [value]="classe.nom"
@@ -487,11 +595,34 @@
                 [value]="classe.niveau"
                 (change)="updateClass(i, 'niveau', $any($event.target).value)"
               >
+                @if (!levels().includes(classe.niveau)) {
+                  <option [value]="classe.niveau" selected disabled>
+                    {{ classe.niveau }} — à modifier
+                  </option>
+                }
                 @for (niveau of levels(); track niveau) {
-                  <option [value]="niveau">{{ niveau }}</option>
+                  <option [value]="niveau" [selected]="niveau === classe.niveau">
+                    {{ niveau }}
+                  </option>
                 }
               </select></label
             >
+            @if (accepteSerie(classe.niveau)) {
+              <label
+                >Série
+                <select
+                  [value]="classe.serie ?? ''"
+                  (change)="updateClass(i, 'serie', $any($event.target).value)"
+                >
+                  <option value="">Sans série</option>
+                  @for (serie of series; track serie) {
+                    <option [value]="serie" [selected]="serie === classe.serie">
+                      {{ libelleSerie(serie) }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
             <label
               >Capacité<input
                 type="number"
@@ -503,7 +634,14 @@
             <button type="button" class="btn-ghost" (click)="removeClass(i)">Retirer</button>
           </div>
         }
-        <button type="button" class="btn-ghost" (click)="addClass()">Ajouter une classe</button>
+        <button
+          type="button"
+          class="btn-ghost"
+          (click)="addClass()"
+          [disabled]="!levels().length || classes().length >= 100"
+        >
+          Ajouter une classe
+        </button>
       }
     </fieldset>
     @if (step() === 4) {
@@ -516,6 +654,9 @@
         <p>
           Année {{ form.controls.anneeScolaire.value }} ·
           {{ form.controls.cycles.value.join(', ') }}
+          @if (profilIvoirien && form.controls.codeEtablissementMinisteriel.value) {
+            · Code {{ form.controls.codeEtablissementMinisteriel.value }}
+          }
           @if (!editing()) {
             · {{ classes().length }} classe(s)
           }
@@ -529,6 +670,10 @@
             </p>
           }
         }
+        <p>
+          Planning {{ form.controls.planningActif.value ? 'activé' : 'désactivé' }} · Pointage
+          {{ form.controls.pointageActif.value ? 'activé' : 'désactivé' }}
+        </p>
         <p>
           MFA obligatoire :
           {{
@@ -555,11 +700,18 @@
           {{ form.controls.isDemo.value ? 'École de démonstration.' : 'École réelle.' }}
         </p>
         <p>
-          {{
-            editing()
-              ? 'Les classes, l’historique, les abonnements et l’année active sont conservés. Les programmes des nouveaux cycles seront préparés.'
-              : 'Les programmes et l’année seront préparés automatiquement. Les références administratives et le calendrier restent à valider.'
-          }}
+          @if (editing()) {
+            Les classes, l’historique, les abonnements et l’année active sont conservés.
+          } @else {
+            L’école, l’année et les classes sont enregistrées ensemble.
+            @if (!creerCompteAdmin()) {
+              L’invitation est envoyée après la création.
+            }
+            Vérifiez ensuite le calendrier et les tarifs avant d’ouvrir les inscriptions.
+          }
+          @if (profilIvoirien) {
+            Les programmes ivoiriens sont préparés pour les cycles choisis.
+          }
         </p>
       </article>
     }

@@ -1,4 +1,4 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Connection, createConnection, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { School, SchoolSchema } from '../schools/school.schema';
@@ -32,7 +32,7 @@ import { AdminService } from './admin.service';
 
 jest.setTimeout(60_000);
 describe('Supervision SaaS — persistance et invariants', () => {
-  let mongo: MongoMemoryServer,
+  let mongo: MongoMemoryReplSet,
     db: Connection,
     schools: SchoolsService,
     subscriptions: SubscriptionsService,
@@ -54,7 +54,7 @@ describe('Supervision SaaS — persistance et invariants', () => {
     initialClasses: [{ nom: 'CP1 A', niveau: NiveauSection.CP1, capacite: 30 }],
   });
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     db = await createConnection(mongo.getUri()).asPromise();
     const schemas: Array<[string, any]> = [
       [School.name, SchoolSchema],
@@ -163,12 +163,13 @@ describe('Supervision SaaS — persistance et invariants', () => {
     const spy = jest
       .spyOn(programmes, 'bootstrap')
       .mockRejectedValueOnce(new Error('indisponible'));
-    const school = await schools.create(input());
-    expect(school.provisioningStatus).toBe('failed');
-    expect(
-      (await schools.resumeProvisioning(school._id.toString()))
-        .provisioningStatus,
-    ).toBe('ready');
+    const dto = input();
+    await expect(schools.create(dto)).rejects.toThrow('indisponible');
+    expect(await model(School.name).countDocuments()).toBe(0);
+    expect(await model(Section.name).countDocuments()).toBe(0);
+    expect(mail.sendSetupInvitation).not.toHaveBeenCalled();
+    const school = await schools.create(dto);
+    expect(school.provisioningStatus).toBe('ready');
     expect(await model(School.name).countDocuments()).toBe(1);
     spy.mockRestore();
   });

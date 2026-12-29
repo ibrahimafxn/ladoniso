@@ -460,6 +460,15 @@
     width: 100%;
   }
 
+  :host .app-content--authenticated app-staff-hero,
+  :host .app-content--authenticated app-dashboard {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin-inline: 0;
+    box-sizing: border-box;
+  }
+
   :host .app-route-frame--authenticated {
     overflow: visible;
     border: 0;

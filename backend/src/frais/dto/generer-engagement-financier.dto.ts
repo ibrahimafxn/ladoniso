@@ -10,14 +10,14 @@ import {
 import {
   FORMULES_TARIFAIRES,
   MOYENS_PAIEMENT_FINANCIERS,
-  NIVEAUX_LADONISO,
+  NIVEAUX_TARIFAIRES,
   PLANS_PAIEMENT,
   TYPES_DEMANDE_FINANCIERS,
 } from '../tarification.types';
 import type {
   FormuleTarifaire,
   MoyenPaiementFinancier,
-  NiveauLadoniso,
+  NiveauTarifaire,
   PlanPaiement,
   TypeDemandeFinancier,
 } from '../tarification.types';
@@ -34,8 +34,8 @@ export class GenererEngagementFinancierDto {
   @IsEnum(TYPES_DEMANDE_FINANCIERS)
   typeDemande: TypeDemandeFinancier;
 
-  @IsEnum(NIVEAUX_LADONISO)
-  niveauCode: NiveauLadoniso;
+  @IsEnum(NIVEAUX_TARIFAIRES)
+  niveauCode: NiveauTarifaire;
 
   @IsEnum(FORMULES_TARIFAIRES)
   formule: FormuleTarifaire;

@@ -1,3 +1,7 @@
+import {
+  CampagneInscription,
+  CampagneInscriptionSchema,
+} from '../inscriptions/campagne-inscription.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Frais, FraisSchema } from './frais.schema';
@@ -33,6 +37,7 @@ import { PlanPaiementLifecycleService } from './plan-paiement-lifecycle.service'
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: CampagneInscription.name, schema: CampagneInscriptionSchema },
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
       { name: Counter.name, schema: CounterSchema },

@@ -141,12 +141,12 @@ export function referentielParDefaut(
     ...commun,
     {
       code: 'DOSSIER_SCOLAIRE',
-      obligatoire: categorie === 'ELEMENTAIRE',
+      obligatoire: categorie !== 'MATERNELLE',
       quantite: 1,
     },
     {
       code: 'CERTIFICAT_SCOLARITE',
-      obligatoire: categorie === 'ELEMENTAIRE',
+      obligatoire: categorie !== 'MATERNELLE',
       quantite: 1,
     },
   ];

@@ -44,6 +44,10 @@ export interface User {
   mustChangePassword?: boolean;
   ecoleId: string;
   /** Slug d'URL de l'école (ex. « epv-les-collinettes ») — module de redirection multi-tenant. */
+  anneeScolaireActive?: string | null;
+  ecoleCycles?: string[];
+  cpEnDeuxAns?: boolean;
+  ecolePays?: string | null;
   ecoleSlug?: string | null;
   telephone?: string | null;
   smsOptIn?: boolean;

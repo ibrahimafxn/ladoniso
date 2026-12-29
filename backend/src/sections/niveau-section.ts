@@ -11,3 +11,8 @@ export function niveauVersSection(niveauDemande: string): NiveauSection {
   }
   return niveau;
 }
+
+export function verifierSerie(niveau: NiveauSection, serie?: string | null) {
+  if (serie && ![NiveauSection.PREMIERE, NiveauSection.TERMINALE].includes(niveau))
+    throw new BadRequestException('Série réservée à la première/terminale');
+}

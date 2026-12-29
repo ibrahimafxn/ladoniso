@@ -1,18 +1,13 @@
+import { type CategorieScolarite as CategorieCommune } from '../common/niveaux-scolaires';
 import { BadRequestException } from '@nestjs/common';
 import type { ReinscriptionParcours } from './reinscription.schema';
 
-export type ReinscriptionNiveau =
-  | 'NIDO'
-  | 'NIDO_PLUS'
-  | 'TPS'
-  | 'PS'
-  | 'MS'
-  | 'GS'
-  | 'CP'
-  | 'CE1'
-  | 'CE2'
-  | 'CM1'
-  | 'CM2';
+import {
+  categorieNiveau,
+  NIVEAUX_INSCRIPTION,
+  type NiveauInscription,
+} from '../common/niveaux-scolaires';
+export type ReinscriptionNiveau = NiveauInscription;
 
 /**
  * Catégorie tarifaire et calendaire.
@@ -23,7 +18,7 @@ export type ReinscriptionNiveau =
  * juin, et leurs demi-journées ne finissent pas à la même heure (12h00
  * contre 12h30). Cf. ADR-018.
  */
-export type CategorieScolarite = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+export type CategorieScolarite = CategorieCommune;
 
 /** Tolérance de redoublement en crèche, où les niveaux se calculent en mois. */
 export const REDOUBLEMENT_MARGE_MOIS = 12;
@@ -52,27 +47,28 @@ const ECART_ANNEE_NAISSANCE: Partial<Record<ReinscriptionNiveau, number>> = {
   MS: 4,
   GS: 5,
   CP: 6,
+  CP1: 6,
+  CP2: 7,
   CE1: 7,
   CE2: 8,
   CM1: 9,
   CM2: 10,
+  '6e': 11,
+  '5e': 12,
+  '4e': 13,
+  '3e': 14,
+  '2nde': 15,
+  '1ere': 16,
+  Tle: 17,
 };
-
-const NIVEAUX_PAR_CATEGORIE: Record<CategorieScolarite, ReinscriptionNiveau[]> =
-  {
-    CRECHE: ['NIDO', 'NIDO_PLUS', 'TPS'],
-    MATERNELLE: ['PS', 'MS', 'GS'],
-    ELEMENTAIRE: ['CP', 'CE1', 'CE2', 'CM1', 'CM2'],
-  };
 
 /** Catégorie tarifaire du niveau demandé. */
 export function categorieDuNiveau(
   niveau: ReinscriptionNiveau,
 ): CategorieScolarite {
-  for (const [categorie, niveaux] of Object.entries(NIVEAUX_PAR_CATEGORIE)) {
-    if (niveaux.includes(niveau)) return categorie as CategorieScolarite;
-  }
-  throw new BadRequestException(`Niveau inconnu : ${niveau}`);
+  if (!NIVEAUX_INSCRIPTION.includes(niveau))
+    throw new BadRequestException(`Niveau inconnu : ${niveau}`);
+  return categorieNiveau(niveau);
 }
 
 /**
@@ -145,10 +141,12 @@ export function anneeNaissanceTps(anneeScol: string): number {
 export function anneeNaissanceAttendue(
   niveau: ReinscriptionNiveau,
   anneeScol: string,
+  cpEnDeuxAns = false,
 ): number | null {
   const ecart = ECART_ANNEE_NAISSANCE[niveau];
   if (ecart === undefined) return null;
-  return anneeRentree(anneeScol) - ecart;
+  const decalage = cpEnDeuxAns && ecart >= 7 && niveau !== 'CP2' ? 1 : 0;
+  return anneeRentree(anneeScol) - ecart - decalage;
 }
 
 /**
@@ -166,8 +164,9 @@ export function assertMaternelleElementaireCoherence(dto: {
   anneeScol: string;
   enfant: { dateNaissance: string };
   redoublant?: boolean;
+  cpEnDeuxAns?: boolean;
 }): void {
-  const attendue = anneeNaissanceAttendue(dto.niveauDemande, dto.anneeScol);
+  const attendue = anneeNaissanceAttendue(dto.niveauDemande, dto.anneeScol, dto.cpEnDeuxAns);
   if (attendue === null) return;
 
   const anneeNaissance = parseIsoDate(
@@ -196,6 +195,7 @@ export function assertNiveauCoherence(dto: {
   anneeScol: string;
   enfant: { dateNaissance: string };
   redoublant?: boolean;
+  cpEnDeuxAns?: boolean;
 }): void {
   if (dto.parcours === 'creche') {
     assertCrecheCoherence(dto);

@@ -1,12 +1,12 @@
 import { ModuleSearchComponent } from '../../shared/module-search/module-search.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, linkedSignal, OnInit } from '@angular/core';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import {
-  NIVEAUX_PAR_CYCLE,
+  groupesNiveaux,
   PreparationClasses,
   codeTarif,
   NIVEAU_TO_CYCLE,
@@ -14,6 +14,9 @@ import {
   SectionsApiService,
   Section,
   SerieLycee,
+  accepteSerie,
+  libelleSerie,
+  SERIES_LYCEE,
 } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -30,6 +33,14 @@ import {
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
+import {
+  estNiveauMali,
+  filtrerSectionsVisibles,
+  niveauSectionCanonique,
+  niveauxVisiblesSections,
+} from '../../shared/utils/sections-visibles';
+import { CURRICULUM_ML } from '../../core/constants/curriculum-mali';
 
 @Component({
   selector: 'app-sections',
@@ -47,12 +58,14 @@ export class SectionsComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private presencesApi = inject(PresencesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
+  private schoolsApi = inject(SchoolsApiService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
 
   private confirmSvc = inject(ConfirmService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  readonly paysEcole = signal<string | null>(null);
   readonly contexte = signal<PreparationClasses | null>(null);
   readonly anneeScol = computed(() => this.contexte()?.active ?? '');
   readonly codeTarif = codeTarif;
@@ -69,40 +82,105 @@ export class SectionsComponent implements OnInit {
 
   // Filtre sur la liste des sections
   searchSections = signal('');
-  filterNiveau = signal<string>('');
-  readonly niveauxParCycle = NIVEAUX_PAR_CYCLE;
-  readonly niveauFilterGroups = [
-    { cycle: 'maternelle' as const, niveaux: NIVEAUX_PAR_CYCLE.maternelle },
-    { cycle: 'primaire' as const, niveaux: NIVEAUX_PAR_CYCLE.primaire },
-    { cycle: 'college' as const, niveaux: NIVEAUX_PAR_CYCLE.college },
-    { cycle: 'lycee' as const, niveaux: NIVEAUX_PAR_CYCLE.lycee },
-  ];
-
   groupLabel(cycle: string): string {
+    if (this.utiliseCursusMalien()) {
+      return (
+        CURRICULUM_ML.cycles.find((item) => item.code === cycle)?.name ??
+        cycle
+      );
+    }
     return this.ts.t(`parametresEcole.types.${cycle}`);
   }
-  readonly allowedCycles = computed(() => this.contexte()?.cycles ?? []);
-  readonly visibleNiveauFilterGroups = computed(() => {
-    const cycles = this.allowedCycles() as readonly string[];
-    return this.niveauFilterGroups.filter((group) => cycles.includes(group.cycle));
+  private readonly niveauxCurriculumMali = CURRICULUM_ML.cycles.flatMap(cycle => cycle.levels);
+  private estNiveauMalien(niveau: NiveauSection): boolean {
+    return estNiveauMali(niveau, this.niveauxCurriculumMali);
+  }
+  private utiliseCursusMalien(): boolean {
+    return this.paysEcole() === 'ML' || this.sections().some(section => this.estNiveauMalien(section.niveau));
+  }
+  niveauCanonique(niveau: NiveauSection): NiveauSection {
+    return niveauSectionCanonique(niveau, this.niveauxCurriculumMali);
+  }
+  niveauLabel(niveau: NiveauSection): string {
+    const code = this.niveauCanonique(niveau);
+    return this.niveauxCurriculumMali.find(item => item.code === code)?.name ?? niveau;
+  }
+  niveauShortLabel(niveau: NiveauSection): string {
+    const code = this.niveauCanonique(niveau);
+    return this.niveauxCurriculumMali.find(item => item.code === code)?.shortName ?? niveau;
+  }
+  readonly groupesCreation = computed(() => {
+    if (this.utiliseCursusMalien()) {
+      return CURRICULUM_ML.cycles
+        .filter((cycle) => cycle.levels.length > 0)
+        .map((cycle) => ({
+          cycle: cycle.code,
+          niveaux: cycle.levels
+            .map((niveau) => niveau.code)
+            .filter((code) => !!code),
+        }));
+    }
+    const contexte = this.contexte();
+    const proposes = contexte?.niveauxProposes;
+    return groupesNiveaux(contexte?.cycles ?? [], n => !proposes || proposes.includes(codeTarif(n)));
   });
-  readonly niveauFilterOptions: NiveauSection[] = [
-    ...NIVEAUX_PAR_CYCLE.maternelle,
-    ...NIVEAUX_PAR_CYCLE.primaire,
-    ...NIVEAUX_PAR_CYCLE.college,
-    ...NIVEAUX_PAR_CYCLE.lycee,
-  ];
+  readonly allowedNiveaux = computed(() => this.groupesCreation().flatMap(g => g.niveaux));
+
+  // Les anciennes classes restent consultables après un changement de cursus.
+  readonly visibleNiveauFilterGroups = computed(() => {
+    const visibles = new Set(this.sections().map(s => this.niveauCanonique(s.niveau)));
+    if (this.utiliseCursusMalien()) {
+      return CURRICULUM_ML.cycles
+        .map(cycle => ({
+          cycle: cycle.code,
+          niveaux: cycle.levels.map(level => level.code).filter(code => visibles.has(code)),
+        }))
+        .filter(group => group.niveaux.length > 0);
+    }
+    const maliGroups = CURRICULUM_ML.cycles
+      .map(cycle => ({
+        cycle: cycle.code,
+        niveaux: cycle.levels.map(level => level.code).filter(code => visibles.has(code)),
+      }))
+      .filter(group => group.niveaux.length > 0);
+    const niveauxMali = new Set(maliGroups.flatMap(group => group.niveaux));
+    const autresNiveaux = [...visibles].filter(niveau => !niveauxMali.has(niveau));
+    return [
+      ...maliGroups,
+      ...groupesNiveaux(this.contexte()?.cycles ?? [], n => autresNiveaux.includes(n)),
+    ];
+  });
+
+  private readonly niveauxAffiches = computed(() =>
+    niveauxVisiblesSections(
+      this.sections().map((section) => section.niveau),
+      this.contexte()?.cycles ?? [],
+      this.utiliseCursusMalien(),
+      this.niveauxCurriculumMali,
+    ),
+  );
+
+  readonly filterNiveau = linkedSignal({
+    source: this.niveauxAffiches,
+    computation: (niveaux, previous): string => {
+      const selection = previous?.value ?? '';
+      return niveaux.has(selection) ? selection : '';
+    },
+  });
 
   filteredSections = computed(() => {
-    const allowed = new Set(this.allowedNiveaux());
     const n = this.filterNiveau();
-    const byNiveau = n ? this.sections().filter((s) => s.niveau === n) : this.sections();
-    const byType = byNiveau.filter((s) => allowed.has(s.niveau));
-    return smartFilter(byType, this.searchSections(), ['nom', 'niveau', 'anneeScol']);
+    const visibles = filtrerSectionsVisibles(
+      this.sections(),
+      this.contexte()?.cycles ?? [],
+      this.utiliseCursusMalien(),
+      this.niveauxCurriculumMali,
+    );
+    const byNiveau = n
+      ? visibles.filter((section) => this.niveauCanonique(section.niveau) === n)
+      : visibles;
+    return smartFilter(byNiveau, this.searchSections(), ['nom', 'niveau', 'anneeScol']);
   });
-  readonly visibleNiveauOptions = computed(() =>
-    this.niveauFilterOptions.filter((n) => this.allowedNiveaux().includes(n)),
-  );
 
   onSearchSections(q: string): void {
     this.searchSections.set(q);
@@ -140,8 +218,8 @@ export class SectionsComponent implements OnInit {
   detailPresences = signal<PresenceRecord[]>([]);
   presencesLoading = signal(false);
 
-  readonly niveauOptions: NiveauSection[] = this.niveauFilterOptions;
-  readonly serieOptions: SerieLycee[] = ['A1', 'A2', 'C', 'D', 'E', 'TI', 'TG'];
+  readonly serieOptions = SERIES_LYCEE;
+  readonly libelleSerie = libelleSerie;
 
   // Enseignants / ATSEM pour affectation
   staff = signal<UtilisateurStaff[]>([]);
@@ -153,22 +231,29 @@ export class SectionsComponent implements OnInit {
   }
 
   niveauTarifable(niveau: NiveauSection): boolean {
-    return ['maternelle', 'primaire'].includes(NIVEAU_TO_CYCLE[niveau]);
+    return ['maternelle', 'primaire'].includes(NIVEAU_TO_CYCLE[this.niveauCanonique(niveau)]);
   }
 
   isMaternelle(section: Section): boolean {
-    return NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
+    return NIVEAU_TO_CYCLE[this.niveauCanonique(section.niveau)] === 'maternelle';
   }
 
-  isLyceeNiveau(niveau: NiveauSection): boolean {
-    return NIVEAU_TO_CYCLE[niveau] === 'lycee';
-  }
+  readonly accepteSerie = accepteSerie;
 
   cycleLabel(section: Section): string {
-    return this.ts.t(`parametresEcole.types.${NIVEAU_TO_CYCLE[section.niveau]}`);
+    return this.ts.t(
+      `parametresEcole.types.${NIVEAU_TO_CYCLE[this.niveauCanonique(section.niveau)]}`,
+    );
   }
 
   ngOnInit(): void {
+    this.schoolsApi.getMonEcole().subscribe({
+      next: (ecole) => {
+        this.paysEcole.set(ecole.pays?.trim().toUpperCase() ?? null);
+        this.ensureValidSectionLevel();
+      },
+      error: () => this.paysEcole.set(null),
+    });
     this.chargerContexte();
     this.loadSections();
     this.utilisateursApi.list().subscribe({
@@ -237,11 +322,22 @@ export class SectionsComponent implements OnInit {
    * une classe déjà présente, ou un titulaire qui n'est plus dans l'école.
    * Un simple « c'est fait » obligerait la direction à tout recompter.
    */
-  reconduireClasses(): void {
+  async reconduireClasses(): Promise<void> {
+    const source = this.contexte()?.anneeSource;
+    if (!source || this.reconductionEnCours()) return;
     this.reconductionEnCours.set(true);
+    const ok = await this.confirmSvc.confirm({
+      title: 'Reprendre les classes de ' + source + ' ?',
+      message: `Les classes manquantes compatibles avec la rentrée ${this.anneeScol()} seront créées sans leurs élèves. Les classes actuelles seront conservées.`,
+    });
+    if (!ok) {
+      this.reconductionEnCours.set(false);
+      return;
+    }
     this.error.set(null);
+    this.messageReconduction.set(null);
     this.sectionsApi
-      .reconduire()
+      .reconduire(source)
       .pipe(finalize(() => this.reconductionEnCours.set(false)))
       .subscribe({
         next: (bilan) => {
@@ -249,9 +345,10 @@ export class SectionsComponent implements OnInit {
           const parts = [
             `${bilan.creees.length} classe${bilan.creees.length > 1 ? 's' : ''} reconduite${bilan.creees.length > 1 ? 's' : ''} de ${bilan.depuis} vers ${bilan.vers}`,
           ];
-          if (bilan.ignorees.length) {
-            parts.push(`${bilan.ignorees.length} déjà présente(s)`);
-          }
+          const horsCursus = bilan.horsCursus ?? [];
+          const presentes = bilan.ignorees.length - horsCursus.length;
+          if (presentes) parts.push(`${presentes} déjà présente(s)`);
+          if (horsCursus.length) parts.push(`Classes hors cursus ignorées — ${horsCursus.join(', ')}`);
           if (bilan.enseignantsNonRepris.length) {
             parts.push(`titulaire à réaffecter : ${bilan.enseignantsNonRepris.join(', ')}`);
           }
@@ -262,11 +359,39 @@ export class SectionsComponent implements OnInit {
       });
   }
 
-  readonly messageReconduction = signal<string | null>(null);
+  readonly direction = this.auth.currentUser()?.roles?.some(r => r === 'DIRECTEUR' || r === 'ADMIN');
 
-  allowedNiveaux(): NiveauSection[] {
-    return this.allowedCycles().flatMap((cycle) => NIVEAUX_PAR_CYCLE[cycle]);
+  async lancerRentree(): Promise<void> {
+    const annee = this.anneeScol();
+    if (!annee || !this.direction || this.reconductionEnCours()) return;
+    this.reconductionEnCours.set(true);
+    const ok = await this.confirmSvc.confirm({
+      title: 'Préparer la rentrée ' + annee + ' ?',
+      message: 'Inscrire les dossiers acceptés qui remplissent les conditions puis faire passer les élèves de l’année précédente sans dossier en classe supérieure. Vérifiez les départs et redoublements avant de confirmer. Les classes manquantes seront créées.',
+    });
+    if (!ok) {
+      this.reconductionEnCours.set(false);
+      return;
+    }
+    this.messageReconduction.set('');
+    this.sectionsApi.rentree(annee).pipe(finalize(() => this.reconductionEnCours.set(false))).subscribe({
+      next: b => {
+        this.messageReconduction.set([
+          `${b.promus} passage(s) depuis ${b.depuis} · ${b.admissions} dossier(s) traité(s).`,
+          b.creees.length ? 'Classes créées : ' + b.creees.join(', ') + '.' : '',
+          b.aVerifier ? `${b.aVerifier} élève(s) à vérifier.` : '',
+          b.dossiersBloques ? `${b.dossiersBloques} dossier(s) à revoir dans les inscriptions.` : '',
+        ].filter(Boolean).join(' '));
+        this.loadSections();
+      },
+      error: e => {
+        this.loadSections();
+        this.error.set(messageErreurApi(e, 'Rentrée interrompue. Vérifiez les affectations avant de relancer.'));
+      },
+    });
   }
+
+  readonly messageReconduction = signal<string | null>(null);
 
   isNiveauAllowed(niveau: NiveauSection): boolean {
     return this.allowedNiveaux().includes(niveau);
@@ -366,7 +491,7 @@ export class SectionsComponent implements OnInit {
       niveau,
       capacite: this.capacite(),
       anneeScol: this.anneeScol(),
-      ...(this.isLyceeNiveau(niveau) && this.serie() ? { serie: this.serie() as SerieLycee } : {}),
+      ...(this.accepteSerie(niveau) && this.serie() ? { serie: this.serie() as SerieLycee } : {}),
     };
     this.enregistrement.set(true);
     const ok = await this.confirmSvc.confirm({

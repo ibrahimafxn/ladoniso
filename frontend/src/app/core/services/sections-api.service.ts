@@ -24,32 +24,38 @@ export type NiveauSection =
   | '3e' // Collège
   | '2nde'
   | '1ere'
-  | 'Tle'; // Lycée
+  | 'Tle' // Lycée
+  | 'ML_PRESC_PS'
+  | 'ML_PRESC_MS'
+  | 'ML_PRESC_GS'
+  | 'ML_FOND1_1A'
+  | 'ML_FOND1_2A'
+  | 'ML_FOND1_3A'
+  | 'ML_FOND1_4A'
+  | 'ML_FOND1_5A'
+  | 'ML_FOND1_6A'
+  | 'ML_FOND2_7A'
+  | 'ML_FOND2_8A'
+  | 'ML_FOND2_9A'
+  | 'ML_LYCEE_10'
+  | 'ML_LYCEE_11'
+  | 'ML_LYCEE_12'
+  | 'ML_TECH_STI'
+  | 'ML_TECH_STG_TE'
+  | '1re année'
+  | '2e année'
+  | '3e année'
+  | '4e année'
+  | '5e année'
+  | '6e année'
+  | '7e année'
+  | '8e année'
+  | '9e année'
+  | '10e année'
+  | '11e année'
+  | '12e année';
 
 export type CycleScolaire = 'maternelle' | 'primaire' | 'college' | 'lycee';
-
-export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
-  NIDO: 'maternelle',
-  'NIDO+': 'maternelle',
-  TPS: 'maternelle',
-  PS: 'maternelle',
-  MS: 'maternelle',
-  GS: 'maternelle',
-  CP: 'primaire',
-  CP1: 'primaire',
-  CP2: 'primaire',
-  CE1: 'primaire',
-  CE2: 'primaire',
-  CM1: 'primaire',
-  CM2: 'primaire',
-  '6e': 'college',
-  '5e': 'college',
-  '4e': 'college',
-  '3e': 'college',
-  '2nde': 'lycee',
-  '1ere': 'lycee',
-  Tle: 'lycee',
-};
 
 export const NIVEAUX_PAR_CYCLE: Record<CycleScolaire, NiveauSection[]> = {
   maternelle: ['NIDO', 'NIDO+', 'TPS', 'PS', 'MS', 'GS'],
@@ -58,23 +64,79 @@ export const NIVEAUX_PAR_CYCLE: Record<CycleScolaire, NiveauSection[]> = {
   lycee: ['2nde', '1ere', 'Tle'],
 };
 
-export type SerieLycee =
-  | 'A1'
-  | 'A2'
-  | 'C'
-  | 'D'
-  | 'E'
-  | 'TI'
-  | 'TG'
-  | 'PRO_COMPTA'
-  | 'PRO_COMMERCE'
-  | 'PRO_SECRETARIAT'
-  | 'PRO_INDUSTRIEL';
+const cyclesOrdonnes = Object.keys(NIVEAUX_PAR_CYCLE) as CycleScolaire[];
+
+export const NIVEAU_TO_CYCLE = Object.fromEntries(
+  cyclesOrdonnes.flatMap(cycle => NIVEAUX_PAR_CYCLE[cycle].map(niveau => [niveau, cycle])),
+) as Record<NiveauSection, CycleScolaire>;
+
+Object.assign(NIVEAU_TO_CYCLE, {
+  ML_PRESC_PS: 'maternelle',
+  ML_PRESC_MS: 'maternelle',
+  ML_PRESC_GS: 'maternelle',
+  ML_FOND1_1A: 'primaire',
+  ML_FOND1_2A: 'primaire',
+  ML_FOND1_3A: 'primaire',
+  ML_FOND1_4A: 'primaire',
+  ML_FOND1_5A: 'primaire',
+  ML_FOND1_6A: 'primaire',
+  ML_FOND2_7A: 'college',
+  ML_FOND2_8A: 'college',
+  ML_FOND2_9A: 'college',
+  ML_LYCEE_10: 'lycee',
+  ML_LYCEE_11: 'lycee',
+  ML_LYCEE_12: 'lycee',
+  ML_TECH_STI: 'lycee',
+  ML_TECH_STG_TE: 'lycee',
+  '1re année': 'primaire',
+  '2e année': 'primaire',
+  '3e année': 'primaire',
+  '4e année': 'primaire',
+  '5e année': 'primaire',
+  '6e année': 'primaire',
+  '7e année': 'college',
+  '8e année': 'college',
+  '9e année': 'college',
+  '10e année': 'lycee',
+  '11e année': 'lycee',
+  '12e année': 'lycee',
+});
+
+/** Même ordre pédagogique, quels que soient l'ordre de saisie et le profil de l'école. */
+export function groupesNiveaux(
+  cycles: readonly CycleScolaire[],
+  inclure: (niveau: NiveauSection) => boolean,
+) {
+  return cyclesOrdonnes
+    .filter(cycle => cycles.includes(cycle))
+    .map(cycle => ({ cycle, niveaux: NIVEAUX_PAR_CYCLE[cycle].filter(inclure) }))
+    .filter(groupe => groupe.niveaux.length > 0);
+}
+
+export const SERIES_LYCEE = [
+  'A1', 'A2', 'C', 'D', 'E', 'TI', 'TG',
+  'PRO_COMPTA', 'PRO_COMMERCE', 'PRO_SECRETARIAT', 'PRO_INDUSTRIEL',
+] as const;
+export type SerieLycee = (typeof SERIES_LYCEE)[number];
+
+export function accepteSerie(niveau: string): boolean {
+  return niveau === '1ere' || niveau === 'Tle';
+}
+
+export function libelleSerie(serie: SerieLycee): string {
+  return serie.replace('PRO_', 'Pro · ');
+}
 
 export interface PreparationClasses {
+  niveauxProposes?: string[];
+  anneeSource?: string | null;
   active: string;
   cycles: CycleScolaire[];
   tarifs: Array<{ niveau: string; version: number; inscription: number; reinscription: number }>;
+}
+
+export function niveauDansCycles(code: NiveauSection | 'NIDO_PLUS', cycles?: readonly string[]) {
+  return !cycles || cycles.includes(NIVEAU_TO_CYCLE[code === 'NIDO_PLUS' ? 'NIDO+' : code]);
 }
 
 export function codeTarif(niveau: NiveauSection) {
@@ -121,6 +183,13 @@ export class SectionsApiService {
     return this.http.get<PreparationClasses>(this.base + '/preparation', { context: sharedRead() });
   }
 
+  rentree(annee: string) {
+    return this.http.post<{
+      depuis: string; anneeScol: string; promus: number; admissions: number;
+      creees: string[]; aVerifier: number; dossiersBloques: number;
+    }>(`${environment.apiUrl}/dossiers/rentree/${annee}`, {});
+  }
+
   classesActives() {
     return this.http.get<Section[]>(this.base, { context: sharedRead() });
   }
@@ -144,6 +213,7 @@ export class SectionsApiService {
       vers: string;
       creees: string[];
       ignorees: string[];
+      horsCursus?: string[];
       enseignantsNonRepris: string[];
     }>(`${this.base}/reconduire`, depuisAnnee ? { depuisAnnee } : {});
   }

@@ -123,10 +123,7 @@ export class SmsService {
     if (!this.queueEnabled) return;
     const settings = await this.getSettings(ecoleId);
     if (!settings?.compteCreéEnabled) return;
-    const user = await this.userModel
-      .findById(userId)
-      .select('telephone smsOptIn')
-      .lean();
+    const user = await this.destinataireEcole(ecoleId, userId);
     if (!user?.telephone || user.smsOptIn === false) return;
     const msg = `DONISO: Bienvenue ! Email: ${email} — Mot de passe temporaire: ${motDePasse}. Changez-le dès la première connexion.`;
     await this.enqueueJob({
@@ -273,10 +270,7 @@ export class SmsService {
       AGENDA_J1: 'agendaJ1Enabled',
     };
     if (settings && !settings[flagMap[trigger]]) return false;
-    const user = await this.userModel
-      .findById(destinataireId)
-      .select('telephone smsOptIn')
-      .lean();
+    const user = await this.destinataireEcole(ecoleId, destinataireId);
     if (!user?.telephone || user.smsOptIn === false) return false;
     await this.enqueueJob({
       ecoleId,
@@ -286,6 +280,11 @@ export class SmsService {
       trigger,
     });
     return true;
+  }
+
+  private destinataireEcole(ecoleId: string, userId: string) {
+    // User.ecoleId est une chaîne, contrairement au champ ObjectId des élèves.
+    return this.userModel.findOne({ _id: userId, ecoleId }).select('telephone smsOptIn').lean();
   }
 
   private async enqueueJob(data: SendSmsJobData) {

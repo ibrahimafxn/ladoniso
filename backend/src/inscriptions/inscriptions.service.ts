@@ -1,3 +1,6 @@
+import { assertNiveauOuvert } from '../schools/country-profile';
+import { assertSchoolNotSuspended } from '../schools/school-access';
+import { niveauVersSection } from '../sections/niveau-section';
 import { TransfertClasseDto } from './dto/transfert-classe.dto';
 import { TransfertClasse } from './transfert-classe.schema';
 import { DossierScolarite } from './dossier-scolarite.schema';
@@ -15,11 +18,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import {
-  NiveauSection,
-  Section,
-  SectionDocument,
-} from '../sections/section.schema';
+import { Section, SectionDocument } from '../sections/section.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { SchoolsService } from '../schools/schools.service';
 import {
@@ -47,24 +46,6 @@ import {
  * US-INS-10, quand chaque autorisation portera sa propre version.
  */
 const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
-
-/**
- * Mapping niveau demandé (formulaire public) → NiveauSection.
- * Seul NIDO_PLUS diverge (la valeur métier est « NIDO+ »).
- */
-const NIVEAU_DEMANDE_TO_SECTION: Record<string, NiveauSection> = {
-  NIDO: NiveauSection.NIDO,
-  NIDO_PLUS: NiveauSection.NIDO_PLUS,
-  TPS: NiveauSection.TPS,
-  PS: NiveauSection.PS,
-  MS: NiveauSection.MS,
-  GS: NiveauSection.GS,
-  CP: NiveauSection.CP,
-  CE1: NiveauSection.CE1,
-  CE2: NiveauSection.CE2,
-  CM1: NiveauSection.CM1,
-  CM2: NiveauSection.CM2,
-};
 
 @Injectable()
 export class InscriptionsService {
@@ -240,7 +221,11 @@ export class InscriptionsService {
       sectionIds.length > 0
         ? await this.eleveModel.updateMany(
             { ecoleId, sectionId: { $in: sectionIds } },
-            { $unset: { sectionId: '' }, $set: { actif: false } },
+            [
+              { $set: { sectionAvantCloture: { $cond: ['$actif', '$sectionId', '$$REMOVE'] }, actif: false } },
+              { $unset: 'sectionId' },
+            ],
+            { updatePipeline: true },
           )
         : { modifiedCount: 0 };
 
@@ -278,14 +263,15 @@ export class InscriptionsService {
     const anneeScol = await this.resolveAnneeScolaireCampagne(
       school._id.toString(),
     );
-    assertNiveauCoherence({ ...dto, anneeScol });
+    assertNiveauCoherence({ ...dto, anneeScol, cpEnDeuxAns: school.cpEnDeuxAns });
 
+    assertNiveauOuvert(school, dto.niveauDemande);
     const categorie = categorieDuNiveau(dto.niveauDemande);
     const payload = {
       ...dto,
       anneeScol,
       categorie,
-      source: 'formulaire-public-ladoniso',
+      source: 'formulaire-public',
       submittedAt: new Date().toISOString(),
     };
     const parentContact = dto.parents.mere?.telephone
@@ -862,12 +848,7 @@ export class InscriptionsService {
     reinscription: { anneeScol: string; niveauDemande: string },
     sectionIdExplicite?: string,
   ) {
-    const niveau = NIVEAU_DEMANDE_TO_SECTION[reinscription.niveauDemande];
-    if (!niveau) {
-      throw new BadRequestException(
-        `Niveau demandé inconnu : ${reinscription.niveauDemande}. Sélectionnez la classe cible manuellement.`,
-      );
-    }
+    const niveau = niveauVersSection(reinscription.niveauDemande);
 
     if (sectionIdExplicite) {
       if (!Types.ObjectId.isValid(sectionIdExplicite)) {
@@ -979,30 +960,18 @@ export class InscriptionsService {
       .findOne({ slug: slug.toLowerCase() })
       .exec();
     if (!school) throw new NotFoundException('École introuvable');
+    assertSchoolNotSuspended(school);
     return school;
   }
 
   private assertParcoursCoherent(dto: CreateReinscriptionDto) {
-    const creche = ['NIDO', 'NIDO_PLUS', 'TPS'];
-    const maternelleElementaire = [
-      'PS',
-      'MS',
-      'GS',
-      'CP',
-      'CE1',
-      'CE2',
-      'CM1',
-      'CM2',
-    ];
-    if (dto.parcours === 'creche' && !creche.includes(dto.niveauDemande)) {
+    const creche = categorieDuNiveau(dto.niveauDemande) === 'CRECHE';
+    if (dto.parcours === 'creche' && !creche) {
       throw new BadRequestException(
         'Niveau incompatible avec le formulaire crèche',
       );
     }
-    if (
-      dto.parcours === 'maternelle-elementaire' &&
-      !maternelleElementaire.includes(dto.niveauDemande)
-    ) {
+    if (dto.parcours === 'maternelle-elementaire' && creche) {
       throw new BadRequestException(
         'Niveau incompatible avec le formulaire maternelle-élémentaire',
       );

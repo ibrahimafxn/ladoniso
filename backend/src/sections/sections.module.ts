@@ -1,3 +1,11 @@
+import { GroupesController } from './groupes.controller';
+import { GroupesService } from './groupes.service';
+import { GroupesClasse, GroupesSchema } from './groupes.schema';
+import { Cours, CoursSchema } from '../evaluations/cours.schema';
+import {
+  CampagneInscription,
+  CampagneInscriptionSchema,
+} from '../inscriptions/campagne-inscription.schema';
 import {
   GrilleTarifaire,
   GrilleTarifaireSchema,
@@ -15,6 +23,9 @@ import { User, UserSchema } from '../auth/user.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: GroupesClasse.name, schema: GroupesSchema },
+      { name: Cours.name, schema: CoursSchema },
+      { name: CampagneInscription.name, schema: CampagneInscriptionSchema },
       { name: GrilleTarifaire.name, schema: GrilleTarifaireSchema },
       { name: Section.name, schema: SectionSchema },
       { name: Eleve.name, schema: EleveSchema },
@@ -22,8 +33,8 @@ import { User, UserSchema } from '../auth/user.schema';
       { name: User.name, schema: UserSchema },
     ]),
   ],
-  controllers: [SectionsController],
-  providers: [SectionsService, SectionAccessService],
+  controllers: [SectionsController, GroupesController],
+  providers: [GroupesService, SectionsService, SectionAccessService],
   exports: [SectionsService, SectionAccessService],
 })
 export class SectionsModule {}

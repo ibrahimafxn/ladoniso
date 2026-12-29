@@ -1,3 +1,5 @@
+import { verifierFonctionPersonnel } from '../schools/fonctions-personnel';
+import { effectiveCycles } from '../schools/country-profile';
 import { ResponsablesLiesService } from '../famille/responsables-lies.service';
 import {
   Injectable,
@@ -172,6 +174,9 @@ export class AuthService {
       }
     }
 
+    if (dto.fonctionPersonnel != null) {
+      await verifierFonctionPersonnel(this.schoolModel, dto.ecoleId, dto.roles, dto.fonctionPersonnel);
+    }
     const exists = await this.userModel.findOne({
       email: dto.email.trim().toLowerCase(),
       ecoleId: dto.ecoleId ?? null,
@@ -184,6 +189,7 @@ export class AuthService {
       email: dto.email.toLowerCase(),
       passwordHash,
       roles: dto.roles,
+      ...(dto.fonctionPersonnel && { fonctionPersonnel: dto.fonctionPersonnel }),
       ecoleId: dto.ecoleId,
       nom: dto.nom ?? null,
       prenom: dto.prenom ?? null,
@@ -373,7 +379,7 @@ export class AuthService {
     if (!school) throw new NotFoundException('Établissement introuvable');
 
     const ecoleIdStr = school._id.toString();
-    const ecoleSlug = await this.resolveEcoleSlug(ecoleIdStr);
+    const schoolContext = await this.resolveSchoolContext(ecoleIdStr);
     const adminUser =
       (await this.userModel.findOne({
         ecoleId: ecoleIdStr,
@@ -407,7 +413,7 @@ export class AuthService {
       mfa_setup_required: false,
       must_change_password: false,
       ecole_id: adminUser.ecoleId,
-      ecole_slug: ecoleSlug,
+      ...schoolContext,
       scope_iepp: null,
       scope_region: null,
       institutional_profile: null,
@@ -791,7 +797,7 @@ export class AuthService {
     }
     secret = this.mfaSecurity.reveal(userId, secret);
     const space = user.ecoleId
-      ? ((await this.resolveEcoleSlug(user.ecoleId)) ?? user.ecoleId)
+      ? ((await this.resolveSchoolContext(user.ecoleId)).ecole_slug ?? user.ecoleId)
       : 'plateforme';
     const label = encodeURIComponent(`${space} - ${user.email}`);
     const otpauthUrl = `otpauth://totp/Doniso:${label}?secret=${secret}&issuer=Doniso&algorithm=SHA1&digits=6&period=30`;
@@ -932,19 +938,23 @@ export class AuthService {
    * cas des écoles créées avant l'introduction du module de redirection
    * multi-tenant (`ladoniso.ci/:slug/logiciel/**`).
    */
-  private async resolveEcoleSlug(
-    ecoleId: string | null,
-  ): Promise<string | null> {
-    if (!ecoleId) return null;
+  private async resolveSchoolContext(ecoleId: string | null) {
+    const empty = { ecole_slug: null, ecole_pays: null, annee_scolaire_active: null };
+    if (!ecoleId) return empty;
     const school = await this.schoolModel.findById(ecoleId).exec();
     assertSchoolNotSuspended(school);
-    if (!school) return null;
-    if (school.slug) return school.slug;
-
-    const slug = await genererSlugUniqueUtil(this.schoolModel, school.nom);
-    school.slug = slug;
-    await school.save();
-    return slug;
+    if (!school) return empty;
+    if (!school.slug) {
+      school.slug = await genererSlugUniqueUtil(this.schoolModel, school.nom);
+      await school.save();
+    }
+    return {
+      ecole_slug: school.slug,
+      ecole_pays: school.pays ?? null,
+      ecole_cycles: effectiveCycles(school),
+      cp_en_deux_ans: school.cpEnDeuxAns === true,
+      annee_scolaire_active: school.anneeScolaireActive ?? null,
+    };
   }
 
   /**
@@ -1008,7 +1018,7 @@ export class AuthService {
     const { requiresMfa, setupRequired: mfaSetupRequired } =
       await this.resolveMfaRegime(user);
     const mfaVerified = options.mfaVerified ?? !requiresMfa;
-    const ecoleSlug = await this.resolveEcoleSlug(user.ecoleId);
+    const schoolContext = await this.resolveSchoolContext(user.ecoleId);
 
     const accessPayload = {
       sub: userId,
@@ -1035,7 +1045,7 @@ export class AuthService {
       mfa_setup_required: mfaSetupRequired, // flag pour le frontend
       must_change_password: user.mustChangePassword ?? false,
       ecole_id: user.ecoleId,
-      ecole_slug: ecoleSlug,
+      ...schoolContext,
       scope_iepp: user.scopeIepp ?? null,
       scope_region: user.scopeRegion ?? null,
       institutional_profile: user.institutionalProfileCode ?? null,
@@ -1088,7 +1098,7 @@ export class AuthService {
     },
   ) {
     const userId = adminUser._id.toString();
-    const ecoleSlug = await this.resolveEcoleSlug(adminUser.ecoleId);
+    const schoolContext = await this.resolveSchoolContext(adminUser.ecoleId);
     const accessPayload = {
       sub: userId,
       email: adminUser.email,
@@ -1100,7 +1110,7 @@ export class AuthService {
       mfa_setup_required: false,
       must_change_password: false,
       ecole_id: adminUser.ecoleId,
-      ecole_slug: ecoleSlug,
+      ...schoolContext,
       scope_iepp: null,
       scope_region: null,
       institutional_profile: null,

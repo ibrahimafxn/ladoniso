@@ -1,3 +1,4 @@
+import { nextSchoolYear } from '../common/school-year';
 import { ordreCampagne } from '../inscriptions/configuration-campagne';
 import type { TypeDemande } from '../inscriptions/dossier-scolarite.schema';
 import { assertSchoolNotSuspended } from '../schools/school-access';
@@ -116,12 +117,7 @@ export class InvitationsService {
      * — celle qu'une campagne vise toujours. Avant septembre, c'est la
      * rentrée de l'année civile en cours ; après, celle de l'année suivante.
      */
-    const maintenant = new Date();
-    const premiere =
-      maintenant.getMonth() >= 8
-        ? maintenant.getFullYear() + 1
-        : maintenant.getFullYear();
-    return `${premiere}-${premiere + 1}`;
+    return nextSchoolYear();
   }
 
   /**

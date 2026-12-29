@@ -36,6 +36,10 @@ interface JwtPayload {
   mfa_setup_required?: boolean;
   must_change_password?: boolean;
   ecole_id?: string;
+  annee_scolaire_active?: string | null;
+  ecole_cycles?: string[];
+  cp_en_deux_ans?: boolean;
+  ecole_pays?: string | null;
   ecole_slug?: string | null;
   scope_iepp?: string | null;
   scope_region?: string | null;
@@ -281,6 +285,10 @@ export class AuthService {
         mfaSetupRequired: payload.mfa_setup_required ?? false,
         mustChangePassword: payload.must_change_password ?? false,
         ecoleId: payload.ecole_id ?? '',
+        anneeScolaireActive: payload.annee_scolaire_active ?? null,
+        ecoleCycles: payload.ecole_cycles,
+        cpEnDeuxAns: payload.cp_en_deux_ans === true,
+        ecolePays: payload.ecole_pays ?? null,
         ecoleSlug: payload.ecole_slug ?? null,
         scopeIepp: payload.scope_iepp ?? null,
         scopeRegion: payload.scope_region ?? null,

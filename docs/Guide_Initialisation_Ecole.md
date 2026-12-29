@@ -30,22 +30,38 @@ Suivez les phases **1 → 12**. La [checklist récapitulative](#checklist-récap
 
 ---
 
+## Préparation par le super-admin
+
+La console de supervision est le seul point d’enrôlement. Connectez-vous avec un compte SUPER_ADMIN et une authentification récente (moins de 15 minutes). La direction active ensuite son compte sur l’école déjà créée.
+
+L’adresse de direction doit être unique sur la plateforme. Si vous connaissez le code ministériel, indiquez-le dès la création. Il doit être unique dans le pays. Le nom seul ne suffit pas à identifier une école. Deux établissements homonymes ont des liens de connexion distincts.
+
+1. Dans **Nouvelle école**, renseignez l’identité, le pays et le type d’établissement. Pour une école mixte, cochez uniquement les cycles réellement proposés.
+2. Vérifiez l’année active, la durée de l’essai, le planning, le pointage et les rôles soumis à la double authentification. Dans **Classes initiales**, choisissez **Compléter les niveaux** pour compléter les lignes déjà saisies. Pour le primaire, choisissez le CP unique ou le parcours CP1/CP2 avant de générer les classes. Retirez les niveaux inutiles. Adaptez les noms et les capacités avant validation. En première et terminale, sélectionnez au besoin la série de chaque classe. Pour plusieurs séries du même niveau, ajoutez une classe par série et donnez à chacune un nom distinct.
+3. Renseignez l’adresse de la direction. Choisissez entre la création immédiate du compte et l’envoi d’une invitation. Vérifiez le style et le récapitulatif, puis validez.
+4. Depuis la fiche de l’établissement, contrôlez le lien du portail et transmettez-le à la direction. Faites vérifier le calendrier et les tarifs de l’école avant l’ouverture aux familles.
+
+En cas de coupure, réessayez depuis le même formulaire sans changer les paramètres. La clé de création permet de retrouver une école déjà enregistrée. Après un rechargement, vérifiez d’abord la liste des écoles. Un nouvel envoi ne modifie pas un mot de passe déjà défini.
+
+Une erreur d’écriture annule la création de l’école, de son compte immédiat, des programmes et des classes. Un échec du courriel laisse l’école créée et l’invitation à reprendre sur sa fiche. Les programmes officiels CI, les rattachements DRENA et IEPP et le champ STATMEN sont proposés pour le profil ivoirien. Pour un autre pays, vérifiez les programmes et le calendrier propres à l’établissement.
+
+Le portail famille affiche **Commencer l’inscription** lorsqu’une campagne ouverte accepte les nouvelles inscriptions et comporte au moins un niveau compatible avec les cycles de l’école. La rentrée affichée est celle de la campagne. Une campagne réservée aux réinscriptions ne déclenche pas ce bouton.
+
+Le formulaire public couvre la crèche, la maternelle, le primaire, le collège et le lycée. Une nouvelle campagne propose les niveaux des cycles activés, avec un CP unique par défaut. Pour les anciennes campagnes sans sélection explicite, cochez les niveaux du secondaire souhaités puis enregistrez avant de partager le portail. Dans **Dossiers**, la direction peut ajuster les niveaux ouverts pour chaque rentrée. Le CP unique ne peut pas coexister avec CP1 ou CP2 dans une même campagne.
+
 ## Phase 1 — Activer le compte et se connecter
 
-L'établissement est créé de deux façons :
+**Compte créé immédiatement.** L’administrateur se connecte au portail de l’école avec le mot de passe temporaire, puis le remplace à la première connexion.
 
-- **Auto-inscription** : un responsable a rempli le formulaire d'inscription en ligne (nom, ville, type d'établissement, e-mail administrateur).
-- **Enrôlement par Donisô** : l'équipe Donisô a créé l'établissement directement.
-
-**Étapes :**
+**Invitation de la direction.** Si le super-admin a choisi ce mode, suivez ces étapes.
 
 1. Ouvrir l'**e-mail d'activation** reçu à l'adresse administrateur déclarée.
 2. Cliquer sur le lien d'activation (valable **24 heures** — en cas d'expiration, demander un renvoi).
-3. Définir le **mot de passe directeur** (8 caractères minimum), saisir **prénom** et **nom**.
+3. Définir le **mot de passe directeur** (10 caractères minimum avec majuscule, minuscule et chiffre), saisir **prénom** et **nom**.
 4. Le compte est créé avec le rôle **DIRECTEUR**. Un e-mail de bienvenue confirme l'activation.
 5. Se connecter avec l'adresse e-mail et le mot de passe choisi.
 
-> ℹ️ Le nouvel établissement démarre en statut **« période d'essai »** valable **30 jours**. Toutes les fonctions sont disponibles pendant cette période.
+> ℹ️ Le nouvel établissement démarre en statut **« période d'essai »** de **30 jours par défaut**, configurable de 1 à 90 jours.
 
 > 🔐 **Recommandé dès la première connexion :** activer l'authentification à deux facteurs (MFA) sur le compte directeur.
 
@@ -144,13 +160,15 @@ Dans **Paramètres de l’école**, vérifiez l’année active et enregistrez t
 
 Dans **Classes**, choisissez **Nouvelle classe**. DONISO affiche l’année active et les droits publiés pour le niveau choisi. Deux classes du même niveau, comme TPS A et TPS B, utilisent la même grille de l’école pour cette année. La classe peut être créée avant la publication des tarifs.
 
-**Pour chaque classe, renseigner :**
+Les niveaux proposés pour créer une classe ou compléter la grille tarifaire suivent les cycles de l’école. Si la campagne de cette année indique CP ou CP1/CP2, ce choix prime sur le cursus par défaut de l’établissement. Fermer les dépôts pour un autre niveau ne bloque pas la création de ses classes. Les classes et les tarifs déjà saisis restent consultables après un changement de parcours de CP.
+
+**Champs de chaque classe**
 
 | Champ | Exemple |
 |-------|---------|
 | Nom | « Petite Section A », « 6e B », « Tle D 1 » |
-| Niveau | `TPS/PS/MS/GS` · `CP1→CM2` · `6e→3e` · `2nde/1ère/Tle` |
-| Série (lycée uniquement) | A1, A2, C, D, E, séries techniques/professionnelles |
+| Niveau | `NIDO/NIDO+/TPS/PS/MS/GS` · `CP ou CP1/CP2 puis CE1→CM2` · `6e→3e` · `2nde/1ère/Tle` |
+| Série (première et terminale) | A1, A2, C, D, E, séries techniques/professionnelles |
 | Année scolaire | Année active renseignée automatiquement |
 | Capacité | Effectif maximum (1 à 80, défaut 25) |
 | Enseignant(e) | Sélectionner un compte créé en Phase 5 |
@@ -224,9 +242,9 @@ Le parent accède alors à l'espace famille : présences, acquis, messages, agen
 La direction ou un administrateur ouvre **Finances → Grilles tarifaires**. Depuis un dossier accepté avec engagement financier, **Configurer la grille tarifaire** ouvre directement l’année et le niveau du dossier.
 
 1. Sélectionner l’année scolaire. Depuis un dossier, l’année est verrouillée pour éviter une publication sur une autre rentrée.
-2. Ajouter le niveau voulu et vérifier les droits d’inscription et de réinscription. Les valeurs proposées proviennent du modèle Ladoniso de juin 2026.
+2. Ajouter le niveau voulu et vérifier les droits d’inscription et de réinscription. Saisir les montants de l’école ou activer le préremplissage facultatif avant d’ajouter les niveaux. Vérifier chaque montant issu de l’exemple. Au collège et au lycée, les montants restent à saisir même si le préremplissage est activé.
 3. Vérifier les deux formules de scolarité et les trois plans de paiement. Chaque échéance comporte un montant en FCFA et une date. Pour le plan mensuel, choisir si juin doit être réglé à l’inscription.
-4. Vérifier **Remises et pénalités**. La remise fratrie concerne les engagements associés à un foyer. La pénalité de retard au départ est un paramètre enregistré, sans facturation automatique.
+4. Vérifier **Remises et pénalités**. Ces options sont désactivées par défaut sur les nouvelles grilles. La remise fratrie concerne les engagements associés à un foyer. La pénalité de retard au départ est un paramètre enregistré, sans facturation automatique.
 5. Contrôler le récapitulatif et les niveaux couverts. **Enregistrer le brouillon** conserve le travail sans modifier les tarifs en vigueur.
 6. Choisir **Publier la grille** puis confirmer. La publication remplace la grille de cette année pour toute l’école. Un niveau omis ne pourra plus recevoir de nouvelles inscriptions avec engagement. Les engagements existants conservent leur version.
 7. Si la configuration vient d’une inscription, choisir **Revenir au dossier**, vérifier le montant et la classe puis **Inscrire et affecter à une classe**.
@@ -370,7 +388,7 @@ PHASE 12 — Vie scolaire & conformité
 
 Cette fiche couvre l'**initialisation**. Au passage à une nouvelle année scolaire, répéter principalement :
 
-- **Phase 6** — créer les sections de la nouvelle année scolaire ;
+- **Phase 6** — dans **Classes**, ouvrir **Reprendre les classes** et vérifier l’année source proposée. Choisir **Compléter les classes**, confirmer, puis consulter le bilan. Cette option apparaît uniquement si une année antérieure contient des classes, même si la rentrée est déjà commencée. Les classes déjà présentes et les niveaux incompatibles avec la rentrée sont ignorés. Créer les classes manquantes, notamment en cas de changement du cursus de CP. Les élèves ne sont pas transférés automatiquement.
 - **Phase 8** — réinscrire / faire monter les élèves de classe ;
 - **Phase 4** — réimporter ou vérifier le référentiel si le programme a évolué ;
 - **Clôture d'année** — archiver les élèves sortants, générer les bulletins de fin d'année.

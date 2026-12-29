@@ -53,6 +53,9 @@ export class User {
   @Prop({ type: [String], enum: Role, default: [Role.PARENT] })
   roles: Role[];
 
+  @Prop({ type: String })
+  fonctionPersonnel?: string | null;
+
   // Volontairement non requis : un compte transversal (SUPER_ADMIN,
   // SUPERVISEUR_MENA…) n'est rattaché à aucune école. Les guards
   // (TenantGuard) gèrent l'autorisation au cas par cas.

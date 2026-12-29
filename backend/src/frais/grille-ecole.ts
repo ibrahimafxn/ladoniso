@@ -5,7 +5,7 @@ import {
   construireGrilleLadonisoMajJuin2026,
   GrilleTarifaireLike,
 } from './tarification-ladoniso';
-import { NIVEAUX_LADONISO } from './tarification.types';
+import { NIVEAUX_TARIFAIRES } from './tarification.types';
 
 export function modeleTarifaire(annee: string) {
   try {
@@ -17,12 +17,21 @@ export function modeleTarifaire(annee: string) {
   }
 }
 
+// Le secondaire partage le calendrier scolaire, jamais les montants du primaire.
+function calendrier(niveau: GrilleEcoleDto['niveaux'][number]['niveau']) {
+  const categorie = categorieDepuisNiveau(niveau);
+  return categorie === 'COLLEGE' || categorie === 'LYCEE' ? 'ELEMENTAIRE' : categorie;
+}
+
 // Les grilles historiques ont des tarifs par cycle. L’éditeur les décline par
 // niveau sans modifier le document auquel les engagements sont rattachés.
 export function tarifsParNiveau(
   grille: GrilleTarifaireLike,
 ): GrilleEcoleDto['niveaux'] {
-  return NIVEAUX_LADONISO.flatMap((niveau) => {
+  return NIVEAUX_TARIFAIRES.flatMap((niveau) => {
+    // Un tarif historique par catégorie ne crée pas de niveaux maliens fictifs.
+    if (niveau.startsWith('ML_') && !grille.droitsEntree.some(d => d.niveauCode === niveau))
+      return [];
     const categorie = categorieDepuisNiveau(niveau);
     const droits = grille.droitsEntree.filter(
       (d) =>
@@ -76,11 +85,12 @@ export function construireGrilleEcole(dto: GrilleEcoleDto) {
     return modele.droitsEntree
       .filter(
         (d) =>
-          d.categorie === categorie &&
+          d.categorie === calendrier(n.niveau) &&
           (!d.niveauCode || d.niveauCode === n.niveau),
       )
       .map((d) => ({
         ...d,
+        categorie,
         niveauCode: n.niveau,
         montant:
           d.typeDemande === 'INSCRIPTION' ? n.inscription : n.reinscription,
@@ -88,7 +98,7 @@ export function construireGrilleEcole(dto: GrilleEcoleDto) {
   });
   const scolarites = dto.niveaux.flatMap((n) =>
     modele.scolarites
-      .filter((s) => s.categorie === categorieDepuisNiveau(n.niveau))
+      .filter((s) => s.categorie === calendrier(n.niveau))
       .map((s) => {
         const f = n.formules.find((v) => v.formule === s.formule);
         if (
@@ -135,6 +145,7 @@ export function construireGrilleEcole(dto: GrilleEcoleDto) {
         });
         return {
           ...s,
+          categorie: categorieDepuisNiveau(n.niveau),
           niveauCode: n.niveau,
           juinInscription: f.juinInscription,
           modes,

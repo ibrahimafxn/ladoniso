@@ -1,5 +1,5 @@
 import { ReferentielCiService } from '../referentiel-ci/referentiel-ci.service';
-import { Section } from '../sections/section.schema';
+import { Section, NiveauSection } from '../sections/section.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import {
@@ -64,6 +64,15 @@ describe('SchoolsService', () => {
       }),
     };
 
+    Object.assign(schoolModel, {
+      db: {
+        transaction: (run: (session: object) => unknown) => run({}),
+        db: {},
+      },
+      collection: { name: 'schools' },
+      findOneAndUpdate: jest.fn().mockResolvedValue({}),
+      updateOne: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+    });
     userModel = {
       findOne: jest.fn(),
       create: jest.fn(),
@@ -85,6 +94,7 @@ describe('SchoolsService', () => {
       getSignedUrl: jest.fn().mockResolvedValue(null),
       uploadFile: jest.fn().mockImplementation(async (path: string) => path),
       objectExists: jest.fn().mockResolvedValue(true),
+      deleteSchoolObjects: jest.fn().mockResolvedValue(0),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -109,59 +119,6 @@ describe('SchoolsService', () => {
     service = module.get<SchoolsService>(SchoolsService);
   });
 
-  // ── register() ────────────────────────────────────────────────────────────
-  describe('register()', () => {
-    const dto = {
-      nom: 'École des Cocotiers',
-      ville: 'Abidjan',
-      typeEtablissement: 'maternelle' as const,
-      adminEmail: 'admin@cocotiers.ci',
-    };
-
-    it('crée une école et envoie un email', async () => {
-      schoolModel.findOne.mockResolvedValue(null);
-      schoolModel.create.mockResolvedValue(mockSchoolDoc());
-
-      const result = await service.register(dto);
-
-      expect(schoolModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          nom: dto.nom,
-          ville: dto.ville,
-          adminEmail: dto.adminEmail,
-          statut: 'trial',
-          setupToken: expect.any(String),
-          setupTokenExpiresAt: expect.any(Date),
-          adminCompteActif: false,
-        }),
-      );
-      expect(mailService.sendSetupInvitation).toHaveBeenCalledWith(
-        expect.objectContaining({ to: dto.adminEmail, nomEcole: dto.nom }),
-      );
-      expect(result.message).toMatch(/email/i);
-    });
-
-    it('applique le type de gestion par défaut à l’inscription publique', async () => {
-      schoolModel.findOne.mockResolvedValue(null);
-      schoolModel.create.mockResolvedValue(mockSchoolDoc());
-
-      await service.register(dto);
-
-      expect(schoolModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          typeEtablissement: 'maternelle',
-          typeGestion: 'prive_laic',
-        }),
-      );
-    });
-
-    it("rejette si l'email admin est déjà pris", async () => {
-      schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
-      await expect(service.register(dto)).rejects.toThrow(ConflictException);
-      expect(mailService.sendSetupInvitation).not.toHaveBeenCalled();
-    });
-  });
-
   // ── setup() ───────────────────────────────────────────────────────────────
   describe('setup()', () => {
     const setupDto = {
@@ -179,17 +136,29 @@ describe('SchoolsService', () => {
       const result = await service.setup(VALID_TOKEN, setupDto);
 
       expect(userModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          email: 'directeur@test.ci',
-          roles: [Role.DIRECTEUR],
-          ecoleId: 'school-id-1',
-          prenom: 'Ibrahima',
-          nom: 'Diallo',
-        }),
+        [
+          expect.objectContaining({
+            email: 'directeur@test.ci',
+            roles: [Role.DIRECTEUR],
+            ecoleId: 'school-id-1',
+            prenom: 'Ibrahima',
+            nom: 'Diallo',
+          }),
+        ],
+        { session: expect.anything() },
       );
-      expect(schoolModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        'school-id-1',
-        expect.objectContaining({ setupToken: null, adminCompteActif: true }),
+      expect(schoolModel.updateOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _id: 'school-id-1',
+          setupToken: VALID_TOKEN,
+        }),
+        {
+          $set: expect.objectContaining({
+            setupToken: null,
+            adminCompteActif: true,
+          }),
+        },
+        { session: expect.anything() },
       );
       expect(mailService.sendWelcome).toHaveBeenCalledWith(
         expect.objectContaining({ prenom: 'Ibrahima' }),
@@ -272,6 +241,91 @@ describe('SchoolsService', () => {
         service.getPublicLoginBranding('mena-national'),
       ).rejects.toThrow(NotFoundException);
       expect(schoolModel.findById).not.toHaveBeenCalled();
+    });
+
+    describe('deletePermanently()', () => {
+      const schoolId = '507f1f77bcf86cd799439011';
+
+      it('refuse une école non archivée avant de supprimer les fichiers', async () => {
+        schoolModel.findById.mockReturnValue({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+          }),
+        });
+
+        await expect(
+          service.deletePermanently(schoolId, 'École Test'),
+        ).rejects.toThrow(BadRequestException);
+        expect(uploadService.deleteSchoolObjects).not.toHaveBeenCalled();
+      });
+
+      it('exige le nom exact avant toute suppression de fichiers', async () => {
+        schoolModel.findById.mockReturnValue({
+          lean: jest.fn().mockReturnValue({
+            exec: jest
+              .fn()
+              .mockResolvedValue(mockSchoolDoc({ archivedAt: new Date() })),
+          }),
+        });
+
+        await expect(
+          service.deletePermanently(schoolId, 'École test'),
+        ).rejects.toThrow(BadRequestException);
+        expect(uploadService.deleteSchoolObjects).not.toHaveBeenCalled();
+      });
+
+      it('supprime les collections du tenant, les justificatifs et conserve admin_audit', async () => {
+        const dossierId = '507f191e810c19729de860ea';
+        const deletedCollections: string[] = [];
+        const database = {
+          collection: jest.fn((name: string) => ({
+            find: jest.fn(() => ({
+              toArray: jest
+                .fn()
+                .mockResolvedValue(
+                  name === 'dossiers_scolarite' ? [{ _id: dossierId }] : [],
+                ),
+            })),
+            deleteMany: jest.fn(async () => {
+              deletedCollections.push(name);
+              return { deletedCount: 1 };
+            }),
+            deleteOne: jest.fn().mockResolvedValue({ deletedCount: 1 }),
+          })),
+          listCollections: jest.fn(() => ({
+            toArray: jest
+              .fn()
+              .mockResolvedValue([
+                { name: 'eleves' },
+                { name: 'counters' },
+                { name: 'admin_audit' },
+                { name: 'schools' },
+              ]),
+          })),
+        };
+        schoolModel.db.db = database;
+        schoolModel.findById.mockReturnValue({
+          lean: jest.fn().mockReturnValue({
+            exec: jest
+              .fn()
+              .mockResolvedValue(mockSchoolDoc({ archivedAt: new Date() })),
+          }),
+        });
+        uploadService.deleteSchoolObjects.mockResolvedValue(3);
+
+        await expect(
+          service.deletePermanently(schoolId, 'École Test'),
+        ).resolves.toEqual({
+          schoolName: 'École Test',
+          documentsDeleted: 3,
+          filesDeleted: 3,
+        });
+        expect(uploadService.deleteSchoolObjects).toHaveBeenCalledWith(
+          schoolId,
+          [`justificatifs-versement/${dossierId}/`],
+        );
+        expect(deletedCollections).toEqual(['eleves', 'counters']);
+      });
     });
   });
 
@@ -386,17 +440,20 @@ describe('SchoolsService', () => {
 
   // ── resendSetupEmail() ────────────────────────────────────────────────────
   describe('resendSetupEmail()', () => {
-    it("régénère le token et renvoie l'email", async () => {
+    it('utilise le même envoi pour les anciennes écoles', async () => {
       schoolModel.findOne.mockResolvedValue(mockSchoolDoc());
-      schoolModel.findByIdAndUpdate.mockResolvedValue({});
-
+      const deliver = jest
+        .spyOn(service, 'deliverInvitation')
+        .mockResolvedValue(undefined);
       await service.resendSetupEmail('directeur@test.ci');
-
-      expect(schoolModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        'school-id-1',
-        expect.objectContaining({ setupToken: expect.any(String) }),
+      expect(schoolModel.updateOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          adminCompteActif: false,
+          adminEmail: 'directeur@test.ci',
+        }),
+        { $set: { invitationStatus: 'pending' } },
       );
-      expect(mailService.sendSetupInvitation).toHaveBeenCalled();
+      expect(deliver).toHaveBeenCalledWith('school-id-1');
     });
 
     it('répond sans envoyer si le compte est déjà activé', async () => {
@@ -531,6 +588,35 @@ describe('SchoolsService', () => {
       expect($set.directeurNom).toBe('Awa Coulibaly');
     });
 
+    it('normalise WhatsApp Mali et ne permet pas les champs MENA hors Côte d’Ivoire', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: async () =>
+            mockSchoolDoc({ pays: 'ML', typeEtablissement: 'fondamental' }),
+        }),
+      });
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc({ pays: 'ML' })),
+        }),
+      });
+
+      await service.updateMonEcole('school-id-1', {
+        whatsappNumero: '78 04 50 50',
+        numeroAgrement: 'AG-ML-1',
+        codeStatmen: 'STATMEN-ML-1',
+      });
+
+      const $set = (
+        schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+          $set: Record<string, unknown>;
+        }
+      ).$set;
+      expect($set.whatsappNumero).toBe('+22378045050');
+      expect($set).not.toHaveProperty('numeroAgrement');
+      expect($set).not.toHaveProperty('codeStatmen');
+    });
+
     it('soumet la position du directeur à validation même si le DTO demande validée', async () => {
       schoolModel.findByIdAndUpdate.mockReturnValue({
         lean: jest.fn().mockReturnValue({
@@ -621,53 +707,64 @@ describe('SchoolsService', () => {
       });
     });
 
-    it('réserve Clair de lune à son identifiant même si un autre établissement copie son nom et son slug', async () => {
+    it('permet à la supervision de partager un style privé avec une autre école', async () => {
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({
           exec: jest
             .fn()
             .mockResolvedValue(
-              mockSchoolDoc({
-                nom: 'Clair De Lune',
-                slug: 'groupe-scolaire-clair-de-lune',
-              }),
+              mockSchoolDoc({ nom: 'École invitée', slug: 'ecole-invitee' }),
             ),
         }),
       });
-      await expect(
-        service.updateById('school-id-1', {
-          allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
-          theme: { preset: 'clair-de-lune' },
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({
+              allowedThemePresets: ['standard-doniso', 'ds-dabo'],
+              theme: { preset: 'ds-dabo' },
+            }),
+          ),
         }),
-      ).rejects.toThrow('Ce style est réservé à un autre établissement.');
-      expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      });
+
+      await service.updateById('school-id-1', {
+        allowedThemePresets: ['standard-doniso', 'ds-dabo'],
+        theme: { preset: 'ds-dabo' },
+      });
+
+      const $set = (
+        schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+          $set: Record<string, unknown>;
+        }
+      ).$set;
+      expect($set).toMatchObject({
+        allowedThemePresets: ['standard-doniso', 'ds-dabo'],
+        theme: { preset: 'ds-dabo' },
+      });
     });
 
     it('permet à Clair de lune de choisir son style privé sans migration des droits existants', async () => {
       const ownerId = '6b19e6a83e4bb8ed148fda2f';
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({
-          exec: jest
-            .fn()
-            .mockResolvedValue(
-              mockSchoolDoc({
-                _id: ownerId,
-                allowedThemePresets: ['standard-doniso'],
-              }),
-            ),
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({
+              _id: ownerId,
+              allowedThemePresets: ['standard-doniso'],
+            }),
+          ),
         }),
       });
       schoolModel.findByIdAndUpdate.mockReturnValue({
         lean: jest.fn().mockReturnValue({
-          exec: jest
-            .fn()
-            .mockResolvedValue(
-              mockSchoolDoc({
-                _id: ownerId,
-                theme: { preset: 'clair-de-lune' },
-                allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
-              }),
-            ),
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({
+              _id: ownerId,
+              theme: { preset: 'clair-de-lune' },
+              allowedThemePresets: ['standard-doniso', 'clair-de-lune'],
+            }),
+          ),
         }),
       });
       await service.updateMonEcole(ownerId, {
@@ -818,14 +915,48 @@ describe('SchoolsService', () => {
   describe('create()', () => {
     beforeEach(() => {
       schoolModel.updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+      jest.spyOn(service, 'deliverInvitation').mockResolvedValue(undefined);
       jest
-        .spyOn(service, 'resumeProvisioning')
+        .spyOn(service, 'findById')
         .mockResolvedValue(mockSchoolDoc() as never);
     });
+    it('refuse une classe initiale incompatible avec le parcours de CP', async () => {
+      await expect(
+        service.create({
+          nom: 'École pilote',
+          ville: 'Bouaké',
+          typeEtablissement: 'primaire',
+          adminEmail: 'direction@example.invalid',
+          cpEnDeuxAns: false,
+          initialClasses: [
+            { nom: 'CP1 A', niveau: NiveauSection.CP1, capacite: 25 },
+          ],
+        }),
+      ).rejects.toThrow('parcours de CP');
+      expect(schoolModel.create).not.toHaveBeenCalled();
+    });
+
+    it('attend la validation du cursus avant de créer des classes initiales hors CI et Mali', async () => {
+      await expect(
+        service.create({
+          nom: 'École pilote',
+          ville: 'Accra',
+          pays: 'GH',
+          typeEtablissement: 'primaire',
+          cycles: ['primaire'],
+          adminEmail: 'direction@example.invalid',
+          initialClasses: [
+            { nom: 'CP A', niveau: NiveauSection.CP, capacite: 25 },
+          ],
+        }),
+      ).rejects.toThrow(/validation du référentiel de niveaux/);
+      expect(schoolModel.create).not.toHaveBeenCalled();
+    });
+
     it('persiste explicitement typeEtablissement et typeGestion', async () => {
       schoolModel.findOne.mockResolvedValue(null);
       userModel.findOne.mockResolvedValue(null);
-      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+      schoolModel.create.mockResolvedValue([mockSchoolDoc()]);
       userModel.create.mockResolvedValue({});
 
       await service.create({
@@ -839,16 +970,19 @@ describe('SchoolsService', () => {
       });
 
       expect(schoolModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          typeEtablissement: 'college',
-          typeGestion: 'public',
-        }),
+        [
+          expect.objectContaining({
+            typeEtablissement: 'college',
+            typeGestion: 'public',
+          }),
+        ],
+        { session: expect.anything() },
       );
     });
 
     it('soumet les coordonnées initiales à validation', async () => {
       schoolModel.findOne.mockResolvedValue(null);
-      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+      schoolModel.create.mockResolvedValue([mockSchoolDoc()]);
 
       await service.create({
         nom: 'École Pilote',
@@ -860,18 +994,21 @@ describe('SchoolsService', () => {
       });
 
       expect(schoolModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          latitude: 5.348404,
-          longitude: -4.017107,
-          statutGeolocalisation: 'a_valider',
-          sourceGeolocalisation: 'saisie_enrolement',
-        }),
+        [
+          expect.objectContaining({
+            latitude: 5.348404,
+            longitude: -4.017107,
+            statutGeolocalisation: 'a_valider',
+            sourceGeolocalisation: 'saisie_enrolement',
+          }),
+        ],
+        { session: expect.anything() },
       );
     });
 
     it('persiste le style par défaut et les styles activés à la création', async () => {
       schoolModel.findOne.mockResolvedValue(null);
-      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+      schoolModel.create.mockResolvedValue([mockSchoolDoc()]);
 
       await service.create({
         nom: 'École Premium',
@@ -883,10 +1020,13 @@ describe('SchoolsService', () => {
       });
 
       expect(schoolModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          allowedThemePresets: ['premium-noir-or'],
-          theme: { preset: 'premium-noir-or' },
-        }),
+        [
+          expect.objectContaining({
+            allowedThemePresets: ['premium-noir-or'],
+            theme: { preset: 'premium-noir-or' },
+          }),
+        ],
+        { session: expect.anything() },
       );
     });
   });

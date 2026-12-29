@@ -22,7 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { ParentDossierAccessService } from '../../core/services/parent-dossier-access.service';
-import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
+import { placeholderTelephonePourCompte } from '../../shared/utils/indicatifs-pays';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 
 /** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
@@ -108,7 +108,7 @@ export class MonDossierComponent {
     () => `Dossier d’inscription ${this.anneeInscription()}`,
   );
   readonly placeholderTelephone = computed(() =>
-    placeholderTelephonePourSlugOuPays(this.auth.currentUser()?.ecoleSlug),
+    placeholderTelephonePourCompte(this.auth.currentUser()),
   );
 
   readonly edition = signal(false);

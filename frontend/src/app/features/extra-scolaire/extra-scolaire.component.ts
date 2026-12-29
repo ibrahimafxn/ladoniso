@@ -47,8 +47,14 @@ const ACTIVITY_COLOR_SATURATION = 68;
 const ACTIVITY_COLOR_LIGHTNESS = 37;
 const GOLDEN_ANGLE = 137.508;
 
+const JOURS_PLANNING = {
+  Lun: 'Lundi', Mar: 'Mardi', Mer: 'Mercredi', Jeu: 'Jeudi',
+  Ven: 'Vendredi', Sam: 'Samedi', Dim: 'Dimanche',
+};
+
 type PlanningDay = {
   jour: string;
+  libelle: string;
   items: { activite: ActiviteExtraScolaire; creneau: CreneauActiviteExtraScolaire }[];
 };
 
@@ -77,7 +83,7 @@ export class ExtraScolaireComponent implements OnInit {
 
   readonly categories = CATEGORIES;
   readonly statuts: StatutActiviteExtraScolaire[] = ['active', 'suspendue', 'archivee'];
-  readonly joursOptions = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  readonly joursOptions = Object.keys(JOURS_PLANNING);
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   activites = signal<ActiviteExtraScolaire[]>([]);
@@ -152,7 +158,9 @@ export class ExtraScolaireComponent implements OnInit {
     for (const items of parJour.values()) {
       items.sort((a, b) => a.creneau.heureDebut.localeCompare(b.creneau.heureDebut));
     }
-    return this.joursOptions.map((jour) => ({ jour, items: parJour.get(jour) ?? [] }));
+    return Object.entries(JOURS_PLANNING).map(([jour, libelle]) => ({
+      jour, libelle, items: parJour.get(jour) ?? [],
+    }));
   });
 
   /** Somme (coût × inscrits) des activités actives — indicateur financier. */

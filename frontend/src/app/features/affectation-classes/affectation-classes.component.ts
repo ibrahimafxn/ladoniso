@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Location } from '@angular/common';
 import {
+  codeTarif,
   EleveSansClasse,
   Section,
   SectionsApiService,
@@ -101,8 +102,8 @@ export class AffectationClassesComponent {
   private proposerPour(eleve: EleveSansClasse): LigneAffectation {
     const annee = this.anneeScol();
     const niveau =
-      eleve.dateNaissance && annee ? niveauDepuisDateNaissance(eleve.dateNaissance, annee) : null;
-    const cible = niveau ? this.sections().find((s) => s.niveau === niveau) : undefined;
+      eleve.dateNaissance && annee ? niveauDepuisDateNaissance(eleve.dateNaissance, annee, this.sections().map(s => codeTarif(s.niveau))) : null;
+    const cible = niveau ? this.sections().find((s) => codeTarif(s.niveau) === niveau) : undefined;
     return {
       eleve,
       sectionId: cible?._id ?? null,
