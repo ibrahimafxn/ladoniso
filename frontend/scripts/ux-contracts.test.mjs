@@ -47,3 +47,25 @@ test('export du bulletin avec titre, aide et commande de fermeture', () => {
   }
   assert.ok(html.includes('exportDialog.close()'));
 });
+
+test('navigation mobile des quatre profils dans le contexte école', () => {
+  const nav = read('shared/bottom-nav/bottom-nav.component.ts');
+  const routes = read('app.routes.ts');
+  const links = [...nav.matchAll(/\[routerLink\]="prefix\(\) \+ '\/([^']+)'"/g)];
+  assert.equal(links.length, (nav.match(/<a\s/g) ?? []).length);
+  for (const [, path] of links) assert.ok(routes.includes("path: '" + path + "'"), path);
+  for (const home of ['parent/dashboard', 'surveillance', 'tableau-de-bord-enseignant', 'dashboard'])
+    assert.ok(links.some(([, path]) => path === home), home);
+});
+
+test('la demande d’absence relie le bouton au formulaire de chaque enfant', () => {
+  const html = page('parent-dashboard');
+  assert.equal(html.split("'parent-absence-form-' + enfant._id").length - 1, 2);
+  assert.match(html, /#absenceUpload/);
+  assert.match(html, /removeAbsencePiece\(absenceUpload\)/);
+  assert.match(html, /role="alert" class="p-absence-request__message/);
+});
+
+test('la grille de direction suit la disponibilité du pointage', () => {
+  assert.ok(page('dashboard').includes('[class.d-hero__stats--three]="!schoolModules.pointage()"'));
+});

@@ -140,6 +140,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     @container (min-width: 760px) {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+      &--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     gap: 0.75rem;
     position: relative;
@@ -147,6 +148,12 @@
   }
 
   &__stat {
+    overflow-wrap: anywhere;
+    &:focus-visible {
+      outline: 3px solid currentColor;
+      outline-offset: -4px;
+    }
+
     min-width: 0;
     position: relative;
     min-height: 7.5rem;
@@ -1221,4 +1228,15 @@ h2.d-card__title { margin: 0; }
   text-align: center;
   overflow-wrap: anywhere;
   padding: var(--module-gap, 1rem);
+}
+
+@container (max-width: 759px) {
+  .d-hero__stats--three > :last-child { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .d-hero__stat {
+    transition: none;
+    &:hover { transform: none; }
+  }
 }

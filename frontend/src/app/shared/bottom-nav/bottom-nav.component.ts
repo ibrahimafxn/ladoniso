@@ -55,23 +55,23 @@ import { RoleUiService } from '../../core/services/role-ui.service';
           <span class="bn-label">{{ ts.t('bottomNav.notifs') }}</span>
         </a>
       } @else if (isSurveillant()) {
-        <a routerLink="/surveillance" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
-          <span class="bn-icon" aria-hidden="true">🏠</span><span class="bn-label">Accueil</span>
+        <a [routerLink]="prefix() + '/surveillance'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+          <span class="bn-icon" aria-hidden="true">🏠</span><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
-        <a routerLink="/pointage" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
-          <span class="bn-icon" aria-hidden="true">🚪</span><span class="bn-label">Pointage</span>
+        <a [routerLink]="prefix() + '/pointage'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+          <span class="bn-icon" aria-hidden="true">🚪</span><span class="bn-label">{{ ts.t('pointage.titre') }}</span>
         </a>
-        <a routerLink="/eleves" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/eleves'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">👧</span
           ><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
-        <a routerLink="/notifications" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
-          <span class="bn-icon" aria-hidden="true">🚨</span><span class="bn-label">Alertes</span>
+        <a [routerLink]="prefix() + '/notifications'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
+          <span class="bn-icon" aria-hidden="true">🚨</span><span class="bn-label">{{ ts.t('bottomNav.notifs') }}</span>
           @if (notifCount() > 0) {
             <span class="bn-badge">{{ notifCount() }}</span>
           }
         </a>
-        <a routerLink="/messages" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
+        <a [routerLink]="prefix() + '/messages'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
           <span class="bn-icon" aria-hidden="true">✉️</span>
           @if (unreadCount() > 0) {
             <span class="bn-badge">{{ unreadCount() }}</span>
@@ -79,22 +79,22 @@ import { RoleUiService } from '../../core/services/role-ui.service';
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
       } @else if (isEnseignant()) {
-        <a routerLink="/tableau-de-bord-enseignant" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
-          <span class="bn-icon" aria-hidden="true">🏠</span><span class="bn-label">Accueil</span>
+        <a [routerLink]="prefix() + '/tableau-de-bord-enseignant'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+          <span class="bn-icon" aria-hidden="true">🏠</span><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>
-        <a routerLink="/eleves" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/eleves'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">👧</span
           ><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
-        <a routerLink="/presences" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/presences'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">✅</span
           ><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
         </a>
-        <a routerLink="/acquis" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/acquis'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">🎯</span
           ><span class="bn-label">{{ ts.t('bottomNav.acquis') }}</span>
         </a>
-        <a routerLink="/messages" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
+        <a [routerLink]="prefix() + '/messages'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
           <span class="bn-icon" aria-hidden="true">✉️</span>
           @if (unreadCount() > 0) {
             <span class="bn-badge">{{ unreadCount() }}</span>
@@ -102,26 +102,26 @@ import { RoleUiService } from '../../core/services/role-ui.service';
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
       } @else {
-        <a routerLink="/dashboard" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/dashboard'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">📊</span
           ><span class="bn-label">{{ ts.t('bottomNav.tableau') }}</span>
         </a>
-        <a routerLink="/eleves" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/eleves'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">👧</span
           ><span class="bn-label">{{ ts.t('bottomNav.eleves') }}</span>
         </a>
-        <a routerLink="/presences" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/presences'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">✅</span
           ><span class="bn-label">{{ ts.t('bottomNav.presences') }}</span>
         </a>
-        <a routerLink="/messages" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
+        <a [routerLink]="prefix() + '/messages'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item bn-item--badge">
           <span class="bn-icon" aria-hidden="true">✉️</span>
           @if (unreadCount() > 0) {
             <span class="bn-badge">{{ unreadCount() }}</span>
           }
           <span class="bn-label">{{ ts.t('bottomNav.messages') }}</span>
         </a>
-        <a routerLink="/agenda" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
+        <a [routerLink]="prefix() + '/agenda'" routerLinkActive="bn-active" ariaCurrentWhenActive="page" class="bn-item">
           <span class="bn-icon" aria-hidden="true">📅</span
           ><span class="bn-label">{{ ts.t('bottomNav.agenda') }}</span>
         </a>

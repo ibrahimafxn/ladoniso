@@ -798,7 +798,9 @@
     background: var(--p-slate-50);
     color: var(--p-slate-900);
     font: inherit;
-    font-size: 0.86rem;
+    box-sizing: border-box;
+    min-width: 0;
+    font-size: max(1rem, 16px);
     padding: 0.62rem 0.72rem;
   }
 
@@ -808,7 +810,24 @@
   }
 }
 
+.p-remove-file {
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  margin-top: 0.4rem;
+  cursor: pointer;
+}
+
 .p-absence-file {
+  position: relative;
+  overflow-wrap: anywhere;
+  &:focus-within {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -1217,10 +1236,15 @@
 
 // ── Actions rapides ───────────────────────────────────────────────────────────
 .p-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.6rem;
   padding-block: 0.75rem;
-  flex-wrap: wrap;
+  > .p-action-btn {
+    justify-content: center;
+    min-height: 44px;
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  }
 }
 
 .p-action-btn {
@@ -2139,4 +2163,8 @@
   padding: 0.6rem 1rem 0;
   background: var(--color-nav-bg, var(--color-surface));
   border-bottom: 1px solid var(--color-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-action-btn { transition: none; }
 }

@@ -71,7 +71,7 @@
     @if (!isTutelle()) {
       <form class="nav-search" (submit)="goSearch($event)">
         <span class="nav-search-icon" aria-hidden="true">🔍</span>
-        <input type="search" [placeholder]="ts.t('nav.recherche')" class="nav-search-input" />
+        <input type="search" [attr.aria-label]="ts.t('nav.recherche')" [placeholder]="ts.t('nav.recherche')" class="nav-search-input" />
       </form>
     }
   </div>

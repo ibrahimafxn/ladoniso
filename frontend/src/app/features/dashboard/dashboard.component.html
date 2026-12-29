@@ -48,7 +48,7 @@
         </a>
       }
 
-      <div class="d-hero__stats">
+      <div class="d-hero__stats" [class.d-hero__stats--three]="!schoolModules.pointage()">
         <!-- Taux présence — métrique phare -->
         <a class="d-hero__stat d-hero__stat--presence" routerLink="/presences">
           <span aria-hidden="true" class="d-hero__stat-icon">✓</span>

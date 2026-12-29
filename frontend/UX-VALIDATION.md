@@ -30,4 +30,20 @@ node scripts/ux-browser.cjs http://localhost:4200/ecole-test/logiciel/ bulletins
 
 La première commande cible la direction, la seconde un parent. Suivre la demande de connexion dans le navigateur. Les captures et rapport.json restent dans un dossier temporaire différent à chaque exécution. Le script signale les redirections, les débordements, les petites cibles de retour et les écarts de plus de 1 px entre les barres. Il ne compare pas automatiquement les pixels.
 
-Rejouer pour deux établissements, en modes clair et sombre, puis en contraste élevé. Comparer les captures aux références validées pour le même rôle et le même thème. Inspecter séparément les variantes Aurore, les tableaux de bord et les vues imprimables. Vérifier que le défilement horizontal se limite aux tableaux et que le dernier champ reste atteignable au clavier.
+Rejouer pour deux établissements, en modes clair et sombre, puis en contraste élevé. Comparer les captures aux références validées pour le même rôle et le même thème. Inspecter séparément les variantes Aurore et les vues imprimables. Vérifier que le défilement horizontal se limite aux tableaux et que le dernier champ reste atteignable au clavier.
+
+## Tableaux de bord et navigation mobile
+
+Exécuter chaque commande avec le rôle correspondant sur des données de démonstration.
+
+~~~sh
+node scripts/ux-browser.cjs http://localhost:4200/ecole-test/logiciel/ dashboard frais
+node scripts/ux-browser.cjs http://localhost:4200/ecole-test/logiciel/ parent/dashboard bulletins
+node scripts/ux-browser.cjs http://localhost:4200/ecole-test/logiciel/ tableau-de-bord-enseignant evaluations
+~~~
+
+Les tableaux de bord ont leur propre composition. Le contrôle des bords entre modules exclut donc ces pages. Tester aussi les cas suivants.
+
+- Direction avec et sans pointage. Vérifier la répartition des trois ou quatre cartes à chaque largeur.
+- Parent avec deux enfants. Joindre un justificatif, le retirer puis sélectionner de nouveau le même fichier. La note doit rester intacte.
+- Enseignant et surveillant. Chaque onglet mobile conserve le chemin de l’école. Échap ferme le menu mobile et rend le focus au bouton, sans fermer un dialogue ouvert.

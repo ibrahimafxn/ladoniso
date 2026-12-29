@@ -10,7 +10,7 @@ async function run() {
   const url = new URL(base);
   if (!['localhost', '127.0.0.1'].includes(url.hostname) ||
       !/^\/[-a-z0-9]+\/logiciel\/$/i.test(url.pathname) ||
-      !modules.length || modules.some(m => !/^[a-z0-9-]+$/.test(m))) {
+      !modules.length || modules.some(m => !/^[a-z0-9-]+$/.test(m) && m !== 'parent/dashboard')) {
     throw Error('Indiquer une URL locale /ecole/logiciel/ puis les modules autorisés.');
   }
   const output = await mkdtemp(join(tmpdir(), 'doniso-ux-'));
@@ -33,13 +33,15 @@ async function run() {
         report.push(row);
         try {
           await page.goto(target.href);
-          const root = page.locator('.app-route-frame--authenticated [data-module-page]').first();
-          await root.locator('header[dnModuleBar]').first().waitFor({ timeout: 10000 });
+          const dashboard = ['parent/dashboard', 'parent-dashboard', 'dashboard', 'tableau-de-bord-enseignant'].includes(name);
+          const selector = dashboard ? '[data-school-surface="page"]' : '[data-module-page]';
+          const root = page.locator('.app-route-frame--authenticated ' + selector).first();
+          await (dashboard ? root : root.locator('header[dnModuleBar]').first()).waitFor({ timeout: 10000 });
           if (new URL(page.url()).pathname !== target.pathname) throw Error('Route redirigée');
           await page.evaluate(() => document.fonts.ready);
           await page.waitForFunction(() => !document.querySelector('[aria-busy="true"],.np-loading,.pt-histo-loading,.loading'), null, { timeout: 10000 });
           const box = await root.evaluate(el => {
-            const bar = el.querySelector('header[dnModuleBar]').getBoundingClientRect();
+            const bar = (el.querySelector('header[dnModuleBar]') ?? el).getBoundingClientRect();
             const back = el.querySelector('.np-appbar__back')?.getBoundingClientRect();
             return { left: bar.left, right: bar.right,
               overflow: [document.documentElement, el, el.closest('.app-route-frame')].some(n => n.scrollWidth > n.clientWidth + 1),
@@ -47,13 +49,13 @@ async function run() {
               theme: el.closest('[data-school-theme]')?.getAttribute('data-school-theme') };
           });
           row.box = box;
-          reference ??= box;
+          if (!dashboard) reference ??= box;
           if (box.overflow) row.issues.push('Débordement hors tableau');
           if (box.small) row.issues.push('Retour inférieur à 44 px');
-          if (Math.abs(box.left - reference.left) > 1 || Math.abs(box.right - reference.right) > 1)
+          if (!dashboard && (Math.abs(box.left - reference.left) > 1 || Math.abs(box.right - reference.right) > 1))
             row.issues.push('Bords de barre décalés');
-          if (box.theme !== reference.theme) row.issues.push('Thème différent');
-          await page.screenshot({ path: join(output, width + '-' + name + '.png'), animations: 'disabled', fullPage: true });
+          if (reference && box.theme !== reference.theme) row.issues.push('Thème différent');
+          await page.screenshot({ path: join(output, width + '-' + name.replace('/', '-') + '.png'), animations: 'disabled', fullPage: true });
         } catch (error) { row.issues.push(error.message.split('\n')[0]); }
       }
     }

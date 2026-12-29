@@ -74,14 +74,14 @@
       type="button"
       class="p-absence-toggle"
       data-button-action-ignore
-      aria-controls="parent-absence-form"
+      [attr.aria-controls]="'parent-absence-form-' + enfant._id"
       [attr.aria-expanded]="absenceFormOpen()"
       (click)="absenceFormOpen.set(!absenceFormOpen())"
     >
       {{ ts.t('parentDashboard.absenceJustifTitre') }}
       <span aria-hidden="true">{{ absenceFormOpen() ? '−' : '+' }}</span>
     </button>
-    <div id="parent-absence-form" [hidden]="!absenceFormOpen()">
+    <div [id]="'parent-absence-form-' + enfant._id" [hidden]="!absenceFormOpen()">
       <div class="p-absence-request__head">
         <span>{{ ts.t('parentDashboard.absenceJustifEyebrow') }}</span>
         <span class="p-absence-request__child">{{ enfant.prenom }}</span>
@@ -116,21 +116,31 @@
 
       <label class="p-absence-file">
         <input
+          #absenceUpload
           type="file"
+          [disabled]="absenceLoading()"
+          [attr.aria-label]="ts.t('parentDashboard.absenceJustifPiece')"
           accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
           (change)="onAbsencePieceChange($event)"
         />
-        <span class="p-absence-file__icon">📎</span>
+        <span class="p-absence-file__icon" aria-hidden="true">📎</span>
         <span>{{ absencePieceName() || ts.t('parentDashboard.absenceJustifPiece') }}</span>
       </label>
 
+      @if (absencePieceName()) {
+        <button type="button" class="p-remove-file" [disabled]="absenceLoading()"
+          [attr.aria-label]="ts.t('common.delete') + ' ' + absencePieceName()"
+          (click)="removeAbsencePiece(absenceUpload)">
+          {{ ts.t('common.delete') }}
+        </button>
+      }
       @if (absenceError()) {
-        <p class="p-absence-request__message p-absence-request__message--error">
+        <p role="alert" class="p-absence-request__message p-absence-request__message--error">
           {{ absenceError() }}
         </p>
       }
       @if (absenceSuccess()) {
-        <p class="p-absence-request__message p-absence-request__message--success">
+        <p role="status" class="p-absence-request__message p-absence-request__message--success">
           {{ absenceSuccess() }}
         </p>
       }

@@ -259,6 +259,14 @@ export class ParentDashboardComponent implements OnInit {
     this.absencePieceName.set(file?.name ?? null);
   }
 
+  removeAbsencePiece(input: HTMLInputElement): void {
+    if (this.absenceLoading()) return;
+    input.value = '';
+    this.absencePiece = null;
+    this.absencePieceName.set(null);
+    input.focus();
+  }
+
   submitAbsenceJustification(): void {
     const childId = this.selectedChildId();
     if (!childId || this.absenceLoading() || !this.absenceDate()) return;

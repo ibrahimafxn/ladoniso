@@ -101,6 +101,15 @@ export class NavComponent implements OnInit, OnDestroy {
 
   navOpen = signal(this.isDesktopViewport());
 
+  @HostListener('document:keydown.escape', ['$event'])
+  dismissMobileNav(event: Event): void {
+    if (event.defaultPrevented || !this.navOpen() || this.isDesktopViewport()) return;
+    if (this.preferences.panelOpen() || this.elementRef.nativeElement.ownerDocument.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    this.closeNav();
+    this.elementRef.nativeElement.querySelector<HTMLButtonElement>('.nav-hamburger')?.focus();
+  }
+
   toggleNav(): void {
     this.navOpen.update((v) => !v);
   }
