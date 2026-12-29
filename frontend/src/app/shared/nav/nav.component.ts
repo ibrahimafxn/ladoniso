@@ -83,7 +83,7 @@ export class NavComponent implements OnInit, OnDestroy {
   readonly schoolModules = inject(SchoolModulesService);
   readonly auth = inject(AuthService);
   readonly profilCI = () => estEcoleIvoirienne(this.auth.currentUser());
-  private elementRef = inject(ElementRef<HTMLElement>);
+  private readonly elementRef: ElementRef<HTMLElement> = inject(ElementRef);
   private unreadMessages = inject(UnreadMessagesService);
   private agendaBadge = inject(AgendaBadgeService);
   private notifApi = inject(NotificationsApiService);
@@ -104,10 +104,12 @@ export class NavComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape', ['$event'])
   dismissMobileNav(event: Event): void {
     if (event.defaultPrevented || !this.navOpen() || this.isDesktopViewport()) return;
-    if (this.preferences.panelOpen() || this.elementRef.nativeElement.ownerDocument.querySelector('dialog[open]')) return;
+    const host: HTMLElement = this.elementRef.nativeElement;
+    if (this.preferences.panelOpen() || host.ownerDocument.querySelector('dialog[open]')) return;
     event.preventDefault();
     this.closeNav();
-    this.elementRef.nativeElement.querySelector<HTMLButtonElement>('.nav-hamburger')?.focus();
+    const toggle = host.querySelector('.nav-hamburger');
+    if (toggle instanceof HTMLButtonElement) toggle.focus();
   }
 
   toggleNav(): void {
