@@ -132,3 +132,19 @@ test('refus en production ou sans configuration et conservation de la copie déd
   verifierCible(copie, 'doniso_demo', catalogue);
   assert.throws(() => choisirUri({...copie, NODE_ENV:'production'}));
 });
+
+const { choisirDirection } = require('./lib/cossef-cible.cjs');
+const adminLocal = { _id:'admin', ecoleId:'cossef', roles:['ADMIN'] };
+test('direction : priorité au directeur même si un administrateur apparaît avant', () => {
+  const dir = { _id:'dir', ecoleId:{ toString:()=> 'cossef' }, roles:['DIRECTEUR'] };
+  assert.equal(choisirDirection([adminLocal,dir],'cossef','roland')._id,'dir');
+});
+test('direction : accepte un ADMIN de cette école en l’absence de directeur', () => {
+  assert.deepEqual(choisirDirection([adminLocal],'cossef','roland'),{_id:'admin',role:'ADMIN'});
+});
+test('direction : refuse les comptes hors école, globaux et celui de Roland', () => {
+  assert.throws(()=>choisirDirection([
+    {...adminLocal,ecoleId:'autre'}, {...adminLocal,roles:['SUPER_ADMIN','ADMIN']},
+    {...adminLocal,_id:'roland'}, {...adminLocal,roles:['ENSEIGNANT']},
+  ],'cossef','roland'),/aucun DIRECTEUR/);
+});

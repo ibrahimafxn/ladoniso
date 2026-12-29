@@ -21,4 +21,15 @@ function verifierCible(env, base, catalogue) {
   assert(env.COSSEF_DEMO_URI && /(^|[_-])(demo|test|sandbox)([_-]|$)/i.test(base),
     'Base inattendue. MONGO_URI doit cibler ladoniso ou utiliser COSSEF_DEMO_URI pour une copie dédiée.');
 }
-module.exports = { choisirUri, verifierCible };
+
+// La direction métier accepte les deux rôles de l’école, jamais un administrateur global.
+function choisirDirection(comptes, ecoleId, rolandId) {
+  const locaux = comptes.filter(u => String(u.ecoleId) === String(ecoleId) &&
+    String(u._id) !== String(rolandId) && Array.isArray(u.roles) && !u.roles.includes('SUPER_ADMIN'));
+  for (const role of ['DIRECTEUR', 'ADMIN']) {
+    const compte = locaux.find(u => u.roles.includes(role));
+    if (compte) return { _id: compte._id, role };
+  }
+  throw new Error('COSSEF : aucun DIRECTEUR ou ADMIN local distinct de Roland. Vérifier le rattachement du compte de direction à cette école.');
+}
+module.exports = { choisirUri, verifierCible, choisirDirection };

@@ -55,9 +55,12 @@ async function main(args) {
       assert.equal(profs.length,1,'Roland introuvable ou ambigu : préciser COSSEF_ROLAND_ID');
       const prof = profs[0];
       if (prof.fonctionPersonnel) assert.match(prof.fonctionPersonnel,/math/i,'Fonction de Roland incompatible');
-      const directeur = await db.collection('users').findOne({ ecoleId:String(ecoleId),
-        roles:'DIRECTEUR' },{session,projection:{_id:1},sort:{_id:1}});
-      assert(directeur,'Compte de direction COSSEF manquant');
+      const responsables = await db.collection('users').find({
+        ecoleId: { $in: [String(ecoleId), ecoleId] },
+        roles: { $in: ['DIRECTEUR', 'ADMIN'] },
+      }, { session, projection: { _id:1, ecoleId:1, roles:1 } }).sort({ _id:1 }).toArray();
+      const directeur = require('./lib/cossef-cible.cjs').choisirDirection(responsables, ecoleId, prof._id);
+      if (!session) console.log('Direction COSSEF identifiée', directeur.role);
       const campagne = await db.collection('campagnes_inscription').findOne(scope,{session});
       assert(campagne,'Campagne COSSEF 2026-2027 absente');
       const autre = {ecoleId,sourceDemo:{$ne:sourceDemo}};
