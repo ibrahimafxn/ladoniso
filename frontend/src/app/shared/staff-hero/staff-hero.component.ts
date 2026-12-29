@@ -31,6 +31,7 @@ const MINISTRY_ROLES: Role[] = [
   standalone: true,
   imports: [CommonModule],
   templateUrl: './staff-hero.component.html',
+  styleUrl: './staff-hero.component.scss',
 })
 export class StaffHeroComponent {
   readonly auth = inject(AuthService);

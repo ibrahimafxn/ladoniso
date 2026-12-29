@@ -18,7 +18,8 @@ import {
 } from '../../core/services/acquis-api.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { PwaBrandingService } from '../../core/services/pwa-branding.service';
+import { EvaluationsApiService, ProgrammeCours } from '../../core/services/evaluations-api.service';
+import { syntheseClasses } from './synthese-classes';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
@@ -43,27 +44,31 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
-  private readonly pwaBranding = inject(PwaBrandingService);
-  readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
+  private readonly evaluations = inject(EvaluationsApiService);
+  private readonly programme = signal<ProgrammeCours | null>(null);
+  readonly bilan = computed(() =>
+    syntheseClasses(
+      this.ecoleId,
+      this.quickAnnee(),
+      this.mesSections(),
+      this.mesEleves(),
+      this.programme(),
+    ),
+  );
+  readonly nomsClasses = computed(() =>
+    this.bilan()
+      .classes.map((c) => c.nom)
+      .join(' · '),
+  );
+  readonly bilanPret = computed(
+    () => !this.loading() && this.disponible('Classes et élèves') && this.disponible('Cours'),
+  );
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly userId = this.auth.currentUser()?.userId ?? '';
 
-  onSchoolLogoError(event: Event): void {
-    this.pwaBranding.markLogoLoadFailed(
-      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLogoUrl(),
-    );
-  }
-
   mesSections = signal<Section[]>([]);
   mesEleves = signal<Eleve[]>([]);
-  readonly effectifs = computed(() => {
-    const counts = new Map<string, number>();
-    for (const { sectionId } of this.mesEleves()) {
-      if (sectionId) counts.set(sectionId, (counts.get(sectionId) ?? 0) + 1);
-    }
-    return counts;
-  });
   evenements = signal<Evenement[]>([]);
   messagesNonLus = signal(0);
   presencesStats = signal<{ present: number; absent: number; nonSaisi: number; total: number }>({
@@ -107,15 +112,6 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     });
   }
 
-  get prenomLabel(): string {
-    const u = this.auth.currentUser();
-    if (u?.prenom) return u.prenom;
-    const email = u?.email ?? '';
-    const local = email.split('@')[0];
-    const parts = local.split(/[._-]/);
-    return parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : local;
-  }
-
   readonly selectedEleve = computed(
     () => this.mesEleves().find((e) => e._id === this.quickEleveId()) ?? null,
   );
@@ -144,14 +140,27 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.anneeActive.resolve().subscribe((code) => this.quickAnnee.set(code));
-    this.chargerTableau();
+    this.anneeActive.resolve().subscribe((code) => {
+      this.quickAnnee.set(code);
+      this.chargerTableau();
+    });
   }
 
   chargerTableau(): void {
     if (this.enCours().length) return;
     this.loading.set(true);
     this.erreurs.set([]);
+    this.programme.set(null);
+    if (
+      this.auth.currentUser()?.ecolePays === 'ML' &&
+      this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('ADMIN') &&
+      !this.auth.hasRole('DIRECTEUR')
+    ) {
+      this.lire('Cours', this.evaluations.programme(this.quickAnnee()), (data) =>
+        this.programme.set(data),
+      );
+    }
     const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
     this.lire('Agenda', this.agendaApi.getByEcole(this.ecoleId, this.today, in30), (events) =>
       this.evenements.set(events.slice(0, 5)),
@@ -165,11 +174,11 @@ export class TableauDeBordEnseignantComponent implements OnInit {
     this.lire(
       'Classes et élèves',
       forkJoin({
-        sections: this.sectionsApi.getByEcole(this.ecoleId),
+        sections: this.sectionsApi.getByEcole(this.ecoleId, this.quickAnnee()),
         eleves: this.elevesApi.getEleves(this.ecoleId),
       }),
       ({ sections, eleves }) => {
-        const mes = activeClasses(sections, this.ecoleId, undefined, this.userId);
+        const mes = activeClasses(sections, this.ecoleId, this.quickAnnee(), this.userId);
         this.mesSections.set(mes);
 
         const mySectionIds = new Set(mes.map((s) => s._id));

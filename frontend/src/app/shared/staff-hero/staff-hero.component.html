@@ -1,4 +1,15 @@
-@if (visible) {
+@if (visible && isTeacherLike && (auth.hasRole('ENSEIGNANT') || auth.hasRole('ATSEM'))) {
+  <header class="teacher-banner">
+    <div>
+      <small>{{ tag }}</small>
+      <strong>{{ ts.t('tdb.bonjour') }}, {{ nomAffiche }}</strong>
+      <span>{{ displaySchoolName() }}</span>
+    </div>
+    @if (schoolLogoUrl(); as url) {
+      <img [src]="url" (error)="onSchoolLogoError($event)" alt="" />
+    }
+  </header>
+} @else if (visible) {
   <div
     class="staff-hero"
     [class.staff-hero--admin]="isSchoolAdmin"

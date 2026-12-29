@@ -1,0 +1,74 @@
+.teacher-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.15rem;
+  border-radius: 20px;
+  color: white;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--color-primary-dark) 72%, #061630),
+    var(--color-primary)
+  );
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline-end: -65px;
+    top: -68px;
+    width: 170px;
+    aspect-ratio: 1;
+    border: 24px solid #ffffff0d;
+    border-radius: 50%;
+    box-shadow: 0 0 0 24px #ffffff09;
+  }
+  div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: white;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  small::before {
+    content: '';
+    width: 18px;
+    height: 4px;
+    background: var(--color-accent);
+    border-radius: 5px;
+  }
+  strong {
+    display: block;
+    font-size: clamp(1.18rem, 4vw, 1.65rem);
+    line-height: 1.2;
+    margin: 0.48rem 0 0.28rem;
+    color: white;
+  }
+  span {
+    display: block;
+    color: #f1f6ff;
+    font-size: 0.79rem;
+    line-height: 1.4;
+  }
+  img {
+    width: clamp(48px, 14vw, 76px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    padding: 5px;
+    border-radius: 50%;
+    background: white;
+  }
+  @media (min-width: 700px) {
+    padding: 1.6rem 2rem;
+  }
+}

@@ -23,139 +23,158 @@
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 .t-page {
-  background-color: var(--t-slate-100);
-  background-image:
-    linear-gradient(var(--dark-raised, rgba(241, 245, 249, 0.82)), var(--dark-raised, rgba(241, 245, 249, 0.9))),
-    var(--school-logo-background, none);
-  background-position:
-    center,
-    center 7rem;
-  background-repeat: no-repeat;
-  background-size:
-    auto,
-    min(72vw, 30rem) auto;
-  background-attachment: scroll;
-  min-height: 100vh;
-  padding-bottom: 4rem;
+  padding-bottom: 5rem;
 }
-
-// ── Hero ───────────────────────────────────────────────────────────────────────
-.t-hero {
-  background-color: #0d9488;
-  background-image: linear-gradient(135deg, #134e4a 0%, #0d9488 45%, #4f46e5 100%);
-  padding: 2rem 1.5rem 3.5rem;
-  color: #fff;
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(circle at 10% 80%, rgba(94, 234, 212, 0.2) 0%, transparent 50%),
-      radial-gradient(circle at 90% 10%, rgba(165, 180, 252, 0.18) 0%, transparent 50%);
-    pointer-events: none;
-  }
-
-  &__row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-    flex-wrap: wrap;
-    position: relative;
-    z-index: 1;
-  }
-
-  &__watermark {
-    position: absolute;
-    z-index: 0;
-    top: 50%;
-    right: 1.5rem;
-    width: clamp(11rem, 30vw, 18rem);
-    max-height: 82%;
-    padding: 0.65rem;
-    border-radius: 1.75rem;
-    background: rgba(255, 255, 255, 0.14);
-    object-fit: contain;
-    opacity: 0.34;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  &__greeting {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__title {
-    font-size: 1.75rem;
-    font-weight: 900;
-    margin: 0 0 0.2rem;
-    letter-spacing: -0.025em;
-  }
-
-  &__date {
-    font-size: 0.82rem;
-    color: rgba(255, 255, 255, 0.65);
-    margin: 0 0 0.75rem;
-  }
-
-  &__section {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 999px;
-    padding: 0.3rem 0.9rem;
-    font-size: 0.78rem;
-    font-weight: 700;
-    backdrop-filter: blur(6px);
-  }
-
-  &__msg-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: #fff;
-    border-radius: 999px;
-    padding: 0.45rem 1rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: background 0.15s;
-    white-space: nowrap;
-    flex-shrink: 0;
-    backdrop-filter: blur(8px);
-    &:hover {
-      background: rgba(255, 255, 255, 0.28);
-    }
-    &--pulse {
-      animation: pulse-badge 2s ease-in-out infinite;
-    }
-  }
-}
-
-@keyframes pulse-badge {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0);
-  }
-}
-
-// ── Body ───────────────────────────────────────────────────────────────────────
 .t-body {
-  max-width: 720px;
-  margin: -1.5rem auto 0;
-  padding: 0 1rem;
-  position: relative;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0;
+  color: var(--color-text);
+}
+.day-line,
+.teacher-stats,
+.class-list,
+.teacher-tools {
+  margin-bottom: 0.85rem;
+}
+.day-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  padding-top: 0.85rem;
+  h1 {
+    font-size: 0.94rem;
+    margin: 0;
+    color: inherit;
+  }
+  h1::first-letter {
+    text-transform: uppercase;
+  }
+  span {
+    font-size: 0.73rem;
+    font-weight: 700;
+    color: var(--t-slate-600);
+  }
+}
+.teacher-stats,
+.teacher-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  > a,
+  > div {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    text-decoration: none;
+    text-align: center;
+    padding: 0.75rem 0.25rem;
+    border-radius: 15px;
+    border: 1px solid var(--cs-divider, var(--color-border));
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.78rem;
+    line-height: 1.26;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    box-shadow: 0 2px 5px #11295408;
+  }
+  a:hover,
+  a:focus-visible {
+    border-color: var(--color-primary);
+    box-shadow: var(--t-shadow);
+  }
+  a:active {
+    transform: scale(0.97);
+  }
+}
+.teacher-stats {
+  strong {
+    font-size: 1.55rem;
+    line-height: 1.1;
+    color: var(--color-primary);
+  }
+  > a {
+    background: color-mix(in srgb, var(--color-accent) 17%, var(--color-surface));
+  }
+}
+.class-list {
+  border-radius: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--cs-divider, var(--color-border));
+  font-size: 0.82rem;
+  summary {
+    cursor: pointer;
+    padding: 0.9rem;
+    font-weight: 750;
+  }
+  summary span {
+    display: inline-block;
+    max-width: 55%;
+    float: inline-end;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-primary);
+  }
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    border-top: 1px solid var(--color-border);
+  }
+  span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+}
+.empty-note {
+  padding: 0.85rem;
+  border-inline-start: 4px solid var(--color-accent);
+  background: var(--color-surface);
+}
+.tools-title {
+  font-size: 1rem;
+  margin: 1.1rem 0 0.7rem;
+}
+.teacher-tools {
+  a {
+    min-height: 5.7rem;
+    justify-content: flex-start;
+    gap: 0.48rem;
+  }
+  i {
+    font: normal 1.53rem/1.1 system-ui;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    width: 2.55rem;
+    height: 2.55rem;
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  }
+  a:nth-child(3n + 2) i {
+    background: color-mix(in srgb, #ffbd25 18%, var(--color-surface));
+  }
+  a:nth-child(3n) i {
+    background: color-mix(in srgb, #34b998 14%, var(--color-surface));
+  }
+}
+@media (min-width: 620px) {
+  .teacher-tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .teacher-tools {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 // ── Présences strip ────────────────────────────────────────────────────────────
@@ -488,46 +507,6 @@
   }
 }
 
-// ── Classes / section info ─────────────────────────────────────────────────────
-.t-sections-row {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.t-section-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--t-teal-bg);
-  border: 1.5px solid rgba(13, 148, 136, 0.2);
-  border-radius: 10px;
-  padding: 0.6rem 1rem;
-
-  &__nom {
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: var(--t-slate-900);
-  }
-
-  &__meta {
-    font-size: 0.72rem;
-    color: var(--t-teal);
-    font-weight: 600;
-  }
-
-  &__badge {
-    background: var(--t-teal);
-    color: var(--dark-on-primary, #fff);
-    font-size: 0.67rem;
-    font-weight: 800;
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-}
-
 // ── Agenda compact ─────────────────────────────────────────────────────────────
 .t-events {
   display: flex;
@@ -598,10 +577,6 @@
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 
-  .t-hero {
-    padding-top: calc(1.75rem + env(safe-area-inset-top));
-  }
-
   .t-presence-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -636,24 +611,34 @@
     cursor: pointer;
     min-height: 44px;
     list-style: none;
-    &::-webkit-details-marker { display: none; }
+    &::-webkit-details-marker {
+      display: none;
+    }
     &::after {
       content: '';
-      width: .55rem;
-      height: .55rem;
+      width: 0.55rem;
+      height: 0.55rem;
       flex: none;
       border: solid var(--color-text);
       border-width: 0 2px 2px 0;
       transform: rotate(45deg);
     }
   }
-  &:not([open]) summary { margin: 0; }
-  &[open] summary::after { transform: rotate(225deg); }
-  .t-fg { min-width: min(100%, 10rem); }
+  &:not([open]) summary {
+    margin: 0;
+  }
+  &[open] summary::after {
+    transform: rotate(225deg);
+  }
+  .t-fg {
+    min-width: min(100%, 10rem);
+  }
   select {
     min-height: 46px;
     width: 100%;
     font-size: 1rem;
   }
-  button { min-height: 44px; }
+  button {
+    min-height: 44px;
+  }
 }

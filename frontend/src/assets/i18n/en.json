@@ -1376,6 +1376,8 @@
     "erreurMarquage": "Could not mark the notification as read. Please try again."
   },
   "tdb": {
+    "unread": "Unread",
+    "groups": "Groups",
     "mesClasses": "My classes",
     "aucuneClasse": "No class has been assigned to you yet.",
     "eleves": "student(s)",

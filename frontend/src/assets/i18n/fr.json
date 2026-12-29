@@ -1376,6 +1376,8 @@
     "erreurMarquage": "Impossible de marquer la notification comme lue. Réessayez."
   },
   "tdb": {
+    "unread": "Non lus",
+    "groups": "Groupes",
     "mesClasses": "Mes classes",
     "aucuneClasse": "Aucune classe ne vous est encore attribuée.",
     "eleves": "élève(s)",
