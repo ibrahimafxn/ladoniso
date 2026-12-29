@@ -1,3 +1,4 @@
+import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { niveauSectionCanonique } from '../../shared/utils/sections-visibles';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -42,7 +43,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-evaluations',
   standalone: true,
-  imports: [ModuleBarComponent, ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
+  imports: [ModuleBarComponent, ModuleBannerComponent, ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
   templateUrl: './evaluations.component.html',
   styleUrls: ['./evaluations.component.scss'],
 })

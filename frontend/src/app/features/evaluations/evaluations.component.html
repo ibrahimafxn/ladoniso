@@ -2,31 +2,33 @@
   <header dnModuleBar [primaryHeading]="true"
     [caption]="ts.t('evaluations.titre')"></header>
 
-  <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📝">
-    <h2>{{ trimestreLabel(selectedTrimestre()) }} · {{ anneeScol() }}</h2>
+  <header dnModuleBanner="📝" class="no-print">
+    <h2 aria-live="polite">{{ trimestreLabel(selectedTrimestre()) }} · {{ anneeScol() }}</h2>
     @if (maternelle()) {
-      <a routerLink="/bulletin-trimestre">{{ ts.t('bulletin.progression') }}</a>
+      <a routerLink="../bulletin-trimestre">{{ ts.t('bulletin.progression') }}</a>
     } @else {
       <p class="hint">
         {{ ts.t(profilCI() ? 'evaluations.hint1' : 'evaluations.hintGeneral') }}
-        <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a>{{ ts.t('evaluations.hint2') }}
+        <a routerLink="../acquis">{{ ts.t('nav.acquis') }}</a>{{ ts.t('evaluations.hint2') }}
       </p>
     }
   </header>
 
   <div class="page evaluations">
     @if (error()) {
-      <div class="alert alert-error">{{ error() }}</div>
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
     }
     @if (success()) {
-      <div class="alert alert-success">{{ success() }}</div>
+      <div class="alert alert-success" role="status">{{ success() }}</div>
     }
 
     @if (niveauDemande() && programme()) {
       <div class="card">
         @if (!visibleSections().length) {
           Aucune classe active pour ce niveau et cette année.
-          <a routerLink="../sections" [queryParams]="{ niveau: niveauDemande() }">Gérer les classes</a>
+          @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+            <a routerLink="../sections" [queryParams]="{ niveau: niveauDemande() }">Gérer les classes</a>
+          }
         } @else {
           Choisissez la classe pour laquelle ajouter une matière.
         }
@@ -194,7 +196,7 @@
         </div>
 
         @if (loading()) {
-          <p class="muted">{{ ts.t('common.loading') }}</p>
+          <p class="muted" role="status">{{ ts.t('common.loading') }}</p>
         } @else if (evaluations().length === 0) {
           <p class="muted">{{ ts.t('evaluations.aucuneNote') }}</p>
         } @else {
@@ -235,8 +237,9 @@
                     </div>
                   }
                 } @else {
-                  <div class="notes-table-wrap">
-                    <table class="notes-table">
+                  <div class="notes-table-wrap" data-scroll-table tabindex="0" role="region"
+                    [attr.aria-label]="ts.t('evaluations.titre') + ' · ' + group.matiere">
+                    <table class="notes-table" [attr.aria-label]="group.matiere">
                       <colgroup>
                         <col class="col-date" />
                         <col class="col-type" />
@@ -250,14 +253,14 @@
                       </colgroup>
                       <thead>
                         <tr>
-                          <th>{{ ts.t('presences.colDate') }}</th>
-                          <th>{{ ts.t('evaluations.type') }}</th>
-                          <th class="num">{{ ts.t('evaluations.note') }}</th>
-                          <th class="num">{{ ts.t('evaluations.bareme') }}</th>
-                          <th class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
-                          <th class="num">/20</th>
+                          <th scope="col">{{ ts.t('presences.colDate') }}</th>
+                          <th scope="col">{{ ts.t('evaluations.type') }}</th>
+                          <th scope="col" class="num">{{ ts.t('evaluations.note') }}</th>
+                          <th scope="col" class="num">{{ ts.t('evaluations.bareme') }}</th>
+                          <th scope="col" class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
+                          <th scope="col" class="num">/20</th>
                           @if (canEdit()) {
-                            <th class="action-col">
+                            <th scope="col" class="action-col">
                               <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
                             </th>
                           }
@@ -347,10 +350,10 @@
                 @if (profilCI() && sourceMatieres() === 'catalogue') {
                   <small class="hint-source"
                     >{{ ts.t('evaluations.programmeOfficiel') }}
-                    <a routerLink="/config-ecole">{{
-                      ts.t('evaluations.personnaliser')
-                    }}</a>.</small
-                  >
+                    @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+                      <a routerLink="../config-ecole">{{ ts.t('evaluations.personnaliser') }}</a>
+                    }
+                  </small>
                 }
               } @else {
                 <input

@@ -16,7 +16,7 @@
           ⬇ {{ ts.t('eleves.exportCsv') }}
         </button>
         @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-          <a class="btn-secondary" dnActionButton="import" routerLink="/import-eleves"
+          <a class="btn-secondary" dnActionButton="import" routerLink="../import-eleves"
             >⬆ {{ ts.t('elevesListe.importerExcel') }}</a
           >
           <button class="btn-primary btn-action--new" dnActionButton="new" (click)="openForm()">
@@ -106,7 +106,7 @@
     }
 
     @if (loading()) {
-      <p class="loading">{{ ts.t('common.loading') }}</p>
+      <p class="loading" role="status">{{ ts.t('common.loading') }}</p>
     }
 
     <!-- Filtre section enseignant -->
@@ -200,7 +200,7 @@
           <ul class="eleves-grid dn-directory-grid">
             @for (eleve of paged(); track eleve._id) {
               <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
-                <a [routerLink]="['/eleves', eleve._id]">
+                <a [routerLink]="[eleve._id]">
                   <div class="ec-top">
                     @if (hasProfilePhoto(eleve)) {
                       <img
@@ -271,7 +271,7 @@
           <ul class="eleves-grid dn-directory-grid">
             @for (eleve of sectionGroup.data.eleves; track eleve._id) {
               <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
-                <a [routerLink]="['/eleves', eleve._id]">
+                <a [routerLink]="[eleve._id]">
                   <div class="ec-top">
                     @if (hasProfilePhoto(eleve)) {
                       <img
