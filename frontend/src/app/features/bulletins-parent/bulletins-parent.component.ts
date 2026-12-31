@@ -1,3 +1,4 @@
+import { classLabel } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { createRequestScope } from '../../shared/utils/request-scope';
@@ -211,7 +212,7 @@ export class BulletinsParentComponent implements OnInit {
 
   sectionLabel(row: EnfantBulletin): string {
     if (row.section?.nom && row.section?.niveau)
-      return row.section.nom + ' - ' + row.section.niveau;
+      return classLabel(row.section);
     if (row.section?.nom) return row.section.nom;
     return row.enfant.sectionId
       ? this.ts.t('bulletins.classeIndisponible')

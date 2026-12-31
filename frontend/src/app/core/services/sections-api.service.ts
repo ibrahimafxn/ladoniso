@@ -144,6 +144,8 @@ export function codeTarif(niveau: NiveauSection) {
 }
 
 export interface Section {
+  sourceDemo?: string | null;
+  isSynthetic?: boolean;
   _id: string;
   ecoleId: string;
   nom: string;

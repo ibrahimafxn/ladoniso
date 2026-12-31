@@ -1,3 +1,4 @@
+import { classLabel } from '../../../shared/class-picker/class-label.pipe';
 import { ModuleSearchComponent } from '../../../shared/module-search/module-search.component';
 import { ModuleBarComponent } from '../../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
@@ -179,7 +180,7 @@ export class ElevesListComponent implements OnInit {
       ).length;
       const id = group.section?._id ?? '__sans_section__';
       const title = group.section?.nom ?? this.ts.t('eleves.sansSection');
-      const badge = group.section?.niveau ?? '—';
+      const badge = group.section && classLabel(group.section) !== title ? group.section.niveau : undefined;
       const subtitle = group.section
         ? `${group.section.capacite} places`
         : 'Affectation à compléter';

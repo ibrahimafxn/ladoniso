@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -115,7 +116,7 @@ const CYCLE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-galerie',
   standalone: true,
-  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective, AppendToBodyDirective],
+  imports: [ClassLabelPipe, ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective, AppendToBodyDirective],
   templateUrl: './galerie.component.html',
   styleUrls: ['./galerie.component.scss', './galerie.views.scss'],
 })

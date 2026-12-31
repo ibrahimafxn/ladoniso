@@ -49,7 +49,20 @@
 .p-page .p-body {
   width: 100%;
   min-width: 0;
-  padding: 0.25rem 1rem 2rem;
+  box-sizing: border-box;
+  padding: 0.25rem 0 2rem;
+
+  // Chaque bloc partage les mêmes bords, y compris les composants différés.
+  > * {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-inline: 0;
+  }
+
+  margin: 0;
+  position: relative;
 }
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
@@ -99,14 +112,6 @@
   background-attachment: scroll;
   min-height: 100vh;
   padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-}
-
-// ── Body wrapper ──────────────────────────────────────────────────────────────
-.p-body {
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 0 0.85rem;
-  position: relative;
 }
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
@@ -299,7 +304,6 @@
 
 .p-parent-feed {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.65rem;
 }
 
@@ -576,7 +580,7 @@
 
 // ── Statut aujourd'hui ────────────────────────────────────────────────────────
 .p-today-status {
-  margin: 1rem 1.5rem;
+  margin: 1rem 0;
   padding: 0.85rem 1.1rem;
   border-radius: 10px;
   display: flex;
@@ -968,7 +972,7 @@
 }
 
 .p-secondary-followup-card {
-  margin: 0 1.5rem;
+  margin: 0;
   padding: 0.95rem 1rem 1rem;
   border-radius: 12px;
   background: linear-gradient(
@@ -1012,7 +1016,7 @@
 
 // ── Historique cantine ───────────────────────────────────────────────────────
 .p-cantine-history {
-  margin: 0 1.5rem;
+  margin: 0;
   padding: 1rem;
   border-top: 1px solid var(--p-slate-100);
   background:
@@ -1113,7 +1117,7 @@
 }
 
 .p-paiements-history {
-  margin: 0 1.5rem;
+  margin: 0;
   padding: 1rem;
   border-top: 1px solid var(--p-slate-100);
   background:
@@ -1688,11 +1692,6 @@
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 
-  .p-page .p-body {
-    margin: 0 auto;
-    padding: 0.25rem 0.75rem 2rem;
-  }
-
   .p-skeleton {
     padding: 1rem;
   }
@@ -1706,7 +1705,7 @@
     min-height: 76px;
     padding: 0.7rem;
 
-    &--messages {
+    &--messages:nth-child(odd) {
       grid-column: 1 / -1;
     }
   }
@@ -1743,7 +1742,7 @@
   }
 
   .p-today-status {
-    margin: 0.9rem 1rem;
+    margin-block: 0.9rem;
     padding: 0.8rem 0.9rem;
     align-items: flex-start;
   }
@@ -1773,15 +1772,6 @@
     border-bottom: 1px solid var(--p-slate-100);
   }
 
-  .p-secondary-followup-card,
-  .p-cantine-history {
-    margin-inline: 1rem;
-  }
-
-  .p-paiements-history {
-    margin-inline: 1rem;
-  }
-
   .p-month-stats__item:nth-last-child(-n + 2) {
     border-bottom: none;
   }
@@ -1802,8 +1792,7 @@
     min-height: 44px;
   }
 
-  .p-actions > .p-action-btn--primary,
-  .p-action-btn--primary + .p-action-btn--passeport {
+  .p-actions > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 
@@ -1887,10 +1876,6 @@
 }
 
 @media (max-width: 360px) {
-  .p-body {
-    padding: 0 0.6rem;
-  }
-
   .p-child-card__header {
     padding: 0.9rem 0.85rem 0;
     gap: 0.7rem;
@@ -1907,7 +1892,7 @@
   }
 
   .p-today-status {
-    margin: 0.8rem 0.85rem;
+    margin-block: 0.8rem;
     padding: 0.75rem 0.8rem;
     font-size: 0.82rem;
   }
@@ -2109,14 +2094,12 @@
     padding-bottom: 4rem;
   }
 
-  .p-body {
-    max-width: 780px;
-    margin: -2rem auto 0;
-    padding: 0 1rem;
-  }
-
-  .p-critical-grid {
-    grid-template-columns: 1.25fr 1.5fr 0.85fr;
+  .p-critical-grid,
+  .p-parent-feed,
+  .p-actions {
+    display: flex;
+    flex-wrap: wrap;
+    > * { flex: 1 1 14rem; min-width: 0; }
   }
 }
 

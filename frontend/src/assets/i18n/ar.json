@@ -703,6 +703,21 @@
     "errChargement": "تعذر تحميل لوحة القيادة."
   },
   "emploiDuTemps": {
+    "chooseClass": "اختر الفصل",
+    "semainePrecedente": "الأسبوع السابق",
+    "aujourdhui": "اليوم",
+    "semaineSuivante": "الأسبوع التالي",
+    "semaineDu": "أسبوع يبدأ في",
+    "semaineEnCours": "هذا الأسبوع",
+    "salleOpt": "القاعة (اختياري)",
+    "portee": "التكرار",
+    "porteeRecurrent": "كل أسبوع",
+    "porteeException": "هذا الأسبوع فقط",
+    "exceptionnel": "استثنائي",
+    "annule": "ملغى",
+    "retablir": "استعادة الحصة",
+    "annulerSemaine": "إلغاء لهذا الأسبوع",
+    "classeEnAttente": "قيد الانتظار",
     "title": "جدول الحصص",
     "lundi": "الاثنين",
     "mardi": "الثلاثاء",
@@ -745,6 +760,8 @@
     "animationLecture": "تنشيط القراءة"
   },
   "eleves": {
+    "nationalite": "الجنسية",
+    "section": "القسم",
     "title": "قائمة التلاميذ",
     "exportCsv": "تصدير CSV",
     "nouvelEleve": "تلميذ جديد",
@@ -1376,6 +1393,8 @@
     "erreurMarquage": "تعذر تحديد الإشعار كمقروء. حاول مرة أخرى."
   },
   "tdb": {
+    "principal": "الفصول التي أشرف عليها",
+    "otherClasses": "فصول أخرى أدرّس فيها",
     "unread": "غير مقروءة",
     "groups": "المجموعات",
     "mesClasses": "أقسامي",
@@ -1424,6 +1443,7 @@
     "voirLagenda": "عرض الأجندة"
   },
   "journal": {
+    "allActors": "جميع المستخدمين",
     "title": "سجل التدقيق",
     "entries": "إدخال/إدخالات",
     "toutesActions": "جميع الإجراءات",
@@ -1503,6 +1523,9 @@
     }
   },
   "anneeChiffres": {
+    "positive": "سعادة أو حماس",
+    "neutral": "مزاج محايد أو تعب",
+    "sad": "حزن",
     "titre": "سنة",
     "sousTitre": "سنة كاملة من التعلم والذكريات، في لمحة واحدة.",
     "chargement": "جمع ذكريات السنة…",
@@ -2570,6 +2593,9 @@
     "maintenu": "يعيد السنة"
   },
   "bulletinTrimestre": {
+    "noPupils": "لا يوجد تلاميذ مسجلون",
+    "choosePupil": "اختر تلميذاً",
+    "retry": "إعادة المحاولة",
     "titre": "كشف الدرجات الفصلي",
     "sousTitre": "النظام التربوي الإيفواري — نقاط من 20 لكل فصل",
     "selection": "الاختيار",
@@ -2724,6 +2750,7 @@
     }
   },
   "staffAideMaison": {
+    "generation": "جارٍ إعداد النصيحة…",
     "kicker": "الدعم المنزلي",
     "titre": "تحويل الصعوبات إلى أنشطة بسيطة لأولياء الأمور",
     "sousTitre": "يقترح المعلم، وتصادق الإدارة، ثم تتلقى الأسرة دليلًا قصيرًا قابلًا للتنفيذ في المنزل.",
@@ -3223,6 +3250,8 @@
     }
   },
   "mesPaiements": {
+    "fraisScolarite": "الرسوم الدراسية",
+    "fraisPaiement": "رسوم الدفع",
     "tarifIndisponible": "التعرفة غير متاحة.",
     "historiqueIndisponible": "السجل غير متاح.",
     "titre": "المدفوعات",

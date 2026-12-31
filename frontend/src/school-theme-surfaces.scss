@@ -649,3 +649,25 @@ app-pagination {
     }
   }
 }
+
+/* Le bandeau et les conteneurs de page partagent les bords de .app-content.
+   Les grilles, cartes et formulaires conservent leurs espacements internes. */
+@media screen {
+  main.app-main--chrome .app-route-frame--authenticated > router-outlet + * {
+    max-width: 100%;
+    padding-inline: 0;
+    margin-inline: 0;
+
+    > :is([data-module-page], [data-school-surface='page'], .page-container, .np-page, .page),
+    > :is([data-module-page], [data-school-surface='page'], .page-container, .np-page)
+      > :is(.t-body, .d-body, .np-body, .journal-page, .page, .edt-content, .u-content, .pr-body,
+        .eleves-list, .sections, .messages, .acquis, .frais-page, .agenda) {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
+}

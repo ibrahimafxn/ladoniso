@@ -19,24 +19,28 @@
   <section class="bt-select no-print" aria-labelledby="bt-select-titre">
     <div class="bt-select__head">
       <h2 id="bt-select-titre">{{ ts.t('bulletinTrimestre.selection') }}</h2>
-      <!-- Année courante résolue (année active de l'école) -->
-      <span class="bt-select__annee">📅 {{ anneeScol() }}</span>
+      @if (selectedSection()) {
+        <span class="bt-select__annee">{{ elevesSection().length }}
+          {{ ts.t(elevesSection().length === 1 ? 'tdb.eleve' : 'nav.eleves') | lowercase }}</span>
+      }
     </div>
 
     <div class="bt-select__grid">
       <app-class-picker
         [classes]="visibleSections()" [selected]="selectedSection()"
-        [teacher]="teacherView()" [loading]="loading()" [totals]="classCounts()"
+        [teacher]="teacherView()" [loading]="loading()"
         [label]="ts.t('bulletin.section')" [placeholder]="ts.t('bulletinTrimestre.choisir')"
         (changed)="onSectionChange($event)"
       />
 
       <label class="bt-field">
         <span class="bt-field__label">{{ ts.t('bulletin.eleve') }}</span>
-        <select [value]="selectedEleve()" (change)="selectEleve($any($event.target).value)">
-          <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
+        <select [ngModel]="selectedEleve()" (ngModelChange)="selectEleve($event)"
+          [disabled]="!elevesSection().length">
+          <option value="">{{ ts.t(selectedSection() && !elevesSection().length
+            ? 'bulletinTrimestre.noPupils' : 'bulletinTrimestre.choosePupil') }}</option>
           @for (e of elevesSection(); track e._id) {
-            <option [value]="e._id">{{ e.prenom }} {{ e.nom }} — {{ sectionLabel(e._id) }}</option>
+            <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
           }
         </select>
       </label>
@@ -48,14 +52,11 @@
       />
     </div>
 
-    <button
-      type="button"
-      class="bt-select__submit"
-      [disabled]="!selectedEleve() || loading()"
-      (click)="loadBulletin()"
-    >
-      {{ loading() ? 'Chargement…' : 'Charger le bulletin' }}
-    </button>
+    @if (error() && selectedEleve()) {
+      <button type="button" class="bt-select__submit" (click)="loadBulletin()">
+        {{ ts.t('bulletinTrimestre.retry') }}
+      </button>
+    }
   </section>
 
   @if (loading()) {

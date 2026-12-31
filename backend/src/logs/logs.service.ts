@@ -1,3 +1,5 @@
+import { markDomainLog } from './audit-request';
+import { actionFilter, displayEntry } from './audit-actions';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -135,6 +137,7 @@ export class LogsService implements OnModuleDestroy {
     ressource: string,
     ctx: AuditContext,
   ): Promise<void> {
+    markDomainLog(action, ctx);
     return this.appendChained(action, ressource, {
       userId: ctx.userId,
       userEmail: ctx.userEmail,
@@ -155,6 +158,7 @@ export class LogsService implements OnModuleDestroy {
     ressource: string,
     ctx: AuditContextFull,
   ): Promise<void> {
+    markDomainLog(action, ctx);
     return this.appendChained(action, ressource, ctx);
   }
 
@@ -539,7 +543,7 @@ export class LogsService implements OnModuleDestroy {
     };
 
     if (action) {
-      filter.action = action;
+      Object.assign(filter, actionFilter(action));
     }
     if (userId) {
       filter.userId = userId;
@@ -563,7 +567,7 @@ export class LogsService implements OnModuleDestroy {
     const [items, total] = await Promise.all([
       this.journalModel
         .find(filter)
-        .sort({ timestamp: -1 })
+        .sort({ timestamp: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean()
@@ -572,7 +576,7 @@ export class LogsService implements OnModuleDestroy {
     ]);
 
     return {
-      items,
+      items: items.map(displayEntry),
       total,
       page,
       limit,
@@ -702,7 +706,8 @@ export class LogsService implements OnModuleDestroy {
     const journalFilter: Record<string, unknown> = {};
     if (filters.ecoleId)
       journalFilter.ecoleId = new Types.ObjectId(filters.ecoleId);
-    if (filters.action) journalFilter.action = filters.action;
+    if (filters.action)
+      Object.assign(journalFilter, actionFilter(filters.action));
     if (filters.categorie) journalFilter.categorie = filters.categorie;
     if (filters.from || filters.to) journalFilter.timestamp = timestamp;
 

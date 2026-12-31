@@ -20,3 +20,7 @@ export function chooseClass(
   return rows.find((s) => s._id === previous) ??
     (preferred && rows.find(preferred)) ?? rows[0] ?? null;
 }
+
+export function isSchoolClass(section: Section): boolean {
+  return section.sourceDemo == null && section.isSynthetic !== true;
+}

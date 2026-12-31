@@ -20,15 +20,24 @@
     </div>
     @if (bilanPret() && bilan().classes.length) {
       <details class="class-list">
-        <summary>
-          {{ ts.t('tdb.mesClasses') }} <span>{{ nomsClasses() }}</span>
+        <summary>{{ ts.t('tdb.mesClasses') }}
+          @for (group of classGroups(); track group.label) {
+            <span>{{ ts.t(group.label) }} · {{ group.rows.length }}</span>
+          }
         </summary>
-        @for (c of bilan().classes; track c.id) {
-          <div>
-            <b>{{ c.nom }}</b
-            ><span>{{ c.matieres }}</span
-            ><small>{{ c.effectif }} {{ ts.t('tdb.eleves') }}</small>
-          </div>
+        @for (group of classGroups(); track group.label) {
+          <section>
+            <h2>{{ ts.t(group.label) }} · {{ group.rows.length }}</h2>
+            <ul>
+              @for (c of group.rows; track c.id) {
+                <li>
+                  <b>{{ c.nom }}</b>
+                  <small>{{ c.effectif }} {{ ts.t(c.effectif === 1 ? 'tdb.eleve' : 'nav.eleves').toLowerCase() }}</small>
+                  @if (c.matieres) { <span>{{ c.matieres }}</span> }
+                </li>
+              }
+            </ul>
+          </section>
         }
       </details>
     }

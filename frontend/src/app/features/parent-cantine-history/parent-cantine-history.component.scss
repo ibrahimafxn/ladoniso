@@ -37,7 +37,7 @@
 }
 
 .pc-content {
-  padding: 1rem;
+  padding-block: 1rem;
   min-width: 0;
 }
 
@@ -227,12 +227,6 @@
 }
 
 @media (min-width: 760px) {
-  .pc-hero,
-  .pc-content {
-    max-width: 860px;
-    margin-inline: auto;
-  }
-
   .pc-meal {
     grid-template-columns: 240px 1fr;
     align-items: start;

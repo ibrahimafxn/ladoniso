@@ -235,7 +235,7 @@ describe('LogsRollupService.fusionner', () => {
     });
   });
 
-  it('limite le classement des utilisateurs à 25', () => {
+  it('conserve tous les acteurs au-delà du premier groupe de 25', () => {
     const utilisateurs = Array.from({ length: 40 }, (_, i) =>
       utilisateur(`u${i}`, 100 - i, 1, '2026-08-18T08:00:00.000Z'),
     );
@@ -244,7 +244,7 @@ describe('LogsRollupService.fusionner', () => {
       PERIODE,
     );
 
-    expect(stats.utilisateurs).toHaveLength(25);
+    expect(stats.utilisateurs).toHaveLength(40);
     // Le décompte de personnes distinctes reste exhaustif, lui.
     expect(stats.totaux.utilisateursActifs).toBe(40);
     expect(stats.utilisateurs[0].userId).toBe('u0');

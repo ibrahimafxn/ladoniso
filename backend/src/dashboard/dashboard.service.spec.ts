@@ -68,7 +68,7 @@ function makeEleveModel(count = 5, healthDocs: unknown[] = []) {
 
 function makePresenceModel(docs: unknown[] = []) {
   const aggregate = jest.fn().mockImplementation((pipeline: unknown[]) => {
-    const wantsDateGroups = JSON.stringify(pipeline).includes('$dateToString');
+    const wantsDateGroups = JSON.stringify(pipeline.at(-1)).includes('$dateToString');
     const rows = wantsDateGroups
       ? []
       : countByField(docs as Array<Record<string, unknown>>, 'statut');

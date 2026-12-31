@@ -703,6 +703,21 @@
     "errChargement": "Unable to load the dashboard."
   },
   "emploiDuTemps": {
+    "chooseClass": "Choose a class",
+    "semainePrecedente": "Previous week",
+    "aujourdhui": "Today",
+    "semaineSuivante": "Next week",
+    "semaineDu": "Week of",
+    "semaineEnCours": "This week",
+    "salleOpt": "Room (optional)",
+    "portee": "Repeat",
+    "porteeRecurrent": "Every week",
+    "porteeException": "This week only",
+    "exceptionnel": "One-off",
+    "annule": "Cancelled",
+    "retablir": "Restore lesson",
+    "annulerSemaine": "Cancel for this week",
+    "classeEnAttente": "Pending",
     "title": "Timetable",
     "lundi": "Monday",
     "mardi": "Tuesday",
@@ -745,6 +760,8 @@
     "animationLecture": "Reading animation"
   },
   "eleves": {
+    "nationalite": "Nationality",
+    "section": "Class",
     "title": "Student list",
     "exportCsv": "Export CSV",
     "nouvelEleve": "New student",
@@ -1376,6 +1393,8 @@
     "erreurMarquage": "Could not mark the notification as read. Please try again."
   },
   "tdb": {
+    "principal": "Homeroom classes",
+    "otherClasses": "Other classes I teach",
     "unread": "Unread",
     "groups": "Groups",
     "mesClasses": "My classes",
@@ -1424,6 +1443,7 @@
     "voirLagenda": "View calendar"
   },
   "journal": {
+    "allActors": "All users",
     "title": "Audit log",
     "entries": "entry/entries",
     "toutesActions": "All actions",
@@ -1503,6 +1523,9 @@
     }
   },
   "anneeChiffres": {
+    "positive": "Happy or excited",
+    "neutral": "Neutral or tired",
+    "sad": "Sad",
     "titre": "The year of",
     "sousTitre": "A whole year of learning and memories, at a glance.",
     "chargement": "Compiling the year's memories…",
@@ -2570,6 +2593,9 @@
     "maintenu": "Repeats the year"
   },
   "bulletinTrimestre": {
+    "noPupils": "No pupils enrolled",
+    "choosePupil": "Choose a pupil",
+    "retry": "Try again",
     "titre": "Term report card",
     "sousTitre": "Ivorian education system — marks out of 20 per term",
     "selection": "Selection",
@@ -2724,6 +2750,7 @@
     }
   },
   "staffAideMaison": {
+    "generation": "Preparing advice…",
     "kicker": "Home support",
     "titre": "Turn difficulties into simple activities for parents",
     "sousTitre": "The teacher proposes, the head validates, then the family receives a short guide that can be done at home.",

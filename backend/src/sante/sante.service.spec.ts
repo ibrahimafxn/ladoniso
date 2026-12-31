@@ -298,6 +298,7 @@ describe('SanteService', () => {
         _id: expect.any(Types.ObjectId),
         ecoleId: expect.any(Types.ObjectId),
         parentIds: expect.any(Types.ObjectId),
+        parentIdsRevoques: { $ne: new Types.ObjectId(parentId) },
       });
       expect(save).toHaveBeenCalled();
       expect(result).toMatchObject({

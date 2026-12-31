@@ -1,6 +1,6 @@
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
-import { activeClasses, chooseClass } from '../../core/services/class-selection';
+import { activeClasses, chooseClass, isSchoolClass } from '../../core/services/class-selection';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { onSchoolUpdate } from '../../shared/utils/school-updates';
 import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
@@ -241,7 +241,14 @@ export class EmploiDuTempsComponent implements OnInit {
   readonly SLOTS = SLOTS;
   readonly MATIERES = Object.keys(MATIERES_COULEURS);
 
-  sections = signal<Section[]>([]);
+  private readonly assignedSections = signal<Section[]>([]);
+  readonly showDemo = signal(false);
+  readonly hasDemo = computed(() => this.assignedSections().some((s) => !isSchoolClass(s)));
+  readonly sections = computed(() => {
+    const rows = this.assignedSections();
+    if (!this.direction()) return rows;
+    return rows.filter((s) => isSchoolClass(s) !== this.showDemo());
+  });
   selectedSection = signal<Section | null>(null);
   creneaux = signal<Creneau[]>([]);
   enseignants = signal<UtilisateurStaff[]>([]);
@@ -281,7 +288,7 @@ export class EmploiDuTempsComponent implements OnInit {
         key,
         iso,
         dayNum: d.getDate(),
-        monthShort: d.toLocaleDateString(undefined, { month: 'short' }),
+        monthShort: d.toLocaleDateString(this.ts.lang(), { month: 'short' }),
         isToday: iso === todayIso,
       };
     });
@@ -292,8 +299,8 @@ export class EmploiDuTempsComponent implements OnInit {
     const monday = parseIso(this.currentMonday());
     const friday = new Date(monday);
     friday.setDate(friday.getDate() + 4);
-    const debut = monday.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-    const fin = friday.toLocaleDateString(undefined, {
+    const debut = monday.toLocaleDateString(this.ts.lang(), { day: 'numeric', month: 'long' });
+    const fin = friday.toLocaleDateString(this.ts.lang(), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -609,20 +616,29 @@ export class EmploiDuTempsComponent implements OnInit {
   loadSections(): void {
     this.sectionsApi.getByEcole(this.ecoleId).subscribe({
       next: (sections) => {
-        const classes = activeClasses(sections, this.ecoleId);
-        this.sections.set(classes);
-        const current = chooseClass(classes, this.selectedSection()?._id);
-        if (current) this.selectSection(current);
-        else {
-          this.lecture?.unsubscribe();
-          this.selectedSection.set(null);
-          this.creneaux.set([]);
-          this.propositions.set([]);
-          this.error.set('Aucune classe active disponible.');
-        }
+        this.assignedSections.set(activeClasses(sections, this.ecoleId));
+        this.syncSelection();
       },
       error: () => this.error.set('Classes indisponibles. Réessayez.'),
     });
+  }
+
+  toggleDemo(): void {
+    this.showDemo.update((visible) => !visible);
+    const current = this.selectedSection();
+    if (!current || !this.sections().includes(current)) this.syncSelection();
+  }
+
+  private syncSelection(): void {
+    const current = chooseClass(this.sections(), this.selectedSection()?._id);
+    if (current) this.selectSection(current);
+    else {
+      this.lecture?.unsubscribe();
+      this.selectedSection.set(null);
+      this.creneaux.set([]);
+      this.propositions.set([]);
+      this.error.set('Aucune classe active disponible.');
+    }
   }
 
   selectSection(s: Section): void {

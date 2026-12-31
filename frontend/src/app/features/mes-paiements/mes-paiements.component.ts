@@ -1,3 +1,4 @@
+import { classLabel } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { injectParentChildSelection } from '../../core/services/parent-child-selection.service';
 import { createRequestScope } from '../../shared/utils/request-scope';
@@ -317,7 +318,7 @@ export class MesPaiementsComponent implements OnInit {
     if (!e) return '—';
     const section = e.sectionId ? this.sections().find((s) => s._id === e.sectionId) : undefined;
     const nom = `${e.prenom} ${e.nom}`;
-    return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
+    return section ? `${nom} · ${classLabel(section)}` : nom;
   }
 
   private roundUpToMultiple(amount: number, multiple: number): number {

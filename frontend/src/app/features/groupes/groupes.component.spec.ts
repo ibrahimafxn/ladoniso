@@ -32,7 +32,7 @@ describe('Élèves et groupes', () => {
           anneeScol,
           classes: [
             { _id: 'a', nom: '3e année A' },
-            { _id: 'b', nom: '3e année B' },
+            { _id: 'b', nom: '3e année B', demo: true, effectif: 0 },
           ],
         }),
       )
@@ -62,6 +62,13 @@ describe('Élèves et groupes', () => {
     fixture.detectChanges();
     return { fixture, page: fixture.componentInstance };
   }
+  it('affiche les effectifs et conserve la classe de démonstration vide dans le choix', () => {
+    const { fixture } = ouvrir();
+    const options = fixture.nativeElement.querySelectorAll('.hero option');
+    expect(options).toHaveLength(2);
+    expect(options[0].textContent).toContain('3e année A — 12 élèves');
+    expect(options[1].textContent).toContain('3e année B · Démo — 0 élèves');
+  });
   it('équilibre les groupes sans déplacer les élèves déjà répartis', async () => {
     const { fixture, page } = ouvrir();
     await fixture.whenStable();

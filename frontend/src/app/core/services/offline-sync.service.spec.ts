@@ -73,7 +73,7 @@ describe('OfflineSyncService — intégrité des saisies', () => {
         provideHttpClient(withInterceptors([offlineInterceptor, jwtInterceptor])),
         provideHttpClientTesting(),
         { provide: OfflineDbService, useValue: db },
-        { provide: TokenStorageService, useValue: { getAccessToken: () => currentToken } },
+        { provide: TokenStorageService, useValue: { getAccessToken: () => currentToken, getRefreshToken: () => null } },
         { provide: AuthService, useValue: { isRefreshing: () => false } },
       ],
     });

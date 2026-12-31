@@ -1,7 +1,7 @@
 <div class="ac-page">
   <!-- Loading -->
   @if (loading()) {
-    <div class="ac-loading">
+    <div class="ac-loading" role="status">
       <div class="ac-spinner"></div>
       <p>{{ ts.t('anneeChiffres.chargement') }}</p>
     </div>
@@ -14,11 +14,7 @@
     <p class="np-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
   } @else {
     <!-- Hero -->
-    <div data-school-surface="hero" class="ac-hero">
-      <div class="ac-star ac-star-1">✨</div>
-      <div class="ac-star ac-star-2">⭐</div>
-      <div class="ac-star ac-star-3">🌟</div>
-      <div class="ac-star ac-star-4">✨</div>
+    <div class="ac-hero">
       <div class="ac-hero-inner">
         <div class="ac-year-badge">🎒 {{ periode }}</div>
         <h1 class="ac-hero-title">
@@ -35,6 +31,8 @@
             @for (e of enfants(); track e._id) {
               <button
                 class="ac-child-tab"
+                type="button"
+                data-button-action-ignore
                 [attr.aria-pressed]="selectedId() === e._id"
                 [class.active]="(selectedEnfant()?._id ?? '') === e._id"
                 (click)="selectEnfant(e._id)"
@@ -50,8 +48,8 @@
     <!-- Grille de stats -->
     <div class="ac-stats-grid">
       @for (stat of stats(); track stat.key) {
-        <div class="ac-stat-card" [style.background]="stat.color">
-          <div class="ac-stat-icon">{{ stat.icon }}</div>
+        <div class="ac-stat-card">
+          <div class="ac-stat-icon" aria-hidden="true">{{ stat.icon }}</div>
           <div class="ac-stat-value">{{ stat.target }}{{ stat.suffix ?? '' }}</div>
           <div class="ac-stat-label">{{ ts.t(stat.labelKey) }}</div>
         </div>
@@ -61,10 +59,12 @@
     <!-- Humeurs -->
     @if (humeurData().total > 0) {
       <div class="ac-section">
-        <h2 class="ac-section-title">😊 {{ ts.t('anneeChiffres.humeurs') }}</h2>
+        <h2 class="ac-section-title">{{ ts.t('anneeChiffres.humeurs') }}</h2>
         <div class="ac-humeur-bars">
           <div class="ac-humeur-row">
-            <span class="ac-humeur-emoji">😄</span>
+            <span class="ac-humeur-label"
+              ><span aria-hidden="true">😄</span> {{ ts.t('anneeChiffres.positive') }}</span
+            >
             <div class="ac-humeur-bar-track">
               <div
                 class="ac-humeur-bar ac-h-heureux"
@@ -74,7 +74,9 @@
             <span class="ac-humeur-pct">{{ humeurPct(humeurData().heureux) }}%</span>
           </div>
           <div class="ac-humeur-row">
-            <span class="ac-humeur-emoji">😐</span>
+            <span class="ac-humeur-label"
+              ><span aria-hidden="true">😐</span> {{ ts.t('anneeChiffres.neutral') }}</span
+            >
             <div class="ac-humeur-bar-track">
               <div
                 class="ac-humeur-bar ac-h-neutre"
@@ -84,7 +86,9 @@
             <span class="ac-humeur-pct">{{ humeurPct(humeurData().neutre) }}%</span>
           </div>
           <div class="ac-humeur-row">
-            <span class="ac-humeur-emoji">😢</span>
+            <span class="ac-humeur-label"
+              ><span aria-hidden="true">😢</span> {{ ts.t('anneeChiffres.sad') }}</span
+            >
             <div class="ac-humeur-bar-track">
               <div
                 class="ac-humeur-bar ac-h-triste"
@@ -103,7 +107,7 @@
     <!-- Domaines -->
     @if (domainesData().some(d => d.total > 0)) {
       <div class="ac-section">
-        <h2 class="ac-section-title">🎯 {{ ts.t('anneeChiffres.progressionDomaines') }}</h2>
+        <h2 class="ac-section-title">{{ ts.t('anneeChiffres.progressionDomaines') }}</h2>
         <div class="ac-domaines-grid">
           @for (d of domainesData(); track d.key) {
             @if (d.total > 0) {
@@ -126,7 +130,7 @@
     <!-- Galerie de photos -->
     @if (photos().length > 0) {
       <div class="ac-section">
-        <h2 class="ac-section-title">📸 {{ ts.t('anneeChiffres.photosGalerie') }}</h2>
+        <h2 class="ac-section-title">{{ ts.t('anneeChiffres.photosGalerie') }}</h2>
         <div class="ac-photos-grid">
           @for (p of photos(); track p._id) {
             <img

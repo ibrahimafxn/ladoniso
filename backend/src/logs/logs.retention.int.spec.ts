@@ -48,6 +48,55 @@ describe('Journal d’audit — rétention (intégration)', () => {
     );
   }, 120_000);
 
+  it('filtre les anciennes et nouvelles actions avant pagination et isole les écoles', async () => {
+    const school = new Types.ObjectId();
+    const base = {
+      ecoleId: school,
+      timestamp: new Date(),
+      action: 'MUTATION',
+      method: 'PATCH',
+      ressource: '/api/v1/users/42',
+      categorie: 'disi',
+      success: true,
+      userId: 'u1',
+    };
+    await journalModel.collection.insertMany([
+      base,
+      {
+        ...base,
+        ressource: base.ressource + '/reset-password?x=1',
+        success: false,
+      },
+      { ...base, action: 'UPDATE_UTILISATEUR', userId: 'u2' },
+      { ...base, ecoleId: new Types.ObjectId() },
+      { ...base, ressource: '/api/v1/autre' },
+    ]);
+    const action = 'UPDATE_UTILISATEUR';
+    const result = await service.findAll(String(school), { action, limit: 2 });
+    expect(result).toMatchObject({ total: 3, pages: 2 });
+    const old = await service.findAll(String(school), {
+      action,
+      userId: 'u1',
+      categorie: 'disi',
+      success: false,
+      from: base.timestamp,
+      to: base.timestamp,
+    });
+    expect(old).toMatchObject({
+      total: 1,
+      items: [{ action: 'MUTATION', resolvedAction: action }],
+    });
+    expect(
+      (await service.findAll(String(school), { action: 'MUTATION' })).total,
+    ).toBe(1);
+    expect(
+      await journalModel.countDocuments({
+        ecoleId: school,
+        action: 'MUTATION',
+      }),
+    ).toBe(3);
+  });
+
   afterAll(async () => {
     await mongoose.disconnect();
     if (mongo) await mongo.stop();

@@ -37,7 +37,7 @@
   }
 
   <!-- ── Onglets sections ── -->
-  <div class="pt-tabs">
+  <div role="group" [attr.aria-label]="ts.t('bulletin.section')" class="dn-class-grid pt-tabs">
     @if (isGateAgent) {
       <button
         class="pt-tab"
@@ -60,7 +60,7 @@
         [attr.aria-pressed]="selectedSectionId() === s._id"
         (click)="selectSection(s._id)"
       >
-        {{ s.nom }} <span class="pt-tab-niv">{{ s.niveau }}</span>
+        {{ s | classLabel }}
       </button>
     }
     }

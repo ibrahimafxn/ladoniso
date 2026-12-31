@@ -14,7 +14,7 @@ import {
 } from '../../../core/services/pilotage-national-api.service';
 import { DRENA_OFFICIELLES, DrenaOfficielle } from '../../../core/constants/drena-officielles';
 import { currentSchoolYear } from '../../../shared/utils/school-year';
-import { TranslationService } from '../../../core/services/translation.service';
+import { injectPilotageTranslations } from '../pilotage-translations';
 import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 /**
@@ -189,7 +189,7 @@ interface DrenaReferencePoint extends DrenaOfficielle {
   styleUrls: ['./carte-scolaire.component.scss'],
 })
 export class CarteScolaireComponent implements OnInit {
-  readonly ts = inject(TranslationService);
+  readonly ts = injectPilotageTranslations();
   private api = inject(PilotageNationalApiService);
 
   readonly viewBox = `0 0 ${VIEW_W} ${VIEW_H}`;

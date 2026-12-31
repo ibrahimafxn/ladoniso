@@ -12,6 +12,8 @@
   <div class="pai-tabs" role="group" [attr.aria-label]="ts.t('parentAi.objectifAria')">
     <button
       type="button"
+      data-button-action-ignore
+      [attr.aria-pressed]="objectif() === 'aide_parent'"
       [class.active]="objectif() === 'aide_parent'"
       (click)="setObjectif('aide_parent')"
     >
@@ -19,6 +21,8 @@
     </button>
     <button
       type="button"
+      data-button-action-ignore
+      [attr.aria-pressed]="objectif() === 'analyse_bulletin'"
       [class.active]="objectif() === 'analyse_bulletin'"
       (click)="setObjectif('analyse_bulletin')"
     >
@@ -26,6 +30,8 @@
     </button>
     <button
       type="button"
+      data-button-action-ignore
+      [attr.aria-pressed]="objectif() === 'plan_etude'"
       [class.active]="objectif() === 'plan_etude'"
       (click)="setObjectif('plan_etude')"
     >

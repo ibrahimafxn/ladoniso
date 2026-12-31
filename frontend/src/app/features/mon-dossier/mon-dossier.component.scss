@@ -16,9 +16,9 @@
 }
 
 .md-page {
-  max-width: 720px;
+  max-width: var(--parent-panel-width, 720px);
   margin: 0 auto;
-  padding: 1rem 0.9rem 4rem;
+  padding: 1rem var(--parent-panel-inset, 0.9rem) 4rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -698,8 +698,7 @@
 
 @media (max-width: 380px) {
   .md-page {
-    padding-left: 0.65rem;
-    padding-right: 0.65rem;
+    padding-inline: var(--parent-panel-inset, 0.65rem);
   }
 
   .md-card {

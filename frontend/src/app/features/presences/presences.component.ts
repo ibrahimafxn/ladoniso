@@ -1,3 +1,4 @@
+import { classLabel } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
@@ -233,7 +234,7 @@ export class PresencesComponent implements OnInit {
           group.section?.capacite != null
             ? `${group.section.capacite} ${this.ts.t('presences.places')}`
             : this.ts.t('presences.affectationACompleter'),
-        badge: group.section?.niveau ?? '—',
+        badge: group.section && classLabel(group.section) !== group.label ? group.section.niveau : undefined,
         badges,
         data: group,
       };
@@ -879,7 +880,7 @@ export class PresencesComponent implements OnInit {
       const key = section?._id ?? '__none__';
       if (!grouped.has(key)) {
         grouped.set(key, {
-          sectionNom: section ? `${section.nom} (${section.niveau})` : 'Sans classe',
+          sectionNom: section ? classLabel(section) : 'Sans classe',
           rows: [],
         });
       }

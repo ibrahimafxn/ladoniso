@@ -315,7 +315,9 @@ describe('ParentDashboardComponent', () => {
     expect(root.querySelector('.p-school-links, a[href^="/cahier"], a[href^="/emploi-du-temps"]')).toBeNull();
     expect(root.querySelector('app-child-switcher + .p-actions a[href^="/mon-dossier"]')).toBeTruthy();
     const toggle = root.querySelector<HTMLButtonElement>('.p-absence-toggle')!;
-    const form = root.querySelector<HTMLElement>('#parent-absence-form')!;
+    const formId = toggle.getAttribute('aria-controls');
+    expect(formId).toBe('parent-absence-form-' + fixture.componentInstance.selectedChildId());
+    const form = root.querySelector<HTMLElement>('#' + formId)!;
     expect(form.hidden).toBe(true);
     toggle.click();
     fixture.detectChanges();

@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -32,7 +33,7 @@ type SortField = 'nom' | 'section' | 'risques';
 @Component({
   selector: 'app-sante',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
+  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './sante.component.html',
   styleUrls: ['./sante.component.scss'],
 })

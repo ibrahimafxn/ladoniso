@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,7 +25,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 @Component({
   selector: 'app-cantine-repas',
   standalone: true,
-  imports: [ModuleBarComponent, MealDayComponent, CommonModule, ActionButtonDirective, PaginationComponent],
+  imports: [ClassLabelPipe, ModuleBarComponent, MealDayComponent, CommonModule, ActionButtonDirective, PaginationComponent],
   templateUrl: './cantine-repas.component.html',
   styleUrl: './cantine-repas.component.scss',
 })

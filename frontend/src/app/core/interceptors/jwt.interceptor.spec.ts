@@ -83,6 +83,28 @@ describe('jwtInterceptor', () => {
     upload.flush({ _id: 'media' }, { status: 201, statusText: 'Created' });
   });
 
+  it.each(['https://media.example.org/api/v1/photo', '//cdn.example.org/document', '/assets/i18n/fr.json'])(
+    'ne transmet jamais la session à %s', (url) => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref');
+      http.get(url).subscribe();
+      const request = httpMock.expectOne(url);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      expect(request.request.headers.has('X-Doniso-Space')).toBe(false);
+      request.flush({});
+    },
+  );
+
+  it('un changement d’école interdit de rejouer une lecture ordinaire après un 401', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    let status: number | undefined;
+    http.get('/api/v2/sections').subscribe({ error: e => status = e.status });
+    const read = httpMock.expectOne('/api/v2/sections');
+    tokenStorage.setTokens('header.' + btoa(JSON.stringify({sub:'uid1',ecole_id:'B'})) + '.sig', 'refB');
+    read.flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(status).toBe(409);
+    httpMock.expectNone('/api/v2/sections');
+  });
+
   it('ajoute le header Authorization sur les requêtes protégées', () => {
     tokenStorage.setTokens(MOCK_JWT, 'ref');
 

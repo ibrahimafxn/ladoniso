@@ -5,7 +5,7 @@ import {
   InclusionNationale,
   PilotageNationalApiService,
 } from '../../../core/services/pilotage-national-api.service';
-import { TranslationService } from '../../../core/services/translation.service';
+import { injectPilotageTranslations } from '../pilotage-translations';
 import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
@@ -31,7 +31,7 @@ const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
   styleUrls: ['./inclusion-national.component.scss'],
 })
 export class InclusionNationalComponent implements OnInit {
-  readonly ts = inject(TranslationService);
+  readonly ts = injectPilotageTranslations();
   private api = inject(PilotageNationalApiService);
 
   typeHandicapLabel(h: string): string {

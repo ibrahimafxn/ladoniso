@@ -10,7 +10,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 type Eleve = { _id: string; prenom: string };
 type Groupe = { nom: string; type: 'fixe' | 'besoin'; membres: string[] };
 type Etat = { eleves: Eleve[]; groupes: Groupe[]; revision: number; anneeScol: string };
-type Classe = { _id: string; nom: string };
+type Classe = { _id: string; nom: string; effectif?: number; demo?: boolean };
 const normaliser = (s: string) => s.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
 
 @Component({
@@ -89,6 +89,12 @@ export class GroupesComponent implements OnInit {
     const noms = this.groupes().map((g) => normaliser(g.nom));
     return noms.includes('') || new Set(noms).size !== noms.length;
   });
+
+  libelleClasse(c: Classe): string {
+    const demo = c.demo && !/démo/i.test(c.nom) ? ' · Démo' : '';
+    const n = c._id === this.classe() && this.initial() ? this.eleves().length : c.effectif;
+    return c.nom + demo + (n == null ? '' : ' — ' + n + (n === 1 ? ' élève' : ' élèves'));
+  }
 
   ngOnInit() {
     this.actualiser();

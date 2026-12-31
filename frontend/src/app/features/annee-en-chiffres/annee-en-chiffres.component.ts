@@ -27,7 +27,6 @@ interface Stat {
   icon: string;
   labelKey: string;
   target: number;
-  color: string;
   suffix?: string;
 }
 
@@ -155,11 +154,13 @@ export class AnneeEnChiffresComponent implements OnInit {
     const tauxPresence =
       presences.length > 0 ? Math.round((sessions.length / presences.length) * 100) : 0;
 
+    const neutre = vq.filter((r) => r.humeur === 'neutre' || r.humeur === 'fatigue').length;
+    const triste = vq.filter((r) => r.humeur === 'triste').length;
     this.humeurData.set({
-      heureux: vq.filter((r) => r.humeur === 'heureux' || r.humeur === 'excite').length,
-      neutre: vq.filter((r) => r.humeur === 'neutre' || r.humeur === 'fatigue').length,
-      triste: vq.filter((r) => r.humeur === 'triste').length,
-      total: vq.filter((r) => r.humeur !== null).length,
+      heureux: bonneHumeur,
+      neutre,
+      triste,
+      total: bonneHumeur + neutre + triste,
     });
 
     this.photos.set(galerie);
@@ -178,14 +179,12 @@ export class AnneeEnChiffresComponent implements OnInit {
         icon: '📅',
         labelKey: 'anneeChiffres.joursPresence',
         target: joursPresent,
-        color: 'linear-gradient(135deg,#667eea 0%,#764ba2 100%)',
       },
       {
         key: 'taux',
         icon: '📈',
         labelKey: 'anneeChiffres.tauxPresence',
         target: tauxPresence,
-        color: 'linear-gradient(135deg,#f093fb 0%,#f5576c 100%)',
         suffix: '%',
       },
       {
@@ -193,42 +192,36 @@ export class AnneeEnChiffresComponent implements OnInit {
         icon: '⭐',
         labelKey: 'anneeChiffres.competencesAcquises',
         target: acquisCount,
-        color: 'linear-gradient(135deg,#4facfe 0%,#00f2fe 100%)',
       },
       {
         key: 'enCours',
         icon: '🔄',
         labelKey: 'anneeChiffres.enCours',
         target: enCoursCount,
-        color: 'linear-gradient(135deg,#43e97b 0%,#38f9d7 100%)',
       },
       {
         key: 'photos',
         icon: '📸',
         labelKey: 'anneeChiffres.photosGalerie',
         target: galerie.length,
-        color: 'linear-gradient(135deg,#fa709a 0%,#fee140 100%)',
       },
       {
         key: 'activites',
         icon: '🎨',
         labelKey: 'anneeChiffres.activites',
         target: activitesCount,
-        color: 'linear-gradient(135deg,#a18cd1 0%,#fbc2eb 100%)',
       },
       {
         key: 'humeur',
         icon: '😊',
         labelKey: 'anneeChiffres.joursHeureux',
         target: bonneHumeur,
-        color: 'linear-gradient(135deg,#ffecd2 0%,#fcb69f 100%)',
       },
       {
         key: 'apprs',
         icon: '📝',
         labelKey: 'anneeChiffres.appreciations',
         target: appreciations.length,
-        color: 'linear-gradient(135deg,#a1c4fd 0%,#c2e9fb 100%)',
       },
     ];
     this.stats.set(stats);

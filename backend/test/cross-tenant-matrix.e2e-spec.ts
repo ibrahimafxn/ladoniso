@@ -400,6 +400,67 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     if (app) await app.close();
   });
 
+  describe('Démonstration — journal, annuaire et compteurs', () => {
+    const read = (url: string, role = 'DIRECTEUR', userId = directeurA) =>
+      request(app.getHttpServer()).get('/api/v1/' + url)
+        .set('Authorization', 'Bearer ' + tokenFor([role], {
+          ecoleId: String(ecoleA), userId: String(userId),
+        }));
+
+    it.each(['ADMIN', 'DIRECTEUR'])('isole toutes les lectures du journal pour %s', async role => {
+      for (const suffix of ['', '/stats', '/user/' + parentB]) {
+        await read('logs/' + ecoleB + suffix, role).expect(403);
+      }
+      await read('logs/' + ecoleA, role).expect(200);
+      await read('logs/export/disi', role).expect(403);
+      await read('dashboard/compteurs?ecoleId=' + ecoleB, role).expect(403);
+    });
+
+    it.each(['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'GESTIONNAIRE_CANTINE', 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE'])('refuse le journal et les KPI de direction à %s', async role => {
+      await read('logs/' + ecoleA, role).expect(403);
+      await read('dashboard/compteurs', role).expect(403);
+    });
+
+    it('ne rattache jamais un enfant de B au parent de A, même avec une référence erronée', async () => {
+      const students = app.get<Model<unknown>>(getModelToken('Eleve')).collection;
+      await students.updateOne({ _id: eleveB }, { $addToSet: { parentIds: parentA } });
+      try {
+        const { body } = await read('users?role=PARENT').expect(200);
+        expect(body.map((p: { _id: string }) => p._id)).toEqual([String(parentA)]);
+        expect(body[0].enfants).toEqual([expect.objectContaining({ _id: String(eleveA) })]);
+      } finally {
+        await students.updateOne({ _id: eleveB }, { $set: { parentIds: [parentB] } });
+      }
+    });
+
+    it('une révocation prime sur un ancien lien parent pour la santé et les consentements', async () => {
+      const students = app.get<Model<unknown>>(getModelToken('Eleve')).collection;
+      await students.updateOne({ _id: eleveA }, { $set: { parentIdsRevoques: [parentA] } });
+      try {
+        await read('eleves/' + eleveA + '/sante', 'PARENT', parentA).expect(403);
+        await read('consentements/' + eleveA, 'PARENT', parentA).expect(403);
+      } finally {
+        await students.updateOne({ _id: eleveA }, { $set: { parentIdsRevoques: [] } });
+      }
+    });
+
+    it('compte le dernier appel de A une seule fois sans mélanger les deux écoles', async () => {
+      const presences = app.get<Model<unknown>>(getModelToken('Presence')).collection;
+      const date = new Date('2026-03-16');
+      const matin = { date, ecoleId: ecoleA, eleveId: eleveA, statut: 'present', session: 'matin' };
+      const inserted = await presences.insertMany([
+        { ...matin, session: 'apres_midi', statut: 'absent' }, { ...matin },
+        { ...matin, ecoleId: ecoleB, eleveId: eleveB },
+      ]);
+      try {
+        const { body } = await read('dashboard/presences?date=2026-03-16').expect(200);
+        expect(body).toMatchObject({total: 1, present: 0, absent: 1, tauxPresence: 0});
+      } finally {
+        await presences.deleteMany({ _id: { $in: Object.values(inserted.insertedIds) } });
+      }
+    });
+  });
+
   describe('Enrôlement réservé à la supervision', () => {
     const payload = {
       creationKey: '13b8a5e9-9e45-4b6c-8e2d-07bafcb4d736',

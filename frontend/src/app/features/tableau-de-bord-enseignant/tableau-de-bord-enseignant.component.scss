@@ -114,26 +114,38 @@
     padding: 0.9rem;
     font-weight: 750;
   }
-  summary span {
+  summary span, small {
     display: inline-block;
-    max-width: 55%;
-    float: inline-end;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    padding: .18rem .55rem;
+    border-radius: 1rem;
     color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+    font-weight: 700;
+    white-space: nowrap;
   }
-  div {
-    display: flex;
+  summary span { margin-inline-start: .4rem; }
+  section { padding: 0 .9rem .9rem; }
+  h2 { font-size: .86rem; margin: 0 0 .55rem; }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .55rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.8rem;
-    border-top: 1px solid var(--color-border);
-  }
-  span {
-    flex: 1;
+    gap: .25rem .5rem;
+    padding: .75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
     overflow-wrap: anywhere;
   }
+  li span { grid-column: 1 / -1; font-size: .78rem; }
+  small { font-size: .74rem; }
 }
 .empty-note {
   padding: 0.85rem;

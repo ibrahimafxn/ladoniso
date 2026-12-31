@@ -181,20 +181,28 @@ export class SanteController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.santeService.updateSante(id, dto, ecoleId);
+    const { created, ...result } = await this.santeService.updateSante(
+      id,
+      dto,
+      ecoleId,
+    );
     this.logsService
-      .log(ActionLog.UPDATE_SANTE, `eleve:${id}`, {
-        userId: req.user.userId,
-        userEmail: req.user.email,
-        ecoleId: req.user.ecoleId ?? 'unknown',
-        ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-        impersonated: req.user.impersonated ?? false,
-        impersonationSessionId: req.user.impersonationSessionId ?? null,
-        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
-        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
-        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
-      })
+      .log(
+        created ? ActionLog.CREATE_SANTE : ActionLog.UPDATE_SANTE,
+        `eleve:${id}`,
+        {
+          userId: req.user.userId,
+          userEmail: req.user.email,
+          ecoleId: req.user.ecoleId ?? 'unknown',
+          ipAddress: req.ip,
+          userAgent: req.headers['user-agent'],
+          impersonated: req.user.impersonated ?? false,
+          impersonationSessionId: req.user.impersonationSessionId ?? null,
+          impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+          impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+          impersonatedByRoles: req.user.impersonatedByRoles ?? [],
+        },
+      )
       .catch(() => {
         /* non-bloquant */
       });

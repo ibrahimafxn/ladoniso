@@ -85,6 +85,44 @@ describe('Groupes pédagogiques partagés', () => {
     await conn.close();
     await db?.stop();
   });
+  it('montre toutes les classes actives à la direction et borne les effectifs par école', async () => {
+    const scope = { ecoleId, anneeScol, active: true, enseignantId: t };
+    const demo = new Types.ObjectId();
+    await sections.collection.insertMany([
+      { ...scope, nom: '1A' },
+      { ...scope, _id: demo, nom: '7A', sourceDemo: 'demo' },
+      { ...scope, nom: '7B', isSynthetic: true },
+      { ...scope, nom: '7C', ecoleId: autre },
+      { ...scope, nom: '7D', anneeScol: '2025-2026' },
+      { ...scope, nom: '7E', active: false },
+      { ...scope, nom: '7F', enseignantId: autre },
+    ]);
+    await eleves.collection.insertMany([
+      { ecoleId, sectionId: demo, actif: true, prenom: 'Ali' },
+      { ecoleId, sectionId: demo, actif: false, prenom: 'Inactif' },
+      { ecoleId: autre, sectionId: demo, actif: true, prenom: 'Autre' },
+    ]);
+    for (const role of ['ADMIN', 'DIRECTEUR']) {
+      const user = { ...admin, roles: [role] };
+      const { classes } = await service.classes(id, user);
+      expect(classes.map((c) => [c.nom, c.effectif, c.demo])).toEqual([
+        ['3A', 1, false],
+        ['7A', 1, true],
+        ['1A', 0, false],
+        ['7F', 0, false],
+        ['7B', 0, true],
+      ]);
+      const data = await service.lire(id, user, String(demo));
+      expect(data.eleves.map((e) => e.prenom)).toEqual(['Ali']);
+    }
+    const profClasses = await service.classes(id, enseignant);
+    expect(profClasses.classes.map((c) => c.nom)).toEqual([
+      '3A',
+      '7A',
+      '1A',
+      '7B',
+    ]);
+  });
   it('ne transmet que les prénoms de la classe aux enseignants affectés', async () => {
     for (const userId of [t, prof]) {
       const data = await service.lire(

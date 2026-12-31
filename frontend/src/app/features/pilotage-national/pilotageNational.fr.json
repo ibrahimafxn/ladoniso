@@ -1,4 +1,5 @@
 {
+  "errExportBilan": "Impossible d’exporter le bilan. Réessayez dans quelques instants.",
   "exportExcelCsv": "Export Excel/CSV",
   "exportPdfImpression": "Export PDF (impression)",
   "revenirAuNational": "Revenir au national",

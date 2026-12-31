@@ -364,7 +364,7 @@ Mais les DTO de création / inscription n'autorisent que:
 Indices:
 - [../backend/src/schools/school.schema.ts](/home/coulibaly/Bureau/ADAMA%20SYSTEMS/Ladoniso/backend/src/schools/school.schema.ts)
 - [../backend/src/schools/dto/create-school.dto.ts](/home/coulibaly/Bureau/ADAMA%20SYSTEMS/Ladoniso/backend/src/schools/dto/create-school.dto.ts)
-- [../backend/src/schools/dto/register-school.dto.ts](/home/coulibaly/Bureau/ADAMA%20SYSTEMS/Ladoniso/backend/src/schools/dto/register-school.dto.ts)
+- [Identité administrative](../../backend/src/schools/dto/identite-administrative.dto.ts)
 
 Conséquence:
 - le modèle dit "national" est plus large que les flux opérationnels réellement ouvrables.

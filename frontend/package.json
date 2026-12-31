@@ -26,6 +26,8 @@
     "ios:sync:local": "npm run build:ios:local && npx cap sync ios",
     "ios:open": "npm run ios:sync && npx cap open ios",
     "watch": "ng build --watch --configuration development",
+    "pretest": "node --test scripts/ux-contracts.test.mjs",
+    "pretest:cov": "node --test scripts/ux-contracts.test.mjs",
     "test": "jest",
     "test:cov": "jest --coverage --runInBand",
     "test:watch": "jest --watch"

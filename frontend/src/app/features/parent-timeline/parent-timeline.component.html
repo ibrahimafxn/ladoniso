@@ -61,6 +61,7 @@
             <button
               class="j-pill"
               data-button-action-ignore
+              [attr.aria-pressed]="filterEnfant() === 'all'"
               [class.j-pill--active]="filterEnfant() === 'all'"
               (click)="setFilter('child', 'all')"
             >
@@ -70,6 +71,7 @@
               <button
                 class="j-pill"
                 data-button-action-ignore
+                [attr.aria-pressed]="filterEnfant() === e._id"
                 [class.j-pill--active]="filterEnfant() === e._id"
                 (click)="setFilter('child', e._id)"
               >
@@ -84,6 +86,7 @@
           <button
             class="j-pill"
             data-button-action-ignore
+            [attr.aria-pressed]="filterType() === 'all'"
             [class.j-pill--active]="filterType() === 'all'"
             (click)="setFilter('type', 'all')"
           >
@@ -92,6 +95,7 @@
           <button
             class="j-pill j-pill--vie"
             data-button-action-ignore
+            [attr.aria-pressed]="filterType() === 'vie'"
             [class.j-pill--active]="filterType() === 'vie'"
             (click)="setFilter('type', 'vie')"
           >
@@ -100,6 +104,7 @@
           <button
             class="j-pill j-pill--acquis"
             data-button-action-ignore
+            [attr.aria-pressed]="filterType() === 'acquis'"
             [class.j-pill--active]="filterType() === 'acquis'"
             (click)="setFilter('type', 'acquis')"
           >
@@ -108,6 +113,7 @@
           <button
             class="j-pill j-pill--appreciation"
             data-button-action-ignore
+            [attr.aria-pressed]="filterType() === 'appreciation'"
             [class.j-pill--active]="filterType() === 'appreciation'"
             (click)="setFilter('type', 'appreciation')"
           >
@@ -116,6 +122,7 @@
           <button
             class="j-pill j-pill--post"
             data-button-action-ignore
+            [attr.aria-pressed]="filterType() === 'post'"
             [class.j-pill--active]="filterType() === 'post'"
             (click)="setFilter('type', 'post')"
           >
@@ -153,11 +160,6 @@
         <div class="j-timeline">
           @for (item of group.items; track $index) {
             <div class="j-item j-item--{{ item.type }}">
-              <!-- Icône sur la ligne -->
-              <div class="j-item__icon-col">
-                <div class="j-item__icon">{{ item.icon }}</div>
-              </div>
-
               <!-- Carte -->
               <div class="j-item__card">
                 <!-- Post : image en full avant le padding -->
@@ -178,6 +180,7 @@
                 <div class="j-item__card-inner">
                   <!-- Méta -->
                   <div class="j-item__meta">
+                    <span class="j-item__icon" aria-hidden="true">{{ item.icon }}</span>
                     @if (enfants().length > 1) {
                       <span class="j-item__enfant">{{ item.label }}</span>
                     }

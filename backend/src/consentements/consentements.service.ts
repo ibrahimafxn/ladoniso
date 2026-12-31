@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { STUDENT_SCOPE_FIELDS } from '../eleves/student-scope';
 import { EleveAccessService } from '../eleves/eleve-access.service';
 
 interface RequestUser {
@@ -19,7 +20,7 @@ export class ConsentsService {
   async getConsentement(eleveId: string, ecoleId: string, user: RequestUser) {
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId sectionId parentIds consentementImage')
+      .select(STUDENT_SCOPE_FIELDS + ' consentementImage')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
@@ -38,7 +39,7 @@ export class ConsentsService {
   async assertAcces(eleveId: string, ecoleId: string, user: RequestUser) {
     const eleve = await this.eleveModel
       .findById(eleveId)
-      .select('ecoleId sectionId parentIds')
+      .select(STUDENT_SCOPE_FIELDS)
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');

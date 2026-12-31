@@ -39,7 +39,7 @@
                 <div class="child-meta">
                   @if (card.section) {
                     <span class="child-section-badge"
-                      >{{ card.section.nom }} · {{ card.section.niveau }}</span
+                      >{{ card.section | classLabel }}</span
                     >
                   }
                   <span class="child-age">{{ age(card.eleve.dateNaissance) }}</span>
@@ -234,7 +234,7 @@
                 <span class="secondary-followup-eyebrow">
                   {{ cycleLabel(selectedSection()) }}
                   @if (selectedSection(); as section) {
-                    · {{ section.nom }} · {{ section.niveau }}
+                    · {{ section | classLabel }}
                     @if (section.serie) {
                       {{ ' ' + section.serie }}
                     }
@@ -521,7 +521,7 @@
                   }
                   @for (s of visibleAcquisSections(); track s._id) {
                     <option [value]="s._id" [selected]="s._id === synthSectionId()">
-                      {{ s.nom }} ({{ s.niveau }})
+                      {{ s | classLabel }}
                     </option>
                   }
                 </select>
@@ -538,7 +538,7 @@
                 >
                   @for (s of visibleAcquisSections(); track s._id) {
                     <option [value]="s._id" [selected]="s._id === synthSectionId()">
-                      {{ s.nom }} ({{ s.niveau }})
+                      {{ s | classLabel }}
                     </option>
                   }
                 </select>

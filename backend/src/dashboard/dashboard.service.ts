@@ -3,7 +3,7 @@ import { currentSchoolYear } from '../common/school-year';
 import { Injectable, Optional } from '@nestjs/common';
 import { acquisPeriodesAnnee } from '../acquis/acquis-periode';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, PipelineStage, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   Presence,
@@ -81,6 +81,29 @@ interface PointageJourRow {
   nbPointes: number;
   nbPresents: number;
   nbPartis: number;
+}
+
+// Situation quotidienne : dernier appel disponible par élève et jour UTC.
+// Le tri explicite évite toute dépendance à l’ordre des insertions.
+function dernierAppel(): PipelineStage[] {
+  return [
+    {
+      $set: {
+        priorite: { $cond: [{ $eq: ['$session', 'apres_midi'] }, 1, 0] },
+      },
+    },
+    { $sort: { priorite: -1, updatedAt: -1, _id: -1 } },
+    {
+      $group: {
+        _id: {
+          eleve: '$eleveId',
+          jour: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+        },
+        date: { $first: '$date' },
+        statut: { $first: '$statut' },
+      },
+    },
+  ];
 }
 
 @Injectable()
@@ -185,6 +208,7 @@ export class DashboardService {
             date: { $gte: jour, $lt: lendemain },
           },
         },
+        ...dernierAppel(),
         { $group: { _id: '$statut', count: { $sum: 1 } } },
       ])
       .exec();
@@ -262,6 +286,7 @@ export class DashboardService {
             date: { $gte: debut, $lt: fin },
           },
         },
+        ...dernierAppel(),
         {
           $group: {
             _id: {

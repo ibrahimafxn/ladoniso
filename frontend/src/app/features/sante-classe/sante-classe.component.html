@@ -17,17 +17,17 @@
         <span class="sc-classpicker__label">{{ ts.t('nav.sections') }}</span>
         <span class="sc-classpicker__count">{{ sections().length }}</span>
       </div>
-      <div class="sc-tabs" role="tablist" [attr.aria-label]="ts.t('santeClasse.selectionClasse')">
+      <div class="dn-class-grid sc-tabs" role="tablist" [attr.aria-label]="ts.t('santeClasse.selectionClasse')">
         @for (s of sections(); track s._id) {
           <button
             type="button"
-            class="sc-tab"
+            class="sc-tab" data-button-action-ignore
             role="tab"
             [attr.aria-selected]="selectedSectionId() === s._id"
             [class.sc-tab--active]="selectedSectionId() === s._id"
             (click)="selectSection(s._id)"
           >
-            {{ s.nom }}
+            {{ s | classLabel }}
           </button>
         }
       </div>

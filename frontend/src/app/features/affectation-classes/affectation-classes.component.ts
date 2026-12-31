@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { DatePipe } from '@angular/common';
@@ -40,7 +41,7 @@ const TAILLE_LOT = 200;
 @Component({
   selector: 'app-affectation-classes',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [ClassLabelPipe, FormsModule, DatePipe],
   templateUrl: './affectation-classes.component.html',
   styleUrls: ['./affectation-classes.component.scss'],
 })

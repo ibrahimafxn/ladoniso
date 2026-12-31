@@ -5,7 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import type { RequestUser } from '../auth/interfaces/auth-request.interface';
 import { Role } from '../common/enums/roles.enum';
 import { ecoleObjectId, toObjectId } from '../common/tenant-scope';
@@ -29,6 +29,39 @@ export class GroupesService {
   // Périmètre restreint à cet outil. Une affectation à un cours ne donne
   // aucun accès supplémentaire aux dossiers individuels.
   async classes(id: string, user: RequestUser) {
+    const result = await this.classesAccessibles(id, user);
+    const counts = result.classes.length
+      ? await this.eleves
+          .aggregate<{ _id: unknown; effectif: number }>([
+            {
+              $match: {
+                ecoleId: ecoleObjectId(id),
+                actif: true,
+                sectionId: { $in: result.classes.map((c) => c._id) },
+              },
+            },
+            { $group: { _id: '$sectionId', effectif: { $sum: 1 } } },
+          ])
+          .exec()
+      : [];
+    const effectifs = new Map(counts.map((c) => [String(c._id), c.effectif]));
+    const classes = result.classes.map((c) => ({
+      _id: c._id,
+      nom: c.nom,
+      demo: c.sourceDemo != null || c.isSynthetic === true,
+      effectif: effectifs.get(String(c._id)) ?? 0,
+    }));
+    // Présenter une classe peuplée au premier chargement, sans masquer les classes vides.
+    classes.sort(
+      (a, b) =>
+        Number(b.effectif > 0) - Number(a.effectif > 0) ||
+        Number(a.demo) - Number(b.demo) ||
+        a.nom.localeCompare(b.nom, 'fr', { numeric: true }),
+    );
+    return { anneeScol: result.anneeScol, classes };
+  }
+
+  private async classesAccessibles(id: string, user: RequestUser) {
     const ecoleId = ecoleObjectId(id);
     const { active: anneeScol, pays } = await contexteScolaire(
       this.schools,
@@ -56,14 +89,20 @@ export class GroupesService {
           $or: [{ enseignantId }, { _id: { $in: affectations } }],
         }),
       })
-      .select('nom')
-      .sort({ nom: 1 })
-      .lean();
+      .select('nom sourceDemo isSynthetic')
+      .lean<
+        Array<{
+          _id: Types.ObjectId;
+          nom: string;
+          sourceDemo?: string;
+          isSynthetic?: boolean;
+        }>
+      >();
     return { anneeScol, classes };
   }
 
   private async contexte(id: string, user: RequestUser, section: string) {
-    const { anneeScol, classes } = await this.classes(id, user);
+    const { anneeScol, classes } = await this.classesAccessibles(id, user);
     if (!classes.some((c) => String(c._id) === section))
       throw new ForbiddenException('Classe non accessible.');
     const scope = {

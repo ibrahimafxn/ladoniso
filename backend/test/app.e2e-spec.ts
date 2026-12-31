@@ -1095,7 +1095,12 @@ describe('AppController (e2e)', () => {
         .expect(401);
     });
 
-    it('GET 403 — ATSEM ne peut pas lire le consentement', () => {
+    it('GET 403 — ATSEM sans section ne peut pas lire le consentement', async () => {
+      // La résolution du périmètre pédagogique exige une école existante.
+      await schoolModel.create({
+        _id: ecoleId, nom: 'E2E Consentements', slug: 'e2e-consentements',
+        ville: 'Abidjan', adminEmail: 'consentements@e2e.test', anneeScolaireActive: '2026-2027',
+      });
       const token = makeToken(jwtService, ['ATSEM'], { mfaVerified: true });
       return request(app.getHttpServer())
         .get(`/api/v1/consentements/${eleveId}`)

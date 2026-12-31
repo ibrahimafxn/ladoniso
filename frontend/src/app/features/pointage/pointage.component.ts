@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
@@ -19,7 +20,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-pointage',
   standalone: true,
-  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective],
+  imports: [ClassLabelPipe, ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective],
   templateUrl: './pointage.component.html',
   styleUrl: './pointage.component.scss',
 })

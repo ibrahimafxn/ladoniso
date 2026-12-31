@@ -1,3 +1,5 @@
+import { classLabel } from '../../shared/class-picker/class-label.pipe';
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -51,7 +53,7 @@ function colorFor(str: string): string {
 @Component({
   selector: 'app-annuaire',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './annuaire.component.html',
   styleUrls: ['./annuaire.component.scss'],
 })
@@ -167,7 +169,7 @@ export class AnnuaireComponent implements OnInit {
       next: (sections) => {
         this.sections.set(sections);
         const sectionMap = new Map<string, string>(
-          sections.map((s) => [s._id, `${s.nom} (${s.niveau})`]),
+          sections.map((s) => [s._id, classLabel(s)]),
         );
         this.loadCards(sectionMap);
       },

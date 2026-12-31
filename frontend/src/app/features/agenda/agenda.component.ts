@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -39,7 +40,7 @@ type AgendaTemplate = {
 @Component({
   selector: 'app-agenda',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
+  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './agenda.component.html',
   styleUrls: ['./agenda.component.scss'],
 })

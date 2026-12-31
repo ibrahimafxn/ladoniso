@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Optional,
 } from '@nestjs/common';
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument, SanteSubdoc } from '../eleves/eleve.schema';
@@ -96,7 +97,10 @@ export class SanteService {
     ecoleId: string,
     user: { userId: string; roles: string[] },
   ): Promise<SanteDto | null> {
-    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    const eleve = await this.eleveModel
+      .findById(eleveId, '+parentIdsRevoques')
+      .lean()
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (eleve.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
@@ -149,7 +153,7 @@ export class SanteService {
     eleveId: string,
     dto: UpdateSanteDirectionDto,
     ecoleId?: string,
-  ): Promise<SanteDto> {
+  ): Promise<SanteDto & { created: boolean }> {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
@@ -157,6 +161,7 @@ export class SanteService {
     }
 
     const normalized = this.normalizeDto(dto);
+    const created = !eleve.sante;
     eleve.sante = this.mergeSante(
       eleve.sante,
       {
@@ -180,6 +185,7 @@ export class SanteService {
     }
 
     return {
+      created,
       ...normalized,
       ...this.champsDirection(eleve.sante),
       updatedAt: eleve.sante.updatedAt,
@@ -197,7 +203,7 @@ export class SanteService {
       .findOne({
         _id: new Types.ObjectId(eleveId),
         ecoleId: new Types.ObjectId(ecoleId),
-        parentIds: new Types.ObjectId(parentId),
+        ...parentLinkFilter(new Types.ObjectId(parentId)),
       })
       .exec();
     if (!eleve) {
@@ -473,10 +479,10 @@ export class SanteService {
   }
 
   private assertParentOwnsEleve(
-    eleve: { parentIds?: unknown[] },
+    eleve: { parentIds?: unknown[]; parentIdsRevoques?: unknown[] },
     parentId: string,
   ): void {
-    const ownsEleve = (eleve.parentIds ?? []).some(
+    const ownsEleve = linkedParents(eleve).some(
       (id) => id?.toString() === parentId,
     );
     if (!ownsEleve) {

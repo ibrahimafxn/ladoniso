@@ -1,3 +1,5 @@
+import { auditRequest } from './audit-request';
+import { domainAction, resolveAction } from './audit-actions';
 import {
   CallHandler,
   ExecutionContext,
@@ -85,7 +87,41 @@ export class AuditInterceptor implements NestInterceptor {
     const method = req.method;
     const startedAt = Date.now();
 
-    if (method === 'GET') {
+    const direct = domainAction(method, req.url.split('?')[0]);
+    if (direct) {
+      const actor = this.resolveActeur(req);
+      if (actor?.ecoleId) {
+        const { ecoleId, userId } = actor;
+        return new Observable((subscriber) => {
+          const actions = new Set<ActionLog>();
+          return auditRequest.run({ ecoleId, userId, actions }, () =>
+            next
+              .handle()
+              .pipe(
+                tap({
+                  next: (body) => {
+                    if (actions.has(direct)) return;
+                    if (
+                      direct === ActionLog.UPDATE_SANTE &&
+                      actions.has(ActionLog.CREATE_SANTE)
+                    )
+                      return;
+                    this.trackMutation(req, res, startedAt, body, null);
+                  },
+                  error: (err) =>
+                    this.trackMutation(req, res, startedAt, null, err),
+                }),
+              )
+              .subscribe(subscriber),
+          );
+        });
+      }
+    }
+    if (
+      method === 'GET' &&
+      !direct &&
+      resolveAction(method, req.url) === ActionLog.READ
+    ) {
       return next.handle().pipe(
         tap({
           next: () => this.trackConsultation(req, res, startedAt, null),
@@ -94,7 +130,7 @@ export class AuditInterceptor implements NestInterceptor {
       );
     }
 
-    if (!MUTATING_METHODS.includes(method)) {
+    if (method !== 'GET' && !MUTATING_METHODS.includes(method)) {
       return next.handle();
     }
 
@@ -155,10 +191,10 @@ export class AuditInterceptor implements NestInterceptor {
     const acteur = this.resolveActeur(req);
     if (!acteur) return;
     const { method, url } = req;
-    const action = this.resolveAction(method, url);
-    if (!action) return;
-
-    const path = this.normalizePath(url);
+    const resource = url.split('?')[0];
+    const direct = domainAction(method, resource);
+    const action = direct ?? resolveAction(method, resource, body);
+    const path = this.normalizePath(resource);
     const statusCode = this.resolveStatus(
       res,
       error,
@@ -178,7 +214,7 @@ export class AuditInterceptor implements NestInterceptor {
           actorRoles: acteur.roles,
           action: `JOURNAL.${action}`,
           targetId: resourceId ?? null,
-          targetLabel: url,
+          targetLabel: resource,
           metadata: {
             method,
             statusCode,
@@ -196,7 +232,7 @@ export class AuditInterceptor implements NestInterceptor {
     }
 
     this.logsService
-      .logAudit(action, url, {
+      .logAudit(action, resource, {
         userId: acteur.userId,
         userEmail: acteur.userEmail,
         roles: acteur.roles,
@@ -306,302 +342,8 @@ export class AuditInterceptor implements NestInterceptor {
     return null;
   }
 
-  private resolveAction(method: string, url: string): ActionLog | null {
-    const path = this.normalizePath(url);
-
-    const rules: Array<{ pattern: RegExp; method: string; action: ActionLog }> =
-      [
-        // Auth — RÈGLE JAMAIS ATTEINTE, conservée pour la lisibilité du
-        // tableau : `/auth/login` est une route publique, `req.user` est donc
-        // absent et `resolveActeur()` sort avant d'arriver ici. La source de
-        // vérité des évènements d'authentification est
-        // `AuthService.journaliserAuth()` (LOGIN / LOGIN_FAILED / LOGOUT).
-        { pattern: /^\/auth\/login$/, method: 'POST', action: ActionLog.LOGIN },
-        // Élèves
-        {
-          pattern: /^\/eleves$/,
-          method: 'POST',
-          action: ActionLog.CREATE_ELEVE,
-        },
-        {
-          pattern: /^\/eleves\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_ELEVE,
-        },
-        {
-          pattern: /^\/eleves\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_ELEVE,
-        },
-        // Sections
-        {
-          pattern: /^\/sections$/,
-          method: 'POST',
-          action: ActionLog.CREATE_SECTION,
-        },
-        {
-          pattern: /^\/sections\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_SECTION,
-        },
-        {
-          pattern: /^\/sections\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_SECTION,
-        },
-        // Présences
-        {
-          pattern: /^\/presences$/,
-          method: 'POST',
-          action: ActionLog.CREATE_PRESENCE,
-        },
-        {
-          pattern: /^\/presences\/bulk$/,
-          method: 'POST',
-          action: ActionLog.CREATE_PRESENCE,
-        },
-        {
-          pattern: /^\/presences\/qr\/scan$/,
-          method: 'POST',
-          action: ActionLog.CREATE_PRESENCE,
-        },
-        {
-          pattern: /^\/presences/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_PRESENCE,
-        },
-        // Infrastructures
-        {
-          pattern: /^\/facilities$/,
-          method: 'POST',
-          action: ActionLog.CREATE_INFRASTRUCTURE,
-        },
-        {
-          pattern: /^\/facilities\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_INFRASTRUCTURE,
-        },
-        {
-          pattern: /^\/facilities\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_INFRASTRUCTURE,
-        },
-        {
-          pattern: /^\/infrastructures$/,
-          method: 'POST',
-          action: ActionLog.CREATE_INFRASTRUCTURE,
-        },
-        {
-          pattern: /^\/infrastructures\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_INFRASTRUCTURE,
-        },
-        {
-          pattern: /^\/infrastructures\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_INFRASTRUCTURE,
-        },
-        // Utilisateurs
-        {
-          pattern: /^\/utilisateurs$/,
-          method: 'POST',
-          action: ActionLog.CREATE_UTILISATEUR,
-        },
-        {
-          pattern: /^\/utilisateurs\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_UTILISATEUR,
-        },
-        {
-          pattern: /^\/utilisateurs\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_UTILISATEUR,
-        },
-        // Inscriptions
-        {
-          pattern: /^\/inscriptions$/,
-          method: 'POST',
-          action: ActionLog.CREATE_INSCRIPTION,
-        },
-        {
-          pattern: /^\/inscriptions\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_INSCRIPTION,
-        },
-        // Invitations
-        {
-          pattern: /^\/invitations\/create$/,
-          method: 'POST',
-          action: ActionLog.CREATE_UTILISATEUR,
-        },
-        {
-          pattern: /^\/invitations\/revoke\/[^/]+$/,
-          method: 'POST',
-          action: ActionLog.DELETE_UTILISATEUR,
-        },
-        // Messages
-        {
-          pattern: /^\/messages$/,
-          method: 'POST',
-          action: ActionLog.CREATE_MESSAGE,
-        },
-        {
-          pattern: /^\/messages\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_MESSAGE,
-        },
-        // Agenda
-        {
-          pattern: /^\/agenda$/,
-          method: 'POST',
-          action: ActionLog.CREATE_AGENDA,
-        },
-        {
-          pattern: /^\/agenda\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_AGENDA,
-        },
-        {
-          pattern: /^\/agenda\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_AGENDA,
-        },
-        // Acquis
-        {
-          pattern: /^\/acquis$/,
-          method: 'POST',
-          action: ActionLog.CREATE_ACQUIS,
-        },
-        {
-          pattern: /^\/acquis\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_ACQUIS,
-        },
-        // Portfolio
-        {
-          pattern: /^\/portfolio$/,
-          method: 'POST',
-          action: ActionLog.CREATE_PORTFOLIO,
-        },
-        {
-          pattern: /^\/portfolio\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_PORTFOLIO,
-        },
-        // Santé
-        {
-          pattern: /^\/sante$/,
-          method: 'POST',
-          action: ActionLog.CREATE_SANTE,
-        },
-        {
-          pattern: /^\/sante/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_SANTE,
-        },
-        // Référentiel
-        {
-          pattern: /^\/referentiel$/,
-          method: 'POST',
-          action: ActionLog.CREATE_COMPETENCE,
-        },
-        {
-          pattern: /^\/referentiel\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_COMPETENCE,
-        },
-        {
-          pattern: /^\/referentiel\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_COMPETENCE,
-        },
-        // Galerie
-        {
-          pattern: /^\/galerie$/,
-          method: 'POST',
-          action: ActionLog.CREATE_GALERIE,
-        },
-        {
-          pattern: /^\/galerie\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_GALERIE,
-        },
-        // Emploi du temps
-        {
-          pattern: /^\/emploi-du-temps$/,
-          method: 'POST',
-          action: ActionLog.CREATE_EMPLOI_DU_TEMPS,
-        },
-        {
-          pattern: /^\/emploi-du-temps\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_EMPLOI_DU_TEMPS,
-        },
-        {
-          pattern: /^\/emploi-du-temps\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_EMPLOI_DU_TEMPS,
-        },
-        // Famille
-        {
-          pattern: /^\/famille/,
-          method: 'POST',
-          action: ActionLog.UPDATE_FAMILLE,
-        },
-        {
-          pattern: /^\/famille/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_FAMILLE,
-        },
-        // Consentements
-        {
-          pattern: /^\/consentements$/,
-          method: 'POST',
-          action: ActionLog.CREATE_CONSENTEMENT,
-        },
-        {
-          pattern: /^\/consentements\/[^/]+\/revoke$/,
-          method: 'POST',
-          action: ActionLog.REVOKE_CONSENTEMENT,
-        },
-        // Export
-        { pattern: /^\/export/, method: 'POST', action: ActionLog.EXPORT },
-        // Cantine — menus
-        {
-          pattern: /^\/cantine$/,
-          method: 'POST',
-          action: ActionLog.CREATE_CANTINE,
-        },
-        {
-          pattern: /^\/cantine\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.UPDATE_CANTINE,
-        },
-        {
-          pattern: /^\/cantine\/[^/]+$/,
-          method: 'DELETE',
-          action: ActionLog.DELETE_CANTINE,
-        },
-        // Cantine — saisie journalière des repas
-        {
-          pattern: /^\/cantine\/repas\/[^/]+$/,
-          method: 'PATCH',
-          action: ActionLog.SAISIE_REPAS_CANTINE,
-        },
-      ];
-
-    for (const rule of rules) {
-      if (rule.method === method && rule.pattern.test(path)) {
-        return rule.action;
-      }
-    }
-
-    return method === 'DELETE' ? ActionLog.DELETE : ActionLog.MUTATION;
-  }
-
   private extractResourceId(url: string): string | null {
     const parts = url.split('?')[0].split('/').filter(Boolean);
-    const last = parts[parts.length - 1];
-    return last && /^[a-f0-9]{24}$/.test(last) ? last : null;
+    return parts.reverse().find((part) => /^[a-f0-9]{24}$/i.test(part)) ?? null;
   }
 }

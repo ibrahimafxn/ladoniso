@@ -111,7 +111,7 @@
           >
             <option value="">{{ ts.t('galerie.touteEcole') }}</option>
             @for (s of sections(); track s._id) {
-              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+              <option [value]="s._id">{{ s | classLabel }}</option>
             }
           </select>
         </div>

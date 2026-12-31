@@ -44,7 +44,7 @@
   display: grid;
   gap: 0.62rem;
   min-width: 0;
-  padding: 0.75rem 0.85rem 1rem;
+  padding: 0.75rem 0 1rem;
 }
 
 .pe-error,
@@ -65,7 +65,7 @@
 }
 
 .pe-child-tabs {
-  margin: -0.15rem -0.85rem 0;
+  margin: -0.15rem 0 0;
   overflow: hidden;
 }
 
@@ -73,7 +73,7 @@
   display: flex;
   gap: 0.4rem;
   overflow-x: auto;
-  padding: 0.2rem 0.85rem 0.32rem;
+  padding: 0.2rem 0 0.32rem;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 
@@ -178,9 +178,8 @@
 .pe-upcoming {
   display: flex;
   gap: 0.45rem;
-  margin-inline: -0.85rem;
   overflow-x: auto;
-  padding: 0 0.85rem 0.1rem;
+  padding: 0 0 0.1rem;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 
@@ -446,12 +445,6 @@
 }
 
 @media (min-width: 760px) {
-  .pe-hero,
-  .pe-content {
-    max-width: 920px;
-    margin-inline: auto;
-  }
-
   .pe-child-tabs {
     margin-inline: 0;
   }

@@ -1,3 +1,7 @@
+import { ACTION_LABELS, actionBadge, entryLabel } from './audit-presentation';
+import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,65 +14,6 @@ import {
 } from '../../core/services/logs-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
-
-const ACTION_LABELS: Record<string, string> = {
-  LOGIN: 'Connexion',
-  LOGIN_FAILED: 'Connexion refusée',
-  LOGOUT: 'Déconnexion',
-  READ: 'Consultation',
-  CREATE_ELEVE: 'Création élève',
-  UPDATE_ELEVE: 'Modification élève',
-  DELETE_ELEVE: 'Suppression élève',
-  CREATE_SECTION: 'Création section',
-  UPDATE_SECTION: 'Modification section',
-  DELETE_SECTION: 'Suppression section',
-  CREATE_PRESENCE: 'Saisie présences',
-  UPDATE_PRESENCE: 'Modification présences',
-  CREATE_UTILISATEUR: 'Création utilisateur',
-  UPDATE_UTILISATEUR: 'Modification utilisateur',
-  DELETE_UTILISATEUR: 'Suppression utilisateur',
-  CREATE_INSCRIPTION: 'Inscription élève',
-  DELETE_INSCRIPTION: 'Désinscription élève',
-  CREATE_MESSAGE: 'Envoi message',
-  DELETE_MESSAGE: 'Suppression message',
-  CREATE_AGENDA: 'Création événement',
-  UPDATE_AGENDA: 'Modification événement',
-  DELETE_AGENDA: 'Suppression événement',
-  CREATE_ACQUIS: 'Saisie acquis',
-  UPDATE_ACQUIS: 'Modification acquis',
-  CREATE_PORTFOLIO: 'Ajout portfolio',
-  DELETE_PORTFOLIO: 'Suppression portfolio',
-  ACCESS_SANTE: 'Consultation santé',
-  CREATE_SANTE: 'Création dossier santé',
-  UPDATE_SANTE: 'Modification santé',
-  ACCESS_FAMILLE: 'Consultation famille',
-  UPDATE_FAMILLE: 'Modification famille',
-  ACCESS_MESSAGE: 'Lecture message',
-  ACCESS_CONSENTEMENT: 'Consultation consentement',
-  CREATE_CONSENTEMENT: 'Création consentement',
-  REVOKE_CONSENTEMENT: 'Révocation consentement',
-  CREATE_COMPETENCE: 'Création compétence',
-  UPDATE_COMPETENCE: 'Modification compétence',
-  DELETE_COMPETENCE: 'Suppression compétence',
-  CREATE_GALERIE: 'Ajout galerie',
-  DELETE_GALERIE: 'Suppression galerie',
-  CREATE_EMPLOI_DU_TEMPS: 'Création emploi du temps',
-  UPDATE_EMPLOI_DU_TEMPS: 'Modification emploi du temps',
-  DELETE_EMPLOI_DU_TEMPS: 'Suppression emploi du temps',
-  CREATE_INFRASTRUCTURE: 'Création infrastructure',
-  UPDATE_INFRASTRUCTURE: 'Modification infrastructure',
-  DELETE_INFRASTRUCTURE: 'Suppression infrastructure',
-  CREATE_OBSERVATION: 'Observation carnet',
-  VALIDATE_OBSERVATION: 'Validation observation',
-  DELETE_OBSERVATION: 'Suppression observation',
-  CREATE_CANTINE: 'Création menu cantine',
-  UPDATE_CANTINE: 'Modification menu cantine',
-  DELETE_CANTINE: 'Suppression menu cantine',
-  SAISIE_REPAS_CANTINE: 'Saisie repas cantine',
-  EXPORT: 'Export données',
-  MUTATION: 'Modification',
-  DELETE: 'Suppression',
-};
 
 const CRUD_ORDER: VerbeCrud[] = ['lecture', 'creation', 'modification', 'suppression', 'autre'];
 
@@ -124,7 +69,21 @@ export class JournalComponent implements OnInit {
   from = signal('');
   to = signal('');
 
-  readonly actionOptions = Object.keys(ACTION_LABELS);
+  readonly actionOptions = Object.keys(ACTION_LABELS).sort((a, b) =>
+    ACTION_LABELS[a].localeCompare(ACTION_LABELS[b], 'fr'));
+  readonly journalErreur = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  private journalRequest?: Subscription;
+  private statsRequest?: Subscription;
+  readonly acteurs = computed(() => {
+    const users = new Map<string, string>();
+    for (const actor of this.stats()?.utilisateurs ?? [])
+      users.set(actor.userId, actor.userEmail || actor.userId);
+    for (const actor of this.entries())
+      if (!users.has(actor.userId)) users.set(actor.userId, actor.userEmail || actor.userId);
+    if (this.userId() && !users.has(this.userId())) users.set(this.userId(), this.userId());
+    return Array.from(users, ([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom));
+  });
 
   // ── Tableau de bord ──────────────────────────────────────────────────────
   stats = signal<StatsUsage | null>(null);
@@ -150,8 +109,10 @@ export class JournalComponent implements OnInit {
 
   // ── Chargements ──────────────────────────────────────────────────────────
   load() {
+    this.journalRequest?.unsubscribe();
+    this.journalErreur.set(false);
     this.loading.set(true);
-    this.logsApi
+    this.journalRequest = this.logsApi
       .getAll(this.ecoleId, {
         page: this.page(),
         limit: 50,
@@ -162,6 +123,7 @@ export class JournalComponent implements OnInit {
         from: this.from() || undefined,
         to: this.borneFin(),
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (r) => {
           this.entries.set(r.items);
@@ -169,24 +131,33 @@ export class JournalComponent implements OnInit {
           this.pages.set(r.pages ?? Math.ceil(r.total / 50));
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.entries.set([]);
+          this.total.set(0);
+          this.pages.set(1);
+          this.journalErreur.set(true);
+          this.loading.set(false);
+        },
       });
   }
 
   loadStats() {
+    this.statsRequest?.unsubscribe();
     this.statsLoading.set(true);
     this.statsErreur.set(false);
-    this.logsApi
+    this.statsRequest = this.logsApi
       .getStats(this.ecoleId, {
         from: this.from() || undefined,
         to: this.borneFin(),
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (s) => {
           this.stats.set(s);
           this.statsLoading.set(false);
         },
         error: () => {
+          this.stats.set(null);
           this.statsErreur.set(true);
           this.statsLoading.set(false);
         },
@@ -206,10 +177,10 @@ export class JournalComponent implements OnInit {
     return d.toISOString().slice(0, 10);
   }
 
-  applyFilters() {
+  applyFilters(periodChanged = false) {
     this.page.set(1);
     this.load();
-    this.loadStats();
+    if (periodChanged) this.loadStats();
   }
 
   resetFilters() {
@@ -219,7 +190,7 @@ export class JournalComponent implements OnInit {
     this.succes.set('');
     this.from.set('');
     this.to.set('');
-    this.applyFilters();
+    this.applyFilters(true);
   }
 
   goPage(p: number) {
@@ -312,13 +283,8 @@ export class JournalComponent implements OnInit {
     return ACTION_LABELS[action] ?? action;
   }
 
-  badgeClass(action: string) {
-    if (action === 'LOGIN_FAILED') return 'badge-delete';
-    if (action.startsWith('CREATE') || action === 'LOGIN') return 'badge-create';
-    if (action.startsWith('UPDATE') || action.startsWith('ACCESS')) return 'badge-update';
-    if (action.startsWith('DELETE') || action === 'REVOKE_CONSENTEMENT') return 'badge-delete';
-    return 'badge-other';
-  }
+  readonly badgeClass = actionBadge;
+  readonly entryLabel = entryLabel;
 
   formatDate(ts: string) {
     return new Date(ts).toLocaleString('fr-FR', {

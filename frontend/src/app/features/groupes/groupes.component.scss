@@ -8,9 +8,10 @@
 }
 .workspace {
   container-type: inline-size;
-  max-width: 76rem;
+  width: 100%;
+  min-width: 0;
   margin: auto;
-  padding: clamp(0.65rem, 2vw, 1.4rem);
+  padding-block: clamp(0.65rem, 2vw, 1.4rem);
   color: var(--color-text);
   background: var(--color-bg);
   border-radius: 1rem;

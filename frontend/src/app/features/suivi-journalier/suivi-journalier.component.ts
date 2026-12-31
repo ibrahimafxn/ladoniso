@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -64,7 +65,7 @@ function emptyRow(): RowState {
 @Component({
   selector: 'app-suivi-journalier',
   standalone: true,
-  imports: [
+  imports: [ClassLabelPipe,
     ModuleBarComponent,
     CommonModule,
     MealDayComponent,

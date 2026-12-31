@@ -47,11 +47,15 @@ node --experimental-strip-types scripts/docs/check-docs-coherence.ts
 
 ### Workflow CI
 
-[`.github/workflows/docs-check.yml`](.github/workflows/docs-check.yml) — déclenché sur push/PR touchant `docs/product/**`, controllers backend, ou les scripts. 4 jobs :
-1. `check-coherence` — liens, ADRs, frontmatter (+ drift modèle données sur PR)
-2. `check-backlog-index` — vérifie `INDEX.generated.md` à jour
-3. `check-endpoints-annex` — vérifie annexe endpoints d'`INTEGRATIONS.md` à jour
-4. `audit-stats` — résumé compté dans le job summary GitHub
+[`.github/workflows/docs-check.yml`](.github/workflows/docs-check.yml) — déclenché sur chaque push/PR vers `main` ou `dev`. Un job `documentation` vérifie la cohérence, l'index généré du backlog et l'annexe des endpoints.
+
+### Repères de code et validations CI
+
+- Backend modulaire NestJS, assemblé dans [`backend/src/app.module.ts`](backend/src/app.module.ts), avec MongoDB/Mongoose. L'authentification JWT native est configurée dans [`backend/src/auth/auth.module.ts`](backend/src/auth/auth.module.ts) ; les files Bull/Redis ne sont activées que si `REDIS_ENABLED` et `SMS_ENABLED` valent tous deux `true`.
+- L'isolation d'école a deux contrôles complémentaires : [`frontend/src/app/core/guards/school-context.guard.ts`](frontend/src/app/core/guards/school-context.guard.ts) vérifie le slug de l'URL `/:schoolSlug/logiciel`, et [`backend/src/auth/guards/tenant.guard.ts`](backend/src/auth/guards/tenant.guard.ts) valide les `ecoleId` des paramètres, query et body par rapport au JWT. Conserver les deux ; seul `SUPER_ADMIN` contourne le contrôle backend.
+- En mode offline, le service worker Angular ([`frontend/ngsw-config.json`](frontend/ngsw-config.json)) met en cache le shell et les assets ; l'interceptor [`offline.interceptor.ts`](frontend/src/app/core/interceptors/offline.interceptor.ts) limite le cache de lecture aux sections et la mise en file des mutations à présences, pointage, acquis et appréciations. Ne pas supposer que toutes les lectures API ou mutations sont disponibles hors-ligne.
+- CI sur Node 22 : [.github/workflows/ci.yml](.github/workflows/ci.yml). Depuis `backend/`, contrôles usuels : `npm run lint`, `npx tsc --noEmit`, `npm run test:cov -- --runInBand`, `npm run test:e2e:isolation` et `npm run test:e2e -- --runInBand`. Attention, le script backend `lint` applique `eslint --fix`.
+- Depuis `frontend/`, contrôles usuels : `npm run lint`, `npm run build -- --configuration production` et `npm run test:cov`. Le lint frontend ne couvre que les fichiers explicitement listés dans `frontend/package.json` ; le build de production vérifie aussi les templates Angular.
 
 ### Conventions à respecter
 

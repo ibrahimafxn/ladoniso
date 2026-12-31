@@ -37,6 +37,13 @@
     <!-- Filtres (communs aux deux onglets) -->
     <div class="journal-filters">
       @if (onglet() === 'journal') {
+        <select class="filter-select" [attr.aria-label]="ts.t('journal.utilisateur')"
+          (change)="userId.set($any($event.target).value); applyFilters()">
+          <option value="" [selected]="!userId()">{{ ts.t('journal.allActors') }}</option>
+          @for (actor of acteurs(); track actor.id) {
+            <option [value]="actor.id" [selected]="userId() === actor.id">{{ actor.nom }}</option>
+          }
+        </select>
         <select
           [value]="action()"
           (change)="action.set($any($event.target).value); applyFilters()"
@@ -79,7 +86,7 @@
           id="jdu"
           type="date"
           [value]="from()"
-          (change)="from.set($any($event.target).value); applyFilters()"
+          (change)="from.set($any($event.target).value); applyFilters(true)"
           class="filter-input"
         />
         <label for="jau">{{ ts.t('journal.au') }}</label>
@@ -87,7 +94,7 @@
           id="jau"
           type="date"
           [value]="to()"
-          (change)="to.set($any($event.target).value); applyFilters()"
+          (change)="to.set($any($event.target).value); applyFilters(true)"
           class="filter-input"
         />
       </div>
@@ -260,7 +267,10 @@
         <!-- Qui utilise l'application -->
         <section class="chart-card">
           <header class="chart-head">
-            <h2>{{ ts.t('journal.topUtilisateurs') }}</h2>
+            <h2>{{ ts.t('journal.topUtilisateurs') }} · {{ stats()!.utilisateurs.length }}</h2>
+            <button type="button" class="btn-reset" (click)="voirUtilisateur('')">
+              {{ ts.t('journal.allActors') }}
+            </button>
           </header>
           @if (stats()!.utilisateurs.length === 0) {
             <p class="chart-empty">{{ ts.t('journal.aucuneEntree') }}</p>
@@ -279,7 +289,8 @@
                 <tbody>
                   @for (u of stats()!.utilisateurs; track u.userId) {
                     <tr class="row-clickable" (click)="voirUtilisateur(u.userId)">
-                      <td class="col-user">{{ u.userEmail ?? u.userId }}</td>
+                      <td class="col-user"><button class="actor-link" type="button"
+                        (click)="$event.stopPropagation(); voirUtilisateur(u.userId)">{{ u.userEmail || u.userId }}</button></td>
                       <td>{{ u.roles.join(', ') || '—' }}</td>
                       <td class="num">{{ u.connexions }}</td>
                       <td class="num">{{ u.evenements }}</td>
@@ -330,13 +341,18 @@
     @if (onglet() === 'journal') {
       @if (loading()) {
         <p class="loading">{{ ts.t('journal.chargement') }}</p>
+      } @else if (journalErreur()) {
+        <div class="empty-state-full" role="alert">
+          <p>{{ ts.t('common.loadFailed') }}</p>
+          <button type="button" (click)="load()">{{ ts.t('common.retry') }}</button>
+        </div>
       } @else if (entries().length === 0) {
         <div class="empty-state-full">
           <p>{{ ts.t('journal.aucuneEntree') }}</p>
         </div>
       } @else {
         <div class="journal-table-wrap">
-          <table class="journal-table">
+          <table class="journal-table audit-entries">
             <thead>
               <tr>
                 <th>{{ ts.t('journal.dateHeure') }}</th>
@@ -360,11 +376,12 @@
                     }
                   </td>
                   <td class="col-action">
-                    <span class="action-badge {{ badgeClass(e.action) }}">{{
-                      label(e.action)
+                    <span class="action-badge {{ badgeClass(e.resolvedAction ?? e.action) }}">{{
+                      entryLabel(e)
                     }}</span>
                   </td>
-                  <td class="col-resource">{{ e.details ?? e.ressource }}</td>
+                  <td class="col-resource">@if (e.method) { <b>{{ e.method }}</b> }
+                    {{ e.details || e.ressource.split('?')[0] }}</td>
                   <td class="col-statut">
                     @if (e.success === false) {
                       <span class="statut statut-ko">

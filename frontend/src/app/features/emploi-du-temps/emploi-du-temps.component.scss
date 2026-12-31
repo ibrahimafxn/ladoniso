@@ -64,49 +64,23 @@
   }
 }
 
-/* ── Section tabs ────────────────────────── */
-.filter-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.25rem;
+.edt-picker-title {
+  margin: 1rem 0 .6rem;
+  font-size: .95rem;
+  font-weight: 750;
 }
-
-.tab-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.9rem;
-  border: 1.5px solid var(--border);
-  border-radius: 999px;
-  background: var(--dark-surface, #fff);
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-
-  &.active {
-    background: var(--brand);
-    border-color: var(--brand);
-    color: #fff;
-    .niveau-badge {
-      background: rgba(255, 255, 255, 0.25);
-      color: #fff;
-    }
+.edt-class {
+  flex-wrap: wrap;
+  > span:first-child { min-width: 0; max-width: calc(100% - 1.5rem); }
+  .edt-check { font-size: 1rem; line-height: 1; }
+  strong {
+    width: 100%;
+    font-size: 0.75rem;
+    text-decoration: underline dotted;
   }
 }
 
-.niveau-badge {
-  display: inline-block;
-  padding: 0.1rem 0.45rem;
-  border-radius: 6px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  background: var(--brand-light);
-  color: var(--brand);
-  text-transform: uppercase;
-}
+
 
 /* ── Formulaire ──────────────────────────── */
 .form-card {
@@ -122,18 +96,6 @@
     color: var(--dark-text, #111827);
     margin: 0 0 1rem;
   }
-}
-
-/* Sélecteur de section (filter-tabs) — scroll horizontal en mobile */
-.filter-tabs {
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  padding-bottom: 0.25rem;
-  -webkit-overflow-scrolling: touch;
-}
-.tab-btn {
-  min-height: 40px;
-  flex-shrink: 0;
 }
 
 /* ══════════════════════════════════════════
@@ -441,7 +403,6 @@
   font-size: 0.92rem;
   font-weight: 800;
   color: var(--dark-info, #1f2585);
-  text-transform: capitalize;
   letter-spacing: -0.01em;
 }
 
@@ -1020,10 +981,6 @@
     display: flex;
   }
 
-  .filter-tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
   .edt-header-item {
     min-width: 200px;
     flex: 1;

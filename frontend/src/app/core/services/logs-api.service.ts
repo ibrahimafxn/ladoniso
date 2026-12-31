@@ -16,6 +16,7 @@ export interface JournalEntry {
   userEmail: string | null;
   roles?: string[];
   action: string;
+  resolvedAction?: string;
   ressource: string;
   resourceId: string | null;
   details: string | null;

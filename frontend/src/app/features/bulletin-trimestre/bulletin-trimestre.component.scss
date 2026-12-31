@@ -458,9 +458,11 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    @media (min-width: 620px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 1120px) { grid-template-columns: 1.35fr 1.5fr 1fr .85fr; }
     gap: 0.85rem 1rem;
-    margin-bottom: 1.1rem;
+    align-items: start;
   }
 
   &__submit {
@@ -498,22 +500,21 @@
   min-width: 0;
 
   &__label {
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-light, #6b7280);
+    font-size: .875rem;
+    font-weight: 600;
   }
-
-  select,
-  input {
+  select, input {
+    box-sizing: border-box;
+    min-width: 0;
     width: 100%;
-    padding: 0.65rem 0.8rem;
-    border: 1.5px solid var(--color-border, #e5e7eb);
-    border-radius: 11px;
+    min-height: 46px;
+    padding: .55rem;
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: .6rem;
     background: var(--color-surface, #fff);
-    color: var(--color-text, #111827);
-    font-size: 0.92rem;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
     font-weight: 600;
     transition:
       border-color 0.15s ease,

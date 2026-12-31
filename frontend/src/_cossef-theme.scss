@@ -330,3 +330,118 @@ app-bottom-nav[data-school-theme='cossef'] .bottom-nav {
     font-weight: 700;
   }
 }
+
+// Accueil famille : la sélection et l’accès au bilan reprennent le jaune du journal.
+.app-body[data-school-theme='cossef'] app-parent-dashboard .p-page {
+  --family-yellow: #ffda44;
+  --family-ink: #102e56;
+
+  .p-actions > .p-action-btn,
+  .p-absence-request {
+    border: 2px solid var(--family-yellow) !important;
+    box-shadow: 0 2px 3px rgb(240 183 0 / 22%), 0 5px 12px -3px rgb(255 210 0 / 48%);
+  }
+
+  :is(.p-chip, .pai-tabs button)[aria-pressed='true'] {
+    --dn-btn-neutral-bg: var(--family-yellow);
+    --dn-btn-neutral-text: var(--family-ink);
+    --dn-btn-neutral-border: #b38300;
+    --dn-btn-neutral-active-bg: var(--family-yellow);
+    --dn-btn-neutral-active-text: var(--family-ink);
+    --dn-btn-neutral-active-border: #b38300;
+    font-weight: 800;
+    box-shadow: inset 0 -3px #be8900;
+  }
+
+  .pai-tabs button { min-height: 44px; }
+
+  :is(.p-section__title, .pai-head > div) {
+    border-inline-start: 4px solid var(--family-yellow);
+    padding-inline-start: .6rem;
+  }
+
+  .p-feed-card__head strong {
+    background: #fff3bd;
+    color: var(--family-ink);
+    padding: .15rem .55rem;
+    border-radius: 1rem;
+    font-size: .85rem;
+  }
+
+  .p-year-cta {
+    background: linear-gradient(115deg, #0b3068, #124d9a);
+    border-block-end: 4px solid var(--family-yellow);
+    .p-year-cta__title, .p-year-cta__desc { color: white; }
+    .p-year-cta__subtitle { color: #ffe685; font-weight: 700; }
+    .p-year-cta__btn {
+      min-height: 46px;
+      justify-content: center;
+      background: var(--family-yellow);
+      color: var(--family-ink);
+      border-color: transparent;
+      &:hover { background: #ffe785; }
+      &:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    }
+  }
+}
+
+.app-body[data-school-theme='cossef'] .pe-page {
+  .pe-hero { border-block-end: 4px solid var(--cs-gold); }
+
+  .pe-child-tab[aria-selected='true'] {
+    --dn-btn-neutral-bg: #fff3bd;
+    --dn-btn-neutral-text: var(--cs-ink);
+    --dn-btn-neutral-border: var(--cs-gold);
+    --dn-btn-neutral-active-bg: var(--dn-btn-neutral-bg);
+    --dn-btn-neutral-active-text: var(--cs-ink);
+    --dn-btn-neutral-active-border: var(--cs-gold);
+    box-shadow: inset 0 -3px var(--cs-gold);
+    span { color: var(--cs-ink); }
+  }
+
+  .pe-upcoming article {
+    border-block-start: 3px solid var(--cs-gold);
+    box-shadow: 0 4px 10px -4px rgb(240 183 0 / 35%);
+  }
+
+  .pe-day:not(.pe-day--empty) > strong {
+    width: fit-content;
+    padding: .18rem .45rem;
+    border-radius: .4rem;
+    background: #fff3bd;
+    color: var(--cs-ink);
+  }
+}
+
+// Santé famille : accents décoratifs hors des indicateurs de risque.
+.app-body[data-school-theme='cossef'][data-role-ui='parent'] .sante-page {
+  button.np-appbar__action.sante-correction {
+    --dn-btn-neutral-bg: #ffda44;
+    --dn-btn-neutral-text: #102e56;
+    --dn-btn-neutral-border: #b38300;
+    border: 1px solid var(--dn-btn-neutral-border);
+    border-radius: .75rem;
+    padding: .6rem 1rem;
+    font-weight: 700;
+
+    &:hover { --dn-btn-neutral-bg: #ffe785; }
+    &:active { --dn-btn-neutral-bg: #f5c822; }
+  }
+
+  > :is(.premium-page-header, .np-hero) {
+    border-block-end: 4px solid var(--cs-gold);
+  }
+
+  .np-section:not(.sante-pending) > .np-section__header {
+    border-inline-start: 4px solid var(--cs-gold);
+    padding-inline-start: .65rem;
+  }
+
+  .sante-avatar, .np-hero__avatar {
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--cs-gold);
+  }
+
+  .sante-row:is(:hover, :focus-visible) {
+    box-shadow: inset 0 -3px var(--cs-gold);
+  }
+}

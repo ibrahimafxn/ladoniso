@@ -24,7 +24,7 @@
           <div class="choix">
             @for (m of modes; track m.id) {
               <button
-                type="button"
+                type="button" data-button-action-ignore
                 [attr.aria-pressed]="mode() === m.id"
                 [disabled]="saving() || !mode()"
                 (click)="changer(m.id)"
@@ -59,8 +59,8 @@
           @if (mode() === 'collaboratif' || propositions().length) {
             <details>
               <summary>
-                {{ direction() ? 'Demandes' : 'Mes demandes' }} · {{ classe.nom }} ·
-                {{ attente() }} en attente
+                {{ direction() ? 'Demandes' : 'Mes demandes' }} ·
+                {{ attente() ? attente() + ' en attente' : 'Aucune demande en attente' }}
               </summary>
               @for (p of propositions(); track p._id) {
                 <article>
@@ -113,19 +113,27 @@
       <div class="error-message">{{ error() }}</div>
     }
 
+    @if (direction() && hasDemo()) {
+      <button type="button" class="btn-secondary no-print" (click)="toggleDemo()">
+        {{ showDemo() ? 'Revenir aux classes de l’école' : 'Afficher les classes de démonstration' }}
+      </button>
+    }
     <!-- Sélecteur de section -->
-    @if (sections().length > 1 || direction()) {
-      <div class="filter-tabs" style="margin-bottom: 1rem">
+    @if (sections().length > 1 || (direction() && sections().length > 0)) {
+      <h3 class="edt-picker-title no-print">{{ ts.t('emploiDuTemps.chooseClass') }}</h3>
+      <div class="dn-class-grid edt-classes no-print" role="group" [attr.aria-label]="ts.t('emploiDuTemps.classe')">
         @for (s of sections(); track s._id) {
           <button
-            class="tab-btn"
-            [class.active]="selectedSection()?._id === s._id"
+            type="button" class="edt-class" data-button-action-ignore
+            [attr.aria-pressed]="selectedSection()?._id === s._id"
             (click)="selectSection(s)"
           >
-            <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
-            {{ s.nom }}
+            <span>{{ s.nom }}</span>
+            @if (selectedSection()?._id === s._id) {
+              <span class="edt-check" aria-hidden="true">✓</span>
+            }
             @if (direction() && classesEnAttente().includes(s._id)) {
-              <strong> · En attente</strong>
+              <strong>{{ ts.t('emploiDuTemps.classeEnAttente') }}</strong>
             }
           </button>
         }
@@ -142,11 +150,10 @@
             <span class="edt-header-value">
               {{ section.nom }}
               <span class="edt-header-niveau"
-                >{{ section.niveau }}
+                >{{ cycleLabel(section) }}
                 @if (section.serie) {
                   · {{ section.serie }}
-                }
-                · {{ cycleLabel(section) }}</span
+                }</span
               >
             </span>
           </div>
@@ -203,7 +210,7 @@
 
         <div class="edt-summary-meta">
           <div class="edt-summary-meta-item">
-            <span>{{ ts.t('emploiDuTemps.dictée') }}</span>
+            <span>{{ ts.t('emploiDuTemps.dictee') }}</span>
             <strong>{{
               compliance().dicteeRequired
                 ? ts.t('emploiDuTemps.requise')
@@ -299,6 +306,17 @@
 
     @if (loading()) {
       <p class="loading" role="status">{{ ts.t('common.loading') }}</p>
+    }
+
+    @if (!loading() && !error() && selectedSection() && !creneaux().length) {
+      <p class="empty" role="status">
+        {{ selectedSection()?.nom }} · {{ ts.t('emploiDuTemps.aucunCreneau') }}
+        @if (direction() && hasDemo() && !showDemo()) {
+          <button type="button" class="btn-secondary no-print" (click)="toggleDemo()">
+            Voir les horaires de démonstration
+          </button>
+        }
+      </p>
     }
 
     <!-- Formulaire ajout/édition -->
@@ -653,9 +671,6 @@
           </table>
         </div>
 
-        @if (creneaux().length === 0) {
-          <p class="empty" style="margin-top: 1rem">{{ ts.t('emploiDuTemps.aucunCreneau') }}</p>
-        }
       </div>
     }
   </div>

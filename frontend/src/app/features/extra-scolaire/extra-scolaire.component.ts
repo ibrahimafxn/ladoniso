@@ -1,3 +1,4 @@
+import { classLabel } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -586,7 +587,7 @@ export class ExtraScolaireComponent implements OnInit {
   private sectionLabel(sectionId?: string | null): string | null {
     if (!sectionId) return null;
     const section = this.sections().find((s) => s._id === sectionId);
-    return section ? `${section.nom} (${section.niveau})` : null;
+    return section ? classLabel(section) : null;
   }
 
   private resetForm(): void {

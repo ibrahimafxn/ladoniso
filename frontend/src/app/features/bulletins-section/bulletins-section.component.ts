@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -38,7 +39,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletins-section',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink, AppreciationEditorComponent, ActionButtonDirective],
+  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, RouterLink, AppreciationEditorComponent, ActionButtonDirective],
   templateUrl: './bulletins-section.component.html',
   styleUrl: './bulletins-section.component.scss',
 })

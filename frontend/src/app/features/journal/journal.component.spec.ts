@@ -212,6 +212,16 @@ describe('JournalComponent — tableau de bord d’usage', () => {
       );
     });
 
+    it('revient à tous les acteurs sans perdre le filtre d’action', () => {
+      component.action.set('UPDATE_UTILISATEUR');
+      component.voirUtilisateur('u-42');
+      component.goPage(2);
+      component.voirUtilisateur('');
+      expect(api.getAll.mock.calls.at(-1)![1]).toMatchObject({
+        action: 'UPDATE_UTILISATEUR', page: 1, userId: undefined,
+      });
+    });
+
     it('conserve le filtre utilisateur en changeant de page', () => {
       component.voirUtilisateur('u-42');
       component.goPage(2);
@@ -230,8 +240,10 @@ describe('JournalComponent — tableau de bord d’usage', () => {
 
   describe('libellés', () => {
     it('distingue une connexion refusée d’une connexion réussie', () => {
-      expect(component.badgeClass('LOGIN')).toBe('badge-create');
-      expect(component.badgeClass('LOGIN_FAILED')).toBe('badge-delete');
+      expect(component.badgeClass('LOGIN')).toBe('badge-login');
+      expect(component.badgeClass('LOGIN_FAILED')).toBe('badge-denied');
+      expect(component.badgeClass('LOGOUT')).toBe('badge-logout');
+      expect(component.badgeClass('DELETE_GALERIE')).toBe('badge-delete');
       expect(component.label('LOGIN_FAILED')).toBe('Connexion refusée');
       expect(component.label('READ')).toBe('Consultation');
     });

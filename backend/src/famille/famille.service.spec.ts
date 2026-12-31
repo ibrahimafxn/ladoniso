@@ -389,7 +389,7 @@ describe('FamilleService', () => {
       ]);
       const service = creerService({}, userModel);
 
-      const result = await service.listUsersByRole('ecole-1');
+      const result = await service.listUsersByRole(new Types.ObjectId().toHexString());
 
       expect(result).toEqual([
         expect.objectContaining({ mfaRequired: true, mfaEnabled: false }),
@@ -410,7 +410,7 @@ describe('FamilleService', () => {
       ]);
       const service = creerService({}, userModel);
 
-      const result = await service.listUsersByRole('ecole-1');
+      const result = await service.listUsersByRole(new Types.ObjectId().toHexString());
 
       expect(result).toEqual([
         expect.objectContaining({ mfaRequired: true, mfaEnabled: true }),
@@ -437,7 +437,7 @@ describe('FamilleService', () => {
       } as any;
       const service = creerService(eleveModel, userModel);
 
-      const result = await service.listUsersByRole('ecole-1');
+      const result = await service.listUsersByRole(new Types.ObjectId().toHexString());
 
       expect(result).toEqual([
         expect.objectContaining({ mfaRequired: false, mfaEnabled: false }),

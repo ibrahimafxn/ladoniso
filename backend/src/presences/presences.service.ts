@@ -1,4 +1,8 @@
-import { assertStudentSection, linkedParents, parentLinkFilter } from '../eleves/student-scope';
+import {
+  assertStudentSection,
+  linkedParents,
+  parentLinkFilter,
+} from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   Injectable,
@@ -138,7 +142,10 @@ export class PresencesService {
     // Résoudre les emails des saisisseurs
     const userIds = [...new Set(presences.map((p) => p.saisiPar))];
     const users = await this.userModel
-      .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        ecoleId,
+        _id: { $in: userIds.map((id) => new Types.ObjectId(id)) },
+      })
       .select('email')
       .lean()
       .exec();
@@ -166,9 +173,12 @@ export class PresencesService {
       .select('_id ecoleId sectionId prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
-    const eleveMap = new Map(eleves.map((e) => [
-      e._id.toString(), { ...e, parentIds: linkedParents(e) },
-    ] as const));
+    const eleveMap = new Map(
+      eleves.map(
+        (e) =>
+          [e._id.toString(), { ...e, parentIds: linkedParents(e) }] as const,
+      ),
+    );
 
     // Chaque élève doit exister et appartenir à l'école du token (anti cross-tenant).
     for (const id of eleveIds) {
@@ -430,7 +440,7 @@ export class PresencesService {
       .lean()
       .exec();
 
-    return this.enrichAbsenceJustifications(demandes, true);
+    return this.enrichAbsenceJustifications(ecoleId, demandes, true);
   }
 
   async listerDemandesAbsenceJustifieeParent(
@@ -460,7 +470,7 @@ export class PresencesService {
       .lean()
       .exec();
 
-    return this.enrichAbsenceJustifications(demandes, false);
+    return this.enrichAbsenceJustifications(ecoleId, demandes, false);
   }
 
   async accepterDemandeAbsenceJustifiee(
@@ -554,7 +564,9 @@ export class PresencesService {
       true,
     );
 
-    return (await this.enrichAbsenceJustifications([updated], true))[0];
+    return (
+      await this.enrichAbsenceJustifications(ecoleId, [updated], true)
+    )[0];
   }
 
   async rejeterDemandeAbsenceJustifiee(
@@ -620,7 +632,9 @@ export class PresencesService {
       false,
     );
 
-    return (await this.enrichAbsenceJustifications([updated], true))[0];
+    return (
+      await this.enrichAbsenceJustifications(ecoleId, [updated], true)
+    )[0];
   }
 
   async update(
@@ -927,14 +941,19 @@ export class PresencesService {
     parentId?: string,
     ecoleId?: string,
   ) {
-    if (!parentId || !ecoleId) throw new ForbiddenException('Contexte familial incomplet');
+    if (!parentId || !ecoleId)
+      throw new ForbiddenException('Contexte familial incomplet');
     const school = this.toObjectId(ecoleId, 'École');
     const child = this.toObjectId(eleveId, 'Élève');
-    const eleve = await this.eleveModel.findOne({
-      _id: child,
-      ecoleId: school,
-      ...parentLinkFilter(this.toObjectId(parentId, 'Parent')),
-    }).select('_id').lean().exec();
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: child,
+        ecoleId: school,
+        ...parentLinkFilter(this.toObjectId(parentId, 'Parent')),
+      })
+      .select('_id')
+      .lean()
+      .exec();
     if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
     const filter = {
       ecoleId: school,
@@ -994,7 +1013,10 @@ export class PresencesService {
 
     const userIdSet = [...new Set(presences.map((p) => p.saisiPar))];
     const users = await this.userModel
-      .find({ _id: { $in: userIdSet.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        ecoleId,
+        _id: { $in: userIdSet.map((id) => new Types.ObjectId(id)) },
+      })
       .select('email')
       .lean()
       .exec();
@@ -1144,6 +1166,7 @@ export class PresencesService {
   }
 
   private async enrichAbsenceJustifications(
+    ecoleId: string,
     demandes: unknown[],
     includePieceUrl: boolean,
   ) {
@@ -1163,6 +1186,7 @@ export class PresencesService {
       eleveIds.length
         ? this.eleveModel
             .find({
+              ecoleId: new Types.ObjectId(ecoleId),
               _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
             })
             .select('prenom nom sectionId')
@@ -1171,7 +1195,10 @@ export class PresencesService {
         : Promise.resolve([]),
       userIds.length
         ? this.userModel
-            .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+            .find({
+              ecoleId,
+              _id: { $in: userIds.map((id) => new Types.ObjectId(id)) },
+            })
             .select('email prenom nom')
             .lean()
             .exec()
@@ -1190,7 +1217,9 @@ export class PresencesService {
       docs.map(async (demande) => {
         let pieceUrl: string | null = null;
         const piece = demande.piece as
-          { objectPath?: string } | null | undefined;
+          | { objectPath?: string }
+          | null
+          | undefined;
         if (includePieceUrl && piece?.objectPath) {
           try {
             pieceUrl = await this.getUploadService().getSignedUrl(
@@ -1223,9 +1252,11 @@ export class PresencesService {
     const parentId = demande.parentId?.toString() ?? '';
     const decidedBy = demande.decidedBy?.toString() ?? null;
     const eleve = context.eleves.get(eleveId) as
-      Record<string, unknown> | undefined;
+      | Record<string, unknown>
+      | undefined;
     const parent = context.users.get(parentId) as
-      Record<string, unknown> | undefined;
+      | Record<string, unknown>
+      | undefined;
     const decideur = decidedBy
       ? (context.users.get(decidedBy) as Record<string, unknown> | undefined)
       : undefined;
@@ -1386,7 +1417,12 @@ export class PresencesService {
   private async notifyParentsJustificationDecision(
     ecoleId: string,
     demandeId: string,
-    eleve: { parentIdsRevoques?: unknown[]; parentIds?: unknown[]; prenom?: string; nom?: string },
+    eleve: {
+      parentIdsRevoques?: unknown[];
+      parentIds?: unknown[];
+      prenom?: string;
+      nom?: string;
+    },
     date: Date,
     accepted: boolean,
   ): Promise<void> {

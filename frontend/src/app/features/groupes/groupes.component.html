@@ -8,10 +8,10 @@
       </div>
       @if (classes().length) {
         <label
-          >Classe
-          <select #choix [disabled]="attente()" (change)="changer(choix)">
+          >Classe · {{ classes().length }} {{ classes().length > 1 ? 'classes disponibles' : 'classe disponible' }}
+          <select #choix aria-label="Classe" [disabled]="attente()" (change)="changer(choix)">
             @for (c of classes(); track c._id) {
-              <option [value]="c._id" [selected]="classe() === c._id">{{ c.nom }}</option>
+              <option [value]="c._id" [selected]="classe() === c._id">{{ libelleClasse(c) }}</option>
             }
           </select>
         </label>
@@ -33,6 +33,9 @@
     @if (!initial() && !attente()) {
       <p>{{ erreur() || 'Aucune classe ne vous est affectée pour cette année.' }}</p>
       <button (click)="actualiser()">Actualiser</button>
+    }
+    @if (initial() && !eleves().length) {
+      <p class="conseil" role="status">Aucun élève actif dans cette classe pour {{ annee() }}. Choisissez une autre classe ou vérifiez les inscriptions.</p>
     }
     @if (initial()) {
       <p class="conseil">

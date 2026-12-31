@@ -15,7 +15,7 @@ import {
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { CarteScolaireComponent } from './carte-scolaire/carte-scolaire.component';
 import { InclusionNationalComponent } from './inclusion-national/inclusion-national.component';
-import { TranslationService } from '../../core/services/translation.service';
+import { injectPilotageTranslations } from './pilotage-translations';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 // Les Records sont typés `string | undefined` parce que les clés (mode de
@@ -161,7 +161,7 @@ const SECTIONS = [
   styleUrls: ['./pilotage-national.component.scss'],
 })
 export class PilotageNationalComponent implements OnInit, OnDestroy {
-  readonly ts = inject(TranslationService);
+  readonly ts = injectPilotageTranslations();
 
   private api = inject(PilotageNationalApiService);
   readonly auth = inject(AuthService);

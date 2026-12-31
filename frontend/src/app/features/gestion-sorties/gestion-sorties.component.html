@@ -12,15 +12,14 @@
 
   <!-- Onglets sections -->
   @if (sections().length > 0) {
-    <div class="gs-tabs">
+    <div role="group" [attr.aria-label]="ts.t('bulletin.section')" class="dn-class-grid gs-tabs">
       @for (s of sections(); track s._id) {
         <button
-          class="gs-tab"
+          class="gs-tab" type="button" data-button-action-ignore [attr.aria-pressed]="selectedSectionId() === s._id"
           [class.gs-tab--active]="selectedSectionId() === s._id"
           (click)="selectSection(s._id)"
         >
-          {{ s.nom }}
-          <span class="gs-tab-niveau">{{ s.niveau }}</span>
+          {{ s | classLabel }}
         </button>
       }
     </div>

@@ -142,33 +142,27 @@
 }
 
 /* ── Action badges ───────────────────────── */
-.action-badge {
+.journal-table .action-badge {
   display: inline-block;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
+  max-width: 100%;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  font-size: .79rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: var(--dark-raised, #f3f4f6);
-  color: var(--dark-text, #374151);
-
-  &.create {
-    background: var(--dark-success-bg, #dcfce7);
-    color: var(--dark-success, #166534);
-  }
-  &.update {
-    background: var(--dark-info-bg, #dbeafe);
-    color: var(--dark-info, #1e40af);
-  }
-  &.delete {
-    background: var(--dark-danger-bg, #fee2e2);
-    color: var(--dark-danger, #991b1b);
-  }
-  &.read {
-    background: var(--dark-raised, #f3f4f6);
-    color: var(--muted);
-  }
+  line-height: 1.4;
+  white-space: normal;
+  background: #e2e8f0;
+  color: #233550;
+  &.badge-login { background: #1555bd; color: white; }
+  &.badge-logout { background: #790018; color: white; }
+  &.badge-denied { background: #ffedd5; color: #92300a; }
+  &.badge-delete { background: #cf202c; color: white; }
+  &.badge-update { background: #ffecad; color: #714100; }
+  &.badge-create { background: #d3f8df; color: #115b32; }
+  &.badge-read { background: #cff5fc; color: #09566c; }
+  &.badge-export { background: #ede3ff; color: #59269e; }
+  &.badge-validate { background: #c4f4e9; color: #06534b; }
+  &.badge-revoke { background: #fce0ef; color: #93174c; }
 }
 
 /* ── États ───────────────────────────────── */
@@ -662,5 +656,36 @@
   }
   .bars {
     height: 130px;
+  }
+}
+
+.journal-filters .filter-select { min-width: 0; max-width: 100%; }
+.journal-table-wrap { overflow: auto; }
+.chart-card .journal-table-wrap { max-height: 30rem; }
+.actor-link { text-align: start; text-decoration: underline; border: 0; overflow-wrap: anywhere; }
+.journal-page .audit-entries :is(.col-resource,.col-user) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 24rem;
+}
+@media (max-width: 768px) {
+  .journal-page .audit-entries {
+    min-width: 0;
+    display: block;
+    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    tbody { display: block; }
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      align-items: center;
+      padding: .8rem;
+      gap: .45rem;
+      border-bottom: 1px solid var(--border);
+    }
+    tr td { padding: 0; border: 0; min-width: 0; white-space: normal; }
+    .col-user, .col-resource { grid-column: 1 / -1; max-width: none; }
+    .col-ip { grid-row: 1; grid-column: 2; overflow-wrap: anywhere; max-width: 8rem; }
+    .col-action { grid-row: 3; grid-column: 1; }
+    .col-statut { grid-row: 3; grid-column: 2; }
   }
 }

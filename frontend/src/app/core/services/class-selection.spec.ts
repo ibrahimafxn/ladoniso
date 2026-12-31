@@ -1,4 +1,4 @@
-import { activeClasses, chooseClass } from './class-selection';
+import { activeClasses, chooseClass, isSchoolClass } from './class-selection';
 import type { Section } from './sections-api.service';
 
 const cp: Section = {
@@ -20,4 +20,13 @@ it('conserve une sélection valide et abandonne la classe retirée', () => {
   expect(chooseClass([cp, second], 'second')).toBe(second);
   expect(chooseClass([cp], 'second')).toBe(cp);
   expect(chooseClass([], 'second')).toBeNull();
+});
+
+it('écarte les classes de démonstration avant la sélection automatique', () => {
+  const demo = { ...cp, _id: 'demo', sourceDemo: 'cossef-college-2026-t1-v1' };
+  const synthetic = { ...cp, _id: 'test', isSynthetic: true };
+  const rows = activeClasses([demo, synthetic, cp], 'A').filter(isSchoolClass);
+  expect(rows).toEqual([cp]);
+  expect(chooseClass(rows, demo._id)).toBe(cp);
+  expect(chooseClass([demo].filter(isSchoolClass))).toBeNull();
 });

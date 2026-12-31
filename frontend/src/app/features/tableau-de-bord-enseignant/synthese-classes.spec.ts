@@ -1,4 +1,4 @@
-import { syntheseClasses } from './synthese-classes';
+import { bilanAppel, syntheseClasses } from './synthese-classes';
 import type { ProgrammeCours } from '../../core/services/evaluations-api.service';
 import type { Section } from '../../core/services/sections-api.service';
 import type { Eleve } from '../../core/services/eleves-api.service';
@@ -39,4 +39,19 @@ it('conserve le parcours sans programme de cours', () => {
   expect(
     syntheseClasses('A', '2026-2027', [classe('CP1')], [eleve('1', 'CP1')], null).effectif,
   ).toBe(1);
+});
+
+it('compte chaque élève une fois, refuse les autres écoles et privilégie le dernier appel', () => {
+  const records = [
+    { ecoleId:'A', eleveId:'1', session:'apres_midi', statut:'absent' },
+    { ecoleId:'A', eleveId:'1', session:'matin', statut:'present' },
+    { ecoleId:'A', eleveId:'2', session:'matin', statut:'cantine' },
+    { ecoleId:'B', eleveId:'3', session:'matin', statut:'present' },
+    { ecoleId:'A', eleveId:'4', session:'matin', statut:'present' },
+  ] as const;
+  for (const rows of [records, [...records].reverse()]) {
+    expect(bilanAppel(new Set(['1','2','3']), 'A', rows)).toEqual({
+      total:3, present:1, absent:1, nonSaisi:1,
+    });
+  }
 });

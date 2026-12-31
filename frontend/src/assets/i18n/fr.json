@@ -703,6 +703,21 @@
     "errChargement": "Impossible de charger le tableau de bord."
   },
   "emploiDuTemps": {
+    "chooseClass": "Choisir une classe",
+    "semainePrecedente": "Semaine précédente",
+    "aujourdhui": "Aujourd’hui",
+    "semaineSuivante": "Semaine suivante",
+    "semaineDu": "Semaine du",
+    "semaineEnCours": "Cette semaine",
+    "salleOpt": "Salle (facultatif)",
+    "portee": "Répétition",
+    "porteeRecurrent": "Toutes les semaines",
+    "porteeException": "Cette semaine uniquement",
+    "exceptionnel": "Exceptionnel",
+    "annule": "Annulé",
+    "retablir": "Rétablir le cours",
+    "annulerSemaine": "Annuler pour cette semaine",
+    "classeEnAttente": "En attente",
     "title": "Emploi du temps",
     "lundi": "Lundi",
     "mardi": "Mardi",
@@ -745,6 +760,8 @@
     "animationLecture": "Animation lecture"
   },
   "eleves": {
+    "nationalite": "Nationalité",
+    "section": "Classe",
     "title": "Liste des élèves",
     "exportCsv": "Export CSV",
     "nouvelEleve": "Nouvel élève",
@@ -1376,7 +1393,9 @@
     "erreurMarquage": "Impossible de marquer la notification comme lue. Réessayez."
   },
   "tdb": {
-    "unread": "Non lus",
+    "principal": "Professeur principal",
+    "otherClasses": "Autres classes où j’enseigne",
+    "unread": "Messages non lus",
     "groups": "Groupes",
     "mesClasses": "Mes classes",
     "aucuneClasse": "Aucune classe ne vous est encore attribuée.",
@@ -1424,6 +1443,7 @@
     "voirLagenda": "Voir l'agenda"
   },
   "journal": {
+    "allActors": "Tous les utilisateurs",
     "title": "Journal d'audit",
     "entries": "entrée(s)",
     "toutesActions": "Toutes les actions",
@@ -1503,9 +1523,12 @@
     }
   },
   "anneeChiffres": {
+    "positive": "Joie ou enthousiasme",
+    "neutral": "Humeur neutre ou fatigue",
+    "sad": "Tristesse",
     "titre": "L'année de",
-    "sousTitre": "Toute une année d'apprentissage et de souvenirs, en un coup d'œil.",
-    "chargement": "Compilation des souvenirs de l'année…",
+    "sousTitre": "Présence, apprentissages et vie de classe",
+    "chargement": "Chargement du bilan annuel…",
     "joursPresence": "Jours de présence",
     "tauxPresence": "Taux de présence",
     "competencesAcquises": "Compétences acquises",
@@ -1515,7 +1538,7 @@
     "joursHeureux": "Jours de bonne humeur",
     "appreciations": "Appréciations reçues",
     "humeurs": "Baromètre des humeurs",
-    "humeurCaption": "Sur {{ n }} comptes rendus journaliers",
+    "humeurCaption": "Humeurs renseignées sur la période : {{ n }}",
     "progressionDomaines": "Progression par domaine"
   },
   "login": {
@@ -2570,9 +2593,12 @@
     "maintenu": "Maintenu(e) dans la classe (redoublement)"
   },
   "bulletinTrimestre": {
+    "noPupils": "Aucun élève inscrit",
+    "choosePupil": "Choisir un élève",
+    "retry": "Réessayer",
     "titre": "Bulletin trimestriel",
     "sousTitre": "Système éducatif ivoirien — notes /20 par trimestre",
-    "selection": "Sélection",
+    "selection": "Consulter un bulletin",
     "trimestre": "Trimestre",
     "choisir": "— choisir —",
     "nomPrenoms": "Nom & Prénoms",
@@ -2724,6 +2750,7 @@
     }
   },
   "staffAideMaison": {
+    "generation": "Préparation du conseil…",
     "kicker": "Aide maison",
     "titre": "Transformer les difficultés en activités simples pour les parents",
     "sousTitre": "L'enseignant propose, la direction valide, puis la famille reçoit un guide court et réalisable à la maison.",

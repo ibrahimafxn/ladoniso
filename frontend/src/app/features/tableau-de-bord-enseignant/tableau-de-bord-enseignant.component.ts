@@ -19,7 +19,7 @@ import {
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { EvaluationsApiService, ProgrammeCours } from '../../core/services/evaluations-api.service';
-import { syntheseClasses } from './synthese-classes';
+import { bilanAppel, syntheseClasses } from './synthese-classes';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
@@ -55,11 +55,14 @@ export class TableauDeBordEnseignantComponent implements OnInit {
       this.programme(),
     ),
   );
-  readonly nomsClasses = computed(() =>
-    this.bilan()
-      .classes.map((c) => c.nom)
-      .join(' · '),
-  );
+  readonly classGroups = computed(() => {
+    const ids = new Set(this.mesSections().map((s) => s._id));
+    const rows = this.bilan().classes;
+    return [
+      { label: 'tdb.principal', rows: rows.filter((c) => ids.has(c.id)) },
+      { label: 'tdb.otherClasses', rows: rows.filter((c) => !ids.has(c.id)) },
+    ].filter((group) => group.rows.length);
+  });
   readonly bilanPret = computed(
     () => !this.loading() && this.disponible('Classes et élèves') && this.disponible('Cours'),
   );
@@ -183,22 +186,14 @@ export class TableauDeBordEnseignantComponent implements OnInit {
 
         const mySectionIds = new Set(mes.map((s) => s._id));
         const actifs = eleves.filter(
-          (e) => e.actif && e.sectionId && mySectionIds.has(e.sectionId),
+          (e) => e.ecoleId === this.ecoleId && e.actif && e.sectionId && mySectionIds.has(e.sectionId),
         );
         this.mesEleves.set(actifs);
 
         if (!actifs.length) return;
         const myEleveIds = new Set(actifs.map((e) => e._id));
         this.lire('Présences', this.presencesApi.getByDate(this.ecoleId, this.today), (records) => {
-          const myRec = records.filter((r) => myEleveIds.has(r.eleveId));
-          const present = myRec.filter(
-            (r) => r.statut === 'present' || r.statut === 'cantine',
-          ).length;
-          const absent = myRec.filter(
-            (r) => r.statut === 'absent' || r.statut === 'justifie',
-          ).length;
-          const nonSaisi = actifs.length - myRec.length;
-          this.presencesStats.set({ present, absent, nonSaisi, total: actifs.length });
+          this.presencesStats.set(bilanAppel(myEleveIds, this.ecoleId, records));
         });
         this.lire('Alertes', this.presencesApi.getAlertes(this.ecoleId), (rows) => {
           const enriched = rows

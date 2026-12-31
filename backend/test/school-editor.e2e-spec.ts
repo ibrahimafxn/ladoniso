@@ -87,7 +87,10 @@ describe('Modification supervision — transactions école et direction', () => 
     expect(owner!.roles).toEqual(['ADMIN']);
     expect(owner!.mustChangePassword).toBe(true);
     expect(result.adminCompteActif).toBe(true);
-    expect(result.setupToken).toBeNull();
+    expect(result.setupToken).toBeUndefined();
+    const stored = await schools.collection.findOne({ _id: school._id });
+    expect(stored!.setupToken).toBeNull();
+    expect(stored!.setupTokenExpiresAt).toBeNull();
     expect(result.invitationStatus).toBeNull();
     expect(result.anneeScolaireActive).toBe('2026-2027');
     expect(result.trialEndsAt).toEqual(school.trialEndsAt);

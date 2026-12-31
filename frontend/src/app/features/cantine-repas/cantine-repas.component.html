@@ -16,7 +16,7 @@
         <p class="cr-date">
           <span>{{ today() | date: 'dd/MM/yyyy' }}</span>
           @if (selectedSection(); as section) {
-            <span class="cr-date-section">{{ section.nom }} · {{ section.niveau }}</span>
+            <span class="cr-date-section">{{ section | classLabel }}</span>
           }
         </p>
       </div>
@@ -75,7 +75,7 @@
   }
 
   <!-- ── Onglets sections ── -->
-  <div class="cr-tabs">
+  <div role="group" [attr.aria-label]="ts.t('bulletin.section')" class="dn-class-grid cr-tabs">
     @for (s of sections(); track s._id) {
       <button
         type="button"
@@ -85,7 +85,7 @@
         [attr.aria-pressed]="selectedSectionId() === s._id"
         (click)="selectSection(s._id)"
       >
-        {{ s.nom }} <span class="cr-tab-niv">{{ s.niveau }}</span>
+        {{ s | classLabel }}
       </button>
     }
   </div>

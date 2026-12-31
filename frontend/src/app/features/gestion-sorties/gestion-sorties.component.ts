@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -18,7 +19,7 @@ interface EleveAvecPersonnes extends Eleve {
 @Component({
   selector: 'app-gestion-sorties',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink],
+  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './gestion-sorties.component.html',
   styleUrl: './gestion-sorties.component.scss',
 })

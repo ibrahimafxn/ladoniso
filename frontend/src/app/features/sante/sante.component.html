@@ -144,7 +144,7 @@
               >
                 <option value="">{{ ts.t('sante.toutesClasses') }}</option>
                 @for (s of sections(); track s._id) {
-                  <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+                  <option [value]="s._id">{{ s | classLabel }}</option>
                 }
               </select>
             </label>
@@ -224,7 +224,7 @@
                   <span class="np-row__subtitle">
                     {{
                       row.section
-                        ? row.section.nom + ' · ' + row.section.niveau
+                        ? (row.section | classLabel)
                         : ts.t('sante.sansClasse')
                     }}
                   </span>
@@ -272,6 +272,8 @@
         <button
           type="button"
           class="np-appbar__action np-appbar__action--bold"
+          [attr.data-button-action-ignore]="canEditSante() ? null : ''"
+          [class.sante-correction]="!canEditSante()"
           (click)="enableEdit()"
         >
           {{ canEditSante() ? ts.t('common.edit') : ts.t('sante.proposerCorrection') }}
@@ -288,7 +290,7 @@
         </div>
         <h2 class="np-hero__title">{{ row.eleve.prenom }} {{ row.eleve.nom }}</h2>
         <p class="np-hero__subtitle">
-          {{ row.section ? row.section.nom + ' · ' + row.section.niveau : 'Sans classe' }}
+          {{ row.section ? (row.section | classLabel) : 'Sans classe' }}
         </p>
       </section>
 

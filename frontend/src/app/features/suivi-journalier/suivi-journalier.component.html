@@ -209,16 +209,15 @@
 
     <!-- Sélecteur de classe ──────────────────────────────────────────────── -->
     @if (!loading() && sections().length > 1) {
-      <div class="sj-section-tabs">
+      <div role="group" [attr.aria-label]="ts.t('bulletin.section')" class="dn-class-grid sj-section-tabs">
         @for (s of sections(); track s._id) {
           <button
-            class="sj-tab"
+            class="sj-tab" type="button" [attr.aria-pressed]="selectedSectionId() === s._id"
             data-button-action-ignore
             [class.sj-tab--active]="selectedSectionId() === s._id"
             (click)="selectedSectionId.set(s._id)"
           >
-            <span class="sj-tab-niveau niveau-{{ s.niveau.toLowerCase() }}">{{ s.niveau }}</span>
-            {{ s.nom }}
+            {{ s | classLabel }}
           </button>
         }
       </div>

@@ -1,3 +1,5 @@
+import { markDomainLog } from './audit-request';
+import { domainAction } from './audit-actions';
 import { CallHandler, ExecutionContext } from '@nestjs/common';
 import { of, firstValueFrom } from 'rxjs';
 import { AuditInterceptor } from './audit.interceptor';
@@ -314,5 +316,82 @@ describe('AuditInterceptor', () => {
       expect.any(String),
       expect.objectContaining({ userId: 'sub-1' }),
     );
+  });
+});
+
+describe('Catalogue partagé des actions', () => {
+  it.each([
+    ['POST', 'v1/auth/register', 'CREATE_UTILISATEUR'],
+    ['PATCH', 'v1/users/42', 'UPDATE_UTILISATEUR'],
+    ['PATCH', 'v1/users/42/reset-password', 'UPDATE_UTILISATEUR'],
+    ['POST', 'v1/users/42/photo', 'UPDATE_UTILISATEUR'],
+    ['PUT', 'v1/sections/42', 'UPDATE_SECTION'],
+    ['PUT', 'v1/eleves/42', 'UPDATE_ELEVE'],
+    ['DELETE', 'v2/classes/42', 'DELETE_SECTION'],
+    ['POST', 'v2/infrastructures', 'CREATE_INFRASTRUCTURE'],
+    ['PUT', 'v1/referentiel/42', 'UPDATE_COMPETENCE'],
+    ['DELETE', 'v1/galerie/42', 'DELETE_GALERIE'],
+    ['PATCH', 'v1/emploi-du-temps/42', 'UPDATE_EMPLOI_DU_TEMPS'],
+    ['PUT', 'v1/agenda/42', 'UPDATE_AGENDA'],
+    ['PATCH', 'v1/portfolio/42/validation', 'UPDATE_PORTFOLIO'],
+    ['PATCH', 'v1/cantine/repas/42', 'SAISIE_REPAS_CANTINE'],
+    ['GET', 'v2/carnet-numerique/eleve/42/dossier/pdf', 'EXPORT'],
+    ['POST', 'v1/autre', 'MUTATION'],
+  ])('%s %s → %s', async (method, path, action) => {
+    const logs = makeLogsService();
+    const ctx = makeContext({
+      method,
+      url: '/api/' + path + '?q=confidentiel',
+      user: { userId: 'u1', ecoleId: ECOLE_ID },
+    });
+    await firstValueFrom(
+      new AuditInterceptor(logs as never).intercept(ctx, makeHandler()),
+    );
+    expect(logs.logAudit).toHaveBeenCalledWith(
+      action,
+      '/api/' + path,
+      expect.objectContaining({ ecoleId: ECOLE_ID, method }),
+    );
+  });
+
+  it.each(['auth/logout', 'consentements', 'carnet-numerique/observations'])(
+    'évite une double écriture pour %s',
+    async (path) => {
+      const logs = makeLogsService();
+      const ctx = makeContext({
+        method: 'POST',
+        url: '/api/v1/' + path,
+        user: { userId: 'u1', ecoleId: ECOLE_ID },
+      });
+      await firstValueFrom(
+        new AuditInterceptor(logs as never).intercept(ctx, {
+          handle: () => {
+            markDomainLog(domainAction('POST', '/api/v1/' + path)!, {
+              userId: 'u1',
+              ecoleId: ECOLE_ID,
+            });
+            return of({ ok: true });
+          },
+        }),
+      );
+      expect(logs.logAudit).not.toHaveBeenCalled();
+    },
+  );
+
+  it('distingue la mise à jour d’un acquis de sa première saisie', async () => {
+    const logs = makeLogsService();
+    const ctx = makeContext({
+      method: 'POST',
+      url: '/api/v1/acquis',
+      user: { userId: 'u1', ecoleId: ECOLE_ID },
+    });
+    const handler = makeHandler({
+      createdAt: new Date(1),
+      updatedAt: new Date(2),
+    });
+    await firstValueFrom(
+      new AuditInterceptor(logs as never).intercept(ctx, handler),
+    );
+    expect(logs.logAudit.mock.calls[0][0]).toBe(ActionLog.UPDATE_ACQUIS);
   });
 });

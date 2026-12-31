@@ -123,7 +123,7 @@
         >
           <option value="all">{{ ts.t('annuaire.toutesClasses') }}</option>
           @for (s of sections(); track s._id) {
-            <option [value]="s.nom + ' (' + s.niveau + ')'">{{ s.nom }} ({{ s.niveau }})</option>
+            <option [value]="s | classLabel">{{ s | classLabel }}</option>
           }
         </select>
       </div>

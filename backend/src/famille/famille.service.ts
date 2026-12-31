@@ -6,6 +6,8 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
+import { contexteScolaire } from '../schools/annee-active';
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -57,7 +59,8 @@ export class FamilleService {
       userModel,
       crypto,
     ),
-    @InjectModel(School.name) private readonly schoolModel?: Model<SchoolDocument>,
+    @InjectModel(School.name)
+    private readonly schoolModel?: Model<SchoolDocument>,
   ) {}
 
   async getFamille(eleveId: string, user: ScopedCaller, ecoleId?: string) {
@@ -554,11 +557,18 @@ export class FamilleService {
 
     if (dto.fonctionPersonnel !== undefined) {
       if (dto.fonctionPersonnel !== null) {
-        await verifierFonctionPersonnel(this.schoolModel, targetUser.ecoleId,
-          dto.roles ?? targetUser.roles, dto.fonctionPersonnel);
+        await verifierFonctionPersonnel(
+          this.schoolModel,
+          targetUser.ecoleId,
+          dto.roles ?? targetUser.roles,
+          dto.fonctionPersonnel,
+        );
       }
       update.fonctionPersonnel = dto.fonctionPersonnel;
-    } else if (targetUser.fonctionPersonnel && dto.roles?.includes(Role.PARENT)) {
+    } else if (
+      targetUser.fonctionPersonnel &&
+      dto.roles?.includes(Role.PARENT)
+    ) {
       update.fonctionPersonnel = null;
     }
 
@@ -681,30 +691,43 @@ export class FamilleService {
       callerRoles.includes(Role.ENSEIGNANT) || callerRoles.includes(Role.ATSEM);
     const isParent = callerRoles.includes(Role.PARENT);
 
+    const childScope: Record<string, unknown> = ecoleId
+      ? { ecoleId: new Types.ObjectId(ecoleId) }
+      : {};
+    if (!isSuper && !ecoleId) throw new ForbiddenException('École requise');
     if (!isSuper && !isStaffFull && callerId && ecoleId) {
       const ecoleObjId = new Types.ObjectId(ecoleId);
       const callerObjId = new Types.ObjectId(callerId);
 
       if (isTeacher) {
+        if (!this.schoolModel) throw new ForbiddenException('École requise');
+        const { active } = await contexteScolaire(this.schoolModel, ecoleId);
         // Sections enseignées par cet utilisateur
         const sections = await this.eleveModel.db
           .collection('sections')
           .find(
-            { ecoleId: ecoleObjId, enseignantId: callerObjId },
+            {
+              ecoleId: ecoleObjId,
+              enseignantId: callerObjId,
+              active: true,
+              anneeScol: active,
+            },
             { projection: { _id: 1 } },
           )
           .toArray();
         const sectionIds = sections.map((s) => s._id);
 
+        childScope.sectionId = { $in: sectionIds };
+        childScope.actif = true;
         // Parents des élèves de ces sections
         const eleves = await this.eleveModel
-          .find({ ecoleId: ecoleObjId, sectionId: { $in: sectionIds } })
-          .select('parentIds')
+          .find(childScope)
+          .select('parentIds parentIdsRevoques')
           .lean()
           .exec();
         const parentIdSet = new Set<string>();
         for (const e of eleves)
-          for (const p of e.parentIds ?? []) parentIdSet.add(p.toString());
+          for (const p of linkedParents(e)) parentIdSet.add(p.toString());
 
         // Tout sauf les autres parents : on garde le staff complet de l'école
         // (sauf rôle DIRECTEUR/ADMIN/ENSEIGNANT/ATSEM/PARENT — on filtre les PARENT)
@@ -730,7 +753,7 @@ export class FamilleService {
       } else if (isParent) {
         // Sections où ses propres enfants sont scolarisés
         const eleves = await this.eleveModel
-          .find({ ecoleId: ecoleObjId, parentIds: callerObjId })
+          .find({ ecoleId: ecoleObjId, ...parentLinkFilter(callerObjId) })
           .select('sectionId')
           .lean()
           .exec();
@@ -788,13 +811,13 @@ export class FamilleService {
     >();
     if (parentIds.length > 0) {
       const eleves = await this.eleveModel
-        .find({ parentIds: { $in: parentIds } })
-        .select('prenom nom parentIds')
+        .find({ ...childScope, parentIds: { $in: parentIds } })
+        .select('prenom nom parentIds parentIdsRevoques')
         .lean()
         .exec();
       for (const e of eleves) {
         const enfant = { _id: e._id.toString(), prenom: e.prenom, nom: e.nom };
-        for (const pid of e.parentIds ?? []) {
+        for (const pid of linkedParents(e)) {
           const key = pid.toString();
           if (!enfantsByParentId.has(key)) enfantsByParentId.set(key, []);
           enfantsByParentId.get(key)!.push(enfant);

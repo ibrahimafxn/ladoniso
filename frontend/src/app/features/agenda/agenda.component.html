@@ -156,7 +156,7 @@
                 <option value="" [selected]="!sectionId()">{{ ts.t('agenda.toutes') }}</option>
                 @for (s of sections(); track s._id) {
                   <option [value]="s._id" [selected]="s._id === sectionId()">
-                    {{ s.nom }} ({{ s.niveau }})
+                    {{ s | classLabel }}
                   </option>
                 }
               </select>

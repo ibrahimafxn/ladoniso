@@ -1,3 +1,4 @@
+import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -45,7 +46,7 @@ function alertes(sante: SanteDto | null) {
 @Component({
   selector: 'app-sante-classe',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink],
+  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, RouterLink],
   templateUrl: './sante-classe.component.html',
   styleUrl: './sante-classe.component.scss',
 })

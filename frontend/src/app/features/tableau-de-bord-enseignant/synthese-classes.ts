@@ -37,3 +37,20 @@ export function syntheseClasses(
     effectif: inscrits.size,
   };
 }
+
+// Une seule situation par élève pour le tableau du jour, quel que soit
+// l’ordre de retour des deux appels. Les statistiques annuelles restent par séance.
+export function bilanAppel(
+  inscrits: ReadonlySet<string>,
+  ecoleId: string,
+  records: readonly Pick<import('../../core/services/presences-api.service').PresenceRecord,
+    'eleveId' | 'ecoleId' | 'statut' | 'session'>[],
+) {
+  const dernier = new Map<string, (typeof records)[number]>();
+  for (const r of records) {
+    if (r.ecoleId !== ecoleId || !inscrits.has(r.eleveId)) continue;
+    if (dernier.get(r.eleveId)?.session !== 'apres_midi') dernier.set(r.eleveId, r);
+  }
+  const present = [...dernier.values()].filter(r => r.statut === 'present' || r.statut === 'cantine').length;
+  return { present, absent: dernier.size - present, nonSaisi: inscrits.size - dernier.size, total: inscrits.size };
+}

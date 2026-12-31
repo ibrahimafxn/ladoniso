@@ -387,6 +387,17 @@
   box-shadow: var(--app-content-shadow);
 }
 
+/* Le cadre commun reprend la largeur du bandeau, sans seconde gouttière. */
+:host main.app-main--chrome .app-route-frame--authenticated {
+  --parent-panel-width: 100%;
+  --parent-panel-inset: 0px;
+  --school-gutter: 0px;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 :host main.app-main--chrome {
   padding-left: calc(var(--nav-width) + 1.5rem);
 }

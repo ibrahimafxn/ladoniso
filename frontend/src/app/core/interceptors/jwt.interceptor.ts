@@ -13,7 +13,19 @@ import { AuthService } from '../auth/auth.service';
 import { environment } from '../../../environments/environment';
 import { OFFLINE_REQUEST_SCOPE, offlineSessionScope } from '../services/offline-request-context';
 
-const AUTH_URLS = [`${environment.apiUrl}/auth/login`, `${environment.apiUrl}/auth/refresh`];
+const apiOrigin = new URL(environment.apiUrl).origin;
+
+// Les médias signés et les services tiers ne reçoivent jamais le jeton de l’école.
+function isSchoolApi(url: string): boolean {
+  try {
+    const target = new URL(url, window.location.origin);
+    return (target.origin === apiOrigin || target.origin === window.location.origin)
+      && /^\/api\/(?:v[12]|health)(?:\/|$)/.test(target.pathname)
+      && !/^\/api\/v[12]\/auth\/(?:login|refresh)\/?$/.test(target.pathname);
+  } catch {
+    return false;
+  }
+}
 
 // Le serveur reste seul juge de la validité du jeton. Cette lecture évite
 // d’envoyer une vidéo entière avec une session sur le point d’expirer.
@@ -34,17 +46,17 @@ export const jwtInterceptor: HttpInterceptorFn = (
   const authService = inject(AuthService);
 
   // Ne pas intercepter les endpoints d'auth eux-mêmes
-  if (AUTH_URLS.some((url) => req.url.includes(url))) {
+  if (!isSchoolApi(req.url)) {
     return next(req);
   }
 
   const token = tokenStorage.getAccessToken();
   const space = authService.currentUser?.()?.schoolSpace;
-  if (space && req.url.startsWith(environment.apiUrl + '/')) {
+  if (space) {
     req = req.clone({ setHeaders: { 'X-Doniso-Space': space } });
   }
-  const upload = req.body instanceof FormData && req.url.startsWith(environment.apiUrl + '/');
-  const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE) ?? (upload ? offlineSessionScope(token) : null);
+  const upload = req.body instanceof FormData;
+  const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE) ?? offlineSessionScope(token);
   const sessionChanged = () =>
     replayScope !== null && offlineSessionScope(tokenStorage.getAccessToken()) !== replayScope;
   const changedSessionError = () =>
@@ -52,7 +64,7 @@ export const jwtInterceptor: HttpInterceptorFn = (
       () =>
         new HttpErrorResponse({
           status: 409,
-          statusText: 'La session de la saisie hors ligne a changé',
+          statusText: 'La session a changé',
         }),
     );
   if (sessionChanged()) return changedSessionError();

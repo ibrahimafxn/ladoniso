@@ -51,14 +51,14 @@
   }
 
   <!-- ── Onglets sections ── -->
-  <div class="bs-tabs no-print">
+  <div role="group" [attr.aria-label]="ts.t('bulletin.section')" class="dn-class-grid bs-tabs no-print">
     @for (s of sections(); track s._id) {
       <button
-        class="bs-tab"
+        class="bs-tab" type="button" data-button-action-ignore [attr.aria-pressed]="selectedSectionId() === s._id"
         [class.bs-tab--active]="selectedSectionId() === s._id"
         (click)="selectSection(s._id)"
       >
-        {{ s.nom }} <span class="bs-tab-niv">{{ s.niveau }}</span>
+        {{ s | classLabel }}
       </button>
     }
   </div>

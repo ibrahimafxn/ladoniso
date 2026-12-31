@@ -48,7 +48,7 @@
             >
               <option [ngValue]="null">— Aucune —</option>
               @for (s of sections(); track s._id) {
-                <option [ngValue]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+                <option [ngValue]="s._id">{{ s | classLabel }}</option>
               }
             </select>
           </span>

@@ -36,7 +36,6 @@ export interface RollupJour {
 }
 
 const MS_JOUR = 86_400_000;
-const TOP_UTILISATEURS = 25;
 const TOP_MODULES = 15;
 const TOP_ECHECS = 10;
 /** Jours au plus rattrapés à la volée lors d'une lecture. */
@@ -438,7 +437,6 @@ export class LogsRollupService {
           (a, b) =>
             b.evenements - a.evenements || a.userId.localeCompare(b.userId),
         )
-        .slice(0, TOP_UTILISATEURS)
         .map((u) => ({
           userId: u.userId,
           userEmail: u.userEmail,
