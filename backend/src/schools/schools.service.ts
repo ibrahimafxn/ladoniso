@@ -1962,20 +1962,27 @@ export class SchoolsService {
           )
         : Promise.resolve(null),
     ]);
+    const allowedThemePresets = this.normalizeAllowedThemePresets(
+      school.allowedThemePresets,
+      String(school._id),
+    );
+    // Un ancien style désactivé ne doit pas bloquer le portail ni l'annuaire.
+    const theme =
+      school.theme &&
+      !allowedThemePresets.includes(school.theme.preset ?? 'standard-doniso')
+        ? { preset: allowedThemePresets[0] }
+        : school.theme;
     return {
       ...school,
-      theme: school.theme
+      theme: theme
         ? this.normalizeThemeConfiguration(
-            school.theme,
-            school.allowedThemePresets,
+            theme,
+            allowedThemePresets,
             String(school._id),
           ).theme
         : null,
       ...this.resolveAnneesScolaires(school),
-      allowedThemePresets: this.normalizeAllowedThemePresets(
-        school.allowedThemePresets,
-        String(school._id),
-      ),
+      allowedThemePresets,
       logoUrl,
       loginMarketingUrl,
     };

@@ -235,6 +235,23 @@ describe('SchoolsService', () => {
   });
 
   describe('getPublicLoginBranding()', () => {
+    it('ouvre le portail avec un style autorisé si le style enregistré est désactivé', async () => {
+      const school = mockSchoolDoc({
+        slug: 'cossef',
+        theme: { preset: 'premium-noir-or' },
+        allowedThemePresets: ['standard-doniso'],
+      });
+      schoolModel.findOne.mockReturnValue({
+        lean: () => ({ exec: async () => school }),
+      });
+      await expect(
+        service.getPublicLoginBrandingBySlug('cossef'),
+      ).resolves.toMatchObject({
+        slug: 'cossef',
+        theme: { preset: 'standard-doniso' },
+      });
+    });
+
     it('renvoie 404 sans CastError pour un portail non rattaché (« mena-national »)', async () => {
       schoolModel.findById.mockClear();
       await expect(
@@ -398,6 +415,8 @@ describe('SchoolsService', () => {
         mockSchoolDoc({
           _id: 'school-a',
           nom: 'Lycée Danané',
+          theme: { preset: 'premium-noir-or' },
+          allowedThemePresets: ['standard-doniso'],
           ville: 'Danané',
           typeEtablissement: 'lycee',
           logoMinioPath: 'schools/school-a/branding/logo.webp',
