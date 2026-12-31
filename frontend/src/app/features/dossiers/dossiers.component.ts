@@ -94,7 +94,7 @@ export class DossiersComponent {
   readonly anneeActiveEcole = signal('');
   private listRequest = 0;
   private anneeDossiersChoisie = false;
-  readonly filtreStatut = signal<StatutDossier | ''>('');
+  readonly filtreStatut = signal<StatutDossier | 'OUVERTS' | 'A_TRAITER' | ''>('');
   readonly anneeScol = signal('');
   readonly suppressionMotDePasseDossier = signal<DossierSummary | null>(null);
   readonly suppressionMotDePasse = signal('');
@@ -260,14 +260,28 @@ export class DossiersComponent {
    * Ce qui appelle une action de la direction, par opposition aux dossiers
    * déjà tranchés. C'est le premier chiffre qu'elle regarde le matin.
    */
-  readonly aTraiter = computed(() => {
-    const c = this.compteurs();
-    return (c.SOUMIS ?? 0) + (c.EN_INSTRUCTION ?? 0) + (c.PIECES_MANQUANTES ?? 0);
-  });
+  private readonly statutsATraiter: StatutDossier[] = [
+    'SOUMIS', 'EN_INSTRUCTION', 'PIECES_MANQUANTES',
+  ];
+  readonly aTraiter = computed(() =>
+    this.statutsATraiter.reduce((total, statut) => total + (this.compteurs()[statut] ?? 0), 0),
+  );
+  readonly attentePlace = computed(() => this.compteurs().LISTE_ATTENTE ?? 0);
+  readonly suivi = computed(() => [
+    { code: 'OUVERTS', libelle: 'Ouverts', nombre: this.aTraiter() + this.attentePlace() },
+    { code: 'A_TRAITER', libelle: 'À traiter', nombre: this.aTraiter() },
+    { code: 'LISTE_ATTENTE', libelle: 'En attente de place', nombre: this.attentePlace() },
+  ] as const);
 
   readonly dossiersAffiches = computed(() => {
     const filtre = this.filtreStatut();
     const tous = this.dossiers();
+    if (filtre === 'OUVERTS' || filtre === 'A_TRAITER') {
+      return tous.filter((d) =>
+        this.statutsATraiter.includes(d.statut) ||
+        (filtre === 'OUVERTS' && d.statut === 'LISTE_ATTENTE'),
+      );
+    }
     return filtre ? tous.filter((d) => d.statut === filtre) : tous;
   });
 
@@ -377,7 +391,15 @@ export class DossiersComponent {
       .pipe(takeUntilDestroyed())
       .subscribe((annee) => {
         this.anneeActiveEcole.set(annee ?? '');
-        this.anneeScol.set(annee ?? '');
+        const params = this.route?.snapshot?.queryParamMap;
+        const cible = params?.get('anneeScol');
+        if (params?.get('suivi') === 'ouverts' && cible && /^\d{4}-\d{4}$/.test(cible)) {
+          this.anneeDossiersChoisie = true;
+          this.filtreStatut.set('OUVERTS');
+          this.anneeScol.set(cible);
+        } else {
+          this.anneeScol.set(annee ?? '');
+        }
         this.anneeCampagne.set(this.anneeScol());
         this.chargement.set(true);
         this.chargerCampagnes();

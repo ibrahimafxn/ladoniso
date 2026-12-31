@@ -1,3 +1,4 @@
+import { parentLinkFilter } from '../eleves/student-scope';
 import { schoolUpdates } from '../common/school-updates';
 import {
   BadRequestException,
@@ -98,7 +99,7 @@ export class CahierController {
           ecoleId,
           actif: true,
           sectionId,
-          parentIds: user.userId,
+          ...parentLinkFilter(new Types.ObjectId(user.userId)),
         }))
       )
         throw new ForbiddenException();

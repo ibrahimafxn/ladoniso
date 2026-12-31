@@ -1,3 +1,4 @@
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { cursusAnnee } from '../schools/cursus-annee';
 import { CampagneInscription, CampagneInscriptionDocument } from '../inscriptions/campagne-inscription.schema';
 import { scopedByEcole } from '../common/tenant-scope';
@@ -386,7 +387,7 @@ export class FraisService {
     const [eleve, grille, foyer] = await Promise.all([
       this.eleveModel
         .findOne({ _id: eleveId, ecoleId: ecoleObjectId })
-        .select('_id parentIds sectionId')
+        .select('_id parentIds parentIdsRevoques sectionId')
         .lean()
         .exec(),
       this.grilleModel
@@ -439,7 +440,7 @@ export class FraisService {
       : null;
     if (
       payeurPrincipalId &&
-      !(eleve.parentIds ?? []).some(
+      !linkedParents(eleve).some(
         (parentId) => parentId.toString() === payeurPrincipalId.toString(),
       )
     ) {
@@ -810,7 +811,7 @@ export class FraisService {
         .findOne({
           _id: new Types.ObjectId(eleveId),
           ecoleId: new Types.ObjectId(ecoleId),
-          parentIds: new Types.ObjectId(parentId),
+          ...parentLinkFilter(new Types.ObjectId(parentId)),
         })
         .select('_id')
         .lean()
@@ -1314,7 +1315,7 @@ export class FraisService {
         .findOne({
           _id: new Types.ObjectId(eleveId),
           ecoleId: new Types.ObjectId(ecoleId),
-          parentIds: new Types.ObjectId(parentId),
+          ...parentLinkFilter(new Types.ObjectId(parentId)),
         })
         .select('_id')
         .lean()
@@ -1471,7 +1472,7 @@ export class FraisService {
         .findOne({
           _id: paiement.eleveId,
           ecoleId: new Types.ObjectId(ecoleId),
-          parentIds: new Types.ObjectId(parentId),
+          ...parentLinkFilter(new Types.ObjectId(parentId)),
         })
         .select('_id')
         .lean()
@@ -1687,7 +1688,7 @@ export class FraisService {
           _id: paiement.eleveId,
           ecoleId: new Types.ObjectId(ecoleId),
         })
-        .select('prenom nom parentIds')
+        .select('prenom nom parentIds parentIdsRevoques')
         .lean()
         .exec(),
     ]);
@@ -1712,7 +1713,7 @@ export class FraisService {
     const corps = `Paiement reçu pour ${eleveNom}: ${montant} FCFA. Reçu ${paiement.numeroRecu}. Reste à payer: ${reste} FCFA.${prochaine}`;
 
     await Promise.all(
-      eleve.parentIds.map(async (parentId) => {
+      linkedParents(eleve).map(async (parentId) => {
         const destinataireId = parentId.toString();
         await this.notifications
           ?.create({

@@ -1,3 +1,4 @@
+import { linkedParents } from '../eleves/student-scope';
 import {
   ForbiddenException,
   Injectable,
@@ -18,7 +19,6 @@ import {
   PortfolioItem,
   PortfolioItemDocument,
 } from '../portfolio/portfolio-item.schema';
-import { Message, MessageDocument } from '../messages/message.schema';
 import {
   JournalAcces,
   JournalAccesDocument,
@@ -144,7 +144,6 @@ export class RgpdService {
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
     @InjectModel(PortfolioItem.name)
     private portfolioModel: Model<PortfolioItemDocument>,
-    @InjectModel(Message.name) private messageModel: Model<MessageDocument>,
     @InjectModel(JournalAcces.name)
     private journalModel: Model<JournalAccesDocument>,
     private crypto: CryptoService,
@@ -185,7 +184,7 @@ export class RgpdService {
    * par simple manipulation de l'`eleveId` dans l'URL (IDOR).
    */
   private assertAccesEleve(
-    eleve: { ecoleId?: unknown; parentIds?: unknown[] },
+    eleve: { ecoleId?: unknown; parentIds?: unknown[]; parentIdsRevoques?: unknown[] },
     user: RgpdRequestUser,
   ): void {
     if (user.ecoleId && String(eleve.ecoleId) !== String(user.ecoleId)) {
@@ -195,7 +194,7 @@ export class RgpdService {
     }
     const estStaff = user.roles.some((r) => STAFF_ROLES.includes(r));
     if (!estStaff && user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
+      const owned = linkedParents(eleve).some(
         (p) => String(p) === user.userId,
       );
       if (!owned) {
@@ -209,13 +208,15 @@ export class RgpdService {
   /** Art.20 — Export portabilité JSON */
   async exportPortabilite(eleveId: string, user: RgpdRequestUser) {
     const id = new Types.ObjectId(eleveId);
-    const eleve = await this.eleveModel.findById(id).lean().exec();
+    const eleve = await this.eleveModel.findById(id, '+parentIdsRevoques').lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     this.assertAccesEleve(eleve, user);
 
     // Déchiffrement des données sensibles
+    const { parentIdsRevoques: _revocations, ...profil } = eleve;
     const eleveDecrypte = {
-      ...eleve,
+      ...profil,
+      parentIds: linkedParents(eleve),
       sante: eleve.sante
         ? {
             allergies: this.crypto.decryptIfPresent(eleve.sante.allergies),
@@ -230,28 +231,10 @@ export class RgpdService {
     };
 
     const eleveEcoleId = new Types.ObjectId(String(eleve.ecoleId));
-    const parentIds = (eleve.parentIds ?? [])
-      .map((parentId) => parentId.toString())
-      .filter((parentId) => Types.ObjectId.isValid(parentId))
-      .map((parentId) => new Types.ObjectId(parentId));
-    const messagesQuery = parentIds.length
-      ? this.messageModel
-          .find({
-            ecoleId: eleveEcoleId,
-            $or: [
-              { expediteurId: { $in: parentIds } },
-              { destinataireId: { $in: parentIds } },
-            ],
-          })
-          .lean()
-          .exec()
-      : Promise.resolve([]);
-
     const [
       presences,
       acquis,
       portfolio,
-      messages,
       photos,
       observations,
       vieQuotidienne,
@@ -279,7 +262,6 @@ export class RgpdService {
         .find({ eleveId: id, ecoleId: eleveEcoleId })
         .lean()
         .exec(),
-      messagesQuery,
       this.galeriePhotoModel
         .find({ eleveId: id, ecoleId: eleveEcoleId })
         .lean()
@@ -344,10 +326,8 @@ export class RgpdService {
       presences,
       acquis,
       portfolio,
-      messages: messages.map((m) => ({
-        ...m,
-        corps: this.crypto.decryptIfPresent(m.corps) ?? '',
-      })),
+      // Aucun lien élève sur les conversations. Conserver le format de l’API.
+      messages: [],
       photos,
       observationsCarnetNumerique: observations.map((o) => ({
         ...o,
@@ -380,7 +360,6 @@ export class RgpdService {
     const eleve = data.eleve as Record<string, unknown>;
     const presences = data.presences as unknown as Record<string, unknown>[];
     const acquis = data.acquis as unknown as Record<string, unknown>[];
-    const messages = data.messages as Record<string, unknown>[];
 
     const fmt = (d: unknown) =>
       d ? new Date(String(d)).toLocaleDateString('fr-FR') : '—';
@@ -607,21 +586,8 @@ export class RgpdService {
         doc.fontSize(10);
       }
 
-      // ── 7. Messages envoyés ───────────────────────────────────────────
-      section(`7. Messages envoyés (${messages.length} enregistrement(s))`);
-      if (messages.length === 0) {
-        doc.text('Aucun message envoyé.', 50, doc.y);
-      } else {
-        for (const m of messages.slice(0, 20)) {
-          doc.text(
-            `  ${fmt(m['createdAt'])}  — ${String(m['sujet'] ?? '(sans sujet)')}`,
-            50,
-            doc.y,
-          );
-        }
-        if (messages.length > 20)
-          doc.text(`  … et ${messages.length - 20} autre(s).`, 50, doc.y);
-      }
+      section('7. Messagerie');
+      doc.text('Les échanges privés entre comptes sont exclus du dossier élève.', 50, doc.y);
 
       // ── Pied de page ──────────────────────────────────────────────────
       doc.moveDown(1.5);
@@ -642,7 +608,7 @@ export class RgpdService {
   /** Art.17 — Droit à l'oubli (anonymisation complète) */
   async effacer(eleveId: string, user: RgpdRequestUser) {
     const id = new Types.ObjectId(eleveId);
-    const eleve = await this.eleveModel.findById(id).lean().exec();
+    const eleve = await this.eleveModel.findById(id, '+parentIdsRevoques').lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     this.assertAccesEleve(eleve, user);
 
@@ -710,7 +676,7 @@ export class RgpdService {
   /** Art.21 — Droit d'opposition */
   async opposition(dto: OppositionDto, user: RgpdRequestUser) {
     const id = new Types.ObjectId(dto.eleveId);
-    const eleve = await this.eleveModel.findById(id).lean().exec();
+    const eleve = await this.eleveModel.findById(id, '+parentIdsRevoques').lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     this.assertAccesEleve(eleve, user);
 
@@ -739,7 +705,7 @@ export class RgpdService {
    */
   async rectification(dto: RectificationDto, user: RgpdRequestUser) {
     const id = new Types.ObjectId(dto.eleveId);
-    const eleve = await this.eleveModel.findById(id).lean().exec();
+    const eleve = await this.eleveModel.findById(id, '+parentIdsRevoques').lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     this.assertAccesEleve(eleve, user);
 

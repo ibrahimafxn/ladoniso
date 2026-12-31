@@ -3,8 +3,8 @@
     <div>
       <h1 data-banner-title>Dossiers d'inscription</h1>
       <p class="dos-sub">
-        Dossiers : {{ anneeScol() || 'toutes les années' }} · {{ aTraiter() }} dossier(s) en attente
-        d'une décision
+        {{ anneeScol() || 'Toutes les années' }} · {{ aTraiter() }} à traiter ·
+        {{ attentePlace() }} en attente de place
       </p>
       <!--
         L'état de la campagne se lit ici, en tête : le portail public est muet
@@ -333,6 +333,21 @@
       </label>
     </div>
     @if (vue() === 'liste') {
+      <div class="dos-suivi" role="group" aria-label="Suivi des dossiers">
+        @for (groupe of suivi(); track groupe.code) {
+          <button
+            type="button"
+            class="dos-chip"
+            data-button-action-ignore
+            [attr.data-statut]="groupe.code"
+            [class.dos-chip--actif]="filtreStatut() === groupe.code"
+            [attr.aria-pressed]="filtreStatut() === groupe.code"
+            (click)="filtreStatut.set(groupe.code)"
+          >
+            <strong>{{ groupe.nombre }}</strong> {{ groupe.libelle }}
+          </button>
+        }
+      </div>
       <div class="dos-filtres">
         <button
           type="button"
@@ -345,7 +360,7 @@
           Tous ({{ dossiers().length }})
         </button>
         @for (statut of statuts; track statut.code) {
-          @if (compteurs()[statut.code]) {
+          @if (statut.code !== 'LISTE_ATTENTE' && (compteurs()[statut.code] || filtreStatut() === statut.code)) {
             <button
               type="button"
               class="dos-chip"
@@ -354,7 +369,7 @@
               [class.dos-chip--actif]="filtreStatut() === statut.code"
               (click)="filtreStatut.set(statut.code)"
             >
-              {{ statut.libelle }} ({{ compteurs()[statut.code] }})
+              {{ statut.libelle }} ({{ compteurs()[statut.code] ?? 0 }})
             </button>
           }
         }

@@ -1,3 +1,4 @@
+import { parentLinkFilter } from '../eleves/student-scope';
 import {
   BadRequestException,
   Injectable,
@@ -136,7 +137,7 @@ export class AnimationsService {
       .find({
         ecoleId: new Types.ObjectId(ecoleId),
         actif: true,
-        parentIds: new Types.ObjectId(userId),
+        ...parentLinkFilter(new Types.ObjectId(userId)),
       })
       .select('_id sectionId')
       .lean()

@@ -10,6 +10,7 @@ export interface FermetureJour {
 }
 
 export interface PresenceJour {
+  couvertureAppel?: number | null;
   date: string;
   present: number;
   absent: number;
@@ -63,7 +64,13 @@ export interface VueEnsemble {
   alertesSecurite: { avecAllergie: number; avecTraitement: number; sansSortieAutorisee: number };
   /** Élèves actifs sans classe — typiquement en attente après une clôture d'année. */
   elevesSansClasse: number;
-  /** Dossiers de réinscription en attente de décision de la direction. */
+  dossiers?: {
+    anneeScol: string;
+    ouverts: number;
+    aTraiter: number;
+    enAttentePlace: number;
+  };
+  /** Ancien compteur des deux types de demande à traiter. */
   reinscriptionsEnAttente: number;
 }
 

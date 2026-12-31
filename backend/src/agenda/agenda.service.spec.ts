@@ -51,6 +51,7 @@ function makeEleveModel(
   eleves: Array<{
     sectionId?: Types.ObjectId | null;
     parentIds?: Types.ObjectId[];
+    parentIdsRevoques?: Types.ObjectId[];
   }> = [],
 ) {
   return {
@@ -266,8 +267,10 @@ describe('AgendaService', () => {
 
     it('notifie les parents concernés quand l’événement est visible', async () => {
       const model = makeModel();
+      const revoked = new Types.ObjectId();
       const eleveModel = makeEleveModel([
         { parentIds: [PARENT_1, PARENT_1] },
+        { parentIds: [revoked], parentIdsRevoques: [revoked] },
         { parentIds: [PARENT_2] },
       ]);
       const notificationRules = makeNotificationRules();

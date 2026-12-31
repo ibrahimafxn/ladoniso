@@ -2537,6 +2537,36 @@ describe('AppController (e2e)', () => {
       expect(res.body).toHaveProperty('parNiveau');
     });
 
+    it('borne les dossiers ouverts à l’école et à l’année du trimestre demandé', async () => {
+      const dossiers = app.get<Model<unknown>>(getModelToken('DossierScolarite')).collection;
+      const anneeScol = '2026-2027';
+      const rows = [
+        { statut: 'EN_INSTRUCTION' },
+        { statut: 'PIECES_MANQUANTES' },
+        { statut: 'LISTE_ATTENTE', typeDemande: 'REINSCRIPTION' },
+        { statut: 'SOUMIS', ecoleId: new Types.ObjectId() },
+        { statut: 'SOUMIS', anneeScol: '2027-2028' },
+        { statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT' },
+      ].map((row, i) => ({
+        _id: new Types.ObjectId(), ecoleId: dashEcoleId, anneeScol,
+        typeDemande: 'INSCRIPTION', numeroDossier: 'TEST-D02-' + i, ...row,
+      }));
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        mfaVerified: true, ecoleId: dashEcoleId.toHexString(),
+      });
+      try {
+        await dossiers.insertMany(rows);
+        const res = await request(app.getHttpServer())
+          .get('/api/v1/dashboard/vue-ensemble?periode=2026-2027-T2')
+          .set('Authorization', 'Bearer ' + token)
+          .expect(200);
+        expect(res.body.dossiers).toEqual({ anneeScol, ouverts: 3, aTraiter: 2, enAttentePlace: 1 });
+        expect(res.body.acquis.periode).toBe('2026-2027-T2');
+      } finally {
+        await dossiers.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
+      }
+    });
+
     it('GET /api/v1/dashboard/vue-ensemble retourne les trois sections', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], {
         mfaVerified: true,

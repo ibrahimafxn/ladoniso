@@ -386,6 +386,38 @@ describe('AuthService', () => {
       });
     });
 
+    it('ne restaure pas une session déconnectée pendant le renouvellement', () => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref-A');
+      const stale = jest.fn();
+      service.refreshToken().subscribe({ error: stale });
+      const old = httpMock.expectOne((r) => r.url.endsWith('/auth/refresh'));
+      service.logout();
+      httpMock.expectOne((r) => r.url.endsWith('/auth/logout')).flush({});
+      old.flush({ access_token: MOCK_JWT, refresh_token: 'late-A', expires_in: 900 });
+      expect(stale).toHaveBeenCalledTimes(1);
+      expect(tokenStorage.getAccessToken()).toBeNull();
+      expect(service.currentUser()).toBeNull();
+    });
+
+    it.each([200, 401])('isole deux renouvellements successifs, réponse tardive %i', (status) => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref-A');
+      const stale = jest.fn();
+      service.refreshToken().subscribe({ error: stale });
+      const old = httpMock.expectOne((r) => r.url.endsWith('/auth/refresh'));
+      const other = 'h.' + btoa(JSON.stringify({ sub: 'uid2', ecole_id: 'school-B' })) + '.s';
+      service.setSession({ access_token: other, refresh_token: 'ref-B', expires_in: 900 });
+      service.refreshToken().subscribe();
+      const current = httpMock.expectOne((r) => r.body.refresh_token === 'ref-B');
+      old.flush({ access_token: MOCK_JWT, refresh_token: 'late-A' }, { status, statusText: 'A' });
+      expect(stale).toHaveBeenCalledTimes(1);
+      expect(tokenStorage.getRefreshToken()).toBe('ref-B');
+      expect(service.currentUser()?.userId).toBe('uid2');
+      service.refreshToken().subscribe();
+      httpMock.expectNone((r) => r.url.endsWith('/auth/refresh'));
+      current.flush({ access_token: other, refresh_token: 'new-B', expires_in: 900 });
+      expect(tokenStorage.getRefreshToken()).toBe('new-B');
+    });
+
     it('met à jour les tokens en cas de succès', () => {
       tokenStorage.setTokens(MOCK_JWT, 'ref-token');
       service.refreshToken().subscribe();

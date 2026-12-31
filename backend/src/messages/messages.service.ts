@@ -1,3 +1,4 @@
+import { parentLinkFilter } from '../eleves/student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -465,7 +466,7 @@ export class MessagesService {
       const parentId = user._id.toString();
       const linkedStudents = await this.eleveModel.countDocuments({
         ecoleId: new Types.ObjectId(ecoleId),
-        parentIds: new Types.ObjectId(parentId),
+        ...parentLinkFilter(new Types.ObjectId(parentId)),
         actif: true,
       });
       if (linkedStudents > 0) accepted.add(parentId);
@@ -495,7 +496,7 @@ export class MessagesService {
     const parentObjectId = new Types.ObjectId(parentId);
     const ecoleObjectId = new Types.ObjectId(ecoleId);
     const enfants = await this.eleveModel
-      .find({ ecoleId: ecoleObjectId, parentIds: parentObjectId, actif: true })
+      .find({ ecoleId: ecoleObjectId, ...parentLinkFilter(parentObjectId), actif: true })
       .select('prenom nom sectionId')
       .lean()
       .exec();

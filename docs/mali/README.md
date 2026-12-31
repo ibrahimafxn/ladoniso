@@ -1,11 +1,18 @@
-uyrtttttttttttttttttttyf# Dossier DONISO × COSSEF — Mali
+# Dossier DONISO × COSSEF — Mali
 
 **Établissement ciblé :** Complexe Scolaire Bilingue SEKOU FOFANA (COSSEF), Kalaban-Coro, Bamako  
-**Version documentaire :** 1.0  
-**Date :** 24 décembre 2026  
+**Version documentaire :** 1.2<br>
+**Date :** 31 décembre 2026<br>
 **Statut :** support de prospection et de cadrage, à valider avec la direction
 
 Ce dossier prépare un premier échange avec la direction du COSSEF. Il décrit les fonctions repérées dans le code et la documentation de DONISO, les besoins visibles sur le site public de l’école et les travaux potentiels nécessaires à un pilote au Mali.
+
+## Préparation de Donisô v1.0.0
+
+- [Feuille de route et décision de pilote](ROADMAP_DONISO_V1_0_0.md)
+- [Registre des 48 parcours et 9 contrôles transversaux](RECETTE_DONISO_V1_0_0.md)
+- [Suivi de recette au format CSV](SUIVI_RECETTE_V1_0_0.csv)
+- [Présentation de référence de 35 pages](COSSEF_Une_journee_avec_Doniso.pdf)
 
 ## Documents
 
@@ -33,3 +40,4 @@ Les supports COSSEF sont des livrables de prospection et ne constituent pas un d
 |---|---|---|
 | 1.0 | 2026-12-24 | Présentation, audit public du site COSSEF et inventaire des fonctionnalités DONISO pour cadrer un pilote au Mali |
 | 1.1 | 2026-12-25 | Profil pays Mali et roadmap spécifique de découverte/pilote pour DS Dabo |
+| 1.2 | 2026-12-31 | Audit v1.0.0 des engagements de la présentation, contrôles et plan de pilote |

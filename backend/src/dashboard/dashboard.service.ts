@@ -192,7 +192,11 @@ export class DashboardService {
   }
 
   /** Taux de présence pour une date donnée */
-  async getPresencesJour(ecoleId: string, date: string) {
+  async getPresencesJour(
+    ecoleId: string,
+    date: string,
+    sectionsCourantes?: Types.ObjectId[],
+  ) {
     const id = ecoleObjectId(ecoleId);
     // Requête par PLAGE [jour, lendemain[ plutôt qu'égalité exacte de Date :
     // un enregistrement avec composante horaire (≠ minuit UTC) était sinon
@@ -200,6 +204,25 @@ export class DashboardService {
     const jour = new Date(date);
     const lendemain = new Date(jour.getTime() + 24 * 60 * 60 * 1000);
 
+    // Sur la vue du jour, compter les mêmes inscrits que getCompteurs.
+    // Les consultations historiques gardent le périmètre de la date demandée.
+    const perimetre: PipelineStage[] = sectionsCourantes
+      ? [
+          {
+            $lookup: {
+              from: 'eleves',
+              localField: '_id.eleve',
+              foreignField: '_id',
+              pipeline: [
+                { $match: { ecoleId: id, actif: true, sectionId: { $in: sectionsCourantes } } },
+                { $project: { _id: 1 } },
+              ],
+              as: 'inscrit',
+            },
+          },
+          { $match: { 'inscrit.0': { $exists: true } } },
+        ]
+      : [];
     const rows = await this.presenceModel
       .aggregate<PresenceCount>([
         {
@@ -209,6 +232,7 @@ export class DashboardService {
           },
         },
         ...dernierAppel(),
+        ...perimetre,
         { $group: { _id: '$statut', count: { $sum: 1 } } },
       ])
       .exec();
@@ -641,13 +665,15 @@ export class DashboardService {
   ) {
     const today = new Date().toISOString().slice(0, 10);
     const id = ecoleObjectId(ecoleId);
-    const anneeScolaire = await this.resolveActiveSchoolYear(ecoleId, periode);
-    // `periode` reçu ici est l'année scolaire (ex. "2025-2026", pour
-    // `getElevesParSection`) — pas une période trimestrielle d'acquis.
-    const acquisPeriode = await this.resolveActiveAcquisPeriode(
+    // Les anciens liens précisent parfois un trimestre. Seuls les acquis
+    // utilisent cette précision, les dossiers et effectifs portent sur l’année.
+    const trimestre = periode?.match(/^(\d{4}-\d{4})-T[123]$/);
+    const anneeScolaire = await this.resolveActiveSchoolYear(
       ecoleId,
-      anneeScolaire,
+      trimestre?.[1] ?? periode,
     );
+    const acquisPeriode = trimestre?.[0] ??
+      (await this.resolveActiveAcquisPeriode(ecoleId, anneeScolaire));
     // Périmètre des élèves de l'année, pour les requêtes menées ici même.
     // `getCompteurs` et `getAlertesSecurite` le refont chez eux : ils sont
     // aussi appelés seuls, et l'année leur est passée pour éviter au moins
@@ -666,11 +692,11 @@ export class DashboardService {
       pointageJour,
       alertesSecurite,
       elevesSansClasse,
-      reinscriptionsEnAttente,
+      dossiersParStatut,
       integriteEffectifs,
     ] = await Promise.all([
       this.getCompteurs(ecoleId, userId, anneeScolaire, sectionIdsAnnee),
-      this.getPresencesJour(ecoleId, today),
+      this.getPresencesJour(ecoleId, today, sectionIdsAnnee),
       this.getSyntheseAcquis(ecoleId, acquisPeriode),
       this.getPresences7Jours(ecoleId),
       this.getElevesParSection(ecoleId, anneeScolaire, sectionsAnnee),
@@ -708,30 +734,40 @@ export class DashboardService {
           $or: [{ sectionId: { $exists: false } }, { sectionId: null }],
         })
         .exec(),
-      // Dossiers en attente d'une action de la direction.
-      //
-      // Le comptage portait encore sur l'ancienne collection
-      // `reinscriptions`, que le portail public n'alimente plus depuis
-      // EPIC-INS : le rappel de rentrée restait donc à zéro pendant que les
-      // dossiers s'empilaient dans `dossiers_scolarite`. Les trois statuts
-      // retenus sont ceux qui attendent quelqu'un côté école — un dossier
-      // accepté en attente de paiement attend la famille, pas la direction.
+      // Une place en attente reste ouverte sans être à instruire.
       this.dossierModel
-        .countDocuments({
-          ecoleId: id,
-          anneeScol: anneeScolaire,
-          statut: { $in: ['SOUMIS', 'EN_INSTRUCTION', 'PIECES_MANQUANTES'] },
-        })
+        .aggregate<{ _id: string; count: number }>([
+          {
+            $match: {
+              ecoleId: id,
+              anneeScol: anneeScolaire,
+              statut: { $in: ['SOUMIS', 'EN_INSTRUCTION', 'PIECES_MANQUANTES', 'LISTE_ATTENTE'] },
+            },
+          },
+          { $group: { _id: '$statut', count: { $sum: 1 } } },
+        ])
         .exec(),
       this.verifyEffectifsIntegrity(ecoleId, anneeScolaire, sectionIdsAnnee),
     ]);
+
+    const enAttentePlace = dossiersParStatut.find((s) => s._id === 'LISTE_ATTENTE')?.count ?? 0;
+    const ouverts = dossiersParStatut.reduce((total, s) => total + s.count, 0);
+    const aTraiter = ouverts - enAttentePlace;
 
     return {
       compteurs,
       // `presencesAujourdhui.fermeture` (libellé + dates, ADR-013) est déjà
       // porté par `getPresencesJour` — pas besoin d'un second aller-retour
       // au calendrier scolaire ici.
-      presencesAujourdhui,
+      presencesAujourdhui: {
+        ...presencesAujourdhui,
+        couvertureAppel:
+          !presencesAujourdhui.jourFerme &&
+          compteurs.elevesActifs > 0 &&
+          presencesAujourdhui.total <= compteurs.elevesActifs
+            ? Math.round((10_000 * presencesAujourdhui.total) / compteurs.elevesActifs) / 100
+            : null,
+      },
       acquis,
       presences7jours,
       elevesParSection,
@@ -741,7 +777,9 @@ export class DashboardService {
       pointageJour,
       alertesSecurite,
       elevesSansClasse,
-      reinscriptionsEnAttente,
+      dossiers: { anneeScol: anneeScolaire, ouverts, aTraiter, enAttentePlace },
+      // Compatibilité avec les clients antérieurs à la v1.
+      reinscriptionsEnAttente: aTraiter,
       // Signal de fiabilité des effectifs affichés — le détail des élèves
       // orphelins (référence de section pendante) s'obtient via
       // GET /dashboard/integrite-effectifs, réservé à un usage d'investigation.

@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { Subject, filter, fromEvent, merge } from 'rxjs';
+import { jwtDecode } from 'jwt-decode';
 
 const ACCESS_TOKEN_KEY = 'ent_access_token';
 const REFRESH_TOKEN_KEY = 'ent_refresh_token';
@@ -15,8 +17,41 @@ interface ImpersonationOrigin {
   refresh: string;
 }
 
+// Un renouvellement ordinaire ne doit pas interrompre une saisie dans un autre onglet.
+export function accessContext(token: string | null): string | null {
+  if (!token) return null;
+  try {
+    const claims = jwtDecode<Record<string, unknown>>(token);
+    if (!claims['sub']) return null;
+    return JSON.stringify([
+      claims['sub'],
+      claims['ecole_id'],
+      claims['impersonation_session_id'],
+      claims['realm_access'],
+      claims['impersonation_read_only'],
+      claims['mfa_required'],
+      claims['mfa_verified'],
+      claims['mfa_setup_required'],
+      claims['must_change_password'],
+    ]);
+  } catch {
+    return null;
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class TokenStorageService {
+  private readonly localChange = new Subject<void>();
+  readonly externalSessionChanges$ = fromEvent<StorageEvent>(window, 'storage').pipe(
+    filter((event) => event.storageArea === null || event.storageArea === localStorage),
+    filter((event) => event.key === ACCESS_TOKEN_KEY || event.key === null),
+    filter((event) => {
+      const previous = accessContext(event.oldValue);
+      return !previous || previous !== accessContext(event.newValue);
+    }),
+  );
+  readonly sessionChanges$ = merge(this.localChange, this.externalSessionChanges$);
+
   getAccessToken(): string | null {
     return localStorage.getItem(ACCESS_TOKEN_KEY);
   }
@@ -26,8 +61,12 @@ export class TokenStorageService {
   }
 
   setTokens(accessToken: string, refreshToken: string): void {
+    const previous = this.getAccessToken();
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
     localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    if (!previous || accessContext(previous) !== accessContext(accessToken)) {
+      this.localChange.next();
+    }
   }
 
   clearTokens(): void {
@@ -37,6 +76,7 @@ export class TokenStorageService {
     // de session super-admin orpheline en stockage.
     localStorage.removeItem(IMPERSONATION_ORIGIN_KEY);
     localStorage.removeItem(IMPERSONATION_CONTEXT_KEY);
+    this.localChange.next();
     // Supprimer les données familiales sur les appareils partagés.
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);

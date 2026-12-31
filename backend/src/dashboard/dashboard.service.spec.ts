@@ -150,6 +150,7 @@ function makePointageModel(docs: unknown[] = []) {
 
 function makeReinscriptionModel(enAttente = 0) {
   return {
+    aggregate: aggregateExec([{ _id: 'SOUMIS', count: enAttente }]),
     countDocuments: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(enAttente) }),
@@ -381,6 +382,48 @@ describe('DashboardService', () => {
   });
 
   describe('getVueEnsemble', () => {
+    it('sépare les trois dossiers ouverts de COSSEF en deux à traiter et une attente de place', async () => {
+      const service = makeService();
+      const aggregate = aggregateExec([
+        { _id: 'EN_INSTRUCTION', count: 1 },
+        { _id: 'PIECES_MANQUANTES', count: 1 },
+        { _id: 'LISTE_ATTENTE', count: 1 },
+      ]);
+      service['dossierModel'].aggregate = aggregate;
+      const vue = await service.getVueEnsemble(
+        ECOLE_ID.toHexString(), '2026-2027', USER_ID.toHexString(),
+      );
+      expect(aggregate.mock.calls[0][0][0].$match).toEqual({
+        ecoleId: ECOLE_ID,
+        anneeScol: '2026-2027',
+        statut: { $in: ['SOUMIS', 'EN_INSTRUCTION', 'PIECES_MANQUANTES', 'LISTE_ATTENTE'] },
+      });
+      expect(vue.dossiers).toEqual({
+        anneeScol: '2026-2027', ouverts: 3, aTraiter: 2, enAttentePlace: 1,
+      });
+      expect(vue.reinscriptionsEnAttente).toBe(2);
+    });
+
+    it.each([
+      [72, 72, 100],
+      [72, 71, 98.61],
+      [72, 12, 16.67],
+      [72, 0, 0],
+      [0, 0, null],
+      [1, 2, null],
+    ])('distingue %i inscrits et %i appels', async (eleveCount, appels, couvertureAppel) => {
+      const service = makeService({
+        eleveCount,
+        presences: Array.from({ length: appels }, () => ({ statut: StatutPresence.PRESENT })),
+      });
+      const vue = await service.getVueEnsemble(
+        ECOLE_ID.toHexString(), '2026-2027', USER_ID.toHexString(),
+      );
+      expect(vue.presencesAujourdhui).toMatchObject({
+        couvertureAppel, tauxPresence: appels ? 100 : 0,
+      });
+    });
+
     it("limite la dernière période aux trimestres explicites de l'année demandée", async () => {
       const service = makeService();
       const periode = await service['resolveActiveAcquisPeriode'](

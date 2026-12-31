@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { needsMfaChallenge } from './core/auth/mfa-policy';
 import { AuthService } from './core/auth/auth.service';
+import { TokenStorageService } from './core/auth/token-storage.service';
 import { NavComponent } from './shared/nav/nav.component';
 import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
 import { ParentHeroComponent } from './shared/parent-hero/parent-hero.component';
@@ -150,6 +151,12 @@ export class App implements OnInit {
   );
 
   constructor() {
+    // Une session remplacée dans un autre onglet invalide aussi les vues et sockets en mémoire.
+    inject(TokenStorageService).externalSessionChanges$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => window.location.replace('/'));
+
+
     effect((onCleanup) => {
       const schoolId = this.schoolId();
       if (!schoolId) return;

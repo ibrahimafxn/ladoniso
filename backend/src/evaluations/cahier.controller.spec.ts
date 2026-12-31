@@ -106,7 +106,8 @@ describe('Cahier', () => {
       ecoleId: ecole,
       actif: true,
       sectionId: section,
-      parentIds: parent.user.userId,
+      parentIds: new Types.ObjectId(parent.user.userId),
+      parentIdsRevoques: { $ne: new Types.ObjectId(parent.user.userId) },
     });
     expect(copies.find).toHaveBeenCalledWith(
       expect.objectContaining({ eleveId: enfant, ecoleId: ecole }),

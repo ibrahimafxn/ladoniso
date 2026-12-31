@@ -193,6 +193,52 @@ describe('DossiersComponent', () => {
     }).compileComponents();
   });
 
+  it('conserve l’année du tableau de bord et distingue les trois dossiers COSSEF', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?suivi=ouverts&anneeScol=2026-2027');
+    api.campagnes.mockReturnValue(of([{ anneeScol: '2027-2028', ouverte: true }]));
+    api.lister.mockReturnValue(of({
+      total: 4,
+      compteurs: { EN_INSTRUCTION: 1, PIECES_MANQUANTES: 1, LISTE_ATTENTE: 1, INSCRIT: 1 },
+      items: ['EN_INSTRUCTION', 'PIECES_MANQUANTES', 'LISTE_ATTENTE', 'INSCRIT'].map(
+        (statut, i) => ({ ...dossierSoumis, _id: String(i), statut }),
+      ),
+    }));
+    const { comp } = creer();
+    expect(api.lister).toHaveBeenLastCalledWith({ anneeScol: '2026-2027' });
+    expect(comp.suivi().map((g) => g.nombre)).toEqual([3, 2, 1]);
+    expect(comp.dossiersAffiches()).toHaveLength(3);
+    comp.filtreStatut.set('A_TRAITER');
+    expect(comp.dossiersAffiches().map((d) => d.statut)).toEqual(['EN_INSTRUCTION', 'PIECES_MANQUANTES']);
+    comp.filtreStatut.set('LISTE_ATTENTE');
+    expect(comp.dossiersAffiches().map((d) => d.statut)).toEqual(['LISTE_ATTENTE']);
+  });
+
+  it('actualise les boutons de suivi et les lignes lors du choix des réinscriptions', () => {
+    const { comp, fixture } = creer();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const type = page.querySelector<HTMLOptionElement>('option[value="REINSCRIPTION"]')!
+      .closest('select')!;
+    const attente = page.querySelector<HTMLButtonElement>('.dos-suivi [data-statut="LISTE_ATTENTE"]')!;
+    api.lister.mockReturnValue(of({
+      total: 1,
+      compteurs: { LISTE_ATTENTE: 1 },
+      items: [{ ...dossierSoumis, typeDemande: 'REINSCRIPTION', statut: 'LISTE_ATTENTE' }],
+    }));
+    type.value = 'REINSCRIPTION';
+    type.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(api.lister).toHaveBeenLastCalledWith({
+      anneeScol: '2026-2027', typeDemande: 'REINSCRIPTION',
+    });
+    expect(attente.querySelector('strong')?.textContent).toBe('1');
+    attente.click();
+    fixture.detectChanges();
+    expect(attente.getAttribute('aria-pressed')).toBe('true');
+    expect(comp.dossiersAffiches().map((d) => d.typeDemande)).toEqual(['REINSCRIPTION']);
+    expect(comp.aTraiter()).toBe(0);
+  });
+
   it('charge les dossiers de l’année active de l’école', () => {
     const { comp } = creer();
 

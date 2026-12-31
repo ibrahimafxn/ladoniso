@@ -52,7 +52,8 @@ describe('RappelsService', () => {
     ).resolves.toEqual({ envoyes: 0 });
   });
 
-  it('envoie un SMS par parent pour chaque élève impayé', async () => {
+  it('relance uniquement le responsable encore habilité', async () => {
+    const revoked = new Types.ObjectId();
     const frais = [
       {
         ecoleId: new Types.ObjectId(ECOLE_ID),
@@ -67,7 +68,8 @@ describe('RappelsService', () => {
       _id: new Types.ObjectId(ELEVE_ID),
       prenom: 'Amina',
       nom: 'Diallo',
-      parentIds: [new Types.ObjectId(PARENT_ID)],
+      parentIds: [new Types.ObjectId(PARENT_ID), revoked],
+      parentIdsRevoques: [revoked],
     };
     const model = makeModel({
       find: jest.fn().mockReturnValue({

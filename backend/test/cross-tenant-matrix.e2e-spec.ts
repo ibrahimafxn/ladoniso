@@ -18,6 +18,7 @@
  * cloisonnement testé. Un replica set à 1 nœud reproduit fidèlement le
  * comportement de production (Atlas est toujours un replica set).
  */
+import { currentSchoolYear } from '../src/common/school-year';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
@@ -656,6 +657,54 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         });
     });
 
+    it('compte seulement le dernier appel des élèves inscrits dans les sections retenues', async () => {
+      const { DashboardService } = require('../src/dashboard/dashboard.service');
+      const dashboard = app.get<import('../src/dashboard/dashboard.service').DashboardService>(DashboardService);
+      const presences = app.get<Model<unknown>>(getModelToken('Presence'));
+      const date = '2026-04-14';
+      const base = { ecoleId: ecoleA, date: new Date(date), saisiPar: 'test-couverture' };
+      try {
+        await presences.create([
+          { ...base, eleveId: eleveA, session: 'matin', statut: 'absent' },
+          { ...base, eleveId: eleveA, session: 'apres_midi', statut: 'present' },
+          { ...base, eleveId: new Types.ObjectId(), session: 'matin', statut: 'absent' },
+        ]);
+        const stats = await dashboard.getPresencesJour(ecoleA.toHexString(), date, [sectionA]);
+        expect(stats).toMatchObject({ total: 1, present: 1, absent: 0 });
+        const other = await dashboard.getPresencesJour(ecoleA.toHexString(), date, [sectionB]);
+        expect(other.total).toBe(0);
+      } finally {
+        await presences.deleteMany(base).exec();
+      }
+    });
+
+    it('retire la classe à un enseignant sans renouveler son jeton', async () => {
+      const sections = app.get<Model<{ enseignantId: Types.ObjectId | null; anneeScol: string }>>(
+        getModelToken('Section'),
+      );
+      const filter = { _id: sectionA, ecoleId: ecoleA };
+      const teacher = new Types.ObjectId();
+      const token = tokenFor(['ENSEIGNANT'], {
+        userId: teacher.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const read = () => request(app.getHttpServer())
+        .get('/api/v1/portfolio/' + eleveA.toHexString())
+        .set('Authorization', 'Bearer ' + token);
+      const original = await sections.findOneAndUpdate(filter, {
+        $set: { enseignantId: teacher, anneeScol: currentSchoolYear() },
+      }).orFail().exec();
+      try {
+        await read().expect(200);
+        await sections.updateOne(filter, { $set: { enseignantId: new Types.ObjectId() } }).exec();
+        await read().expect(403);
+      } finally {
+        await sections.updateOne(filter, {
+          $set: { enseignantId: original.enseignantId, anneeScol: original.anneeScol },
+        }).exec();
+      }
+    });
+
     it('applique une révocation sans renouveler le jeton du parent', async () => {
       const { Eleve } = require('./../src/eleves/eleve.schema');
       const pupils = app.get<Model<{ _id: Types.ObjectId; ecoleId: Types.ObjectId; parentIdsRevoques: Types.ObjectId[] }>>(
@@ -672,6 +721,11 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       const presence = '/api/v1/presences/enfant/' + eleveA.toHexString() + '?annee=2026&mois=5';
       const routes = [
         summary, presence,
+        '/api/v1/portfolio/' + eleveA.toHexString(),
+        '/api/v1/frais/eleve/' + eleveA.toHexString(),
+        '/api/v1/frais/eleve/' + eleveA.toHexString() + '/paiements',
+        '/api/v1/aide-maison/parent/' + eleveA.toHexString(),
+        '/api/v1/rgpd/export/' + eleveA.toHexString(),
         '/api/v2/carnet-numerique/observations/' + eleveA.toHexString(),
         '/api/v2/carnet-numerique/eleve/' + eleveA.toHexString() + '/dossier',
         '/api/v1/vie-quotidienne/' + eleveA.toHexString(),

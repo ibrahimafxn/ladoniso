@@ -1,3 +1,4 @@
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import {
   BadRequestException,
   ConflictException,
@@ -98,7 +99,7 @@ export class PaiementsMobileService {
       .findOne({
         _id: eleveObjectId,
         ecoleId: ecoleObjectId,
-        parentIds: parentObjectId,
+        ...parentLinkFilter(parentObjectId),
       })
       .select('prenom nom')
       .lean()
@@ -997,7 +998,7 @@ export class PaiementsMobileService {
     const [eleve, fraisReferences] = await Promise.all([
       this.eleveModel
         .findOne({ _id: tx.eleveId, ecoleId: tx.ecoleId })
-        .select('prenom nom parentIds')
+        .select('prenom nom parentIds parentIdsRevoques')
         .lean()
         .exec(),
       tx.fraisIds.length
@@ -1013,10 +1014,7 @@ export class PaiementsMobileService {
         : Promise.resolve([]),
     ]);
 
-    const parentIds = new Set<string>([tx.parentId.toString()]);
-    for (const parentId of eleve?.parentIds ?? []) {
-      parentIds.add(parentId.toString());
-    }
+    const parentIds = new Set(eleve ? linkedParents(eleve).map(String) : []);
     if (!parentIds.size) return;
 
     const eleveNom = eleve ? `${eleve.prenom} ${eleve.nom}` : 'votre enfant';

@@ -1,15 +1,7 @@
 import { Injectable, inject, signal, computed, Injector } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import {
-  BehaviorSubject,
-  Observable,
-  catchError,
-  finalize,
-  shareReplay,
-  tap,
-  throwError,
-} from 'rxjs';
+import { Observable, catchError, finalize, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService, ImpersonationContext } from './token-storage.service';
 import { LoginContext, User, TokenResponse } from './auth.models';
@@ -79,15 +71,10 @@ export class AuthService {
    * On garantit donc un seul appel réseau : les suivants s'abonnent au même
    * flux (`shareReplay`) au lieu d'en émettre un nouveau.
    */
-  private refreshInFlight$: Observable<TokenResponse> | null = null;
-  private readonly _refreshDone$ = new BehaviorSubject<'pending' | 'success' | 'failure'>(
-    'pending',
-  );
-  readonly refreshDone$ = this._refreshDone$.asObservable();
-
-  isRefreshing(): boolean {
-    return this.refreshInFlight$ !== null;
-  }
+  private refreshInFlight: {
+    owner: string;
+    response: Observable<TokenResponse>;
+  } | null = null;
 
   constructor() {
     // Restaurer la présentation connue avant le premier rendu, sans attendre HTTP.
@@ -134,38 +121,33 @@ export class AuthService {
   }
 
   refreshToken(): Observable<TokenResponse> {
-    // Un rafraîchissement est déjà en vol → s'y raccrocher (aucun second appel
-    // réseau, donc aucun rejeu du refresh token déjà tourné).
-    if (this.refreshInFlight$) return this.refreshInFlight$;
+    const owner = this.tokenStorage.getRefreshToken();
+    if (!owner) return throwError(() => new Error('No refresh token'));
+    if (this.refreshInFlight?.owner === owner) return this.refreshInFlight.response;
 
-    const refreshToken = this.tokenStorage.getRefreshToken();
-    if (!refreshToken) return throwError(() => new Error('No refresh token'));
-
-    this._refreshDone$.next('pending');
-
-    this.refreshInFlight$ = this.http
-      .post<TokenResponse>(`${environment.apiUrl}/auth/refresh`, {
-        refresh_token: refreshToken,
-      })
+    // Un autre onglet peut avoir changé de compte ou renouvelé la session.
+    // La réponse précédente ne doit alors ni restaurer ni fermer la session active.
+    const response = this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/refresh`, { refresh_token: owner })
       .pipe(
         tap((tokens) => {
+          if (this.tokenStorage.getRefreshToken() !== owner) {
+            throw new Error('La session a changé');
+          }
           this.applyTokenResponse(tokens);
-          this._refreshDone$.next('success');
         }),
         catchError((err) => {
-          // Échec réel du refresh (token expiré ou révoqué) : la session est
-          // bien terminée, on déconnecte.
-          this._refreshDone$.next('failure');
-          this.logout();
+          if (this.tokenStorage.getRefreshToken() === owner) this.logout();
           return throwError(() => err);
         }),
         finalize(() => {
-          this.refreshInFlight$ = null;
+          if (this.refreshInFlight?.response === response) this.refreshInFlight = null;
         }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
 
-    return this.refreshInFlight$;
+    this.refreshInFlight = { owner, response };
+    return response;
   }
 
   logout(): void {
@@ -240,7 +222,11 @@ export class AuthService {
     if (!session || session.userId !== current.userId || session.ecoleId !== current.ecoleId) {
       return null;
     }
-    switchSpace(current.userId, current.ecoleId, current.schoolSpace === 'staff' ? 'family' : 'staff');
+    switchSpace(
+      current.userId,
+      current.ecoleId,
+      current.schoolSpace === 'staff' ? 'family' : 'staff',
+    );
     return this.decodeUser(token);
   }
 

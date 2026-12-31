@@ -28,16 +28,23 @@
 
     @if (data(); as d) {
       <!-- Rappel de rentrée : dossiers à instruire / élèves à affecter -->
-      @if (canManageSchoolYear() && (d.reinscriptionsEnAttente > 0 || d.elevesSansClasse > 0)) {
+      @if (canManageSchoolYear() && ((d.dossiers?.ouverts ?? d.reinscriptionsEnAttente) > 0 || d.elevesSansClasse > 0)) {
         <!-- Le compteur porte sur les dossiers du portail : il mène à l'écran
              qui les instruit, pas à l'ancienne page d'inscription. -->
-        <a class="d-rentree-alerte" routerLink="/inscriptions">
+        <a
+          class="d-rentree-alerte"
+          routerLink="/inscriptions"
+          [queryParams]="d.dossiers?.ouverts ? { suivi: 'ouverts', anneeScol: d.dossiers?.anneeScol } : null"
+        >
           <span class="d-rentree-alerte__icon">✍️</span>
           <span class="d-rentree-alerte__text">
-            @if (d.reinscriptionsEnAttente > 0) {
+            @if (d.dossiers?.ouverts) {
+              <strong>{{ d.dossiers?.ouverts }}</strong> dossier(s) ouverts ·
+              {{ d.dossiers?.aTraiter }} à traiter · {{ d.dossiers?.enAttentePlace }} en attente de place
+            } @else if (d.reinscriptionsEnAttente > 0) {
               <strong>{{ d.reinscriptionsEnAttente }}</strong> dossier(s) à instruire
             }
-            @if (d.reinscriptionsEnAttente > 0 && d.elevesSansClasse > 0) {
+            @if ((d.dossiers?.ouverts ?? d.reinscriptionsEnAttente) > 0 && d.elevesSansClasse > 0) {
               ·
             }
             @if (d.elevesSansClasse > 0) {
@@ -251,6 +258,14 @@
               d.presencesAujourdhui.date | date: 'd MMM' : '' : 'fr'
             }}</span>
           </div>
+
+          @if (d.presencesAujourdhui.couvertureAppel != null) {
+            <p>
+              {{ ts.t('dashboard.callCoverage') }}
+              <strong>{{ d.presencesAujourdhui.total }} / {{ d.compteurs.elevesActifs }}</strong>
+              ({{ d.presencesAujourdhui.couvertureAppel | number: '1.0-2' : 'fr' }} %)
+            </p>
+          }
 
           <!-- Barre de répartition -->
           @if (d.presencesAujourdhui.total > 0) {

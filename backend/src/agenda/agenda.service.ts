@@ -1,3 +1,4 @@
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import {
   Injectable,
   NotFoundException,
@@ -278,7 +279,7 @@ export class AgendaService {
     const eleves = await this.eleveModel
       .find({
         ecoleId: new Types.ObjectId(ecoleId),
-        parentIds: parentObjectId,
+        ...parentLinkFilter(parentObjectId),
         actif: true,
       })
       .select('sectionId')
@@ -337,14 +338,14 @@ export class AgendaService {
 
     const eleves = await this.eleveModel
       .find(filter)
-      .select('parentIds')
+      .select('parentIds parentIdsRevoques')
       .lean()
       .exec();
 
     return [
       ...new Set(
         eleves.flatMap((eleve) =>
-          (eleve.parentIds ?? []).map((parentId) => parentId.toString()),
+          linkedParents(eleve).map((parentId) => parentId.toString()),
         ),
       ),
     ];

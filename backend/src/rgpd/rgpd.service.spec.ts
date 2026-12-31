@@ -107,7 +107,6 @@ function makeServiceWith(opts: {
   presences?: unknown[];
   acquis?: unknown[];
   portfolio?: unknown[];
-  messages?: unknown[];
   extra?: ExtraModels;
 }) {
   const extra = opts.extra ?? makeExtraModels();
@@ -116,7 +115,6 @@ function makeServiceWith(opts: {
     makeSimpleModel(opts.presences) as never,
     makeSimpleModel(opts.acquis) as never,
     makeSimpleModel(opts.portfolio) as never,
-    makeSimpleModel(opts.messages) as never,
     makeJournalModel() as never,
     makeCrypto(),
     makeUpload() as never,
@@ -139,7 +137,6 @@ function makeService(eleveDoc: unknown = baseEleve) {
     makeSimpleModel() as never, // presences
     makeSimpleModel() as never, // acquis
     makeSimpleModel() as never, // portfolio
-    makeSimpleModel() as never, // messages
     makeJournalModel() as never,
     crypto,
     makeUpload() as never,
@@ -176,7 +173,8 @@ describe('RgpdService', () => {
       expect(result).toHaveProperty('presences');
       expect(result).toHaveProperty('acquis');
       expect(result).toHaveProperty('portfolio');
-      expect(result).toHaveProperty('messages');
+      expect(result.messages).toEqual([]);
+      expect(result.eleve).not.toHaveProperty('parentIdsRevoques');
       expect(result).toHaveProperty('exportDate');
     });
 
@@ -265,7 +263,6 @@ describe('RgpdService', () => {
         makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
-        makeSimpleModel() as never,
         makeJournalModel() as never,
         crypto,
         makeUpload() as never,
@@ -329,7 +326,6 @@ describe('RgpdService', () => {
         presenceModel as never,
         acquisModel as never,
         portfolioModel as never,
-        makeSimpleModel() as never,
         journalModel as never,
         makeCrypto(),
         makeUpload() as never,
@@ -356,7 +352,6 @@ describe('RgpdService', () => {
       const extra = makeExtraModels();
       const service = new RgpdService(
         makeEleveModel(baseEleve) as never,
-        makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
@@ -413,7 +408,6 @@ describe('RgpdService', () => {
         makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
-        makeSimpleModel() as never,
         makeJournalModel() as never,
         makeCrypto(),
         makeUpload() as never,
@@ -434,7 +428,6 @@ describe('RgpdService', () => {
       });
       const service = new RgpdService(
         makeEleveModel(baseEleve) as never,
-        makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
@@ -467,7 +460,6 @@ describe('RgpdService', () => {
       const journalModel = makeJournalModel();
       const service = new RgpdService(
         makeEleveModel(baseEleve) as never,
-        makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
@@ -528,7 +520,6 @@ describe('RgpdService', () => {
       const journalModel = makeJournalModel();
       const service = new RgpdService(
         makeEleveModel(baseEleve) as never,
-        makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
         makeSimpleModel() as never,
@@ -625,19 +616,11 @@ describe('RgpdService', () => {
           niveau: 'non_evalue',
         },
       ];
-      // 22 messages → déclenche la troncature « … et N autre(s) »
-      const messages = Array.from({ length: 22 }, (_, i) => ({
-        createdAt: new Date(2026, 1, i + 1),
-        sujet: `Message ${i + 1}`,
-        corps: crypto.encrypt(`corps ${i + 1}`),
-      }));
-
       const service = new RgpdService(
         makeEleveModel(eleve) as never,
         makeSimpleModel(presences) as never,
         makeSimpleModel(acquis) as never,
         makeSimpleModel([]) as never,
-        makeSimpleModel(messages) as never,
         makeJournalModel() as never,
         crypto,
         makeUpload() as never,

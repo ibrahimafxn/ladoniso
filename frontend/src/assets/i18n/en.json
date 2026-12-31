@@ -665,6 +665,7 @@
     "manage": "Manage",
     "manageYear": "Manage school year",
     "calls": "attendance records",
+    "callCoverage": "Attendance recorded out of enrolled pupils",
     "noCalls": "No attendance recorded",
     "oneClass": "class",
     "presentsAujourdhui": "Attendance rate",

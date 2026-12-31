@@ -1929,3 +1929,23 @@ td .dos-meta,
   summary, .dos-check { min-height: 44px; cursor: pointer; }
   > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .25rem; }
 }
+
+.dos-suivi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+
+  .dos-chip {
+    min-height: 48px;
+    padding: 0.55rem 0.25rem;
+    border-radius: 0.8rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    display: block;
+    font-size: 1.15rem;
+    margin-bottom: 0.2rem;
+  }
+}

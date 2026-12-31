@@ -1,3 +1,4 @@
+import { parentLinkFilter } from '../eleves/student-scope';
 import {
   BadRequestException,
   ConflictException,
@@ -285,7 +286,7 @@ export class ExtraScolaireService {
     const enfants = await this.eleveModel
       .find({
         ecoleId: ecoleObjectId,
-        parentIds: parentObjectId,
+        ...parentLinkFilter(parentObjectId),
         actif: true,
       })
       .select('_id prenom nom')

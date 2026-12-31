@@ -246,7 +246,8 @@ describe('FraisService', () => {
       expect(eleveModel.findOne).toHaveBeenCalledWith({
         _id: expect.any(Types.ObjectId),
         ecoleId: expect.any(Types.ObjectId),
-        parentIds: expect.any(Types.ObjectId),
+        parentIds: new Types.ObjectId(PARENT_ID),
+        parentIdsRevoques: { $ne: new Types.ObjectId(PARENT_ID) },
       });
     });
   });
@@ -682,7 +683,8 @@ describe('FraisService', () => {
       expect(eleveModel.findOne).toHaveBeenCalledWith({
         _id: expect.any(Types.ObjectId),
         ecoleId: expect.any(Types.ObjectId),
-        parentIds: expect.any(Types.ObjectId),
+        parentIds: new Types.ObjectId(PARENT_ID),
+        parentIdsRevoques: { $ne: new Types.ObjectId(PARENT_ID) },
       });
     });
   });

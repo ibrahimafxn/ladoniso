@@ -12,6 +12,28 @@ describe('TokenStorageService', () => {
 
   afterEach(() => service.clearTokens());
 
+  it('distingue renouvellement, changement de rôle, d’école, de compte et déconnexion', () => {
+    const token = (sub: string, school: string, role: string, exp = 1) =>
+      'h.' +
+      btoa(JSON.stringify({ sub, ecole_id: school, realm_access: { roles: [role] }, exp })) +
+      '.s';
+    const oldValue = token('A', '1', 'PARENT');
+    const changed = jest.fn();
+    const sub = service.externalSessionChanges$.subscribe(changed);
+    const change = (newValue: string | null) =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'ent_access_token', oldValue, newValue }),
+      );
+    change(token('A', '1', 'PARENT', 2));
+    expect(changed).not.toHaveBeenCalled();
+    change(token('A', '1', 'ENSEIGNANT'));
+    change(token('A', '2', 'PARENT'));
+    change(token('B', '1', 'PARENT'));
+    change(null);
+    expect(changed).toHaveBeenCalledTimes(4);
+    sub.unsubscribe();
+  });
+
   it('stocke et récupère les tokens', () => {
     service.setTokens('acc', 'ref');
     expect(service.getAccessToken()).toBe('acc');

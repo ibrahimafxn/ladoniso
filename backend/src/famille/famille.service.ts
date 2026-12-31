@@ -353,6 +353,16 @@ export class FamilleService {
           sectionId: { $ne: null },
         },
       },
+      {
+        $set: {
+          parentIds: {
+            $setDifference: [
+              { $ifNull: ['$parentIds', []] },
+              { $ifNull: ['$parentIdsRevoques', []] },
+            ],
+          },
+        },
+      },
       { $unwind: '$parentIds' },
       {
         $group: {

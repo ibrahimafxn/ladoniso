@@ -1,3 +1,4 @@
+import { loadStudentScope } from '../eleves/student-scope';
 import { FamilyPublicationsService } from '../notifications/family-publications.service';
 import { NotificationBusinessEventType } from '../notifications/notification-rules.service';
 import {
@@ -61,13 +62,6 @@ interface RequestUser {
 interface AssistantIaUserInput extends RequestUser {
   objectif?: ObjectifAssistantIa;
   question?: string | null;
-}
-
-interface EleveScopeFields {
-  _id: Types.ObjectId;
-  ecoleId: Types.ObjectId;
-  sectionId?: Types.ObjectId | null;
-  parentIds?: Types.ObjectId[];
 }
 
 interface CandidateInput {
@@ -1469,36 +1463,8 @@ export class AideMaisonService {
     eleveId: string,
     ecoleId: string,
     user: RequestUser,
-  ): Promise<EleveScopeFields> {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select('ecoleId sectionId parentIds')
-      .lean()
-      .exec();
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned) throw new ForbiddenException('Accès refusé');
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
-    return eleve;
+  ): Promise<void> {
+    await loadStudentScope(this.eleveModel, this.sectionAccess, eleveId, ecoleId, user);
   }
 
   private async assertParentEleve(

@@ -73,10 +73,13 @@ describe('OfflineSyncService — intégrité des saisies', () => {
         provideHttpClient(withInterceptors([offlineInterceptor, jwtInterceptor])),
         provideHttpClientTesting(),
         { provide: OfflineDbService, useValue: db },
-        { provide: TokenStorageService, useValue: { getAccessToken: () => currentToken, getRefreshToken: () => null } },
-        { provide: AuthService, useValue: { isRefreshing: () => false } },
+        TokenStorageService,
+        { provide: AuthService, useValue: {} },
       ],
     });
+    jest
+      .spyOn(TestBed.inject(TokenStorageService), 'getAccessToken')
+      .mockImplementation(() => currentToken);
     service = TestBed.inject(OfflineSyncService);
     http = TestBed.inject(HttpClient);
     requests = TestBed.inject(HttpTestingController);
@@ -86,6 +89,45 @@ describe('OfflineSyncService — intégrité des saisies', () => {
   afterEach(() => {
     requests.verify();
     service.ngOnDestroy();
+  });
+
+  it('efface le compteur dès la déconnexion locale sans supprimer la file', async () => {
+    await service.enqueue('/api/v1/acquis', 'POST', {}, currentToken);
+    expect(service.pendingCount()).toBe(1);
+    currentToken = '';
+    TestBed.inject(TokenStorageService).clearTokens();
+    expect(service.pendingCount()).toBe(0);
+    expect(items).toHaveLength(1);
+  });
+
+  it('masque immédiatement le résumé en erreur quand un autre onglet change de compte', async () => {
+    await service.enqueue('/api/v1/acquis', 'POST', {}, currentToken);
+    items[0].lastError = 'Erreur du compte A';
+    await service.enqueue('/api/v1/acquis', 'POST', {}, currentToken);
+    expect(service.failedRequest()).not.toBeNull();
+    currentToken = token('B');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'ent_access_token' }));
+    expect(service.pendingCount()).toBe(0);
+    expect(service.failedRequest()).toBeNull();
+    expect(service.syncError()).toBeNull();
+    expect(items).toHaveLength(2);
+  });
+
+  it('ignore une lecture IndexedDB terminée après un changement de compte', async () => {
+    let finish!: (value: unknown) => void;
+    db.getPendingMetadata.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const write = service.enqueue('/api/v1/acquis', 'POST', {}, currentToken);
+    await settle();
+    currentToken = token('B');
+    finish([{ ...requestMetadata(items[0]), lastError: 'Erreur privée de A' }]);
+    await write;
+    expect(service.failedRequest()).toBeNull();
+    expect(service.syncError()).toBeNull();
+    expect(service.pendingCount()).toBe(0);
   });
 
   it('ne rejoue pas les saisies de A quand B se connecte, même dans la même école', async () => {

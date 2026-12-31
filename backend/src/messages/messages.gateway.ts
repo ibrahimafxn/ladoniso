@@ -1,3 +1,4 @@
+import { linkedParents } from '../eleves/student-scope';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -81,11 +82,14 @@ export class MessagesGateway
     const filtre = event.eleves?.length
       ? { _id: { $in: event.eleves } }
       : { sectionId: event.sectionId };
-    const parents = await this.eleves
-      .distinct('parentIds', { ecoleId: event.ecoleId, actif: true, ...filtre })
+    const pupils = await this.eleves
+      .find({ ecoleId: event.ecoleId, actif: true, ...filtre })
+      .select('parentIds parentIdsRevoques')
+      .lean()
       .exec();
+    const parents = new Set(pupils.flatMap((p) => linkedParents(p).map(String)));
     await Promise.allSettled(
-      parents.map((parent) =>
+      [...parents].map((parent) =>
         this.sessions.emit(String(parent), 'school_update', {}),
       ),
     );

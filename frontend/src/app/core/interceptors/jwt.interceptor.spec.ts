@@ -58,48 +58,112 @@ describe('jwtInterceptor', () => {
     tokenStorage.clearTokens();
   });
 
-  it.each([true, false])('galerie : envoie le fichier après renouvellement (anticipé = %s)', (expired) => {
-    const payload = JSON.parse(atob(MOCK_JWT.split('.')[1]));
-    const oldToken = expired
-      ? 'header.' + btoa(JSON.stringify({ ...payload, exp: 1 })) + '.sig'
-      : MOCK_JWT;
-    tokenStorage.setTokens(oldToken, 'ref');
-    const body = new FormData();
-    body.append('photo', new File(['image'], 'classe.jpg', { type: 'image/jpeg' }));
-    TestBed.inject(GalerieApiService).addPhoto(body).subscribe();
-    const isGallery = (r: { url: string }) => r.url.endsWith('/galerie');
-    if (expired) {
-      httpMock.expectNone(isGallery);
-    } else {
-      httpMock.expectOne(isGallery).flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
-    }
-    httpMock.expectOne(r => r.url.endsWith('/auth/refresh')).flush({
-      access_token: MOCK_JWT, refresh_token: 'new-ref', expires_in: 3600,
-    });
-    const upload = httpMock.expectOne(isGallery);
-    expect(upload.request.headers.get('Authorization')).toBe('Bearer ' + MOCK_JWT);
-    expect(upload.request.body).toBe(body);
-    expect(upload.request.method).toBe('POST');
-    upload.flush({ _id: 'media' }, { status: 201, statusText: 'Created' });
-  });
-
-  it.each(['https://media.example.org/api/v1/photo', '//cdn.example.org/document', '/assets/i18n/fr.json'])(
-    'ne transmet jamais la session à %s', (url) => {
-      tokenStorage.setTokens(MOCK_JWT, 'ref');
-      http.get(url).subscribe();
-      const request = httpMock.expectOne(url);
-      expect(request.request.headers.has('Authorization')).toBe(false);
-      expect(request.request.headers.has('X-Doniso-Space')).toBe(false);
-      request.flush({});
+  it.each([true, false])(
+    'galerie : envoie le fichier après renouvellement (anticipé = %s)',
+    (expired) => {
+      const payload = JSON.parse(atob(MOCK_JWT.split('.')[1]));
+      const oldToken = expired
+        ? 'header.' + btoa(JSON.stringify({ ...payload, exp: 1 })) + '.sig'
+        : MOCK_JWT;
+      tokenStorage.setTokens(oldToken, 'ref');
+      const body = new FormData();
+      body.append('photo', new File(['image'], 'classe.jpg', { type: 'image/jpeg' }));
+      TestBed.inject(GalerieApiService).addPhoto(body).subscribe();
+      const isGallery = (r: { url: string }) => r.url.endsWith('/galerie');
+      if (expired) {
+        httpMock.expectNone(isGallery);
+      } else {
+        httpMock
+          .expectOne(isGallery)
+          .flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+      }
+      httpMock
+        .expectOne((r) => r.url.endsWith('/auth/refresh'))
+        .flush({
+          access_token: MOCK_JWT,
+          refresh_token: 'new-ref',
+          expires_in: 3600,
+        });
+      const upload = httpMock.expectOne(isGallery);
+      expect(upload.request.headers.get('Authorization')).toBe('Bearer ' + MOCK_JWT);
+      expect(upload.request.body).toBe(body);
+      expect(upload.request.method).toBe('POST');
+      upload.flush({ _id: 'media' }, { status: 201, statusText: 'Created' });
     },
   );
+
+  it.each([
+    'https://media.example.org/api/v1/photo',
+    '//cdn.example.org/document',
+    '/assets/i18n/fr.json',
+  ])('ne transmet jamais la session à %s', (url) => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    http.get(url).subscribe();
+    const request = httpMock.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    expect(request.request.headers.has('X-Doniso-Space')).toBe(false);
+    request.flush({});
+  });
+
+  it.each([false, true])(
+    'écarte une lecture tardive de A après connexion de B (rejeu %s)',
+    (retry) => {
+      tokenStorage.setTokens(MOCK_JWT, 'ref');
+      const next = jest.fn();
+      const error = jest.fn();
+      http.get('/api/v1/eleves').subscribe({ next, error });
+      if (retry) {
+        httpMock.expectOne('/api/v1/eleves').flush(null, { status: 401, statusText: 'Expiré' });
+        httpMock
+          .expectOne((r) => r.url.endsWith('/auth/refresh'))
+          .flush({
+            access_token: MOCK_JWT,
+            refresh_token: 'new-ref',
+            expires_in: 900,
+          });
+      }
+      const pending = httpMock.expectOne('/api/v1/eleves');
+      tokenStorage.setTokens(
+        'h.' + btoa(JSON.stringify({ sub: 'uid2', ecole_id: 'school-A' })) + '.s',
+        'B',
+      );
+      pending.flush([{ nom: 'Élève de A' }]);
+      expect(next).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(expect.objectContaining({ status: 409 }));
+    },
+  );
+
+  it('refuse la lecture précédente si le même utilisateur a perdu son rôle', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    const error = jest.fn();
+    http.get('/api/v1/eleves').subscribe({ error });
+    const claims = JSON.parse(atob(MOCK_JWT.split('.')[1]));
+    claims.realm_access.roles = ['PARENT'];
+    tokenStorage.setTokens('h.' + btoa(JSON.stringify(claims)) + '.s', 'new-ref');
+    httpMock.expectOne('/api/v1/eleves').flush([]);
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ status: 409 }));
+  });
+
+  it('conserve une lecture pendant une rotation ordinaire du même compte', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    const next = jest.fn();
+    http.get('/api/v1/eleves').subscribe(next);
+    const claims = JSON.parse(atob(MOCK_JWT.split('.')[1]));
+    claims.iat = 42;
+    tokenStorage.setTokens('h.' + btoa(JSON.stringify(claims)) + '.s', 'new-ref');
+    httpMock.expectOne('/api/v1/eleves').flush([]);
+    expect(next).toHaveBeenCalledWith([]);
+  });
 
   it('un changement d’école interdit de rejouer une lecture ordinaire après un 401', () => {
     tokenStorage.setTokens(MOCK_JWT, 'ref');
     let status: number | undefined;
-    http.get('/api/v2/sections').subscribe({ error: e => status = e.status });
+    http.get('/api/v2/sections').subscribe({ error: (e) => (status = e.status) });
     const read = httpMock.expectOne('/api/v2/sections');
-    tokenStorage.setTokens('header.' + btoa(JSON.stringify({sub:'uid1',ecole_id:'B'})) + '.sig', 'refB');
+    tokenStorage.setTokens(
+      'header.' + btoa(JSON.stringify({ sub: 'uid1', ecole_id: 'B' })) + '.sig',
+      'refB',
+    );
     read.flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(status).toBe(409);
     httpMock.expectNone('/api/v2/sections');

@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, OnDestroy } from '@angular/core';
 import { HttpClient, HttpContext, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { lastValueFrom } from 'rxjs';
+import { lastValueFrom, Subscription } from 'rxjs';
 import { TokenStorageService } from '../auth/token-storage.service';
 import {
   OfflineDbService,
@@ -37,7 +37,16 @@ export class OfflineSyncService implements OnDestroy {
   };
   private refreshTimer?: ReturnType<typeof setInterval>;
 
+  private readonly sessionChanges: Subscription;
+  private refreshVersion = 0;
+
   constructor() {
+    this.sessionChanges = this.storage.sessionChanges$.subscribe(() => {
+      this.pendingCount.set(0);
+      this.failedRequest.set(null);
+      this.syncError.set(null);
+      void this.refreshCount();
+    });
     window.addEventListener('online', this.onlineHandler);
     this.refreshTimer = setInterval(() => {
       void this.refreshCount();
@@ -46,6 +55,7 @@ export class OfflineSyncService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.sessionChanges.unsubscribe();
     window.removeEventListener('online', this.onlineHandler);
     if (this.refreshTimer) clearInterval(this.refreshTimer);
   }
@@ -173,7 +183,8 @@ export class OfflineSyncService implements OnDestroy {
                   ? error.message
                   : 'Synchronisation échouée. Vos saisies sont conservées.';
             await this.db.markFailed(item.id!, message);
-            this.syncError.set(message);
+            if (offlineSessionScope(this.storage.getAccessToken()) === scope)
+              this.syncError.set(message);
             // Préserver l'ordre des mutations dépendantes et permettre une nouvelle tentative.
             break;
           }
@@ -188,9 +199,14 @@ export class OfflineSyncService implements OnDestroy {
   }
 
   private async refreshCount(): Promise<void> {
+    const version = ++this.refreshVersion;
+    const scope = offlineSessionScope(this.storage.getAccessToken());
+    const isCurrent = () =>
+      version === this.refreshVersion &&
+      scope === offlineSessionScope(this.storage.getAccessToken());
     try {
-      const scope = offlineSessionScope(this.storage.getAccessToken());
       const items = scope ? await this.db.getPendingMetadata(scope) : [];
+      if (!isCurrent()) return;
       this.pendingCount.set(items.length);
       this.syncError.set(items.find((item) => item.lastError)?.lastError ?? null);
       const failed = items.find((item) => item.lastError);
@@ -205,7 +221,7 @@ export class OfflineSyncService implements OnDestroy {
           : null,
       );
     } catch {
-      this.syncError.set('Impossible de lire les saisies hors ligne.');
+      if (isCurrent()) this.syncError.set('Impossible de lire les saisies hors ligne.');
     }
   }
 

@@ -1,3 +1,4 @@
+import { linkedParents } from '../eleves/student-scope';
 import { scopedByEcole } from '../common/tenant-scope';
 import { anneeActive } from '../schools/annee-active';
 import { Injectable, Logger } from '@nestjs/common';
@@ -73,11 +74,11 @@ export class RappelsService {
     for (const [eleveId, restant] of parEleve) {
       const eleve = await this.eleveModel
         .findOne(scopedByEcole(ecoleId, { _id: new Types.ObjectId(eleveId) }))
-        .select('prenom nom parentIds')
+        .select('prenom nom parentIds parentIdsRevoques')
         .lean();
       if (!eleve?.parentIds?.length) continue;
       const eleveNom = `${eleve.prenom} ${eleve.nom}`;
-      for (const parentId of eleve.parentIds) {
+      for (const parentId of linkedParents(eleve)) {
         // `envoyes` doit refléter des envois réellement mis en file, pas de
         // simples tentatives : `triggerPaiementRetard` renvoie `false` sans
         // lever d'exception quand le rappel est silencieusement ignoré (type

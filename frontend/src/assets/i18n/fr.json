@@ -665,6 +665,7 @@
     "manage": "Gérer",
     "manageYear": "Gérer l’année scolaire",
     "calls": "appels",
+    "callCoverage": "Élèves appelés sur les inscrits",
     "noCalls": "Aucun appel enregistré",
     "oneClass": "classe",
     "presentsAujourdhui": "Taux de présence",

@@ -9,7 +9,6 @@ import {
   PortfolioItem,
   PortfolioItemSchema,
 } from '../portfolio/portfolio-item.schema';
-import { Message, MessageSchema } from '../messages/message.schema';
 import { JournalAcces, JournalAccesSchema } from '../logs/journal-acces.schema';
 import {
   GaleriePhoto,
@@ -64,7 +63,6 @@ import { DsarModule } from '../dsar/dsar.module';
       { name: Presence.name, schema: PresenceSchema },
       { name: Acquis.name, schema: AcquisSchema },
       { name: PortfolioItem.name, schema: PortfolioItemSchema },
-      { name: Message.name, schema: MessageSchema },
       { name: JournalAcces.name, schema: JournalAccesSchema },
       { name: GaleriePhoto.name, schema: GaleriePhotoSchema },
       { name: Observation.name, schema: ObservationSchema },

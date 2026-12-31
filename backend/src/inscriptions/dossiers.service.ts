@@ -1,3 +1,4 @@
+import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { cursusCP, niveauOuvertParCampagne } from '../common/niveaux-scolaires';
 import { assertNiveauOuvert, effectiveCycles, niveauDansCycles } from '../schools/country-profile';
 import { CycleScolaire } from '../sections/section.schema';
@@ -180,7 +181,7 @@ export class DossiersService {
     const enfants = await this.eleveModel
       .find({
         ecoleId: school._id,
-        parentIds: new Types.ObjectId(compte.userId),
+        ...parentLinkFilter(new Types.ObjectId(compte.userId)),
       })
       .select('_id prenom nom dateNaissance genre nationalite')
       .sort({ prenom: 1 })
@@ -242,7 +243,7 @@ export class DossiersService {
         .findOne({
           _id: new Types.ObjectId(reinscriptionEleveId),
           ecoleId,
-          parentIds: new Types.ObjectId(compte.userId),
+          ...parentLinkFilter(new Types.ObjectId(compte.userId)),
         })
         .lean()
         .exec();
@@ -557,7 +558,7 @@ export class DossiersService {
         .exists({
           _id: dossier.eleveId ?? dossier.eleveReinscriptionId,
           ecoleId: dossier.ecoleId,
-          parentIds: compte._id,
+          ...parentLinkFilter(compte._id),
         })
         .exec();
       if (!parent)
@@ -973,7 +974,7 @@ export class DossiersService {
 
     const eleve = await this.eleveModel
       .findOne({ _id: dossier.eleveId, ecoleId: dossier.ecoleId })
-      .select('prenom nom parentIds')
+      .select('prenom nom parentIds parentIdsRevoques')
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable.');
@@ -982,7 +983,7 @@ export class DossiersService {
     // légitimes.
     const parents = await this.userModel
       .find({
-        _id: { $in: eleve.parentIds ?? [] },
+        _id: { $in: linkedParents(eleve) },
         ecoleId: ecoleIdStr,
         roles: Role.PARENT,
       })
@@ -1704,31 +1705,34 @@ export class DossiersService {
     if (filtres.statut) query.statut = filtres.statut;
     if (filtres.typeDemande) query.typeDemande = filtres.typeDemande;
 
-    const [items, parStatut] = await Promise.all([
-      this.dossierModel
-        .find(query)
-        .select(CHAMPS_RESUME_DOSSIER)
-        .sort({ createdAt: -1 })
-        .lean()
-        .exec(),
-      this.dossierModel
-        .aggregate<{
-          _id: StatutDossier;
-          count: number;
-        }>([
+    // Les pastilles doivent compter le même type de demande que la liste.
+    // Un filtre de statut laisse visibles les autres statuts de ce périmètre.
+    const items = await this.dossierModel
+      .find(query)
+      .select(CHAMPS_RESUME_DOSSIER)
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+    const compteurs: Record<string, number> = {};
+    if (filtres.statut) {
+      const parStatut = await this.dossierModel
+        .aggregate<{ _id: StatutDossier; count: number }>([
           {
             $match: {
               ecoleId,
               ...(filtres.anneeScol ? { anneeScol: filtres.anneeScol } : {}),
+              ...(filtres.typeDemande ? { typeDemande: filtres.typeDemande } : {}),
             },
           },
           { $group: { _id: '$statut', count: { $sum: 1 } } },
         ])
-        .exec(),
-    ]);
-
-    const compteurs: Record<string, number> = {};
-    for (const s of parStatut) compteurs[s._id] = s.count;
+        .exec();
+      for (const s of parStatut) compteurs[s._id] = s.count;
+    } else {
+      for (const { statut } of items) {
+        compteurs[statut] = (compteurs[statut] ?? 0) + 1;
+      }
+    }
 
     const resumes = items.map(
       ({ justificatifsVersement, financier, ...item }) => ({
@@ -2977,14 +2981,14 @@ export class DossiersService {
     await executer('NOTIFICATIONS', async () => {
       const relie = await this.eleveModel
         .findById(eleveId)
-        .select('parentIds')
+        .select('parentIds parentIdsRevoques')
         .lean()
         .exec();
       await this.notificationsFamille.surInscription({
         ecoleId,
         dossierId: brut._id,
         numeroDossier: brut.numeroDossier,
-        parentIds: (relie?.parentIds ?? []).map((p) => p.toString()),
+        parentIds: (relie ? linkedParents(relie) : []).map((p) => p.toString()),
         enfant: nomAffichage(
           (dossier.enfant as { prenom?: string; nom?: string }) ?? {},
         ),

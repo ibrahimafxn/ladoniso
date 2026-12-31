@@ -4,11 +4,12 @@ import {
   HttpHandlerFn,
   HttpErrorResponse,
   HttpEvent,
+  HttpResponse,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { jwtDecode } from 'jwt-decode';
-import { Observable, catchError, filter, switchMap, take, throwError } from 'rxjs';
-import { TokenStorageService } from '../auth/token-storage.service';
+import { Observable, catchError, switchMap, tap, throwError } from 'rxjs';
+import { accessContext, TokenStorageService } from '../auth/token-storage.service';
 import { AuthService } from '../auth/auth.service';
 import { environment } from '../../../environments/environment';
 import { OFFLINE_REQUEST_SCOPE, offlineSessionScope } from '../services/offline-request-context';
@@ -19,9 +20,11 @@ const apiOrigin = new URL(environment.apiUrl).origin;
 function isSchoolApi(url: string): boolean {
   try {
     const target = new URL(url, window.location.origin);
-    return (target.origin === apiOrigin || target.origin === window.location.origin)
-      && /^\/api\/(?:v[12]|health)(?:\/|$)/.test(target.pathname)
-      && !/^\/api\/v[12]\/auth\/(?:login|refresh)\/?$/.test(target.pathname);
+    return (
+      (target.origin === apiOrigin || target.origin === window.location.origin) &&
+      /^\/api\/(?:v[12]|health)(?:\/|$)/.test(target.pathname) &&
+      !/^\/api\/v[12]\/auth\/(?:login|refresh)\/?$/.test(target.pathname)
+    );
   } catch {
     return false;
   }
@@ -57,15 +60,30 @@ export const jwtInterceptor: HttpInterceptorFn = (
   }
   const upload = req.body instanceof FormData;
   const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE) ?? offlineSessionScope(token);
-  const sessionChanged = () =>
-    replayScope !== null && offlineSessionScope(tokenStorage.getAccessToken()) !== replayScope;
-  const changedSessionError = () =>
-    throwError(
-      () =>
-        new HttpErrorResponse({
-          status: 409,
-          statusText: 'La session a changé',
-        }),
+  const sessionChanged = () => {
+    const current = tokenStorage.getAccessToken();
+    if (replayScope !== null && offlineSessionScope(current) !== replayScope) return true;
+    if (token === current) return false;
+    const initial = accessContext(token);
+    return !initial || initial !== accessContext(current);
+  };
+  const sessionConflict = () =>
+    new HttpErrorResponse({ status: 409, statusText: 'La session a changé' });
+  const changedSessionError = () => throwError(sessionConflict);
+
+  // Contrôler également les lectures réussies, y compris après un renouvellement.
+  const send = (request: HttpRequest<unknown>) =>
+    next(request).pipe(
+      tap({
+        next: (event) => {
+          if (request.method === 'GET' && event instanceof HttpResponse && sessionChanged()) {
+            throw sessionConflict();
+          }
+        },
+        error: () => {
+          if (sessionChanged()) throw sessionConflict();
+        },
+      }),
     );
   if (sessionChanged()) return changedSessionError();
   const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
@@ -74,41 +92,21 @@ export const jwtInterceptor: HttpInterceptorFn = (
     if (sessionChanged()) return changedSessionError();
     const fresh = tokenStorage.getAccessToken();
     const retryReq = fresh ? req.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }) : req;
-    return next(retryReq);
+    return send(retryReq);
   };
 
   if (upload && token && tokenStorage.getRefreshToken() && expiresSoon(token)) {
     return authService.refreshToken().pipe(switchMap(() => retryWithFreshToken()));
   }
 
-  return next(authReq).pipe(
+  return send(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (sessionChanged()) return changedSessionError();
       if (error.status !== 401) {
         return throwError(() => error);
       }
 
-      // Un rafraîchissement est DÉJÀ en vol : on attend son issue au lieu d'en
-      // déclencher un second. Le backend fait tourner le refresh token et
-      // blocklist immédiatement l'ancien JTI ; deux appels concurrents avec le
-      // même token faisaient donc échouer le second (« Refresh token révoqué »),
-      // ce qui déconnectait l'utilisateur alors que sa session était saine.
-      // C'est le cas nominal au retour sur l'app : N requêtes partent en
-      // parallèle et prennent toutes un 401 en même temps.
-      if (authService.isRefreshing()) {
-        return authService.refreshDone$.pipe(
-          filter((done) => done !== 'pending'),
-          take(1),
-          switchMap((done) =>
-            done === 'success' ? retryWithFreshToken() : throwError(() => error),
-          ),
-        );
-      }
-
-      return authService.refreshToken().pipe(
-        switchMap(() => retryWithFreshToken()),
-        catchError((refreshError) => throwError(() => refreshError)),
-      );
+      // AuthService partage le renouvellement uniquement entre requêtes de la même session.
+      return authService.refreshToken().pipe(switchMap(() => retryWithFreshToken()));
     }),
   );
 };

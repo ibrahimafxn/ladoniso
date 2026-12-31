@@ -789,6 +789,22 @@ describe('DossiersService — intégration MongoDB', () => {
     });
     expect(liste.total).toBe(2);
     expect(liste.compteurs.SOUMIS).toBe(2);
+    // Même année, même école et deux types de demande dans deux statuts.
+    await dossierModel.updateOne(
+      { _id: liste.items[0]._id },
+      { $set: { typeDemande: 'REINSCRIPTION', statut: 'LISTE_ATTENTE' } },
+    );
+    for (const statut of [undefined, 'SOUMIS'] as const) {
+      const choix = await service.lister(ECOLE_A.toHexString(), {
+        anneeScol: '2026-2027', typeDemande: 'REINSCRIPTION', statut,
+      });
+      expect(choix.total).toBe(statut ? 0 : 1);
+      expect(choix.compteurs).toEqual({ LISTE_ATTENTE: 1 });
+    }
+    const premiers = await service.lister(ECOLE_A.toHexString(), {
+      anneeScol: '2026-2027', typeDemande: 'INSCRIPTION',
+    });
+    expect(premiers.compteurs).toEqual({ SOUMIS: 1 });
     // La projection de liste ne doit exposer ni consentements ni coordonnées.
     const json = JSON.stringify(liste.items);
     expect(json).not.toContain('autorisations');
