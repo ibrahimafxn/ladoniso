@@ -286,21 +286,21 @@
     @else {
       <fieldset [disabled]="closed()" style="min-width: 0; border: 0; padding: 0; margin: 0">
         <div class="sj-table-wrapper">
-          <table class="sj-table">
+          <table #triEleve="dnSort" [dnSort]="elevesDeSection()" [dnSortValues]="triSuiviValeurs" class="sj-table">
             <thead>
               <tr>
-                <th class="sj-th sj-th--enfant">{{ ts.t('parentAideMaison.enfant') }}</th>
+                <th dnSortKey="prenom nom" class="sj-th sj-th--enfant">{{ ts.t('parentAideMaison.enfant') }}</th>
                 @if (canSeeRepas()) {
-                  <th class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
+                  <th dnSortKey="repas" class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
                 }
-                <th class="sj-th">😴 {{ ts.t('vieQuotidienne.sieste') }}</th>
-                <th class="sj-th">😊 {{ ts.t('vieQuotidienne.humeur') }}</th>
-                <th class="sj-th sj-th--med">💊 {{ ts.t('suiviJournalier.medicament') }}</th>
-                <th class="sj-th sj-th--note">{{ ts.t('presences.note') }}</th>
+                <th dnSortKey="sieste" class="sj-th">😴 {{ ts.t('vieQuotidienne.sieste') }}</th>
+                <th dnSortKey="humeur" class="sj-th">😊 {{ ts.t('vieQuotidienne.humeur') }}</th>
+                <th dnSortKey="medicament" class="sj-th sj-th--med">💊 {{ ts.t('suiviJournalier.medicament') }}</th>
+                <th dnSortKey="commentaire" class="sj-th sj-th--note">{{ ts.t('presences.note') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (eleve of elevesDeSection(); track eleve._id) {
+              @for (eleve of triEleve.rows(); track eleve._id) {
                 @let row = rows()[eleve._id];
                 <tr class="sj-row" [class.sj-row--dirty]="row?.dirty">
                   <!-- Enfant -->

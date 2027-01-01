@@ -193,9 +193,13 @@
                     >{{ bloc.acquis }}A · {{ bloc.enCours }}EC</span
                   >
                 </h3>
-                <table class="bulletin-table">
+                <table class="bulletin-table" #triBloc="dnSort" [dnSort]="bloc.items">
+                  <thead class="no-print"><tr>
+                    <th dnSortKey="competence">{{ ts.t('tri.competence') }}</th>
+                    <th dnSortKey="niveau">{{ ts.t('tri.niveau') }}</th>
+                  </tr></thead>
                   <tbody>
-                    @for (item of bloc.items; track item._id) {
+                    @for (item of triBloc.rows(); track item._id) {
                       <tr>
                         <td class="bulletin-competence">{{ item.competence }}</td>
                         <td class="bulletin-niveau">

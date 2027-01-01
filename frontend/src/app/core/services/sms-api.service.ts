@@ -7,6 +7,7 @@ export interface SmsSettings {
   messageEnabled: boolean;
   bulletinEnabled: boolean;
   paiementRetardEnabled: boolean;
+  paiementConfirmeEnabled: boolean;
   compteCreéEnabled: boolean;
   agendaJ1Enabled: boolean;
   senderId: string;

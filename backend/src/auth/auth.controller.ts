@@ -122,12 +122,18 @@ export class AuthController {
     );
   }
 
+  @Get('me/contact')
+  @UseGuards(JwtAuthGuard)
+  contact(@Request() req: AuthRequest) {
+    return this.authService.contact(req.user.userId);
+  }
+
   /** PATCH /me — mettre à jour le profil (telephone, smsOptIn) */
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   updateMe(
     @Request() req: AuthRequest,
-    @Body() body: { telephone?: string; smsOptIn?: boolean },
+    @Body() body: { telephone?: string; smsOptIn?: boolean; whatsappOptIn?: boolean },
   ) {
     return this.authService.updateMe(req.user.userId, body);
   }

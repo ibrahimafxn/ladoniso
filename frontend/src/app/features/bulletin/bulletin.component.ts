@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { SchoolAlertComponent } from '../../shared/school-alert/school-alert.component';
 import { downloadBlob } from '../../shared/utils/download-blob';
@@ -41,7 +42,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletin',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective, SchoolAlertComponent],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective, SchoolAlertComponent],
   templateUrl: './bulletin.component.html',
   styleUrls: ['./bulletin.component.scss'],
 })

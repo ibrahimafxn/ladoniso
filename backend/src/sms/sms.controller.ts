@@ -35,8 +35,21 @@ export class SmsController {
 
   @Get('settings')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  getSettings(@Request() req: Express.Request & { user: { ecoleId: string } }) {
-    return this.smsService.getSettings(req.user.ecoleId);
+  async getSettings(
+    @Request() req: Express.Request & { user: { ecoleId: string } },
+  ) {
+    return (
+      (await this.smsService.getSettings(req.user.ecoleId)) ?? {
+        absenceEnabled: false,
+        messageEnabled: false,
+        bulletinEnabled: false,
+        paiementConfirmeEnabled: false,
+        paiementRetardEnabled: false,
+        compteCreéEnabled: false,
+        agendaJ1Enabled: false,
+        senderId: 'DONISO',
+      }
+    );
   }
 
   @Patch('settings')

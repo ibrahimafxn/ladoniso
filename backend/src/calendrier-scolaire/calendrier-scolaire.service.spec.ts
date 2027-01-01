@@ -50,10 +50,10 @@ function makePeriodeModel(existing: Record<string, unknown> | null = null) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(doc),
     }),
-    findByIdAndUpdate: jest.fn().mockReturnValue({
+    findOneAndUpdate: jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue(doc),
     }),
-    findByIdAndDelete: jest
+    findOneAndDelete: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) }),
     countDocuments: jest
@@ -78,10 +78,10 @@ function makeEvenementModel() {
     create: jest
       .fn()
       .mockResolvedValue({ _id: EVENEMENT_ID, type: TypeEvenement.CONGE }),
-    findByIdAndUpdate: jest
+    findOneAndUpdate: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
-    findByIdAndDelete: jest
+    findOneAndDelete: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
   };
@@ -172,7 +172,7 @@ describe('CalendrierScolaireService', () => {
         evenementId: EVENEMENT_ID,
         libelle: 'Vacances de Pâques (reportées)',
       });
-      periodeModel.findByIdAndUpdate = jest
+      periodeModel.findOneAndUpdate = jest
         .fn()
         .mockReturnValue({ exec: jest.fn().mockResolvedValue(updated) });
       (periodeModel.findById as jest.Mock).mockImplementation(() => ({
@@ -193,8 +193,8 @@ describe('CalendrierScolaireService', () => {
         ECOLE_A.toHexString(),
       );
 
-      expect(evenementModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        EVENEMENT_ID,
+      expect(evenementModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: EVENEMENT_ID, ecoleId: ECOLE_A, type: 'CONGE' },
         expect.objectContaining({ titre: 'Vacances de Pâques (reportées)' }),
       );
     });
@@ -221,7 +221,7 @@ describe('CalendrierScolaireService', () => {
           ECOLE_A.toHexString(),
         ),
       ).rejects.toThrow(BadRequestException);
-      expect(periodeModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(periodeModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
 
     it('rejette la mise à jour depuis une autre école (cloisonnement)', async () => {
@@ -265,12 +265,15 @@ describe('CalendrierScolaireService', () => {
 
       await service.remove(PERIODE_ID.toHexString(), ECOLE_A.toHexString());
 
-      expect(evenementModel.findByIdAndDelete).toHaveBeenCalledWith(
-        EVENEMENT_ID,
-      );
-      expect(periodeModel.findByIdAndDelete).toHaveBeenCalledWith(
-        PERIODE_ID.toHexString(),
-      );
+      expect(evenementModel.findOneAndDelete).toHaveBeenCalledWith({
+        _id: EVENEMENT_ID,
+        ecoleId: ECOLE_A,
+        type: 'CONGE',
+      });
+      expect(periodeModel.findOneAndDelete).toHaveBeenCalledWith({
+        _id: PERIODE_ID.toHexString(),
+        ecoleId: ECOLE_A,
+      });
     });
 
     it('rejette la suppression pour une ressource introuvable', async () => {

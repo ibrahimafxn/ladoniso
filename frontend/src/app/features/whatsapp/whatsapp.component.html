@@ -3,12 +3,15 @@
 
   <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📱">
     <h1>{{ ts.t('moduleContext.whatsapp') }}</h1>
-    <p class="subtitle">Contacts parents par classe — liens directs WhatsApp</p>
+    <p class="subtitle">{{ ts.t('smsSettings.waManual') }}</p>
   </header>
 
   <div class="wa-page">
     @if (loading()) {
       <div class="loading">{{ ts.t('common.loading') }}</div>
+    } @else if (loadError()) {
+      <p role="alert">{{ ts.t('smsSettings.waError') }}</p>
+      <button type="button" class="btn-copy-all" (click)="loadContacts()">{{ ts.t('common.retry') }}</button>
     } @else {
       <!-- Barre d'outils -->
       <div class="toolbar">
@@ -43,7 +46,7 @@
       <!-- Stats rapide -->
       <div class="stats-bar">
         <span class="stat">
-          <strong>{{ totalParentsAvecTel() }}</strong> parents avec WhatsApp
+          <strong>{{ totalParentsAvecTel() }}</strong> numéros au format valide
         </span>
         <button type="button" class="btn-copy-all" (click)="copierTousLesNumeros()">
           Copier tous les numeros

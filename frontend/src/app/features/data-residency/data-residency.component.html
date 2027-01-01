@@ -40,20 +40,20 @@
     </div>
 
     <div class="table-scroll">
-      <table>
+      <table #triC="dnSort" [dnSort]="t.composants">
         <thead>
           <tr>
-            <th>{{ ts.t('dataResidency.composant') }}</th>
-            <th>{{ ts.t('evaluations.type') }}</th>
-            <th>{{ ts.t('dataResidency.donnees') }}</th>
-            <th>{{ ts.t('dataResidency.endpointDetecte') }}</th>
-            <th>{{ ts.t('dataResidency.zoneDeclaree') }}</th>
-            <th>{{ ts.t('dataResidency.chiffrement') }}</th>
-            <th>{{ ts.t('dataResidency.conformite') }}</th>
+            <th dnSortKey="nom">{{ ts.t('dataResidency.composant') }}</th>
+            <th dnSortKey="categorie">{{ ts.t('evaluations.type') }}</th>
+            <th dnSortKey="donnees">{{ ts.t('dataResidency.donnees') }}</th>
+            <th dnSortKey="endpoint">{{ ts.t('dataResidency.endpointDetecte') }}</th>
+            <th dnSortKey="zone">{{ ts.t('dataResidency.zoneDeclaree') }}</th>
+            <th dnSortKey="chiffrement">{{ ts.t('dataResidency.chiffrement') }}</th>
+            <th dnSortKey="conforme">{{ ts.t('dataResidency.conformite') }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (c of t.composants; track c.id) {
+          @for (c of triC.rows(); track c.id) {
             <tr [class.row-ko]="!c.conforme">
               <td>{{ c.nom }}</td>
               <td>{{ categorieLabel(c.categorie) }}</td>

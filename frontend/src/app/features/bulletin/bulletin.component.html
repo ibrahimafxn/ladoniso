@@ -176,9 +176,13 @@
               <span class="blt-mini blt-mini--ne">{{ bloc.nonEvalue }} non éval.</span>
             </span>
           </div>
-          <table class="blt-table">
+          <table class="blt-table" #triBloc="dnSort" [dnSort]="bloc.items">
+                  <thead class="no-print"><tr>
+                    <th dnSortKey="competence">{{ ts.t('tri.competence') }}</th>
+                    <th dnSortKey="niveau">{{ ts.t('tri.niveau') }}</th>
+                  </tr></thead>
             <tbody>
-              @for (item of bloc.items; track item._id) {
+              @for (item of triBloc.rows(); track item._id) {
                 <tr>
                   <td class="blt-comp">{{ item.competence }}</td>
                   <td class="blt-lvl">

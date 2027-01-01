@@ -358,6 +358,8 @@ describe('FamilleService', () => {
       ).$lookup;
       expect(usersLookup.pipeline[0].$match.$expr.$and).toEqual(
         expect.arrayContaining([
+          { $eq: [{ $type: '$whatsappOptInAt' }, 'date'] },
+          { $eq: ['$contactOptInPhone', '$telephone'] },
           { $eq: ['$ecoleId', ecoleId] },
           { $in: [Role.PARENT, '$roles'] },
         ]),

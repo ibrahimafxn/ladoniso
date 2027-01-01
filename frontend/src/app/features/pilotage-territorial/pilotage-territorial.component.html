@@ -621,18 +621,18 @@
           <section class="rapport-bloc">
             <h2>{{ ts.t('pilotageTerritorial.2EffectifsAmpScolarisation') }}</h2>
             <div class="rapport-table-wrap">
-              <table class="rapport-table">
+              <table #triS="dnSort" [dnSort]="c.parCycle" [dnSortValues]="triPariteValeurs" class="rapport-table">
                 <thead>
                   <tr>
-                    <th>{{ ts.t('pilotageTerritorial.cycle') }}</th>
-                    <th>{{ ts.t('pilotageTerritorial.eleves3') }}</th>
-                    <th>{{ ts.t('pilotageTerritorial.filles2') }}</th>
-                    <th>{{ ts.t('pilotageTerritorial.garcons') }}</th>
-                    <th>% {{ ts.t('pilotageTerritorial.filles3') }}</th>
+                    <th dnSortKey="cycle">{{ ts.t('pilotageTerritorial.cycle') }}</th>
+                    <th dnSortKey="nbEleves">{{ ts.t('pilotageTerritorial.eleves3') }}</th>
+                    <th dnSortKey="filles">{{ ts.t('pilotageTerritorial.filles2') }}</th>
+                    <th dnSortKey="garcons">{{ ts.t('pilotageTerritorial.garcons') }}</th>
+                    <th dnSortKey="proportion">% {{ ts.t('pilotageTerritorial.filles3') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (s of c.parCycle; track s.cycle) {
+                  @for (s of triS.rows(); track s.cycle) {
                     <tr>
                       <td>{{ cycleLabel(s.cycle) }}</td>
                       <td>{{ s.nbEleves | number: '1.0-0' }}</td>
@@ -682,17 +682,17 @@
             <h2>{{ ts.t('pilotageTerritorial.4PointsCritiquesAmp') }}</h2>
             @if (priorites().length > 0) {
               <div class="rapport-table-wrap">
-                <table class="rapport-table">
+                <table #triP="dnSort" [dnSort]="priorites()" class="rapport-table">
                   <thead>
                     <tr>
-                      <th>{{ ts.t('pilotageTerritorial.etablissement') }}</th>
-                      <th>{{ ts.t('pilotageTerritorial.localite') }}</th>
-                      <th>{{ ts.t('pilotageTerritorial.pointDAttention') }}</th>
-                      <th>{{ ts.t('pilotageTerritorial.valeur') }}</th>
+                      <th dnSortKey="ecole.nom">{{ ts.t('pilotageTerritorial.etablissement') }}</th>
+                      <th dnSortKey="ecole.ville">{{ ts.t('pilotageTerritorial.localite') }}</th>
+                      <th dnSortKey="libelle">{{ ts.t('pilotageTerritorial.pointDAttention') }}</th>
+                      <th dnSortKey="valeur">{{ ts.t('pilotageTerritorial.valeur') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (p of priorites(); track p.ecole.ecoleId + p.libelle) {
+                    @for (p of triP.rows(); track p.ecole.ecoleId + p.libelle) {
                       <tr>
                         <td>{{ p.ecole.nom }}</td>
                         <td>{{ p.ecole.ville }}</td>

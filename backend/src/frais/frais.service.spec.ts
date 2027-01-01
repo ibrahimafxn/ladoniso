@@ -405,7 +405,7 @@ describe('FraisService', () => {
         {
           montant: 250,
           modePaiement: 'ESPECES',
-          numeroRecu: 'REC-2026-00001',
+          numeroRecu: `REC-${new Date().getFullYear()}-00001`,
         },
       ]);
 
@@ -427,7 +427,7 @@ describe('FraisService', () => {
         expect.objectContaining({ session }),
       );
       expect(paiementModel.create).toHaveBeenCalledWith(
-        [expect.objectContaining({ numeroRecu: 'REC-2026-00001' })],
+        [expect.objectContaining({ numeroRecu: `REC-${new Date().getFullYear()}-00001` })],
         { session },
       );
       expect(session.withTransaction).toHaveBeenCalled();
@@ -513,16 +513,33 @@ describe('FraisService', () => {
   describe('getDashboard', () => {
     it('calcule les indicateurs de recouvrement et le signal d’intégrité', async () => {
       fraisModel.aggregate.mockResolvedValue([
-        { _id: 'IMPAYE', count: 1, totalDu: 1000, totalPaye: 0, sansDate: 1 },
         {
-          _id: 'PARTIEL',
-          count: 1,
-          totalDu: 400,
-          totalPaye: 200,
-          duEchu: 400,
-          payeEchu: 200,
+          encaissements: [],
+          stats: [
+            {
+              _id: 'IMPAYE',
+              count: 1,
+              totalDu: 1000,
+              totalPaye: 0,
+              sansDate: 1,
+            },
+            {
+              _id: 'PARTIEL',
+              count: 1,
+              totalDu: 400,
+              totalPaye: 200,
+              duEchu: 400,
+              payeEchu: 200,
+            },
+            {
+              _id: 'SOLDE',
+              count: 1,
+              totalDu: 600,
+              totalPaye: 600,
+              avances: 600,
+            },
+          ],
         },
-        { _id: 'SOLDE', count: 1, totalDu: 600, totalPaye: 600, avances: 600 },
       ]);
       // Pas de cache d'intégrité encore calculé pour cette année : le
       // chemin rapide de getIntegriteRecouvrement retombe sur un calcul
@@ -552,7 +569,9 @@ describe('FraisService', () => {
     });
 
     it('sert le signal d’intégrité depuis le cache quand il est encore frais (évite le scan complet)', async () => {
-      fraisModel.aggregate.mockResolvedValue([]);
+      fraisModel.aggregate.mockResolvedValue([
+        { stats: [], encaissements: [] },
+      ]);
       integriteCacheModel.findOne.mockReturnValue(
         makeLeanExecQuery({
           fiable: false,
@@ -564,6 +583,7 @@ describe('FraisService', () => {
       const result = await service.getDashboard(ECOLE_ID, '2025-2026');
 
       expect(result.exigible.taux).toBeNull();
+      expect(result.tauxRecouvrement).toBeNull();
       expect(result.integrite).toEqual({
         fiable: false,
         anomaliesDetectees: 2,

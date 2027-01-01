@@ -141,7 +141,7 @@
           <div class="form-group">
             <label for="agenda-destinataires">{{ ts.t('agenda.destinataires') }}</label>
             <select
-              id="agenda-destinataires"
+              id="agenda-destinataires" [disabled]="!!editingId()"
               (change)="destinataires.set($any($event.target).value)"
             >
               @for (d of destOptions; track d) {
@@ -152,8 +152,8 @@
           @if (destinataires() === 'section') {
             <div class="form-group">
               <label for="agenda-sectionCiblee">{{ ts.t('agenda.sectionCiblee') }}</label>
-              <select id="agenda-sectionCiblee" (change)="sectionId.set($any($event.target).value)">
-                <option value="" [selected]="!sectionId()">{{ ts.t('agenda.toutes') }}</option>
+              <select id="agenda-sectionCiblee" [disabled]="!!editingId()" (change)="sectionId.set($any($event.target).value)">
+                <option disabled value="" [selected]="!sectionId()">{{ ts.t('agenda.choisirClasse') }}</option>
                 @for (s of sections(); track s._id) {
                   <option [value]="s._id" [selected]="s._id === sectionId()">
                     {{ s | classLabel }}

@@ -1,3 +1,4 @@
+import { School, SchoolSchema } from '../schools/school.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BullModule, getQueueToken } from '@nestjs/bull';
@@ -26,6 +27,7 @@ const smsQueueProvider = {
     MongooseModule.forFeature([
       { name: SmsLog.name, schema: SmsLogSchema },
       { name: SmsSettings.name, schema: SmsSettingsSchema },
+      { name: School.name, schema: SchoolSchema },
       { name: User.name, schema: UserSchema },
     ]),
     ...(redisEnabled ? [BullModule.registerQueue({ name: SMS_QUEUE })] : []),

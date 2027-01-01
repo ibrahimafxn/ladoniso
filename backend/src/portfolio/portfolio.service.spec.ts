@@ -75,6 +75,8 @@ const fakeFile = (mimetype = 'image/jpeg'): Express.Multer.File => ({
  */
 function makeConsentements(autorise = true) {
   return {
+    estActif: jest.fn().mockResolvedValue(autorise),
+    elevesImageAutorisee: jest.fn().mockResolvedValue(autorise ? [new Types.ObjectId(ELEVE_ID)] : []),
     assertPublicationImageAutorisee: autorise
       ? jest.fn().mockResolvedValue(undefined)
       : jest
@@ -87,6 +89,17 @@ function makeConsentements(autorise = true) {
 
 describe('PortfolioService', () => {
   describe('findByEleve', () => {
+    it('masque images et vidéos retirées avant signature mais conserve les documents', async () => {
+      const docs = ['image','video','document','audio'].map(typeFichier => ({ typeFichier, minioPath: typeFichier }));
+      const model=makeModel({find:jest.fn().mockReturnValue({lean:()=>({exec:async()=>docs})})});
+      const upload=makeUpload();
+      const service=new PortfolioService(model as never,makeEleveModel() as never,upload as never,
+        makeSectionAccess() as never,makeConsentements(false) as never);
+      const result=await service.findByEleve(ELEVE_ID,ECOLE_ID,USER);
+      expect(result.map(item=>item.typeFichier)).toEqual(['document','audio']);
+      expect(upload.getSignedUrl).toHaveBeenCalledTimes(2);
+    });
+
     it("retourne les items d'un élève", async () => {
       const docs = [{ titre: 'Dessin', typeFichier: TypeFichier.IMAGE }];
       const model = makeModel({

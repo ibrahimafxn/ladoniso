@@ -141,6 +141,13 @@ export class SectionsController {
     return this.sectionsService.findElevesBySection(id, ecoleId, req.user);
   }
 
+  @Post('completer-locaux')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  completerLocaux(@CurrentEcole() ecoleId: string) {
+    return this.sectionsService.completerLocaux(ecoleId);
+  }
+
   /** POST — créer */
   @Post()
   @Roles(Role.DIRECTEUR, Role.ADMIN)

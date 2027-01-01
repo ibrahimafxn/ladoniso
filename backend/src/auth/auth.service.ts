@@ -1214,9 +1214,21 @@ export class AuthService {
   /** Exposé pour les tests : durée de validité d'un refresh en secondes. */
   static readonly REFRESH_TTL_SECONDS = REFRESH_EXPIRES_SECONDS;
 
+  async contact(userId: string) {
+    const user = await this.userModel.findById(userId)
+      .select('telephone smsOptIn smsOptInAt whatsappOptInAt +contactOptInPhone').lean().exec();
+    if (!user) throw new UnauthorizedException();
+    const confirmed = !!user.telephone && user.contactOptInPhone === user.telephone;
+    return {
+      telephone: user.telephone,
+      smsOptIn: confirmed && user.smsOptIn === true && !!user.smsOptInAt,
+      whatsappOptIn: confirmed && !!user.whatsappOptInAt,
+    };
+  }
+
   async updateMe(
     userId: string,
-    patch: { telephone?: string; smsOptIn?: boolean },
+    patch: { telephone?: string; smsOptIn?: boolean; whatsappOptIn?: boolean },
   ) {
     const allowed: Record<string, unknown> = {};
     if (patch.telephone !== undefined) {
@@ -1224,7 +1236,24 @@ export class AuthService {
         throw new BadRequestException('Téléphone invalide.');
       allowed.telephone = patch.telephone?.trim() || null;
     }
-    if (patch.smsOptIn !== undefined) allowed.smsOptIn = patch.smsOptIn;
+    for (const choice of [patch.smsOptIn, patch.whatsappOptIn]) {
+      if (choice !== undefined && typeof choice !== 'boolean') {
+        throw new BadRequestException('Préférence de contact invalide.');
+      }
+      if (choice && !allowed.telephone) {
+        throw new BadRequestException('Confirmez votre numéro pour activer ce canal.');
+      }
+    }
+    if (patch.smsOptIn !== undefined || patch.telephone !== undefined) {
+      allowed.smsOptIn = patch.smsOptIn === true;
+      allowed.smsOptInAt = patch.smsOptIn ? new Date() : null;
+    }
+    if (patch.whatsappOptIn !== undefined || patch.telephone !== undefined) {
+      allowed.whatsappOptInAt = patch.whatsappOptIn ? new Date() : null;
+    }
+    if (patch.telephone !== undefined) {
+      allowed.contactOptInPhone = patch.smsOptIn || patch.whatsappOptIn ? allowed.telephone : null;
+    }
     const enregistrer = async (session?: ClientSession) => {
       const compte = await this.userModel
         .findByIdAndUpdate(

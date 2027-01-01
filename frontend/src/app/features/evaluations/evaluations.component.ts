@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { niveauSectionCanonique } from '../../shared/utils/sections-visibles';
@@ -43,11 +44,13 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-evaluations',
   standalone: true,
-  imports: [ModuleBarComponent, ModuleBannerComponent, ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, ModuleBannerComponent, ClassPickerComponent, PeriodPickerComponent, CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
   templateUrl: './evaluations.component.html',
   styleUrls: ['./evaluations.component.scss'],
 })
 export class EvaluationsComponent implements OnInit {
+  readonly triEvaluationsValeurs = { sur20: (ev: Evaluation) => this.noteSur20(ev) };
+
   readonly ts = inject(TranslationService);
 
   private api = inject(EvaluationsApiService);

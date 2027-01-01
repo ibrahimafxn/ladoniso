@@ -131,19 +131,19 @@
             {{ ts.t('presences.dateFin') | lowercase }} {{ histoDateFin() }}
           </p>
           <div class="pr-table-wrap">
-            <table class="pr-table">
+            <table #triR="dnSort" [dnSort]="histoRecords()" class="pr-table">
               <thead>
                 <tr>
-                  <th>{{ ts.t('presences.colDate') }}</th>
-                  <th>{{ ts.t('presences.session') }}</th>
-                  <th>{{ ts.t('presences.eleve') }}</th>
-                  <th>{{ ts.t('presences.statut') }}</th>
-                  <th>{{ ts.t('presences.note') }}</th>
-                  <th>{{ ts.t('presences.saisiPar') }}</th>
+                  <th dnSortKey="date">{{ ts.t('presences.colDate') }}</th>
+                  <th dnSortKey="session">{{ ts.t('presences.session') }}</th>
+                  <th dnSortKey="prenom nom">{{ ts.t('presences.eleve') }}</th>
+                  <th dnSortKey="statut enRetard">{{ ts.t('presences.statut') }}</th>
+                  <th dnSortKey="note">{{ ts.t('presences.note') }}</th>
+                  <th dnSortKey="saisiPar">{{ ts.t('presences.saisiPar') }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (r of histoRecords(); track r._id) {
+                @for (r of triR.rows(); track r._id) {
                   <tr>
                     <td>{{ r.date | date: 'dd-MM-yyyy' }}</td>
                     <td>
@@ -256,23 +256,23 @@
         @for (groupe of statsRowsEnriched; track groupe.sectionNom) {
           <div class="pr-stats-section-title">{{ groupe.sectionNom }}</div>
           <div class="pr-table-wrap">
-            <table class="pr-table">
+            <table #triRow="dnSort" [dnSort]="groupe.rows" class="pr-table">
               <thead>
                 <tr>
-                  <th>{{ ts.t('presences.eleve') }}</th>
-                  <th>✅ {{ ts.t('presences.presents') }}</th>
-                  <th>❌ {{ ts.t('presences.absents') }}</th>
-                  <th>📋 {{ ts.t('presences.justifies') }}</th>
+                  <th dnSortKey="prenom nom">{{ ts.t('presences.eleve') }}</th>
+                  <th dnSortKey="present">✅ {{ ts.t('presences.presents') }}</th>
+                  <th dnSortKey="absent">❌ {{ ts.t('presences.absents') }}</th>
+                  <th dnSortKey="justifie">📋 {{ ts.t('presences.justifies') }}</th>
                   @if (canSeeCantine()) {
-                    <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                    <th dnSortKey="cantine">🍽️ {{ ts.t('presences.cantine') }}</th>
                   }
-                  <th>{{ ts.t('presences.total') }}</th>
-                  <th>% {{ ts.t('presences.pctPresence') }}</th>
-                  <th>% {{ ts.t('presences.pctAbsence') }}</th>
+                  <th dnSortKey="total">{{ ts.t('presences.total') }}</th>
+                  <th dnSortKey="pctPresent">% {{ ts.t('presences.pctPresence') }}</th>
+                  <th dnSortKey="pctAbsent">% {{ ts.t('presences.pctAbsence') }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (row of groupe.rows; track row.eleveId) {
+                @for (row of triRow.rows(); track row.eleveId) {
                   <tr>
                     <td>
                       <strong>{{ row.prenom }} {{ row.nom }}</strong>

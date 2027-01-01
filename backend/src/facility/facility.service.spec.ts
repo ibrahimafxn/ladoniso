@@ -31,7 +31,7 @@ describe('FacilityService', () => {
         type: TypeLocal.SALLE_CLASSE,
         usage: UsageLocal.PEDAGOGIQUE,
         etat: 'bon',
-        equipements: ['Tableau', ' ', 'Ventilateur'],
+        equipements: ['Tableau', 'Ventilateur'],
         equipementsDetails: [
           { nom: 'Tableau', quantite: 1, etat: 'bon' },
           { nom: 'Ventilateur', quantite: 1, etat: 'bon' },

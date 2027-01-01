@@ -119,7 +119,7 @@ export class RegistreConsentementsController {
 
   /** POST / — enregistre un accord OU un refus explicite. */
   @Post()
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   async enregistrer(
     @CurrentEcole() ecoleId: string,

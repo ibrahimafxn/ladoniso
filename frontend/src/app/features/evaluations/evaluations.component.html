@@ -239,7 +239,7 @@
                 } @else {
                   <div class="notes-table-wrap" data-scroll-table tabindex="0" role="region"
                     [attr.aria-label]="ts.t('evaluations.titre') + ' · ' + group.matiere">
-                    <table class="notes-table" [attr.aria-label]="group.matiere">
+                    <table #triEv="dnSort" [dnSort]="group.evals" [dnSortValues]="triEvaluationsValeurs" class="notes-table" [attr.aria-label]="group.matiere">
                       <colgroup>
                         <col class="col-date" />
                         <col class="col-type" />
@@ -253,12 +253,12 @@
                       </colgroup>
                       <thead>
                         <tr>
-                          <th scope="col">{{ ts.t('presences.colDate') }}</th>
-                          <th scope="col">{{ ts.t('evaluations.type') }}</th>
-                          <th scope="col" class="num">{{ ts.t('evaluations.note') }}</th>
-                          <th scope="col" class="num">{{ ts.t('evaluations.bareme') }}</th>
-                          <th scope="col" class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
-                          <th scope="col" class="num">/20</th>
+                          <th dnSortKey="dateEval" scope="col">{{ ts.t('presences.colDate') }}</th>
+                          <th dnSortKey="type" scope="col">{{ ts.t('evaluations.type') }}</th>
+                          <th dnSortKey="note" scope="col" class="num">{{ ts.t('evaluations.note') }}</th>
+                          <th dnSortKey="bareme" scope="col" class="num">{{ ts.t('evaluations.bareme') }}</th>
+                          <th dnSortKey="coefficient" scope="col" class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
+                          <th dnSortKey="sur20" scope="col" class="num">/20</th>
                           @if (canEdit()) {
                             <th scope="col" class="action-col">
                               <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
@@ -267,7 +267,7 @@
                         </tr>
                       </thead>
                       <tbody>
-                        @for (ev of group.evals; track ev._id) {
+                        @for (ev of triEv.rows(); track ev._id) {
                           <tr>
                             <td class="date-cell">{{ ev.dateEval | date: 'dd-MM-yyyy' }}</td>
                             <td>

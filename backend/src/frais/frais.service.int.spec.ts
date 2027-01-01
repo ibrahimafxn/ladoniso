@@ -17,6 +17,7 @@ import mongoose, { Model, Types } from 'mongoose';
 import { BadRequestException } from '@nestjs/common';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { FraisService } from './frais.service';
+import { RappelsService } from './rappels.service';
 import { Frais, FraisDocument, FraisSchema } from './frais.schema';
 import { Paiement, PaiementDocument, PaiementSchema } from './paiement.schema';
 import { Counter, CounterDocument, CounterSchema } from './counter.schema';
@@ -402,6 +403,183 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
     expect(await engagementModel.countDocuments({})).toBe(0);
   });
 
+  it('rapproche le bilan COSSEF, les reçus confirmés et les échéances filtrées', async () => {
+    const ecole = String(ECOLE_ID);
+    const anneeScol = '2026-2027';
+    const sectionId = new Types.ObjectId();
+    await eleveModel.collection.insertOne({
+      _id: ELEVE_ID,
+      ecoleId: ECOLE_ID,
+      sectionId,
+      actif: true,
+      nom: 'Test',
+      prenom: 'Élève',
+    });
+    const base = {
+      ecoleId: ECOLE_ID,
+      eleveId: ELEVE_ID,
+      anneeScol,
+      type: 'MENSUALITE',
+      libelle: 'Scolarité',
+    };
+    const echu = await fraisModel.create({
+      ...base,
+      montantDu: 9_360_000,
+      dateEcheance: new Date('2026-10-31T23:59:59Z'),
+      remisesAppliquees: [
+        { type: 'FRATRIE', montant: 10000, justification: 'Test' },
+      ],
+    });
+    const verser = (
+      id: Types.ObjectId,
+      montant: number,
+      modePaiement: 'ESPECES' | 'VIREMENT',
+    ) =>
+      service.enregistrerPaiement(ecole, String(ACTEUR_ID), {
+        fraisId: String(id),
+        montant,
+        modePaiement,
+      });
+    await verser(echu._id, 8_000_000, 'VIREMENT');
+    await verser(echu._id, 100_000, 'ESPECES');
+    for (const statut of ['ANNULE', 'EN_ATTENTE_VALIDATION']) {
+      const paiement = await paiementModel.create({
+        ...base,
+        fraisId: echu._id,
+        montant: 500,
+        modePaiement: 'ESPECES',
+        statut,
+        numeroRecu: statut,
+        saisiPar: 'test',
+      });
+      await expect(
+        service.generateRecu(ecole, String(paiement._id)),
+      ).rejects.toThrow('introuvable');
+    }
+    await fraisModel.create([
+      { ...base, montantDu: 300, ecoleId: new Types.ObjectId() },
+      { ...base, montantDu: 300, anneeScol: '2025-2026' },
+    ]);
+    const bilan = await service.getDashboard(ecole, anneeScol);
+    expect(bilan).toMatchObject({
+      totalDu: 9_360_000,
+      totalEncaisse: 8_100_000,
+      tauxRecouvrement: 86.54,
+      totalRecus: 8_100_000,
+      ecartRecus: 0,
+      exigible: { reste: 1_260_000, taux: 86.54 },
+      encaissements: [
+        { _id: 'VIREMENT', nombre: 1, montant: 8_000_000 },
+        { _id: 'ESPECES', nombre: 1, montant: 100_000 },
+      ],
+    });
+    const futur = await fraisModel.create({
+      ...base,
+      montantDu: 3000,
+      dateEcheance: new Date('2099-01-01'),
+    });
+    await verser(futur._id, 1000, 'ESPECES');
+    await fraisModel.create({ ...base, montantDu: 4000 });
+    const annuel = await service.getDashboard(ecole, anneeScol);
+    expect(annuel.exigible).toMatchObject({
+      avances: 1000,
+      sansDate: 1,
+      reste: 1_260_000,
+    });
+    expect(await service.getImpayesParFamille(ecole, anneeScol)).toMatchObject([
+      { restant: 1_260_000 },
+    ]);
+    const parent = new Types.ObjectId();
+    const retire = new Types.ObjectId();
+    await eleveModel.updateOne(
+      { _id: ELEVE_ID },
+      {
+        $set: {
+          parentIds: [parent, retire, parent],
+          parentIdsRevoques: [retire],
+        },
+      },
+    );
+    const triggerPaiementRetard = jest.fn().mockResolvedValue(true);
+    const rappels = new RappelsService(
+      fraisModel,
+      eleveModel,
+      mongoose.model<SchoolDocument>(School.name),
+      { triggerPaiementRetard } as never,
+    );
+    expect(await rappels.envoyerRappelsEcole(ecole, anneeScol)).toEqual({
+      envoyes: 1,
+    });
+    expect(triggerPaiementRetard).toHaveBeenCalledWith(
+      ecole,
+      String(parent),
+      'Élève Test',
+      1_260_000,
+    );
+    const filtre = await service.getDashboard(ecole, anneeScol, {
+      debut: '2026-10-31',
+      fin: '2026-10-31',
+      sectionId: String(sectionId),
+      type: 'MENSUALITE',
+      statut: 'PARTIEL',
+    });
+    expect(filtre.totalDu).toBe(bilan.totalDu);
+    expect(filtre.encaissements).toEqual(bilan.encaissements);
+    for (const choix of [
+      { sectionId: String(new Types.ObjectId()) },
+      { type: 'CANTINE' },
+      { statut: 'SOLDE' },
+    ] as const) {
+      expect(await service.getDashboard(ecole, anneeScol, choix)).toMatchObject(
+        {
+          totalDu: 0,
+          tauxRecouvrement: null,
+          encaissements: [],
+        },
+      );
+    }
+    await fraisModel.updateOne(
+      { _id: echu._id },
+      { $inc: { montantPaye: 500 } },
+    );
+    expect((await service.getDashboard(ecole, anneeScol)).ecartRecus).toBe(500);
+    await expect(
+      service.getDashboard(ecole, anneeScol, {
+        debut: '2026-11-01',
+        fin: '2026-10-01',
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('passe de 386 à 387 frais soldés uniquement après le dernier versement', async () => {
+    const ecole = String(ECOLE_ID);
+    const annee = '2026-2027';
+    const base = {
+      ecoleId: ECOLE_ID, eleveId: ELEVE_ID, type: 'MENSUALITE',
+      anneeScol: annee, montantDu: 1000,
+    };
+    await fraisModel.insertMany(Array.from({ length: 386 }, (_, i) => ({
+      ...base, libelle: 'Frais ' + i, statut: 'SOLDE', montantPaye: 1000,
+    })));
+    const ligne = await fraisModel.create({ ...base, libelle: 'Octobre' });
+    const fraisId = String(ligne._id);
+    const solder = (montant: number) => service.enregistrerPaiement(
+      ecole, String(ACTEUR_ID), { fraisId, montant, modePaiement: 'ESPECES' },
+    );
+    const soldes = () => service.listFraisEcole(ecole, annee, 'SOLDE');
+    expect(await soldes()).toHaveLength(386);
+    await solder(400);
+    expect(await soldes()).toHaveLength(386);
+    expect(await service.listFraisEcole(ecole, annee, 'PARTIEL')).toHaveLength(1);
+    await solder(600);
+    const liste = await soldes();
+    expect(liste).toHaveLength(387);
+    expect(liste.filter((f) => String(f._id) === fraisId)).toHaveLength(1);
+    expect(await service.listFraisEcole(ecole, annee, 'PARTIEL')).toHaveLength(0);
+    expect(await service.listFraisEcole(ecole, annee, 'IMPAYE')).toHaveLength(0);
+    expect((await service.getDashboard(ecole, annee)).SOLDE.count).toBe(387);
+  });
+
   it('enregistre un paiement et met à jour montantPaye/statut de façon atomique', async () => {
     const frais = await fraisModel.create({
       ecoleId: ECOLE_ID,
@@ -422,7 +600,7 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
 
     expect(paiement).toMatchObject({
       montant: 400,
-      numeroRecu: 'REC-2026-00001',
+      numeroRecu: `REC-${new Date().getFullYear()}-00001`,
     });
 
     const updated = await fraisModel.findById(frais._id).lean();

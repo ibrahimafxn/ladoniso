@@ -95,18 +95,18 @@
           @if (logs().length === 0) {
             <p class="empty">{{ ts.t('smsSettings.aucunSms') }}</p>
           } @else {
-            <table class="logs-table">
+            <table #triLog="dnSort" [dnSort]="logs()" class="logs-table">
               <thead>
                 <tr>
-                  <th>{{ ts.t('smsSettings.colDate') }}</th>
-                  <th>{{ ts.t('smsSettings.colTelephone') }}</th>
-                  <th>{{ ts.t('smsSettings.colType') }}</th>
-                  <th>{{ ts.t('smsSettings.colStatut') }}</th>
-                  <th>{{ ts.t('smsSettings.colMessage') }}</th>
+                  <th dnSortKey="sentAt">{{ ts.t('smsSettings.colDate') }}</th>
+                  <th dnSortKey="telephone">{{ ts.t('smsSettings.colTelephone') }}</th>
+                  <th dnSortKey="trigger">{{ ts.t('smsSettings.colType') }}</th>
+                  <th dnSortKey="status">{{ ts.t('smsSettings.colStatut') }}</th>
+                  <th dnSortKey="message">{{ ts.t('smsSettings.colMessage') }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (log of logs(); track log._id) {
+                @for (log of triLog.rows(); track log._id) {
                   <tr>
                     <td>{{ log.sentAt | date: 'dd-MM-yy HH:mm' }}</td>
                     <td>{{ log.telephone }}</td>

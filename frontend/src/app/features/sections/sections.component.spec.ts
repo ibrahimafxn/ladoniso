@@ -258,7 +258,7 @@ describe('SectionsComponent', () => {
     fixture.detectChanges();
     const c = fixture.componentInstance;
     const classe = { nom: 'TPS A', niveau: 'TPS', capacite: 25, anneeScol: '2027-2028' };
-    sectionsApi.create.mockReturnValue(of({ ...classe, _id: 't1', active: true }));
+    sectionsApi.create.mockReturnValue(of({ ...classe, _id: 't1', active: true, localId: 'l1', localACompleter: true }));
     c.showForm.set(true);
     c.nom.set('  TPS A ');
     c.niveau.set('TPS');
@@ -267,6 +267,11 @@ describe('SectionsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Grille publiée');
     expect(c.tarif()?.version).toBe(1);
     await c.createSection();
+    fixture.detectChanges();
+    const prompt = fixture.nativeElement.querySelector('.room-prompt');
+    expect(prompt.querySelector('a').getAttribute('href')).toContain('locaux-infrastructures?local=l1');
+    prompt.querySelector('button').click();
+    expect(c.localACompleter()).toBeNull();
     expect(sectionsApi.create).toHaveBeenCalledWith(classe);
     expect(c.filteredSections()[0].nom).toBe('TPS A');
   });

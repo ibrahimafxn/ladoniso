@@ -1,3 +1,5 @@
+import { SortMenu } from '../../shared/sort/sort-menu';
+import { Order, orderRows } from '../../shared/sort/list-sort';
 import { SchoolsApiService, type FonctionPersonnel } from '../../core/services/schools-api.service';
 import { ModuleSearchComponent } from '../../shared/module-search/module-search.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -21,11 +23,12 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-utilisateurs',
   standalone: true,
-  imports: [ModuleSearchComponent, ModuleBarComponent, CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
+  imports: [SortMenu, ModuleSearchComponent, ModuleBarComponent, CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './utilisateurs.component.html',
   styleUrl: './utilisateurs.component.scss',
 })
 export class UtilisateursComponent implements OnInit {
+  readonly triListe = signal<Order | null>(null);
   private api = inject(UtilisateursApiService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
@@ -81,7 +84,7 @@ export class UtilisateursComponent implements OnInit {
     return u?.roles.includes('PARENT') ?? false;
   });
 
-  pagedUsers = computed(() => paginate(this.filteredUsers(), this.page(), this.PAGE_SIZE));
+  pagedUsers = computed(() => paginate(orderRows(this.filteredUsers(), this.triListe()), this.page(), this.PAGE_SIZE));
 
   onSearch(q: string): void {
     this.searchQuery.set(q);

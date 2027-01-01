@@ -1298,4 +1298,16 @@ describe('AuthService', () => {
       expect(result.adminUser.roles).toEqual([Role.ADMIN]);
     });
   });
+  it('ne déduit aucun accord SMS d’une ancienne valeur par défaut', async () => {
+    userModel.findById.mockReturnValueOnce({
+      select: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue({ telephone: '76123456', smsOptIn: true }),
+    });
+    await expect(service.contact(USER_ID)).resolves.toEqual({ telephone: '76123456', smsOptIn: false, whatsappOptIn: false });
+  });
+
+  it('refuse un accord SMS ambigu ou sans numéro confirmé', async () => {
+    await expect(service.updateMe(USER_ID, { smsOptIn: 'false' as never })).rejects.toThrow(BadRequestException);
+    await expect(service.updateMe(USER_ID, { smsOptIn: true })).rejects.toThrow(BadRequestException);
+  });
 });

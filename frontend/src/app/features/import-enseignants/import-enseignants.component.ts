@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -18,7 +19,7 @@ import { SpreadsheetImport } from '../../shared/spreadsheet-import/spreadsheet-i
 @Component({
   selector: 'app-import-enseignants',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective, PaginationComponent],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, ActionButtonDirective, PaginationComponent],
   templateUrl: './import-enseignants.component.html',
   styleUrls: ['./import-enseignants.component.scss'],
 })

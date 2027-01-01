@@ -23,6 +23,7 @@ export interface JournalEntry {
   method?: string | null;
   statusCode?: number | null;
   success?: boolean;
+  impersonated?: boolean;
   durationMs?: number | null;
   module?: string | null;
   categorie?: AuditCategorie;
@@ -68,28 +69,23 @@ export interface JournalPage {
 
 export type AuditDisiFormat = 'json' | 'csv';
 
+export interface JournalFilters {
+  action?: string;
+  userId?: string;
+  categorie?: string;
+  module?: string;
+  success?: boolean;
+  from?: string;
+  to?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LogsApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/logs`;
 
-  getAll(
-    ecoleId: string,
-    opts: {
-      page?: number;
-      limit?: number;
-      action?: string;
-      userId?: string;
-      categorie?: string;
-      module?: string;
-      success?: boolean;
-      from?: string;
-      to?: string;
-    } = {},
-  ) {
-    let params = new HttpParams()
-      .set('page', String(opts.page ?? 1))
-      .set('limit', String(opts.limit ?? 50));
+  private filterParams(opts: JournalFilters) {
+    let params = new HttpParams();
     if (opts.action) params = params.set('action', opts.action);
     if (opts.userId) params = params.set('userId', opts.userId);
     if (opts.categorie) params = params.set('categorie', opts.categorie);
@@ -97,7 +93,21 @@ export class LogsApiService {
     if (opts.success !== undefined) params = params.set('success', String(opts.success));
     if (opts.from) params = params.set('from', opts.from);
     if (opts.to) params = params.set('to', opts.to);
+    return params;
+  }
+
+  getAll(ecoleId: string, opts: JournalFilters & { page?: number; limit?: number } = {}) {
+    const params = this.filterParams(opts)
+      .set('page', String(opts.page ?? 1))
+      .set('limit', String(opts.limit ?? 50));
     return this.http.get<JournalPage>(`${this.base}/${ecoleId}`, { params });
+  }
+
+  exportSchool(ecoleId: string, filters: JournalFilters) {
+    return this.http.get(`${this.base}/${ecoleId}/export`, {
+      params: this.filterParams(filters),
+      responseType: 'blob',
+    });
   }
 
   /** Statistiques d'usage de l'établissement sur une période. */

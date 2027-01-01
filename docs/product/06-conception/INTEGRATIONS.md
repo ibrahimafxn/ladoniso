@@ -440,7 +440,7 @@ La transaction MongoDB met à jour la fiche, les dossiers inscrits et les réins
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-31._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2027-01-01._
 
 **Synthèse** : 148 endpoints répartis sur 30 controllers.
 

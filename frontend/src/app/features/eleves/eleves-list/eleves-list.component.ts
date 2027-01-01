@@ -1,3 +1,5 @@
+import { SortMenu } from '../../../shared/sort/sort-menu';
+import { Order, orderRows } from '../../../shared/sort/list-sort';
 import { classLabel } from '../../../shared/class-picker/class-label.pipe';
 import { ModuleSearchComponent } from '../../../shared/module-search/module-search.component';
 import { ModuleBarComponent } from '../../../shared/module-bar/module-bar.component';
@@ -33,7 +35,7 @@ interface ElevesSectionGroup {
 @Component({
   selector: 'app-eleves-list',
   standalone: true,
-  imports: [ModuleSearchComponent, ModuleBarComponent,
+  imports: [SortMenu, ModuleSearchComponent, ModuleBarComponent,
     CommonModule,
     RouterLink,
     PaginationComponent,
@@ -44,6 +46,7 @@ interface ElevesSectionGroup {
   styleUrls: ['./eleves-list.component.scss'],
 })
 export class ElevesListComponent implements OnInit {
+  readonly triListe = signal<Order | null>(null);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
   readonly auth = inject(AuthService);
@@ -124,9 +127,9 @@ export class ElevesListComponent implements OnInit {
   });
 
   elevesFiltres = computed(() =>
-    this.elevesActifs().filter(
+    orderRows(this.elevesActifs().filter(
       (eleve) => this.matchesAdvancedFilters(eleve) && this.matchesSearch(eleve),
-    ),
+    ), this.triListe()),
   );
 
   // Groupement par section (utilisé quand pas de recherche active)

@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -106,11 +107,13 @@ interface Recommandation {
 @Component({
   selector: 'app-pilotage-territorial',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './pilotage-territorial.component.html',
   styleUrls: ['./pilotage-territorial.component.scss'],
 })
 export class PilotageTerritorialComponent implements OnInit {
+  readonly triPariteValeurs = { proportion: (r: { nbEleves: number; filles: number }) => r.nbEleves ? r.filles / r.nbEleves : null };
+
   readonly ts = inject(TranslationService);
 
   private api = inject(PilotageTerritorialApiService);

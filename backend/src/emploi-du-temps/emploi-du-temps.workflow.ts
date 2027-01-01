@@ -1,3 +1,5 @@
+import { Section } from '../sections/section.schema';
+import { Facility, TypeLocal } from '../facility/facility.schema';
 import {
   BadRequestException,
   ConflictException,
@@ -87,10 +89,13 @@ export function conflit(a: Slot, b: Slot) {
   )
     return false;
   const salle = (s?: string | null) =>
-    s?.trim().replace(/\s+/g, ' ').toLowerCase();
+    s?.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   return (
-    a.sectionId === b.sectionId ||
-    !!(a.enseignantId && a.enseignantId === b.enseignantId) ||
+    a.sectionId.toLowerCase() === b.sectionId.toLowerCase() ||
+    !!(
+      a.enseignantId &&
+      a.enseignantId.toLowerCase() === b.enseignantId?.toLowerCase()
+    ) ||
     !!(salle(a.salle) && salle(a.salle) === salle(b.salle))
   );
 }
@@ -118,6 +123,8 @@ export class PlanningWorkflow {
     @InjectModel(EmploiDuTemps.name) private slots: Model<EmploiDuTemps>,
     private access: SectionAccessService,
     private service: EmploiDuTempsService,
+    @InjectModel(Section.name) private sections: Model<Section>,
+    @InjectModel(Facility.name) private rooms: Model<Facility>,
   ) {}
   private async mode(ecoleId: string) {
     return (
@@ -173,6 +180,29 @@ export class PlanningWorkflow {
       return { mode };
     });
   }
+  private async salleClasse(ecoleId: string, sectionId: string) {
+    const section = await this.sections
+      .findOne({
+        _id: new Types.ObjectId(sectionId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        active: true,
+      })
+      .select('localId')
+      .lean()
+      .exec();
+    if (!section?.localId) return null;
+    const room = await this.rooms
+      .findOne({
+        _id: section.localId,
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+        type: TypeLocal.SALLE_CLASSE,
+      })
+      .select('nom')
+      .lean()
+      .exec();
+    return room?.nom ?? null;
+  }
   async suivi(ecoleId: string, user: RequestUser, sectionId: string) {
     staff(user);
     await this.access.assertSectionAllowed(
@@ -186,31 +216,45 @@ export class PlanningWorkflow {
       sectionId,
       ...(direction(user) ? {} : { auteur: user.userId }),
     };
-    const [mode, attente, historique, classes] = await Promise.all([
-      this.mode(ecoleId),
-      this.propositions
-        .find({ ...filtre, etat: 'attente' })
-        .sort({ createdAt: 1 })
-        .lean()
-        .exec(),
-      this.propositions
-        .find({ ...filtre, etat: { $ne: 'attente' } })
-        .sort({ updatedAt: -1 })
-        .limit(10)
-        .lean()
-        .exec(),
-      direction(user)
-        ? this.propositions
-            .distinct('sectionId', { ecoleId, etat: 'attente' })
-            .exec()
-        : [],
-    ]);
-    return { mode, classes, propositions: [...attente, ...historique] };
+    const [mode, attente, historique, classes, salleClasse] = await Promise.all(
+      [
+        this.mode(ecoleId),
+        this.propositions
+          .find({ ...filtre, etat: 'attente' })
+          .sort({ createdAt: 1 })
+          .lean()
+          .exec(),
+        this.propositions
+          .find({ ...filtre, etat: { $ne: 'attente' } })
+          .sort({ updatedAt: -1 })
+          .limit(10)
+          .lean()
+          .exec(),
+        direction(user)
+          ? this.propositions
+              .distinct('sectionId', { ecoleId, etat: 'attente' })
+              .exec()
+          : [],
+        this.salleClasse(ecoleId, sectionId),
+      ],
+    );
+    return {
+      mode,
+      classes,
+      salleClasse,
+      propositions: [...attente, ...historique],
+    };
   }
   private async lire(ecoleId: string, id?: string) {
     if (!id || !Types.ObjectId.isValid(id))
       throw new BadRequestException('Créneau invalide');
-    const s = await this.slots.findOne({ _id: id, ecoleId }).lean().exec();
+    const s = await this.slots
+      .findOne({
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
+      .lean()
+      .exec();
     if (!s) throw new NotFoundException('Créneau introuvable');
     return snapshot(s);
   }
@@ -229,11 +273,11 @@ export class PlanningWorkflow {
       );
     const autres = await this.slots
       .find({
-        ecoleId,
+        ecoleId: new Types.ObjectId(ecoleId),
         jour: s.jour,
         heureDebut: { $lt: s.heureFin },
         heureFin: { $gt: s.heureDebut },
-        ...(id ? { _id: { $ne: id } } : {}),
+        ...(id ? { _id: { $ne: new Types.ObjectId(id) } } : {}),
       })
       .lean()
       .exec();

@@ -1,3 +1,4 @@
+import { impayesExigibles } from './recouvrement';
 import { linkedParents } from '../eleves/student-scope';
 import { scopedByEcole } from '../common/tenant-scope';
 import { anneeActive } from '../schools/annee-active';
@@ -51,11 +52,7 @@ export class RappelsService {
     anneeScol: string,
   ): Promise<{ envoyes: number }> {
     const impayes = await this.fraisModel
-      .find({
-        ...scopedByEcole(ecoleId),
-        anneeScol,
-        statut: { $in: ['IMPAYE', 'PARTIEL'] },
-      })
+      .find(impayesExigibles(ecoleId, anneeScol))
       .lean();
 
     if (impayes.length === 0) return { envoyes: 0 };
@@ -78,7 +75,7 @@ export class RappelsService {
         .lean();
       if (!eleve?.parentIds?.length) continue;
       const eleveNom = `${eleve.prenom} ${eleve.nom}`;
-      for (const parentId of linkedParents(eleve)) {
+      for (const parentId of new Set(linkedParents(eleve).map(String))) {
         // `envoyes` doit refléter des envois réellement mis en file, pas de
         // simples tentatives : `triggerPaiementRetard` renvoie `false` sans
         // lever d'exception quand le rappel est silencieusement ignoré (type
@@ -89,7 +86,7 @@ export class RappelsService {
         const envoye = await this.smsService
           .triggerPaiementRetard(
             ecoleId,
-            parentId.toString(),
+            parentId,
             eleveNom,
             restant,
           )
@@ -98,7 +95,7 @@ export class RappelsService {
       }
     }
 
-    this.logger.log(`Rappels envoyés : ${envoyes} SMS pour école ${ecoleId}`);
+    this.logger.log(`Rappels mis en file : ${envoyes} SMS pour école ${ecoleId}`);
     return { envoyes };
   }
 

@@ -7,6 +7,10 @@ import { SectionsService } from './sections.service';
 import { NiveauSection, SerieLycee } from './section.schema';
 import { Types } from 'mongoose';
 
+jest.mock('../facility/classroom', () => ({
+  classroomFor: jest.fn(async () => ({ _id: 'room-1', aCompleter: true })),
+}));
+
 const ECOLE_ID = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
 
@@ -57,7 +61,8 @@ function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
-    create: jest.fn().mockResolvedValue(baseSection),
+    db: { transaction: (work: (session: object) => unknown) => work({}) },
+    create: jest.fn().mockResolvedValue([{ toObject: () => baseSection }]),
     ...overrides,
   };
 }
@@ -348,7 +353,7 @@ describe('SectionsService', () => {
         niveau: NiveauSection.CP1,
         anneeScol: '2026-2027',
       });
-      expect(model.create).toHaveBeenCalledWith(expect.objectContaining({ niveau: 'CP1' }));
+      expect(model.create.mock.calls[0][0][0]).toMatchObject({ niveau: 'CP1', localId: 'room-1' });
     });
 
     it('crée la section si aucun doublon', async () => {
@@ -372,7 +377,7 @@ describe('SectionsService', () => {
         niveau: NiveauSection.MS,
         anneeScol: '2026-2027',
       });
-      const arg = model.create.mock.calls[0][0] as { capacite: number };
+      const arg = model.create.mock.calls[0][0][0] as { capacite: number };
       expect(arg.capacite).toBe(25);
     });
   });
@@ -664,8 +669,7 @@ describe('SectionsService', () => {
         creees: ['CP', 'CE1'],
       });
       expect(model.create).toHaveBeenCalledTimes(2);
-      expect(model.create).toHaveBeenNthCalledWith(
-        1,
+      expect(model.create.mock.calls[0][0][0]).toEqual(
         expect.objectContaining({
           nom: 'CP',
           anneeScol: '2026-2027',
@@ -697,7 +701,7 @@ describe('SectionsService', () => {
       await service.reconduire(ECOLE_ID.toHexString());
 
       expect(eleves.updateMany).not.toHaveBeenCalled();
-      const cree = model.create.mock.calls[0][0] as Record<string, unknown>;
+      const cree = model.create.mock.calls[0][0][0] as Record<string, unknown>;
       expect(cree).not.toHaveProperty('eleveIds');
     });
 
@@ -763,7 +767,7 @@ describe('SectionsService', () => {
       const bilan = await service.reconduire(ECOLE_ID.toHexString());
 
       expect(bilan.enseignantsNonRepris).toEqual(['CP']);
-      expect(model.create).toHaveBeenCalledWith(
+      expect(model.create.mock.calls[0][0][0]).toEqual(
         expect.objectContaining({ enseignantId: null }),
       );
     });
@@ -793,7 +797,7 @@ describe('SectionsService', () => {
       const bilan = await service.reconduire(ECOLE_ID.toHexString());
 
       expect(bilan.enseignantsNonRepris).toEqual([]);
-      expect(model.create).toHaveBeenCalledWith(
+      expect(model.create.mock.calls[0][0][0]).toEqual(
         expect.objectContaining({ enseignantId: ENSEIGNANT }),
       );
     });

@@ -4,7 +4,9 @@ import { Model, Types } from 'mongoose';
 import {
   Facility,
   FacilityDocument,
+  EtatLocal,
   TypeLocal,
+  NiveauUrgenceInfrastructure,
   UsageLocal,
 } from './facility.schema';
 import { CreateFacilityDto } from './dto/create-facility.dto';
@@ -19,6 +21,19 @@ export class FacilityService {
     private readonly schoolModel: Model<SchoolDocument>,
   ) {}
 
+  // Un niveau explicite prime sur la case historique, y compris à la résolution.
+  private urgence(dto: Partial<CreateFacilityDto>) {
+    const niveauUrgence =
+      dto.niveauUrgence ??
+      (dto.besoinUrgent
+        ? NiveauUrgenceInfrastructure.URGENT
+        : NiveauUrgenceInfrastructure.NORMAL);
+    return {
+      niveauUrgence,
+      besoinUrgent: ['urgent', 'critique'].includes(niveauUrgence),
+    };
+  }
+
   async create(
     ecoleId: string,
     dto: CreateFacilityDto,
@@ -29,16 +44,11 @@ export class FacilityService {
     return this.facilityModel.create({
       ...dto,
       ecoleId: new Types.ObjectId(ecoleId),
-      etat: (dto.etat ?? 'bon') as any,
+      etat: dto.etat ?? EtatLocal.BON,
       usage: dto.usage ?? this.inferUsage(dto.type),
-      equipements:
-        dto.equipements ?? equipementsDetails.map((item) => item.nom),
-      equipementsDetails: equipementsDetails as any,
-      besoinUrgent:
-        dto.besoinUrgent ??
-        ['urgent', 'critique'].includes(dto.niveauUrgence ?? ''),
-      niveauUrgence: (dto.niveauUrgence ??
-        (dto.besoinUrgent ? 'urgent' : 'normal')) as any,
+      equipements: equipementsDetails.map((item) => item.nom),
+      equipementsDetails,
+      ...this.urgence(dto),
       photosJustificatives: dto.photosJustificatives ?? [],
     });
   }
@@ -62,23 +72,35 @@ export class FacilityService {
         : undefined);
     const patch = {
       ...dto,
-      ...(dto.equipementsDetails
+      ...(dto.site?.trim() &&
+      dto.capacite &&
+      dto.superficie &&
+      dto.etat &&
+      dto.sousType
+        ? { aCompleter: false }
+        : {}),
+      ...(dto.niveauUrgence !== undefined || dto.besoinUrgent !== undefined
+        ? this.urgence(dto)
+        : {}),
+      ...(equipementsDetails
         ? {
             equipementsDetails,
-            equipements: equipementsDetails?.map((item) => item.nom),
+            equipements: equipementsDetails.map((item) => item.nom),
           }
-        : dto.equipements
-          ? {
-              equipementsDetails,
-              equipements: dto.equipements,
-            }
-          : {}),
+        : {}),
     };
 
     const doc = await this.facilityModel.findOneAndUpdate(
-      { _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) },
+      {
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+        ...(dto.type && dto.type !== TypeLocal.SALLE_CLASSE
+          ? { classeCle: null }
+          : {}),
+      },
       { $set: patch },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', runValidators: true },
     );
     if (!doc) throw new NotFoundException('Local introuvable');
     return doc;
@@ -86,7 +108,11 @@ export class FacilityService {
 
   async remove(ecoleId: string, id: string): Promise<void> {
     const res = await this.facilityModel.updateOne(
-      { _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) },
+      {
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+      },
       { $set: { actif: false } },
     );
     if (res.matchedCount === 0)
@@ -130,7 +156,8 @@ export class FacilityService {
     }
 
     const parEtat = facilities.reduce<Record<string, number>>((acc, item) => {
-      acc[item.etat] = (acc[item.etat] ?? 0) + 1;
+      const etat = item.aCompleter ? 'non_renseigne' : item.etat;
+      acc[etat] = (acc[etat] ?? 0) + 1;
       return acc;
     }, {});
     const urgences = facilities
@@ -202,6 +229,6 @@ export class FacilityService {
   private detailsFromLegacyEquipment(equipements?: string[]) {
     return (equipements ?? [])
       .filter((nom) => nom.trim().length > 0)
-      .map((nom) => ({ nom, quantite: 1, etat: 'bon' }));
+      .map((nom) => ({ nom: nom.trim(), quantite: 1, etat: EtatLocal.BON }));
   }
 }

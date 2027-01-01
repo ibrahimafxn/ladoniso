@@ -274,6 +274,17 @@ describe('EmploiDuTempsService', () => {
       return { matiere, heureDebut, heureFin };
     }
 
+    it('compte seulement le remplacement pendant une semaine annulée', async () => {
+      const service = new EmploiDuTempsService(makeModel() as never, makeSectionAccess() as never);
+      const semaine = '2027-01-04';
+      jest.spyOn(service, 'findBySection').mockResolvedValue([
+        { ...creneau('Dictée', '08:00', '09:00'), semaine: null, semainesAnnulees: [semaine] },
+        { ...creneau('Maths', '08:00', '08:45'), semaine },
+      ] as never);
+      const result = await service.getConformiteBySection(ECOLE_ID, SECTION_ID, DIRECTEUR, semaine);
+      expect(result).toMatchObject({ totalMinutes: 45, dicteeSessions: 0 });
+    });
+
     it('avertit si aucun créneau enregistré', async () => {
       const service = new EmploiDuTempsService(
         makeModel() as never,

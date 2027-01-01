@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -25,7 +26,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-connecteur-sige',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './connecteur-sige.component.html',
   styleUrls: ['./connecteur-sige.component.scss'],
 })

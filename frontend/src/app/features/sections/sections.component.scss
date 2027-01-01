@@ -1417,3 +1417,16 @@
   min-height: 44px;
   min-width: 0;
 }
+
+.room-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  strong, p { flex-basis: 100%; margin: 0; }
+  a, button { flex: 1 1 auto; min-height: 44px; }
+  @media (min-width: 640px) { a, button { flex-grow: 0; } }
+}

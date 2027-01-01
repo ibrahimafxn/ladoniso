@@ -1,4 +1,6 @@
 import { markDomainLog } from './audit-request';
+import { csvCell, JournalFilters, schoolJournalFilter } from './school-journal';
+import { PayloadTooLargeException } from '@nestjs/common';
 import { actionFilter, displayEntry } from './audit-actions';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -512,57 +514,32 @@ export class LogsService implements OnModuleDestroy {
     };
   }
 
+  async exportSchoolJournal(ecoleId: string, filters: JournalFilters) {
+    const limit = 10000;
+    const entries = await this.journalModel.find(schoolJournalFilter(ecoleId, filters))
+      .select('timestamp userId userEmail roles action method ressource categorie module statusCode success impersonated')
+      .sort({ timestamp: -1, _id: -1 }).limit(limit + 1).lean().exec();
+    if (entries.length > limit) {
+      throw new PayloadTooLargeException('Plus de 10 000 opérations. Réduisez la période.');
+    }
+    const header = 'operationId;horodatageUTC;acteurId;acteurEmail;roles;action;categorie;module;methode;statutHTTP;resultat;incarnation';
+    const rows = entries.map(entry => {
+      const shown = displayEntry(entry);
+      const action = 'resolvedAction' in shown ? shown.resolvedAction : shown.action;
+      return [entry._id, entry.timestamp.toISOString(), entry.userId, entry.userEmail,
+        entry.roles?.join('|'), action, entry.categorie, entry.module, entry.method, entry.statusCode,
+        entry.success === true ? 'Succès' : entry.success === false ? 'Échec' : 'Inconnu',
+        entry.impersonated === true ? 'Oui' : 'Non'].map(csvCell).join(';');
+    });
+    return { count: rows.length, csv: '\uFEFF' + [header, ...rows].join('\r\n') };
+  }
+
   async findAll(
     ecoleId: string,
-    filters: {
-      action?: string;
-      userId?: string;
-      categorie?: string;
-      module?: string;
-      success?: boolean;
-      from?: Date;
-      to?: Date;
-      page?: number;
-      limit?: number;
-    } = {},
+    filters: JournalFilters & { page?: number; limit?: number } = {},
   ) {
-    const {
-      action,
-      userId,
-      categorie,
-      module,
-      success,
-      from,
-      to,
-      page = 1,
-      limit = 50,
-    } = filters;
-
-    const filter: Record<string, unknown> = {
-      ecoleId: new Types.ObjectId(ecoleId),
-    };
-
-    if (action) {
-      Object.assign(filter, actionFilter(action));
-    }
-    if (userId) {
-      filter.userId = userId;
-    }
-    if (categorie) {
-      filter.categorie = categorie;
-    }
-    if (module) {
-      filter.module = module;
-    }
-    if (success !== undefined) {
-      filter.success = success;
-    }
-    if (from || to) {
-      const tsFilter: { $gte?: Date; $lte?: Date } = {};
-      if (from) tsFilter.$gte = from;
-      if (to) tsFilter.$lte = to;
-      filter['timestamp'] = tsFilter;
-    }
+    const { page = 1, limit = 50 } = filters;
+    const filter = schoolJournalFilter(ecoleId, filters);
 
     const [items, total] = await Promise.all([
       this.journalModel

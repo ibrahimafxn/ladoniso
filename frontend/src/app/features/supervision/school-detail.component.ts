@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { schoolLogoFallback } from '../../shared/utils/school-logo-fallback';
 import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
@@ -49,7 +50,7 @@ interface SchoolDraft extends UpdateMonEcoleDto {
 @Component({
   selector: 'app-school-detail',
   standalone: true,
-  imports: [
+  imports: [ListSort, SortHeader,
     ModuleBarComponent,
     CommonModule,
     FormsModule,

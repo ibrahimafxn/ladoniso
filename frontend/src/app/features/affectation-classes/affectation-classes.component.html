@@ -26,14 +26,14 @@
       </p>
     }
 
-    <div class="af-table" role="table">
+    <div class="af-table" role="table" #tri="dnSort" [dnSort]="lignes()" [dnSortValues]="triAffectations">
       <div class="af-ligne af-ligne--tete" role="row">
-        <span role="columnheader">Élève</span>
-        <span role="columnheader">Né(e) le</span>
-        <span role="columnheader">Classe</span>
+        <span role="columnheader" dnSortKey="eleve.prenom eleve.nom">Élève</span>
+        <span role="columnheader" dnSortKey="eleve.dateNaissance">Né(e) le</span>
+        <span role="columnheader" dnSortKey="classe">Classe</span>
       </div>
 
-      @for (l of lignes(); track l.eleve._id) {
+      @for (l of tri.rows(); track l.eleve._id) {
         <div class="af-ligne" role="row" [attr.data-propose]="l.propose ? 'oui' : 'non'">
           <span class="af-nom" role="cell">{{ l.eleve.prenom }} {{ l.eleve.nom }}</span>
           <span class="af-date" role="cell">

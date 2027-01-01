@@ -118,7 +118,7 @@ export class GalerieController {
   @Get('favoris')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   listFavoris(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
-    return this.svc.listFavoris(ecoleId, req.user.userId);
+    return this.svc.listFavoris(ecoleId, req.user.userId, req.user.roles);
   }
 
   @Post(':id/favoris')

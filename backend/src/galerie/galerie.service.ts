@@ -209,6 +209,13 @@ export class GalerieService {
       filter.sectionId = new Types.ObjectId(sectionId);
     }
 
+    // Même périmètre pour les badges, ZIP, aperçus et liens partagés.
+    if (eleveId) {
+      if (!(await this.consentements.estActif(ecoleId, eleveId, 'DROIT_IMAGE'))) return null;
+    } else {
+      const autorises = await this.consentements.elevesImageAutorisee(ecoleId);
+      filter.eleveId = { $in: [null, ...autorises] };
+    }
     return filter;
   }
 
@@ -284,9 +291,9 @@ export class GalerieService {
         // photos historiques (type/mimeType absents en base).
         type: p.type ?? 'photo',
         mimeType: p.mimeType ?? null,
-        url: await this.uploadService.getSignedUrl(p.minioPath),
+        url: await this.uploadService.getSignedUrl(p.minioPath, 300),
         thumbnailUrl: p.thumbnailPath
-          ? await this.uploadService.getSignedUrl(p.thumbnailPath)
+          ? await this.uploadService.getSignedUrl(p.thumbnailPath, 300)
           : null,
       })),
     );
@@ -344,6 +351,16 @@ export class GalerieService {
         ? await this.generateThumbnail(ecoleId, album, file)
         : null;
 
+    if (eleveId) {
+      try {
+        await this.consentements.assertPublicationImageAutorisee(ecoleId, eleveId);
+      } catch (error) {
+        await Promise.allSettled([this.uploadService.deletePhoto(objectPath),
+          ...(thumbnailPath ? [this.uploadService.deletePhoto(thumbnailPath)] : [])]);
+        throw error;
+      }
+    }
+
     const photo = await this.model.create({
       ecoleId: new Types.ObjectId(ecoleId),
       sectionId: resolvedSectionId
@@ -361,9 +378,9 @@ export class GalerieService {
 
     await this.notifyParents(photo, ecoleId, resolvedSectionId, album, eleveId);
 
-    const url = await this.uploadService.getSignedUrl(objectPath);
+    const url = await this.uploadService.getSignedUrl(objectPath, 300);
     const thumbnailUrl = thumbnailPath
-      ? await this.uploadService.getSignedUrl(thumbnailPath)
+      ? await this.uploadService.getSignedUrl(thumbnailPath, 300)
       : null;
     return { ...photo.toObject(), url, thumbnailUrl };
   }
@@ -525,6 +542,10 @@ export class GalerieService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
+    if (photo.eleveId) {
+      await this.consentements.assertPublicationImageAutorisee(ecoleId, photo.eleveId);
+    }
+
     const hasSchoolWideRole = user.roles.some((role) =>
       ['SUPER_ADMIN', 'DIRECTEUR', 'ADMIN'].includes(role),
     );
@@ -648,7 +669,7 @@ export class GalerieService {
 
   // ── Favoris ───────────────────────────────────────────────────────────────
 
-  async listFavoris(ecoleId: string, userId: string): Promise<string[]> {
+  async listFavoris(ecoleId: string, userId: string, roles: string[]): Promise<string[]> {
     const favoris = await this.favoriModel
       .find({
         ecoleId: new Types.ObjectId(ecoleId),
@@ -657,7 +678,13 @@ export class GalerieService {
       .select('photoId')
       .lean()
       .exec();
-    return favoris.map((f) => f.photoId.toString());
+    if (!favoris.length) return [];
+    const filter = await this.visiblePhotoFilter(ecoleId, undefined, undefined, undefined, userId, roles);
+    if (!filter) return [];
+    const ids = await this.model.distinct('_id', {
+      ...filter, _id: { $in: favoris.map(f => f.photoId) },
+    }).exec();
+    return ids.map(String);
   }
 
   async addFavori(

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ConsentsComponent } from './consentements.component';
 import { ConsentsApiService } from '../../core/services/consentements-api.service';
 import { ElevesApiService } from '../../core/services/eleves-api.service';
@@ -214,5 +214,26 @@ describe('ConsentsComponent', () => {
     expect(comp.detail()).toEqual([]);
     expect(comp.detailChargement()).toBe(false);
     expect(comp.messageDetail()).toContain('n’ont pas pu être chargés');
+  });
+  it('actualise le résumé de la fiche après retrait et affiche les décisions', () => {
+    api.retirer.mockReturnValue(of({message:'Retiré'}));
+    const { comp, fixture } = creer();
+    comp.basculerDetail('e1');
+    api.registreParEleve.mockReturnValueOnce(of([{...registre[0],actif:false,statut:'RETIRE',
+      dateRetrait:'2026-07-16', historique:[...registre[0].historique,{action:'RETRAIT',le:'2026-07-16'}]}]));
+    comp.retirer('e1','DROIT_IMAGE');
+    fixture.detectChanges();
+    expect(comp.rows()[0].consent?.dateRetrait).toBe('2026-07-16');
+    expect(fixture.nativeElement.querySelectorAll('details li')).toHaveLength(2);
+  });
+
+  it('ignore le retour tardif du registre précédent', () => {
+    const premier = new Subject<typeof registre>();
+    api.registreParEleve.mockReturnValueOnce(premier).mockReturnValueOnce(of([registre[1]]));
+    const {comp} = creer();
+    comp.basculerDetail('e1');
+    comp.basculerDetail('e2');
+    premier.next(registre);
+    expect(comp.detail()).toEqual([registre[1]]);
   });
 });

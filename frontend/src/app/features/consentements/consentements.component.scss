@@ -104,3 +104,11 @@
     font-size: 0.8rem;
   }
 }
+
+details.cs-histo {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  summary { cursor: pointer; min-height: 44px; padding-block: .75rem; }
+  ol { padding-inline-start: 1.3rem; margin-block: 0 .75rem; }
+  li + li { margin-block-start: .5rem; }
+}

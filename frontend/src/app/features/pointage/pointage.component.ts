@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -20,11 +21,13 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-pointage',
   standalone: true,
-  imports: [ClassLabelPipe, ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ClassLabelPipe, ModuleBarComponent, ModuleBannerComponent, CommonModule, ActionButtonDirective],
   templateUrl: './pointage.component.html',
   styleUrl: './pointage.component.scss',
 })
 export class PointageComponent implements OnInit, OnDestroy {
+  readonly triPointageValeurs = { duree: (r: PointageHistoriqueEntry) => this.duree(r) };
+
   readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private sectionsApi = inject(SectionsApiService);

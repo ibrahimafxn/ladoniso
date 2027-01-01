@@ -107,8 +107,18 @@ export class User {
   @Prop({ type: String, default: null })
   photoMinioPath: string | null;
 
-  @Prop({ default: true })
+  @Prop({ default: false })
   smsOptIn: boolean;
+
+  // Les anciennes valeurs par défaut à true ne prouvent pas un accord.
+  @Prop({ type: Date, default: null })
+  smsOptInAt: Date | null;
+
+  @Prop({ type: Date, default: null })
+  whatsappOptInAt: Date | null;
+
+  @Prop({ type: String, default: null, select: false })
+  contactOptInPhone: string | null;
 
   /**
    * Périmètre du superviseur IEPP (code IEPP délimitant les écoles

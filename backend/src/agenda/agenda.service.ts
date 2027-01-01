@@ -9,7 +9,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { assertOwnedByEcole } from '../common/tenant-scope';
-import { Evenement, EvenementDocument } from './evenement.schema';
+import { Destinataires, Evenement, EvenementDocument } from './evenement.schema';
 import { CreateEvenementDto } from './dto/create-evenement.dto';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
@@ -135,6 +135,10 @@ export class AgendaService {
     assertSchoolAssetPath(dto.coverMinioPath, dto.ecoleId, 'agenda');
     this.assertPlageValide(dto.dateDebut, dto.dateFin);
 
+    if (dto.destinataires === Destinataires.SECTION && !dto.sectionId) {
+      throw new BadRequestException('Choisissez une classe pour cet événement.');
+    }
+
     // ENSEIGNANT/ATSEM : ne peut créer un événement de section que pour ses sections.
     if (dto.sectionId) {
       await this.sectionAccess.assertSectionAllowed(
@@ -151,7 +155,7 @@ export class AgendaService {
       dateDebut: new Date(dto.dateDebut),
       dateFin: new Date(dto.dateFin),
       type: dto.type,
-      destinataires: (dto.destinataires ?? 'ecole') as any,
+      destinataires: dto.sectionId ? Destinataires.SECTION : dto.destinataires ?? Destinataires.ECOLE,
       sectionId: dto.sectionId ? new Types.ObjectId(dto.sectionId) : null,
       coverMinioPath: dto.coverMinioPath ?? null,
       creePar: new Types.ObjectId(user.userId),

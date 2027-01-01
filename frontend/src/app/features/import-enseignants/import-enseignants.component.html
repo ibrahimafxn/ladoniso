@@ -119,20 +119,20 @@
         }
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="import-preview">
-          <table class="table-import">
+          <table #triL="dnSort" [dnSort]="lignesAffichees()" [dnSortPage]="page()" [dnSortSize]="pageSize" (dnSortChange)="page.set(1)" class="table-import">
             <thead>
               <tr>
-                <th scope="col">{{ ts.t('importEnseignants.colLigne') }}</th>
-                <th scope="col">{{ ts.t('importEnseignants.colPrenom') }}</th>
-                <th scope="col">{{ ts.t('importEnseignants.colNom') }}</th>
-                <th scope="col">{{ ts.t('importEnseignants.colEmail') }}</th>
-                <th scope="col">{{ ts.t('importEnseignants.colTelephone') }}</th>
+                <th dnSortKey="ligne" scope="col">{{ ts.t('importEnseignants.colLigne') }}</th>
+                <th dnSortKey="prenom" scope="col">{{ ts.t('importEnseignants.colPrenom') }}</th>
+                <th dnSortKey="nom" scope="col">{{ ts.t('importEnseignants.colNom') }}</th>
+                <th dnSortKey="email" scope="col">{{ ts.t('importEnseignants.colEmail') }}</th>
+                <th dnSortKey="telephone" scope="col">{{ ts.t('importEnseignants.colTelephone') }}</th>
                 <th scope="col">{{ ts.t('importEnseignants.colMotDePasse') }}</th>
-                <th scope="col">{{ ts.t('importEnseignants.colEtat') }}</th>
+                <th dnSortKey="valide" scope="col">{{ ts.t('importEnseignants.colEtat') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (l of lignesPage(); track l.ligne) {
+              @for (l of triL.rows(); track l.ligne) {
                 <tr [class.row-err]="!l.valide">
                   <td>{{ l.ligne }}</td>
                   <td>{{ l.prenom || '—' }}</td>
@@ -216,16 +216,16 @@
             </button>
           </div>
           <div class="table-wrap" tabindex="0" role="region" aria-labelledby="import-access">
-            <table class="table-acces">
+            <table #triL="dnSort" [dnSort]="comptesCrees()" class="table-acces">
               <thead>
                 <tr>
-                  <th scope="col">{{ ts.t('importEnseignants.colEnseignant') }}</th>
-                  <th scope="col">{{ ts.t('importEnseignants.colEmail') }}</th>
+                  <th dnSortKey="prenom nom" scope="col">{{ ts.t('importEnseignants.colEnseignant') }}</th>
+                  <th dnSortKey="email" scope="col">{{ ts.t('importEnseignants.colEmail') }}</th>
                   <th scope="col">{{ ts.t('importEnseignants.colMotDePasse') }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (l of comptesCrees(); track l.email) {
+                @for (l of triL.rows(); track l.email) {
                   <tr>
                     <td>{{ l.prenom }} {{ l.nom }}</td>
                     <td>{{ l.email }}</td>

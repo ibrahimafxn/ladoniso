@@ -64,7 +64,7 @@ export class CantineRepasService {
 
     const eleves = await this.eleveModel
       .find(filter)
-      .select('prenom nom genre photoMinioPath')
+      .select('prenom nom genre photoMinioPath consentementImage')
       .sort({ nom: 1, prenom: 1 })
       .lean()
       .exec();
@@ -85,7 +85,7 @@ export class CantineRepasService {
       prenom: e.prenom,
       nom: e.nom,
       genre: e.genre,
-      photoMinioPath: e.photoMinioPath ?? null,
+      photoMinioPath: e.consentementImage?.accord && !e.consentementImage.dateRetrait ? e.photoMinioPath ?? null : null,
       etat: map.get(e._id.toString())?.etat ?? null,
       notes: map.get(e._id.toString())?.notes ?? null,
       revision: map.get(e._id.toString())?.revision ?? 0,

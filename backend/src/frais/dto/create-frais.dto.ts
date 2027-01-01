@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import type { TypeFrais } from '../frais.schema';
 
-const TYPES_FRAIS: TypeFrais[] = [
+export const TYPES_FRAIS: TypeFrais[] = [
   'INSCRIPTION',
   'MENSUALITE',
   'PENALITE',

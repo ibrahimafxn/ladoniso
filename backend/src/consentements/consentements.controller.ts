@@ -86,10 +86,10 @@ export class ConsentsController {
   }
 
   /**
-   * POST — Enseignant, Directeur (saisie du consentement)
+   * POST — Direction et administration (saisie du consentement)
    */
   @Post()
-  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   async createConsentement(
     @Body() dto: CreateConsentementDto,

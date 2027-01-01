@@ -87,7 +87,7 @@ export class ConsentsApiService {
     motif?: string;
     seuilTemperature?: number;
   }) {
-    return this.http.post<ConsentementDetaille>(this.registre, payload);
+    return this.http.post<ConsentementDetaille & {message?: string}>(this.registre, payload);
   }
 
   retirer(eleveId: string, type: TypeConsentement, motif?: string) {

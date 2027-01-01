@@ -79,6 +79,7 @@ function makeDocumentModel(overrides: Record<string, unknown> = {}) {
 function makeEleveModel(overrides: Record<string, unknown> = {}) {
   return {
     findOne: jest.fn().mockReturnValue(chainOf({ _id: ELEVE_ID })),
+    findOneAndUpdate: jest.fn().mockReturnValue(execOf(null)),
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
@@ -258,7 +259,7 @@ describe('RegistreConsentementsService', () => {
       const eleveDoc: Record<string, unknown> = { photoMinioPath: photo };
       eleveDoc.save = jest.fn().mockResolvedValue(eleveDoc);
       const eleveModel = makeEleveModel({
-        findById: jest.fn().mockReturnValue({
+        findOneAndUpdate: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(eleveDoc),
         }),
@@ -268,12 +269,12 @@ describe('RegistreConsentementsService', () => {
         service: makeService({ consentementModel, eleveModel, upload }),
         doc,
         upload,
-        eleveDoc,
+        eleveModel,
       };
     }
 
     it('supprime la photo au retrait du droit à l’image', async () => {
-      const { service, doc, upload, eleveDoc } = contexteRetrait();
+      const { service, doc, upload, eleveModel } = contexteRetrait();
 
       await service.retirer(ECOLE_ID, ELEVE_ID, 'DROIT_IMAGE', {
         par: 'directrice@ecole.ml',
@@ -282,7 +283,11 @@ describe('RegistreConsentementsService', () => {
 
       // Un retrait qui laisserait la photo en place ne serait pas un retrait.
       expect(upload.deletePhoto).toHaveBeenCalledWith('ecole/photo.jpg');
-      expect(eleveDoc.photoMinioPath).toBeNull();
+      expect(eleveModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: ELEVE_ID, ecoleId: ECOLE_ID },
+        { $set: expect.objectContaining({ photoMinioPath: null }) },
+        expect.objectContaining({ returnDocument: 'before' }),
+      );
       expect(doc.dateRetrait).toBeInstanceOf(Date);
     });
 
@@ -310,7 +315,7 @@ describe('RegistreConsentementsService', () => {
       const service = makeService({
         consentementModel,
         eleveModel: makeEleveModel({
-          findById: jest.fn().mockReturnValue({
+          findOneAndUpdate: jest.fn().mockReturnValue({
             select: jest.fn().mockReturnThis(),
             exec: jest.fn().mockResolvedValue(eleveDoc),
           }),
@@ -324,7 +329,7 @@ describe('RegistreConsentementsService', () => {
       // pire des deux mondes.
       await expect(
         service.retirer(ECOLE_ID, ELEVE_ID, 'DROIT_IMAGE', { par: 'd' }),
-      ).resolves.toBeDefined();
+      ).resolves.toMatchObject({ message: expect.stringContaining('reste à vérifier') });
       expect(doc.dateRetrait).toBeInstanceOf(Date);
     });
 
@@ -585,7 +590,7 @@ describe('RegistreConsentementsService', () => {
       // Une dizaine de lectures existantes en dépendent (pilotage national,
       // export RGPD, purge, dépôt de photo).
       expect(eleveModel.updateOne).toHaveBeenCalledWith(
-        { _id: ELEVE_ID },
+        { _id: ELEVE_ID, ecoleId: ECOLE_ID },
         expect.objectContaining({
           $set: expect.objectContaining({
             consentementImage: expect.objectContaining({ accord: true }),

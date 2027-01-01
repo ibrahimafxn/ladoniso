@@ -3,7 +3,7 @@ import {
   IsDateString,
   IsEnum,
   IsNotEmpty,
-  IsOptional,
+  ValidateIf,
   IsString,
 } from 'class-validator';
 import { TypeFermeture } from '../periode-fermeture.schema';
@@ -20,21 +20,21 @@ export class CreatePeriodeFermetureDto {
   @IsEnum(TypeFermeture)
   type: TypeFermeture;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   dateDebut: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   dateFin: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   recurrenceAnnuelle?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   excluPresences?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   visibleAgenda?: boolean;
 }

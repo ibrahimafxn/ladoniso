@@ -300,6 +300,18 @@ describe('ParametresEcoleComponent', () => {
     expect(officialEmailInput().placeholder).toBe('contact@ecole.ml');
   });
 
+  it('ne transmet que le module modifié et recharge les options réellement enregistrées', async () => {
+    const saved = { ...component.ecole()!, pays: 'ML', planningActif: false, pointageActif: false };
+    schoolsApi.updateMonEcole.mockReturnValue(of(saved));
+    schoolsApi.getMonEcole.mockReturnValue(of(saved));
+    fixture.nativeElement.querySelector('input[aria-describedby="planningActif"]').click();
+    await component.sauvegarder();
+    const payload = schoolsApi.updateMonEcole.mock.calls[0][0];
+    expect(payload.planningActif).toBe(false);
+    expect(payload).not.toHaveProperty('pointageActif');
+    expect(component.form()).toMatchObject({ planningActif: false, pointageActif: false });
+  });
+
   it('enregistre les champs ministère et la géolocalisation après confirmation', async () => {
     schoolsApi.updateMonEcole.mockReturnValue(
       of({
@@ -376,6 +388,8 @@ describe('ParametresEcoleComponent', () => {
         longitude: -4.017107,
       }),
     );
+    expect(schoolsApi.updateMonEcole.mock.calls[0][0]).not.toHaveProperty('planningActif');
+    expect(schoolsApi.updateMonEcole.mock.calls[0][0]).not.toHaveProperty('pointageActif');
     expect(schoolsApi.updateMonEcole.mock.calls[0][0]).not.toHaveProperty('numeroAgrement');
     expect(schoolsApi.getMonEcole).toHaveBeenCalledTimes(2);
     expect(component.form().codeEtablissementMinisteriel).toBe('ETAB-CI-0001-SAVED');

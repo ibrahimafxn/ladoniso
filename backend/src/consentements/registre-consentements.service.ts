@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -138,8 +139,8 @@ export class RegistreConsentementsService {
       )
       .exec();
 
-    await this.projeterSurEleve(eleveId, params.type, consentement);
-    return this.resumer(consentement);
+    const message = await this.projeterSurEleve(ecoleId, eleveId, params.type, consentement);
+    return { ...this.resumer(consentement), ...(message ? { message } : {}) };
   }
 
   /**
@@ -179,13 +180,9 @@ export class RegistreConsentementsService {
     });
     await consentement!.save();
 
-    if (type === 'DROIT_IMAGE') await this.supprimerPhoto(eleveId);
-    await this.projeterSurEleve(eleveId, type, consentement!);
-
+    const photo = await this.projeterSurEleve(ecoleId, eleveId, type, consentement!);
     return {
-      message: `« ${LIBELLES_CONSENTEMENT[type]} » retiré.${
-        type === 'DROIT_IMAGE' ? ' La photo a été supprimée.' : ''
-      }`,
+      message: [`« ${LIBELLES_CONSENTEMENT[type]} » retiré.`, photo].filter(Boolean).join(' '),
       ...this.resumer(consentement!),
     };
   }
@@ -329,6 +326,14 @@ export class RegistreConsentementsService {
     );
   }
 
+  /** Les albums non filtrés peuvent contenir plusieurs enfants. */
+  async elevesImageAutorisee(ecoleId: string): Promise<Types.ObjectId[]> {
+    return this.consentementModel.distinct('eleveId', {
+      ecoleId: this.objectId(ecoleId, 'École introuvable'),
+      type: 'DROIT_IMAGE', accord: true, dateRetrait: null,
+    }).exec();
+  }
+
   /**
    * Filtre par LOT les élèves disposant d'un consentement actif.
    * Une publication d'album porte sur des dizaines d'enfants : les
@@ -445,6 +450,7 @@ export class RegistreConsentementsService {
    * corrige.
    */
   private async projeterSurEleve(
+    ecoleId: Types.ObjectId,
     eleveId: Types.ObjectId,
     type: TypeConsentement,
     consentement: {
@@ -454,37 +460,30 @@ export class RegistreConsentementsService {
     },
   ) {
     if (type !== 'DROIT_IMAGE') return;
-    await this.eleveModel
-      .updateOne(
-        { _id: eleveId },
-        {
-          $set: {
-            consentementImage: {
-              accord: consentement.accord,
-              dateSignature: consentement.dateSignature,
-              dateRetrait: consentement.dateRetrait,
-            },
-          },
-        },
-      )
-      .exec();
-  }
-
-  private async supprimerPhoto(eleveId: Types.ObjectId) {
-    const eleve = await this.eleveModel
-      .findById(eleveId)
-      .select('photoMinioPath')
-      .exec();
-    if (!eleve?.photoMinioPath) return;
-    try {
-      await this.upload.deletePhoto(eleve.photoMinioPath);
-    } catch {
-      // On retire le consentement même si le stockage est indisponible :
-      // laisser l'accord en place au motif que MinIO ne répond pas serait
-      // le pire des deux mondes.
+    const consentementImage = {
+      accord: consentement.accord,
+      dateSignature: consentement.dateSignature,
+      dateRetrait: consentement.dateRetrait,
+    };
+    if (consentementActif(consentement)) {
+      await this.eleveModel.updateOne({ _id: eleveId, ecoleId }, { $set: { consentementImage } }).exec();
+      return;
     }
-    eleve.photoMinioPath = null;
-    await eleve.save();
+
+    // Détacher la photo dans la même écriture que le refus, avant tout appel à MinIO.
+    const avant = await this.eleveModel.findOneAndUpdate(
+      { _id: eleveId, ecoleId },
+      { $set: { consentementImage, photoMinioPath: null } },
+      { returnDocument: 'before', projection: { photoMinioPath: 1 } },
+    ).exec();
+    if (!avant?.photoMinioPath) return;
+    try {
+      await this.upload.deletePhoto(avant.photoMinioPath);
+      return 'La photo de profil a été supprimée.';
+    } catch {
+      Logger.warn(`Suppression du fichier à reprendre pour la fiche ${eleveId}`, 'RegistreConsentements');
+      return 'Photo de profil masquée. La suppression du fichier reste à vérifier avec le support.';
+    }
   }
 
   private async assertEleveDeLEcole(

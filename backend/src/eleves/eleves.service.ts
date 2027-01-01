@@ -496,27 +496,30 @@ export class ElevesService {
       );
     }
 
-    if (eleve.photoMinioPath) {
-      try {
-        await this.uploadService.deletePhoto(eleve.photoMinioPath);
-      } catch {
-        /* continue */
-      }
-    }
-
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
-    const objectPath = `${eleve.ecoleId.toString()}/eleves/${id}/profil-${Date.now()}.${ext}`;
+    const objectPath = `${eleve.ecoleId.toString()}/eleves/${id}/profil-${new Types.ObjectId()}.${ext}`;
     await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
 
-    eleve.photoMinioPath = objectPath;
-    await eleve.save();
-
+    // L'accord ou la photo ont pu changer durant le transfert.
+    const updated = await this.eleveModel.findOneAndUpdate(
+      {
+        _id: id, ecoleId: eleve.ecoleId, photoMinioPath: eleve.photoMinioPath ?? null,
+        'consentementImage.accord': true,
+        'consentementImage.dateRetrait': null,
+        'consentementImage.dateSignature': eleve.consentementImage.dateSignature ?? null,
+      },
+      { $set: { photoMinioPath: objectPath } },
+      { returnDocument: 'after' },
+    ).lean().exec();
+    if (!updated) {
+      await this.uploadService.deletePhoto(objectPath);
+      throw new ConflictException('La photo ou le droit à l’image a changé. Actualisez la fiche.');
+    }
+    if (eleve.photoMinioPath) {
+      await this.uploadService.deletePhoto(eleve.photoMinioPath).catch(() => undefined);
+    }
     const photoUrl = await this.uploadService.getSignedUrl(objectPath, PHOTO_URL_TTL_SECONDS);
-    const plain =
-      typeof (eleve as any).toObject === 'function'
-        ? (eleve as any).toObject()
-        : eleve;
-    return { ...plain, photoUrl };
+    return { ...updated, photoUrl };
   }
 
   async archive(id: string, ecoleId: string) {
@@ -676,6 +679,9 @@ export class ElevesService {
     return Promise.all(
       eleves.map(async (e) => {
         const eleve = e as EleveDocument;
+        if (eleve.consentementImage?.accord !== true || eleve.consentementImage.dateRetrait) {
+          return { ...eleve, photoMinioPath: null, photoUrl: null };
+        }
         const photoUrl = eleve.photoMinioPath
           ? await this.uploadService.getSignedUrl(eleve.photoMinioPath, PHOTO_URL_TTL_SECONDS)
           : null;

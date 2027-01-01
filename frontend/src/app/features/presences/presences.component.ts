@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { classLabel } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
@@ -43,7 +44,7 @@ type PresenceStatut = PresenceEntry['statut'];
 @Component({
   selector: 'app-presences',
   standalone: true,
-  imports: [ModuleBarComponent,
+  imports: [ListSort, SortHeader, ModuleBarComponent,
     CommonModule,
     SectionAccordionComponent,
     ActionButtonDirective,

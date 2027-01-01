@@ -11,7 +11,7 @@ export class SmsProcessor {
 
   @Process()
   async handleSend(job: Job<SendSmsJobData>) {
-    this.logger.log(`Envoi SMS [${job.data.trigger}] → ${job.data.telephone}`);
+    this.logger.log(`Envoi SMS [${job.data.trigger}]`);
     await this.smsService.sendNow(job.data);
   }
 }

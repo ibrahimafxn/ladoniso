@@ -1,9 +1,20 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  ElementRef,
+  viewChild,
+  afterNextRender,
+  Injector,
+} from '@angular/core';
+import { exportCsv } from '../../shared/utils/export-csv';
+import { SortMenu } from '../../shared/sort/sort-menu';
+import { Order, orderRows } from '../../shared/sort/list-sort';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import {
   FacilitiesApiService,
@@ -28,12 +39,11 @@ interface EquipementDraft {
 interface FacilityDraft {
   nom: string;
   type: TypeLocal;
-  sousType: SousTypeLocal;
+  sousType: SousTypeLocal | '';
   usage: UsageLocal;
   superficie: string;
   capacite: string;
-  etat: EtatLocal;
-  besoinUrgent: boolean;
+  etat: EtatLocal | '';
   niveauUrgence: NiveauUrgenceInfrastructure;
   photosJustificatives: string;
   site: string;
@@ -100,19 +110,36 @@ const URGENCE_OPTIONS: Array<{ value: NiveauUrgenceInfrastructure; label: string
 @Component({
   selector: 'app-locaux-infrastructures',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
+  imports: [SortMenu, ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './locaux-infrastructures.component.html',
   styleUrls: ['./locaux-infrastructures.component.scss'],
 })
 export class LocauxInfrastructuresComponent {
   readonly ts = inject(TranslationService);
 
-  private auth = inject(AuthService);
+  private injector = inject(Injector);
+  private editor = viewChild<ElementRef<HTMLElement>>('editor');
+  private focusEditor() {
+    afterNextRender(() => this.editor()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  private params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private initialRoom = this.params.get('local');
+  private request = 0;
+  readonly incompleteOnly = signal(this.params.get('incomplets') === '1');
+  readonly urgency = signal('all');
+  readonly order = signal<Order | null>(null);
+  readonly loadFailed = signal(false);
+  readonly linkedRoom = computed(() =>
+    this.facilities().some((room) => room._id === this.editingId() && !!room.classeCle),
+  );
+  readonly completing = computed(() =>
+    this.facilities().some((f) => f._id === this.editingId() && f.aCompleter),
+  );
+  readonly pending = computed(() => this.facilities().filter((f) => f.aCompleter).length);
   private facilitiesApi = inject(FacilitiesApiService);
   private sectionsApi = inject(SectionsApiService);
   private confirmSvc = inject(ConfirmService);
-
-  readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   readonly facilities = signal<Facility[]>([]);
   readonly loading = signal(false);
@@ -134,55 +161,115 @@ export class LocauxInfrastructuresComponent {
   readonly urgenceOptions = URGENCE_OPTIONS;
 
   readonly filteredFacilities = computed(() => {
-    let items = this.facilities();
-    if (this.filterType() !== 'all') {
+    let items = this.facilities().filter((item) => !this.incompleteOnly() || item.aCompleter);
+    if (this.filterType() !== 'all')
       items = items.filter((item) => item.type === this.filterType());
-    }
-    if (this.filterEtat() !== 'all') {
-      items = items.filter((item) => item.etat === this.filterEtat());
-    }
-    const sorted = [...items].sort((a, b) => {
-      const typeRank =
-        a.type === 'salle_classe'
-          ? -1
-          : b.type === 'salle_classe'
-            ? 1
-            : a.type.localeCompare(b.type);
-      if (typeRank !== 0) return typeRank;
-      return a.nom.localeCompare(b.nom);
-    });
-    return smartFilter(sorted, this.search(), ['nom', 'type', 'site', 'commentaires', 'usage']);
+    if (this.filterEtat() !== 'all')
+      items = items.filter((item) => !item.aCompleter && item.etat === this.filterEtat());
+    if (this.urgency() !== 'all')
+      items = items.filter((item) => this.level(item) === this.urgency());
+    const matching = smartFilter(
+      items.map((item) => ({
+        item,
+        text: [
+          item.nom,
+          this.typeLabel(item.type),
+          item.site,
+          item.commentaires,
+          this.usageLabel(item.usage),
+          ...this.equipment(item).map((eq) => eq.nom),
+        ].join(' '),
+      })),
+      this.search(),
+      ['text'],
+    ).map((row) => row.item);
+    matching.sort(
+      (a, b) =>
+        Number(b.type === 'salle_classe') - Number(a.type === 'salle_classe') ||
+        a.nom.localeCompare(b.nom, 'fr', { numeric: true }),
+    );
+    return orderRows(matching, this.order());
   });
 
+  level(item: Facility): NiveauUrgenceInfrastructure {
+    if (item.niveauUrgence === 'critique') return 'critique';
+    return item.besoinUrgent ? 'urgent' : (item.niveauUrgence ?? 'normal');
+  }
+
+  equipment(item: Facility) {
+    return item.equipementsDetails?.length
+      ? item.equipementsDetails
+      : (item.equipements ?? [])
+          .filter((nom) => nom.trim())
+          .map((nom) => ({ nom, quantite: 1, etat: item.etat }));
+  }
+
+  quantity(item: Facility) {
+    return this.equipment(item).reduce((sum, eq) => sum + eq.quantite, 0);
+  }
+
   readonly stats = computed(() => {
-    const items = this.facilities();
+    const items = this.filteredFacilities();
     return {
       total: items.length,
       classes: items.filter((item) => item.type === 'salle_classe').length,
       sanitaires: items.filter((item) => item.type === 'bloc_sanitaire').length,
       degrade: items.filter((item) => item.etat === 'degrade').length,
-      urgents: items.filter(
-        (item) =>
-          item.besoinUrgent || item.niveauUrgence === 'urgent' || item.niveauUrgence === 'critique',
-      ).length,
+      urgents: items.filter((item) => ['urgent', 'critique'].includes(this.level(item))).length,
       capacite: items.reduce((sum, item) => sum + (item.capacite ?? 0), 0),
+      equipements: items.reduce((sum, item) => sum + this.quantity(item), 0),
     };
   });
+
+  exportInventory() {
+    if (this.loading() || this.loadFailed() || this.saving()) return;
+    exportCsv(
+      'inventaire-locaux.csv',
+      this.filteredFacilities().map((item) => ({
+        Local: item.nom,
+        Type: this.typeLabel(item.type),
+        Site: item.site,
+        Capacite: item.capacite,
+        Superficie_m2: item.superficie,
+        Etat: item.aCompleter ? '' : this.etatLabel(item.etat),
+        Urgence: this.urgenceLabel(this.level(item)),
+        A_completer: item.aCompleter ? 1 : 0,
+        Quantite: this.quantity(item),
+        Equipements: this.equipment(item)
+          .map((eq) => eq.nom + ' × ' + eq.quantite + ' (' + this.etatLabel(eq.etat) + ')')
+          .join(' | '),
+      })),
+    );
+  }
 
   ngOnInit(): void {
     this.loadAll();
   }
 
   loadAll(): void {
+    const request = ++this.request;
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.error.set(null);
-    this.facilitiesApi
-      .list()
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: (items) => this.facilities.set(items),
-        error: () => this.error.set('Impossible de charger les locaux.'),
-      });
+    this.facilitiesApi.list().subscribe({
+      next: (items) => {
+        if (request !== this.request) return;
+        this.loading.set(false);
+        this.facilities.set(items);
+        if (this.initialRoom) {
+          const room = items.find((item) => item._id === this.initialRoom);
+          this.initialRoom = null;
+          if (room) this.editFacility(room);
+          else this.error.set(this.ts.t('locaux.introuvable'));
+        }
+      },
+      error: () => {
+        if (request !== this.request) return;
+        this.loading.set(false);
+        this.facilities.set([]);
+        this.loadFailed.set(true);
+      },
+    });
   }
 
   /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
@@ -217,6 +304,7 @@ export class LocauxInfrastructuresComponent {
   openCreate(type: TypeLocal = 'salle_classe'): void {
     this.editingId.set(null);
     this.showForm.set(true);
+    this.focusEditor();
     this.success.set(null);
     this.error.set(null);
     this.draft.set(this.emptyDraft(type));
@@ -225,25 +313,25 @@ export class LocauxInfrastructuresComponent {
   editFacility(item: Facility): void {
     this.editingId.set(item._id);
     this.showForm.set(true);
+    this.focusEditor();
     this.success.set(null);
     this.error.set(null);
     this.draft.set({
       nom: item.nom,
       type: item.type,
-      sousType: item.sousType ?? 'dur',
+      sousType: item.aCompleter ? '' : (item.sousType ?? 'dur'),
       usage: item.usage ?? this.defaultUsage(item.type),
       superficie: item.superficie?.toString() ?? '',
       capacite: item.capacite?.toString() ?? '',
-      etat: item.etat,
-      besoinUrgent: item.besoinUrgent ?? false,
-      niveauUrgence: item.niveauUrgence ?? this.defaultNiveauUrgence(item.etat),
+      etat: item.aCompleter ? '' : item.etat,
+      niveauUrgence: this.level(item),
       photosJustificatives: (item.photosJustificatives ?? []).join('\n'),
       site: item.site ?? '',
       commentaires: item.commentaires ?? '',
-      equipementsDetails: (item.equipementsDetails?.length
-        ? item.equipementsDetails
-        : item.equipements.map((nom) => ({ nom, quantite: '1', etat: item.etat }))
-      ).map((eq) => ({ nom: eq.nom, quantite: String(eq.quantite), etat: eq.etat })),
+      equipementsDetails: this.equipment(item).map((eq) => ({
+        ...eq,
+        quantite: String(eq.quantite),
+      })),
     });
   }
 
@@ -259,10 +347,6 @@ export class LocauxInfrastructuresComponent {
       type,
       usage: this.defaultUsage(type),
       sousType: this.defaultSousType(type),
-      equipementsDetails:
-        draft.equipementsDetails.length > 0
-          ? draft.equipementsDetails
-          : this.defaultEquipements(type),
     }));
   }
 
@@ -290,7 +374,25 @@ export class LocauxInfrastructuresComponent {
   }
 
   async saveFacility(): Promise<void> {
+    if (this.saving()) return;
     const d = this.draft();
+    const positive = (value: string) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
+    if (
+      (d.capacite && !positive(d.capacite)) ||
+      (d.superficie && (!Number.isFinite(Number(d.superficie)) || Number(d.superficie) <= 0)) ||
+      d.equipementsDetails.some((eq) => !eq.nom.trim() || !positive(eq.quantite))
+    ) {
+      this.error.set(this.ts.t('locaux.invalide'));
+      return;
+    }
+    if (this.completing() && (!d.site.trim() || !d.capacite || !d.superficie)) {
+      this.error.set(this.ts.t('locaux.aRenseigner'));
+      return;
+    }
+    if (!d.etat || !d.sousType) {
+      this.error.set(this.ts.t('locaux.preciser'));
+      return;
+    }
     if (!d.nom.trim()) {
       this.error.set('Le nom du local est obligatoire.');
       return;
@@ -300,7 +402,7 @@ export class LocauxInfrastructuresComponent {
       .filter((item) => item.nom.trim().length > 0)
       .map((item) => ({
         nom: item.nom.trim(),
-        quantite: Math.max(1, Number(item.quantite) || 1),
+        quantite: Number(item.quantite),
         etat: item.etat,
       }));
 
@@ -312,8 +414,7 @@ export class LocauxInfrastructuresComponent {
       superficie: this.asNumberOrNull(d.superficie),
       capacite: this.asNumberOrNull(d.capacite),
       etat: d.etat,
-      besoinUrgent:
-        d.besoinUrgent || d.niveauUrgence === 'urgent' || d.niveauUrgence === 'critique',
+      besoinUrgent: d.niveauUrgence === 'urgent' || d.niveauUrgence === 'critique',
       niveauUrgence: d.niveauUrgence,
       photosJustificatives: d.photosJustificatives
         .split('\n')
@@ -403,50 +504,15 @@ export class LocauxInfrastructuresComponent {
     this.success.set(null);
 
     try {
-      const [sections, facilities] = await Promise.all([
-        firstValueFrom(this.sectionsApi.getByEcole(this.ecoleId)),
-        firstValueFrom(this.facilitiesApi.list()),
-      ]);
-
-      const existingNames = new Set(
-        facilities
-          .filter((item) => item.type === 'salle_classe')
-          .map((item) => item.nom.toLowerCase()),
-      );
-      const toCreate = sections
-        .filter((section) => !existingNames.has(`salle ${section.nom}`.toLowerCase()))
-        .map((section) => ({
-          nom: `Salle ${section.nom}`,
-          type: 'salle_classe' as const,
-          sousType: 'dur' as const,
-          usage: 'pedagogique' as const,
-          superficie: this.defaultSuperficie(section.niveau),
-          capacite: section.capacite ?? 30,
-          etat: 'bon' as const,
-          besoinUrgent: false,
-          niveauUrgence: 'normal' as const,
-          photosJustificatives: [],
-          site: 'Site principal',
-          commentaires: `Prérempli depuis la section ${section.nom}`,
-          equipements: this.defaultEquipements('salle_classe').map((item) => item.nom),
-          equipementsDetails: this.defaultEquipements('salle_classe').map((item) => ({
-            nom: item.nom,
-            quantite: Math.max(1, Number(item.quantite) || 1),
-            etat: item.etat,
-          })),
-        }));
-
-      for (const item of toCreate) {
-        await firstValueFrom(this.facilitiesApi.create(item));
-      }
-
+      const result = await firstValueFrom(this.sectionsApi.completerLocaux());
       this.success.set(
-        toCreate.length > 0
-          ? `${toCreate.length} ${this.ts.t('locaux.sallesPreremplies')}`
+        result.rattachees
+          ? result.rattachees + ' ' + this.ts.t('locaux.sallesPreremplies')
           : this.ts.t('locaux.sallesExistent'),
       );
       this.loadAll();
     } catch {
+      this.loadAll();
       this.error.set(this.ts.t('locaux.errPreremplissage'));
     } finally {
       this.saving.set(false);
@@ -462,12 +528,11 @@ export class LocauxInfrastructuresComponent {
       superficie: '',
       capacite: '',
       etat: 'bon',
-      besoinUrgent: false,
       niveauUrgence: 'normal',
       photosJustificatives: '',
       site: 'Site principal',
       commentaires: '',
-      equipementsDetails: this.defaultEquipements(type),
+      equipementsDetails: [],
     };
   }
 
@@ -481,47 +546,6 @@ export class LocauxInfrastructuresComponent {
 
   private defaultSousType(type: TypeLocal): SousTypeLocal {
     return type === 'salle_classe' || type === 'bureau' ? 'dur' : 'semi_dur';
-  }
-
-  private defaultSuperficie(niveau: string): number {
-    return ['TPS', 'PS', 'MS', 'GS'].includes(niveau) ? 42 : 48;
-  }
-
-  private defaultNiveauUrgence(etat: EtatLocal): NiveauUrgenceInfrastructure {
-    return etat === 'degrade' ? 'a_surveiller' : 'normal';
-  }
-
-  private defaultEquipements(type: TypeLocal): EquipementDraft[] {
-    switch (type) {
-      case 'salle_classe':
-        return [
-          { nom: 'Tableau', quantite: '1', etat: 'bon' },
-          { nom: 'Tables-bancs', quantite: '12', etat: 'bon' },
-          { nom: 'Ventilateur', quantite: '1', etat: 'bon' },
-        ];
-      case 'bureau':
-        return [
-          { nom: 'Ordinateur', quantite: '1', etat: 'bon' },
-          { nom: 'Armoire', quantite: '1', etat: 'bon' },
-        ];
-      case 'bloc_sanitaire':
-        return [
-          { nom: 'Toilettes', quantite: '4', etat: 'bon' },
-          { nom: 'Lavabos', quantite: '2', etat: 'bon' },
-        ];
-      case 'bibliotheque':
-        return [
-          { nom: 'Rayonnages', quantite: '3', etat: 'bon' },
-          { nom: 'Coin lecture', quantite: '1', etat: 'bon' },
-        ];
-      case 'cour':
-        return [
-          { nom: 'Aire de jeux', quantite: '1', etat: 'bon' },
-          { nom: 'Clôture', quantite: '1', etat: 'bon' },
-        ];
-      default:
-        return [];
-    }
   }
 
   private asNumberOrNull(value: string): number | null {

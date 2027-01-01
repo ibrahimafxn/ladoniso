@@ -15,6 +15,7 @@ import { RgpdApiService } from '../../core/services/rgpd-api.service';
 interface EnfantConsent {
   enfant: Eleve;
   consent: Consentement | null;
+  indisponible?: boolean;
 }
 
 /**
@@ -53,6 +54,7 @@ export class ConsentsComponent implements OnInit {
    * ajouter sept lignes par enfant multiplierait les requêtes sans que
    * personne ne les lise.
    */
+  private detailRequest = 0;
   readonly detailOuvert = signal<string | null>(null);
   readonly detail = signal<ConsentementDetaille[]>([]);
   readonly detailChargement = signal(false);
@@ -80,7 +82,7 @@ export class ConsentsComponent implements OnInit {
               }
             },
             error: () => {
-              result.push({ enfant, consent: null });
+              result.push({ enfant, consent: null, indisponible: true });
               if (--remaining === 0) {
                 this.rows.set(result);
                 this.loading.set(false);
@@ -132,9 +134,12 @@ export class ConsentsComponent implements OnInit {
   }
 
   basculerDetail(eleveId: string): void {
+    if (this.actionEnCours()) return;
+    this.detailRequest++;
+    this.detail.set([]);
     if (this.detailOuvert() === eleveId) {
       this.detailOuvert.set(null);
-      this.detail.set([]);
+      this.detailChargement.set(false);
       return;
     }
     this.detailOuvert.set(eleveId);
@@ -142,30 +147,44 @@ export class ConsentsComponent implements OnInit {
     this.chargerDetail(eleveId);
   }
 
-  /**
-   * Ne touche PAS à `messageDetail` en cas de succès : le rechargement suit
-   * une action qui vient d'écrire sa confirmation, l'effacer priverait la
-   * directrice du seul retour lui disant que la photo a été supprimée.
-   */
   private chargerDetail(eleveId: string): void {
+    const request = ++this.detailRequest;
     this.detailChargement.set(true);
     this.consentsApi.registreParEleve(eleveId).subscribe({
       next: (liste) => {
+        if (request !== this.detailRequest) return;
         this.detail.set(liste);
         this.detailChargement.set(false);
+        const image = liste.find(item => item.type === 'DROIT_IMAGE');
+        if (!image) return;
+        const consent = image.statut === 'NON_RENSEIGNE' ? null : {
+          accord: image.actif,
+          dateSignature: image.dateSignature,
+          dateRetrait: image.dateRetrait,
+        };
+        this.rows.update(rows => rows.map(row =>
+          row.enfant._id === eleveId ? { ...row, consent, indisponible: false } : row,
+        ));
       },
       error: () => {
+        if (request !== this.detailRequest) return;
         this.detail.set([]);
         this.detailChargement.set(false);
-        this.messageDetail.set('Les consentements n’ont pas pu être chargés.');
+        this.rows.update(rows => rows.map(row =>
+          row.enfant._id === eleveId ? { ...row, indisponible: true } : row,
+        ));
+        this.messageDetail.set([this.messageDetail(), 'Les consentements n’ont pas pu être chargés.'].filter(Boolean).join(' '));
       },
     });
   }
 
   accorder(eleveId: string, type: TypeConsentement, accord: boolean): void {
+    if (!this.peutAgir() || this.actionEnCours() || this.detailChargement() || this.detailOuvert() !== eleveId) return;
+    this.messageDetail.set(null);
     this.actionEnCours.set(type);
     this.consentsApi.enregistrer({ eleveId, type, accord }).subscribe({
-      next: () => {
+      next: (res) => {
+        this.messageDetail.set(res.message ?? null);
         this.actionEnCours.set(null);
         this.chargerDetail(eleveId);
       },
@@ -177,6 +196,8 @@ export class ConsentsComponent implements OnInit {
   }
 
   retirer(eleveId: string, type: TypeConsentement): void {
+    if (!this.peutAgir() || this.actionEnCours() || this.detailChargement() || this.detailOuvert() !== eleveId) return;
+    this.messageDetail.set(null);
     this.actionEnCours.set(type);
     this.consentsApi.retirer(eleveId, type).subscribe({
       next: (res) => {

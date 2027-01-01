@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { DestroyRef } from '@angular/core';
@@ -65,7 +66,7 @@ function emptyRow(): RowState {
 @Component({
   selector: 'app-suivi-journalier',
   standalone: true,
-  imports: [ClassLabelPipe,
+  imports: [ListSort, SortHeader, ClassLabelPipe,
     ModuleBarComponent,
     CommonModule,
     MealDayComponent,
@@ -78,6 +79,14 @@ function emptyRow(): RowState {
   styleUrls: ['./suivi-journalier.component.scss'],
 })
 export class SuiviJournalierComponent implements OnInit {
+  readonly triSuiviValeurs = {
+    repas: (e: { _id: string }) => this.meals().get(e._id),
+    sieste: (e: { _id: string }) => this.rows()[e._id]?.sieste,
+    humeur: (e: { _id: string }) => this.rows()[e._id]?.humeur,
+    medicament: (e: { _id: string }) => this.rows()[e._id]?.medicamentAdministre,
+    commentaire: (e: { _id: string }) => this.rows()[e._id]?.commentaire,
+  };
+
   readonly ts = inject(TranslationService);
 
   private auth = inject(AuthService);

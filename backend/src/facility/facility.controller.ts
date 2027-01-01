@@ -1,3 +1,4 @@
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import {
   Controller,
   Get,
@@ -13,7 +14,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { FacilityService } from './facility.service';
-import { CreateFacilityDto } from './dto/create-facility.dto';
+import { CreateFacilityDto, UpdateFacilityDto } from './dto/create-facility.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -69,8 +70,8 @@ export class FacilityController {
   @Patch(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   update(
-    @Param('id') id: string,
-    @Body() dto: Partial<CreateFacilityDto>,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateFacilityDto,
     @Request() req: AuthRequest,
   ) {
     return this.service.update(this.getEcoleId(req), id, dto);
@@ -79,7 +80,7 @@ export class FacilityController {
   @Delete(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string, @Request() req: AuthRequest) {
+  remove(@Param('id', ParseObjectIdPipe) id: string, @Request() req: AuthRequest) {
     return this.service.remove(this.getEcoleId(req), id);
   }
 }

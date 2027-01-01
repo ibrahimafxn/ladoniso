@@ -403,6 +403,9 @@ export class FamilleService {
                   $and: [
                     { $in: ['$_id', '$$parentIds'] },
                     { $eq: ['$ecoleId', ecoleId] },
+                    { $eq: [{ $type: '$whatsappOptInAt' }, 'date'] },
+                    { $eq: ['$contactOptInPhone', '$telephone'] },
+                    { $eq: [{ $type: '$telephone' }, 'string'] },
                     { $in: [Role.PARENT, '$roles'] },
                   ],
                 },

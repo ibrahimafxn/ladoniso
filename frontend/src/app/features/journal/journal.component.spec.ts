@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { JournalComponent } from './journal.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -39,11 +39,13 @@ describe('JournalComponent — tableau de bord d’usage', () => {
   let component: JournalComponent;
   let api: {
     getAll: jest.Mock;
+    exportSchool: jest.Mock;
     getStats: jest.Mock;
   };
 
   beforeEach(async () => {
     api = {
+      exportSchool: jest.fn(),
       getAll: jest.fn().mockReturnValue(of({ items: [], total: 0, page: 1, limit: 50, pages: 1 })),
       getStats: jest.fn().mockReturnValue(of(stats())),
     };
@@ -218,7 +220,9 @@ describe('JournalComponent — tableau de bord d’usage', () => {
       component.goPage(2);
       component.voirUtilisateur('');
       expect(api.getAll.mock.calls.at(-1)![1]).toMatchObject({
-        action: 'UPDATE_UTILISATEUR', page: 1, userId: undefined,
+        action: 'UPDATE_UTILISATEUR',
+        page: 1,
+        userId: undefined,
       });
     });
 
@@ -247,5 +251,46 @@ describe('JournalComponent — tableau de bord d’usage', () => {
       expect(component.label('LOGIN_FAILED')).toBe('Connexion refusée');
       expect(component.label('READ')).toBe('Consultation');
     });
+  });
+  it('exporte les filtres actifs sans pagination et permet de corriger un dépassement', () => {
+    api.exportSchool.mockReturnValue(throwError(() => ({ status: 413 })));
+    component.from.set('2026-09-10');
+    component.to.set('2026-09-10');
+    component.action.set('LOGIN_FAILED');
+    component.userId.set('u1');
+    component.categorie.set('standard');
+    component.succes.set('false');
+    component.goPage(2);
+    component.total.set(75);
+    component.exportCsv();
+    const { page, limit, ...filters } = api.getAll.mock.calls[0][1];
+    expect(page).toBe(2);
+    expect(limit).toBe(50);
+    expect(filters.success).toBe(false);
+    expect(api.exportSchool).toHaveBeenCalledWith(ECOLE_ID, filters);
+    expect(component.exportError()).toBe('journal.exportLimit');
+    expect(component.exporting()).toBe(false);
+  });
+
+  it('annule un export en cours au changement de filtre', () => {
+    const pending = new Subject<Blob>();
+    api.exportSchool.mockReturnValue(pending);
+    component.total.set(1);
+    component.exportCsv();
+    component.exportCsv();
+    expect(api.exportSchool).toHaveBeenCalledTimes(1);
+    component.resetFilters();
+    expect(pending.observed).toBe(false);
+    expect(component.exporting()).toBe(false);
+  });
+
+  it('bloque une période inversée et affiche les heures UTC', () => {
+    component.from.set('2026-09-11');
+    component.to.set('2026-09-10');
+    component.applyFilters(true);
+    expect(component.invalidPeriod()).toBe(true);
+    expect(api.getAll).not.toHaveBeenCalled();
+    expect(api.getStats).not.toHaveBeenCalled();
+    expect(component.formatDate('2026-09-11T01:15:00+02:00')).toContain('23:15:00');
   });
 });

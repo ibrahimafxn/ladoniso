@@ -97,6 +97,8 @@ function makeNotificationRules() {
  */
 function makeConsentements(autorise = true) {
   return {
+    estActif: jest.fn().mockResolvedValue(autorise),
+    elevesImageAutorisee: jest.fn().mockResolvedValue(autorise ? [new Types.ObjectId(ELEVE_ID)] : []),
     assertPublicationImageAutorisee: autorise
       ? jest.fn().mockResolvedValue(undefined)
       : jest
@@ -1086,6 +1088,23 @@ describe('GalerieService', () => {
     });
   });
 
+  it('bloque les lectures nominatives après retrait, y compris le téléchargement et les favoris', async () => {
+    const photo = {ecoleId: new Types.ObjectId(ECOLE_ID), eleveId: new Types.ObjectId(ELEVE_ID), sectionId: null};
+    const model = makeModel({findById: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(), exec: async () => photo,
+    })});
+    const upload = makeUpload();
+    const service = makeService({model,upload,consentements:makeConsentements(false)});
+    const direction = {userId:USER.userId,roles:['DIRECTEUR']};
+    await expect(service.findByEcole(ECOLE_ID,undefined,undefined,ELEVE_ID)).resolves.toEqual([]);
+    await expect(service.downloadPhoto('id',ECOLE_ID,direction,{} as never)).rejects.toThrow(ForbiddenException);
+    await expect(service.addFavori('id',ECOLE_ID,direction)).rejects.toThrow(ForbiddenException);
+    expect(upload.getObjectStream).not.toHaveBeenCalled();
+    expect(upload.getSignedUrl).not.toHaveBeenCalled();
+    await service.findByEcole(ECOLE_ID);
+    expect(model.find).toHaveBeenCalledWith(expect.objectContaining({eleveId:{$in:[null]}}));
+  });
+
   describe('favoris', () => {
     it('liste les identifiants de photos favorites de l’utilisateur', async () => {
       const favoriModel = makeSimpleModel({
@@ -1097,8 +1116,9 @@ describe('GalerieService', () => {
             .mockResolvedValue([{ photoId: new Types.ObjectId(ELEVE_ID) }]),
         }),
       });
-      const service = makeService({ favoriModel });
-      const result = await service.listFavoris(ECOLE_ID, USER.userId);
+      const model = makeModel({distinct: jest.fn().mockReturnValue({exec: async () => [new Types.ObjectId(ELEVE_ID)]})});
+      const service = makeService({ favoriModel, model });
+      const result = await service.listFavoris(ECOLE_ID, USER.userId, USER.roles);
       expect(result).toEqual([ELEVE_ID]);
     });
 

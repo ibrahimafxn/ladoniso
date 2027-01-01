@@ -67,19 +67,18 @@
       @for (cycle of cycles(); track cycle) {
         @if (programmesByCycle()[cycle].length > 0) {
           <h3 class="cycle-titre">{{ cycleLabel(cycle) }}</h3>
-          <table class="prog-table">
+          <table #triP="dnSort" [dnSort]="programmesByCycle()[cycle]" [dnSortValues]="triProgrammesValeurs" class="prog-table">
             <thead>
               <tr>
-                <th>{{ ts.t('configEcole.colClasse') }}</th>
-                <th class="col-num">{{ ts.t('configEcole.colMatieres') }}</th>
-                <th class="col-num">{{ ts.t('configEcole.colCoefficients') }}</th>
-                <th class="col-status">{{ ts.t('configEcole.colEtat') }}</th>
+                <th dnSortKey="niveau serie">{{ ts.t('configEcole.colClasse') }}</th>
+                <th dnSortKey="matieres.length" class="col-num">{{ ts.t('configEcole.colMatieres') }}</th>
+                <th dnSortKey="somme" class="col-num">{{ ts.t('configEcole.colCoefficients') }}</th>
+                <th dnSortKey="customise" class="col-status">{{ ts.t('configEcole.colEtat') }}</th>
                 <th class="col-actions">{{ ts.t('configEcole.colActions') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (
-                p of programmesByCycle()[cycle];
+              @for (p of triP.rows();
                 track p._id ?? p.niveau + '-' + (p.serie ?? '')
               ) {
                 <tr>
@@ -137,32 +136,32 @@
         @if (editMatieres().length === 0) {
           <p class="muted">{{ ts.t('configEcole.aucuneMatiere') }}</p>
         } @else {
-          <table class="edit-table">
+          <table #triEdition="dnSort" [dnSort]="lignesEdition()" class="edit-table">
             <thead>
               <tr>
-                <th>{{ ts.t('configEcole.colCode') }}</th>
-                <th>{{ ts.t('configEcole.colLibelle') }}</th>
-                <th class="col-num">{{ ts.t('configEcole.colCoef') }}</th>
-                <th class="col-num">{{ ts.t('configEcole.colHoraire') }}</th>
-                <th class="col-bool">{{ ts.t('configEcole.colObligatoire') }}</th>
+                <th dnSortKey="code">{{ ts.t('configEcole.colCode') }}</th>
+                <th dnSortKey="libelle">{{ ts.t('configEcole.colLibelle') }}</th>
+                <th dnSortKey="coefficient" class="col-num">{{ ts.t('configEcole.colCoef') }}</th>
+                <th dnSortKey="horaireHebdo" class="col-num">{{ ts.t('configEcole.colHoraire') }}</th>
+                <th dnSortKey="obligatoire" class="col-bool">{{ ts.t('configEcole.colObligatoire') }}</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
-              @for (m of editMatieres(); track $index) {
+              @for (m of triEdition.rows(); track m.indexSource) {
                 <tr>
                   <td>
                     <input
                       type="text"
                       [value]="m.code"
-                      (input)="setMatiere($index, 'code', $any($event.target).value)"
+                      (input)="setMatiere(m.indexSource, 'code', $any($event.target).value)"
                     />
                   </td>
                   <td>
                     <input
                       type="text"
                       [value]="m.libelle"
-                      (input)="setMatiere($index, 'libelle', $any($event.target).value)"
+                      (input)="setMatiere(m.indexSource, 'libelle', $any($event.target).value)"
                     />
                   </td>
                   <td class="col-num">
@@ -172,7 +171,7 @@
                       max="20"
                       step="0.5"
                       [value]="m.coefficient"
-                      (input)="setMatiere($index, 'coefficient', +$any($event.target).value)"
+                      (input)="setMatiere(m.indexSource, 'coefficient', +$any($event.target).value)"
                     />
                   </td>
                   <td class="col-num">
@@ -181,21 +180,21 @@
                       min="0"
                       max="40"
                       [value]="m.horaireHebdo ?? 0"
-                      (input)="setMatiere($index, 'horaireHebdo', +$any($event.target).value)"
+                      (input)="setMatiere(m.indexSource, 'horaireHebdo', +$any($event.target).value)"
                     />
                   </td>
                   <td class="col-bool">
                     <input
                       type="checkbox"
                       [checked]="m.obligatoire"
-                      (change)="setMatiere($index, 'obligatoire', $any($event.target).checked)"
+                      (change)="setMatiere(m.indexSource, 'obligatoire', $any($event.target).checked)"
                     />
                   </td>
                   <td>
                     <button
                       class="btn btn-sm btn-danger"
                       dnActionButton="delete"
-                      (click)="supprimerMatiere($index)"
+                      (click)="supprimerMatiere(m.indexSource)"
                       [attr.aria-label]="ts.t('common.delete')"
                     >
                       ✕

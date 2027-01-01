@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { messageErreurApi } from '../../core/http/message-erreur';
@@ -41,11 +42,14 @@ const TAILLE_LOT = 200;
 @Component({
   selector: 'app-affectation-classes',
   standalone: true,
-  imports: [ClassLabelPipe, FormsModule, DatePipe],
+  imports: [ListSort, SortHeader, ClassLabelPipe, FormsModule, DatePipe],
   templateUrl: './affectation-classes.component.html',
   styleUrls: ['./affectation-classes.component.scss'],
 })
 export class AffectationClassesComponent {
+  readonly triAffectations = {
+    classe: (ligne: LigneAffectation) => this.sections().find(s => s._id === ligne.sectionId)?.nom,
+  };
   private readonly api = inject(SectionsApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);

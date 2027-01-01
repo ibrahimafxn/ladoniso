@@ -37,7 +37,9 @@
       <div class="np-section__header">{{ ts.t('consentements.droit') }}</div>
       <div class="np-list">
         <div class="np-row">
-          @if (row.consent === null) {
+          @if (row.indisponible) {
+            <span class="np-row__title" role="status">État indisponible. Ouvrez le registre pour réessayer.</span>
+          } @else if (row.consent === null) {
             <span class="np-row__icon np-row__icon--gray">○</span>
             <div class="np-row__body">
               <span class="np-row__title">{{ ts.t('consentements.aucun') }}</span>
@@ -73,7 +75,7 @@
       }
 
       <div class="np-list">
-        <button class="np-row np-row--centered" (click)="basculerDetail(row.enfant._id)">
+        <button class="np-row np-row--centered" [disabled]="!!actionEnCours()" (click)="basculerDetail(row.enfant._id)">
           {{
             detailOuvert() === row.enfant._id
               ? 'Masquer les autres autorisations'
@@ -114,10 +116,21 @@
                     }
                   </span>
 
-                  @if (consentement.historique.length > 1) {
-                    <span class="np-row__subtitle cs-histo">
-                      {{ consentement.historique.length }} événements conservés
-                    </span>
+                  @if (consentement.historique.length) {
+                    <details class="cs-histo">
+                      <summary>Historique ({{ consentement.historique.length }})</summary>
+                      <ol>
+                        @for (event of consentement.historique; track $index) {
+                          <li>
+                            <strong>{{ event.action === 'ACCORD' ? 'Accord' : event.action === 'REFUS' ? 'Refus' : 'Retrait' }}</strong>
+                            · {{ formatDate(event.le) }}
+                            @if (event.documentVersion) { · version {{ event.documentVersion }} }
+                            @if (peutAgir() && event.par) { <div>{{ event.par }}</div> }
+                            @if (peutAgir() && event.motif) { <div>{{ event.motif }}</div> }
+                          </li>
+                        }
+                      </ol>
+                    </details>
                   }
 
                   @if (peutAgir()) {
@@ -126,7 +139,7 @@
                         <button
                           type="button"
                           class="cs-btn cs-btn--ghost"
-                          [disabled]="actionEnCours() === consentement.type"
+                          [disabled]="!!actionEnCours() || detailChargement()"
                           (click)="retirer(row.enfant._id, consentement.type)"
                         >
                           Retirer
@@ -135,7 +148,7 @@
                         <button
                           type="button"
                           class="cs-btn"
-                          [disabled]="actionEnCours() === consentement.type"
+                          [disabled]="!!actionEnCours() || detailChargement()"
                           (click)="accorder(row.enfant._id, consentement.type, true)"
                         >
                           Accorder
@@ -144,7 +157,7 @@
                           <button
                             type="button"
                             class="cs-btn cs-btn--ghost"
-                            [disabled]="actionEnCours() === consentement.type"
+                            [disabled]="!!actionEnCours() || detailChargement()"
                             (click)="accorder(row.enfant._id, consentement.type, false)"
                           >
                             Enregistrer un refus
@@ -159,8 +172,9 @@
           </div>
 
           <div class="np-section__footer">
-            Chaque autorisation se retire indépendamment des autres. Retirer le droit à l'image
-            supprime immédiatement la photo de l'enfant.
+            Chaque autorisation se retire indépendamment des autres. Le retrait du droit à l’image
+            masque la photo de profil et les médias associés à cet élève aux prochaines consultations.
+            Vérifiez séparément les photos de groupe et les copies déjà partagées.
           </div>
         }
       </section>

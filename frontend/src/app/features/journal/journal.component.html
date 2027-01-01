@@ -104,8 +104,23 @@
       </button>
     </div>
 
+    @if (invalidPeriod()) {
+      <p role="alert">{{ ts.t('journal.invalidPeriod') }}</p>
+    } @else if (onglet() === 'journal') {
+      <div class="journal-export no-print">
+        <small>{{ ts.t('journal.exportHint') }}</small>
+        <button type="button" class="btn-reset" (click)="exportCsv()"
+          [disabled]="loading() || exporting() || !total() || journalErreur() || total() > 10000">
+          {{ ts.t(exporting() ? 'journal.exporting' : 'journal.exportCsv') }}
+        </button>
+      </div>
+      @if (total() > 10000 || exportError()) {
+        <p role="alert">{{ ts.t(exportError() || 'journal.exportLimit') }}</p>
+      }
+    }
+
     <!-- ══════════════ Tableau de bord ══════════════ -->
-    @if (onglet() === 'tableau') {
+    @if (onglet() === 'tableau' && !invalidPeriod()) {
       @if (statsLoading()) {
         <p class="loading">{{ ts.t('journal.chargement') }}</p>
       } @else if (statsErreur() || !stats()) {
@@ -276,18 +291,18 @@
             <p class="chart-empty">{{ ts.t('journal.aucuneEntree') }}</p>
           } @else {
             <div class="journal-table-wrap">
-              <table class="journal-table">
+              <table #triU="dnSort" [dnSort]="stats()!.utilisateurs" class="journal-table">
                 <thead>
                   <tr>
-                    <th>{{ ts.t('journal.utilisateur') }}</th>
-                    <th>{{ ts.t('journal.role') }}</th>
-                    <th class="num">{{ ts.t('journal.connexions') }}</th>
-                    <th class="num">{{ ts.t('journal.evenements') }}</th>
-                    <th>{{ ts.t('journal.derniereActivite') }}</th>
+                    <th dnSortKey="userEmail userId">{{ ts.t('journal.utilisateur') }}</th>
+                    <th dnSortKey="roles">{{ ts.t('journal.role') }}</th>
+                    <th dnSortKey="connexions" class="num">{{ ts.t('journal.connexions') }}</th>
+                    <th dnSortKey="evenements" class="num">{{ ts.t('journal.evenements') }}</th>
+                    <th dnSortKey="derniereActivite">{{ ts.t('journal.derniereActivite') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (u of stats()!.utilisateurs; track u.userId) {
+                  @for (u of triU.rows(); track u.userId) {
                     <tr class="row-clickable" (click)="voirUtilisateur(u.userId)">
                       <td class="col-user"><button class="actor-link" type="button"
                         (click)="$event.stopPropagation(); voirUtilisateur(u.userId)">{{ u.userEmail || u.userId }}</button></td>
@@ -338,7 +353,7 @@
     }
 
     <!-- ══════════════ Journal détaillé ══════════════ -->
-    @if (onglet() === 'journal') {
+    @if (onglet() === 'journal' && !invalidPeriod()) {
       @if (loading()) {
         <p class="loading">{{ ts.t('journal.chargement') }}</p>
       } @else if (journalErreur()) {
@@ -352,23 +367,25 @@
         </div>
       } @else {
         <div class="journal-table-wrap">
-          <table class="journal-table audit-entries">
+          <small class="no-print">{{ ts.t('tri.page') }}</small>
+          <table #triE="dnSort" [dnSort]="entries()" class="journal-table audit-entries">
             <thead>
               <tr>
-                <th>{{ ts.t('journal.dateHeure') }}</th>
-                <th>{{ ts.t('journal.utilisateur') }}</th>
-                <th>{{ ts.t('journal.action') }}</th>
-                <th>{{ ts.t('journal.ressource') }}</th>
-                <th>{{ ts.t('journal.resultat') }}</th>
-                <th>{{ ts.t('journal.ip') }}</th>
+                <th dnSortKey="timestamp">{{ ts.t('journal.dateHeure') }} (UTC)</th>
+                <th dnSortKey="userEmail userId">{{ ts.t('journal.utilisateur') }}</th>
+                <th dnSortKey="action">{{ ts.t('journal.action') }}</th>
+                <th dnSortKey="details ressource">{{ ts.t('journal.ressource') }}</th>
+                <th dnSortKey="success statusCode">{{ ts.t('journal.resultat') }}</th>
+                <th dnSortKey="ipAddress">{{ ts.t('journal.ip') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (e of entries(); track e._id) {
+              @for (e of triE.rows(); track e._id) {
                 <tr [class.row-echec]="e.success === false">
                   <td class="col-date">{{ formatDate(e.timestamp) }}</td>
                   <td class="col-user">
-                    {{ e.userEmail ?? e.userId }}
+                    {{ e.userEmail || e.userId }}
+                    @if (e.impersonated) { <small>{{ ts.t('journal.impersonated') }}</small> }
                     @if (e.roles; as roles) {
                       @if (roles.length) {
                         <small class="col-roles">{{ roles.join(', ') }}</small>
@@ -387,11 +404,11 @@
                       <span class="statut statut-ko">
                         <span aria-hidden="true">✕</span> {{ e.statusCode ?? '—' }}
                       </span>
-                    } @else {
+                    } @else if (e.success === true) {
                       <span class="statut statut-ok">
                         <span aria-hidden="true">✓</span> {{ e.statusCode ?? '—' }}
                       </span>
-                    }
+                    } @else { — }
                   </td>
                   <td class="col-ip">{{ e.ipAddress ?? '—' }}</td>
                 </tr>

@@ -65,6 +65,22 @@ describe('AgendaComponent', () => {
     }).compileComponents();
   });
 
+  it('ne diffuse pas un conseil de classe à toute l’école faute de sélection', async () => {
+    const comp = TestBed.createComponent(AgendaComponent).componentInstance;
+    comp.titre.set('Conseil de classe');
+    comp.dateDebut.set('2027-01-06T09:00');
+    comp.dateFin.set('2027-01-06T10:00');
+    comp.destinataires.set('section');
+    await comp.saveEvenement();
+    expect(comp.error()).toBe('agenda.choisirClasse');
+    expect(agendaApi.create).not.toHaveBeenCalled();
+    comp.sectionId.set('s1');
+    comp.visibleParents.set(false);
+    expect(comp.buildDto()).toMatchObject({ sectionId: 's1', visibleParents: false });
+    comp.destinataires.set('ecole');
+    expect(comp.buildDto().sectionId).toBeUndefined();
+  });
+
   it('crée le composant', () => {
     const fixture = TestBed.createComponent(AgendaComponent);
     expect(fixture.componentInstance).toBeTruthy();

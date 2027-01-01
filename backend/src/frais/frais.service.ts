@@ -1,3 +1,4 @@
+import { FiltresRecouvrement, impayesExigibles, paiementsConfirmes, periodeEcheances, tauxRecouvre } from './recouvrement';
 import { linkedParents, parentLinkFilter } from '../eleves/student-scope';
 import { cursusAnnee } from '../schools/cursus-annee';
 import { CampagneInscription, CampagneInscriptionDocument } from '../inscriptions/campagne-inscription.schema';
@@ -121,7 +122,12 @@ export class FraisService {
 
   async editionGrille(ecoleId: string, anneeScol: string, version?: string) {
     const modele = modeleTarifaire(anneeScol);
-    const { niveauxProposes } = await cursusAnnee(this.schoolModel, this.campagnes, ecoleId, anneeScol);
+    const { niveauxProposes } = await cursusAnnee(
+      this.schoolModel,
+      this.campagnes,
+      ecoleId,
+      anneeScol,
+    );
     const filtre = scopedByEcole(ecoleId, { anneeScol });
     const historique = await this.grilleModel
       .find(filtre)
@@ -277,7 +283,9 @@ export class FraisService {
 
   private grillePubliee(ecoleId: string, anneeScol: string) {
     return this.grilleModel
-      .findOne(scopedByEcole(ecoleId, { anneeScol, statut: 'PUBLIEE' as const }))
+      .findOne(
+        scopedByEcole(ecoleId, { anneeScol, statut: 'PUBLIEE' as const }),
+      )
       .lean()
       .exec();
   }
@@ -1179,12 +1187,7 @@ export class FraisService {
         {
           $match: {
             ecoleId: new Types.ObjectId(ecoleId),
-            $or: [
-              { statut: 'CONFIRME' },
-              // Les paiements historiques, créés avant l'ajout de `statut`,
-              // représentent des encaissements déjà confirmés.
-              { statut: { $exists: false } },
-            ],
+            ...paiementsConfirmes(),
           },
         },
         { $group: { _id: '$fraisId', total: { $sum: '$montant' } } },
@@ -1326,6 +1329,7 @@ export class FraisService {
     const paiements = await this.paiementModel
       .find({
         ecoleId: new Types.ObjectId(ecoleId),
+        ...(parentId && paiementsConfirmes()),
         eleveId: new Types.ObjectId(eleveId),
       })
       .sort({ date: -1 })
@@ -1351,27 +1355,91 @@ export class FraisService {
 
   // ── Dashboard recouvrement ─────────────────────────────────────────────
 
-  async getDashboard(ecoleId: string, anneeScol: string) {
+  async getDashboard(
+    ecoleId: string,
+    anneeScol: string,
+    filtres: FiltresRecouvrement = {},
+  ) {
     const au = new Date();
+    const periode = periodeEcheances(filtres);
+    const scope = scopedByEcole(ecoleId);
+    const eleveIds = filtres.sectionId
+      ? await this.eleveModel.distinct('_id', {
+          ...scope,
+          actif: true,
+          sectionId: new Types.ObjectId(filtres.sectionId),
+        })
+      : undefined;
+    const match = {
+      ...scope,
+      anneeScol,
+      ...(eleveIds && { eleveId: { $in: eleveIds } }),
+      ...(filtres.type && { type: filtres.type }),
+      ...(filtres.statut && { statut: filtres.statut }),
+      ...(Object.keys(periode).length && { dateEcheance: periode }),
+    };
     // Une échéance sans date reste dans le total annuel uniquement.
     const dateConnue = { $eq: [{ $type: '$dateEcheance' }, 'date'] };
     const echu = { $and: [dateConnue, { $lte: ['$dateEcheance', au] }] };
     const futur = { $and: [dateConnue, { $gt: ['$dateEcheance', au] }] };
-    const stats = await this.fraisModel.aggregate([
-      { $match: { ecoleId: new Types.ObjectId(ecoleId), anneeScol } },
+    // Les deux volets lisent exactement les mêmes frais. Ne jamais multiplier
+    // les montants dus lorsqu’une ligne comporte plusieurs versements.
+    const [synthese] = await this.fraisModel.aggregate([
       {
-        $group: {
-          _id: '$statut',
-          count: { $sum: 1 },
-          totalDu: { $sum: '$montantDu' },
-          totalPaye: { $sum: '$montantPaye' },
-          duEchu: { $sum: { $cond: [echu, '$montantDu', 0] } },
-          payeEchu: { $sum: { $cond: [echu, '$montantPaye', 0] } },
-          avances: { $sum: { $cond: [futur, '$montantPaye', 0] } },
-          sansDate: { $sum: { $cond: [dateConnue, 0, 1] } },
+        $match: match,
+      },
+      {
+        $facet: {
+          stats: [
+            {
+              $group: {
+                _id: '$statut',
+                count: { $sum: 1 },
+                totalDu: { $sum: '$montantDu' },
+                totalPaye: { $sum: '$montantPaye' },
+                duEchu: { $sum: { $cond: [echu, '$montantDu', 0] } },
+                payeEchu: { $sum: { $cond: [echu, '$montantPaye', 0] } },
+                avances: { $sum: { $cond: [futur, '$montantPaye', 0] } },
+                sansDate: { $sum: { $cond: [dateConnue, 0, 1] } },
+              },
+            },
+          ],
+          encaissements: [
+            {
+              $lookup: {
+                from: 'paiements',
+                localField: '_id',
+                foreignField: 'fraisId',
+                let: { eleve: '$eleveId' },
+                pipeline: [
+                  {
+                    $match: {
+                      ...scope,
+                      ...paiementsConfirmes(),
+                      $expr: { $eq: ['$eleveId', '$$eleve'] },
+                    },
+                  },
+                  { $project: { modePaiement: 1, montant: 1 } },
+                ],
+                as: 'versements',
+              },
+            },
+            { $unwind: '$versements' },
+            {
+              $group: {
+                _id: '$versements.modePaiement',
+                nombre: { $sum: 1 },
+                montant: { $sum: '$versements.montant' },
+              },
+            },
+            { $sort: { montant: -1, _id: 1 } },
+          ],
         },
       },
     ]);
+    const stats = synthese.stats;
+    const encaissements: { _id: string; nombre: number; montant: number }[] =
+      synthese.encaissements;
 
     const result = {
       IMPAYE: { count: 0, totalDu: 0, totalPaye: 0 },
@@ -1399,8 +1467,11 @@ export class FraisService {
       (a, r) => a + r.totalPaye,
       0,
     );
-    const tauxRecouvrement =
-      totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 100) : 0;
+    const tauxRecouvrement = tauxRecouvre(totalEncaisse, totalDu);
+    const totalRecus = encaissements.reduce(
+      (sum, ligne) => sum + ligne.montant,
+      0,
+    );
 
     // Le KPI de recouvrement s'appuie sur l'agrégat en cache (`Frais`) pour
     // rester rapide ; on l'accompagne d'un signal de fiabilité, lui-même
@@ -1413,6 +1484,9 @@ export class FraisService {
       totalDu,
       totalEncaisse,
       tauxRecouvrement,
+      encaissements,
+      totalRecus,
+      ecartRecus: totalEncaisse - totalRecus,
       exigible: {
         au,
         du,
@@ -1420,7 +1494,7 @@ export class FraisService {
         reste: du - paye,
         avances,
         sansDate,
-        taux: du > 0 ? Math.round((paye / du) * 100) : null,
+        taux: tauxRecouvre(paye, du),
       },
       anneeScol,
       integrite,
@@ -1429,11 +1503,7 @@ export class FraisService {
 
   async getImpayesParFamille(ecoleId: string, anneeScol: string) {
     const impayes = await this.fraisModel
-      .find({
-        ecoleId: new Types.ObjectId(ecoleId),
-        anneeScol,
-        statut: { $in: ['IMPAYE', 'PARTIEL'] },
-      })
+      .find(impayesExigibles(ecoleId, anneeScol))
       .lean();
 
     const grouped = new Map<string, { eleveId: string; restant: number }>();
@@ -1461,6 +1531,7 @@ export class FraisService {
   ): Promise<Buffer> {
     const paiement = await this.paiementModel
       .findOne({
+        ...paiementsConfirmes(),
         _id: new Types.ObjectId(paiementId),
         ecoleId: new Types.ObjectId(ecoleId),
       })

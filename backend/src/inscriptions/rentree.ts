@@ -1,3 +1,4 @@
+import { classroomFor } from '../facility/classroom';
 import {
   BadRequestException,
   ConflictException,
@@ -157,10 +158,12 @@ export async function effectuerRentree(
           nom = [niveau, serie, suffixe(i++)].filter(Boolean).join(' ');
         } while (noms.has(nom));
         noms.add(nom);
+        const room = await classroomFor(classes.db, session, ecoleId, nom, modele?.capacite);
         const [classe] = await classes.create(
           [
             {
               ...selection,
+              localId: room._id,
               niveau,
               serie,
               nom,

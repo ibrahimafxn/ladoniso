@@ -43,7 +43,13 @@ function makeUserModel(user: unknown) {
   return {
     findOne: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
-      lean: jest.fn().mockResolvedValue(user),
+      lean: jest
+        .fn()
+        .mockResolvedValue(
+          user && typeof user === 'object' && 'telephone' in user
+            ? { contactOptInPhone: user.telephone, ...user }
+            : user,
+        ),
     }),
   };
 }
@@ -57,22 +63,35 @@ interface Deps {
   logModel?: ReturnType<typeof makeLogModel>;
   settingsModel?: ReturnType<typeof makeSettingsModel>;
   userModel?: ReturnType<typeof makeUserModel>;
+  pays?: string;
   queue?: ReturnType<typeof makeQueue>;
 }
 
 function build(deps: Deps = {}) {
   const config = deps.config ?? makeConfig();
   const logModel = deps.logModel ?? makeLogModel();
-  const settingsModel = deps.settingsModel ?? makeSettingsModel();
+  const settingsModel =
+    deps.settingsModel ??
+    makeSettingsModel({
+      absenceEnabled: true,
+      messageEnabled: true,
+      paiementRetardEnabled: true,
+      bulletinEnabled: true,
+    });
   const userModel =
     deps.userModel ??
-    makeUserModel({ telephone: '+2250700000000', smsOptIn: true });
+    makeUserModel({
+      telephone: '+2250700000000',
+      smsOptIn: true,
+      smsOptInAt: new Date(),
+    });
   const queue = deps.queue ?? makeQueue();
   const service = new SmsService(
     config,
     logModel as never,
     settingsModel as never,
     userModel as never,
+    makeUserModel({ pays: deps.pays ?? 'CI' }) as never,
     queue as never,
   );
   return { service, config, logModel, settingsModel, userModel, queue };
@@ -109,9 +128,16 @@ describe('SmsService', () => {
   });
 
   it('refuse un destinataire absent de l’école du rappel', async () => {
-    const {service, userModel, queue} = build({userModel: makeUserModel(null)});
-    await expect(service.triggerPaiementRetard(ECOLE_ID, DEST_ID, 'Awa', 100)).resolves.toBe(false);
-    expect(userModel.findOne).toHaveBeenCalledWith({_id: DEST_ID, ecoleId: ECOLE_ID});
+    const { service, userModel, queue } = build({
+      userModel: makeUserModel(null),
+    });
+    await expect(
+      service.triggerPaiementRetard(ECOLE_ID, DEST_ID, 'Awa', 100),
+    ).resolves.toBe(false);
+    expect(userModel.findOne).toHaveBeenCalledWith({
+      _id: DEST_ID,
+      ecoleId: ECOLE_ID,
+    });
     expect(queue.add).not.toHaveBeenCalled();
   });
 
@@ -171,16 +197,16 @@ describe('SmsService', () => {
   it('triggerCompteCreé ne fait rien si la fonctionnalité est désactivée', async () => {
     const settingsModel = makeSettingsModel({ compteCreéEnabled: false });
     const { service, queue } = build({ settingsModel });
-    await service.triggerCompteCreé(ECOLE_ID, DEST_ID, 'a@b.ci', 'pwd');
+    await service.triggerCompteCreé(ECOLE_ID, DEST_ID);
     expect(queue.add).not.toHaveBeenCalled();
   });
 
-  it('triggerCompteCreé enfile les identifiants quand activé', async () => {
+  it('triggerCompteCreé enfile une notification sans identifiants quand activé', async () => {
     const settingsModel = makeSettingsModel({ compteCreéEnabled: true });
     const { service, queue } = build({ settingsModel });
-    await service.triggerCompteCreé(ECOLE_ID, DEST_ID, 'a@b.ci', 'secret');
+    await service.triggerCompteCreé(ECOLE_ID, DEST_ID);
     expect(queue.add).toHaveBeenCalledTimes(1);
-    expect(queue.add.mock.calls[0][0].message).toContain('secret');
+    expect(queue.add.mock.calls[0][0].message).not.toMatch(/mot de passe|@/i);
   });
 
   // ── sendNow ───────────────────────────────────────────────────────────────
@@ -191,6 +217,84 @@ describe('SmsService', () => {
     message: 'Bonjour',
     trigger: 'ABSENCE',
   };
+
+  it.each(['76 12 34 56', '+22376123456', '00223 76-12-34-56'])(
+    'normalise %s pour le Mali',
+    async (telephone) => {
+      const { service, queue } = build({
+        pays: 'ML',
+        userModel: makeUserModel({
+          telephone,
+          smsOptIn: true,
+          smsOptInAt: new Date(),
+        }),
+      });
+      await expect(
+        service.triggerMessage(ECOLE_ID, DEST_ID, 'École'),
+      ).resolves.toBe(true);
+      expect(queue.add.mock.calls[0][0].telephone).toBe('+22376123456');
+    },
+  );
+
+  it.each(['+2250700000000', '123', '+22376AB3456'])(
+    'refuse %s pour un profil ML',
+    async (telephone) => {
+      const { service, queue } = build({
+        pays: 'ML',
+        userModel: makeUserModel({
+          telephone,
+          smsOptIn: true,
+          smsOptInAt: new Date(),
+        }),
+      });
+      await expect(
+        service.triggerMessage(ECOLE_ID, DEST_ID, 'École'),
+      ).resolves.toBe(false);
+      expect(queue.add).not.toHaveBeenCalled();
+    },
+  );
+
+  it('ne met rien en file sans réglages école', async () => {
+    const { service, queue } = build({
+      settingsModel: makeSettingsModel(null),
+    });
+    await service.triggerMessage(ECOLE_ID, DEST_ID, 'École');
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    { telephone: '+2250700000000', smsOptIn: true },
+    { telephone: '+2250700000000', smsOptIn: false, smsOptInAt: new Date() },
+    { telephone: '+2250700000001', smsOptIn: true, smsOptInAt: new Date() },
+  ])('bloque un job obsolète ou sans accord daté (%#)', async (user) => {
+    const { service, logModel } = build({ userModel: makeUserModel(user) });
+    const send = jest.fn();
+    Object.assign(service, { atSms: { send } });
+    await service.sendNow(jobData);
+    expect(send).not.toHaveBeenCalled();
+    expect(logModel.findByIdAndUpdate).toHaveBeenCalledWith(
+      'log-1',
+      expect.objectContaining({ status: 'failed' }),
+    );
+  });
+
+  it('neutralise les anciens identifiants avant journalisation et remise au prestataire', async () => {
+    const { service, logModel } = build({
+      settingsModel: makeSettingsModel({ compteCreéEnabled: true }),
+    });
+    const send = jest.fn().mockResolvedValue({});
+    Object.assign(service, { atSms: { send } });
+    await service.sendNow({
+      ...jobData,
+      trigger: 'COMPTE_CREE',
+      message: 'ancien-secret',
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.stringify([send.mock.calls, logModel.create.mock.calls]),
+    ).not.toContain('ancien-secret');
+  });
 
   it('sendNow marque le log en échec quand les SMS sont désactivés', async () => {
     const config = makeConfig({ SMS_ENABLED: 'false' });
@@ -266,10 +370,15 @@ describe('SmsService', () => {
     (service as unknown as { atSms: unknown }).atSms = {
       send: jest.fn().mockRejectedValue(new Error('ETIMEDOUT')),
     };
-    await expect(service.sendNow(jobData)).rejects.toThrow('ETIMEDOUT');
+    await expect(service.sendNow(jobData)).rejects.toThrow(
+      'Erreur de communication',
+    );
     expect(logModel.findByIdAndUpdate).toHaveBeenCalledWith(
       'log-1',
-      expect.objectContaining({ status: 'failed', errorMessage: 'ETIMEDOUT' }),
+      expect.objectContaining({
+        status: 'failed',
+        errorMessage: expect.stringContaining('Erreur de communication'),
+      }),
     );
   });
 

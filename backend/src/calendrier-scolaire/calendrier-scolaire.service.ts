@@ -100,7 +100,11 @@ export class CalendrierScolaireService {
     );
 
     const updated = await this.periodeModel
-      .findByIdAndUpdate(id, update, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: id, ecoleId: new Types.ObjectId(ecoleId) },
+        update,
+        { returnDocument: 'after', runValidators: true },
+      )
       .exec();
     if (!updated) throw new NotFoundException('Période introuvable');
 
@@ -116,9 +120,17 @@ export class CalendrierScolaireService {
     if (!doc) throw new NotFoundException('Période introuvable');
 
     if (doc.evenementId) {
-      await this.evenementModel.findByIdAndDelete(doc.evenementId).exec();
+      await this.evenementModel
+        .findOneAndDelete({
+          _id: doc.evenementId,
+          ecoleId: doc.ecoleId,
+          type: TypeEvenement.CONGE,
+        })
+        .exec();
     }
-    await this.periodeModel.findByIdAndDelete(id).exec();
+    await this.periodeModel
+      .findOneAndDelete({ _id: id, ecoleId: new Types.ObjectId(ecoleId) })
+      .exec();
 
     return { message: 'Période supprimée' };
   }
@@ -316,20 +328,38 @@ export class CalendrierScolaireService {
     }
 
     if (!after.visibleAgenda && after.evenementId) {
-      await this.evenementModel.findByIdAndDelete(after.evenementId).exec();
+      await this.evenementModel
+        .findOneAndDelete({
+          _id: after.evenementId,
+          ecoleId: after.ecoleId,
+          type: TypeEvenement.CONGE,
+        })
+        .exec();
       after.evenementId = null;
       await after.save();
       return;
     }
 
     if (after.visibleAgenda && after.evenementId) {
-      await this.evenementModel
-        .findByIdAndUpdate(after.evenementId, {
-          titre: after.libelle,
-          dateDebut: after.dateDebut,
-          dateFin: after.dateFin,
-        })
+      const event = await this.evenementModel
+        .findOneAndUpdate(
+          {
+            _id: after.evenementId,
+            ecoleId: after.ecoleId,
+            type: TypeEvenement.CONGE,
+          },
+          {
+            titre: after.libelle,
+            dateDebut: after.dateDebut,
+            dateFin: after.dateFin,
+          },
+        )
         .exec();
+      if (!event) {
+        const replacement = await this.creerEvenementProjete(after, after.creePar.toString());
+        after.evenementId = replacement._id;
+        await after.save();
+      }
     }
   }
 }

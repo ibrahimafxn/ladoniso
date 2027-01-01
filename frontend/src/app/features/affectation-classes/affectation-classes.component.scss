@@ -61,7 +61,8 @@
 }
 
 .af-ligne--tete {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
   font-weight: 600;
   background: var(--surface-muted, #f7f9f8);
 }

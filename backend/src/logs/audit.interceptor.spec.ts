@@ -394,4 +394,17 @@ describe('Catalogue partagé des actions', () => {
     );
     expect(logs.logAudit.mock.calls[0][0]).toBe(ActionLog.UPDATE_ACQUIS);
   });
+  it('ne compte pas une consultation en plus de l’export école déjà tracé', async () => {
+    const logs = makeLogsService();
+    const actor = { userId: 'u1', ecoleId: ECOLE_ID };
+    const ctx = makeContext({ method: 'GET', url: '/api/v1/logs/' + ECOLE_ID + '/export?success=false', user: actor });
+    await firstValueFrom(new AuditInterceptor(logs as never).intercept(ctx, {
+      handle: () => {
+        markDomainLog(ActionLog.EXPORT, actor);
+        return of('csv');
+      },
+    }));
+    expect(logs.logConsultation).not.toHaveBeenCalled();
+    expect(logs.logAudit).not.toHaveBeenCalled();
+  });
 });

@@ -11,6 +11,7 @@ import {
   PortfolioItem,
   PortfolioItemDocument,
   StatutValidationPortfolio,
+  TypeFichier,
 } from './portfolio-item.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UploadService } from '../upload/upload.service';
@@ -69,11 +70,15 @@ export class PortfolioService {
       .lean()
       .exec();
 
+    const autorise = await this.consentements.estActif(ecoleId, eleveId, 'DROIT_IMAGE');
+    const visibles = autorise ? items : items.filter(item =>
+      item.typeFichier === TypeFichier.AUDIO || item.typeFichier === TypeFichier.DOCUMENT,
+    );
     return Promise.all(
-      items.map(async (item) => {
+      visibles.map(async (item) => {
         let url: string | null = null;
         try {
-          url = await this.uploadService.getSignedUrl(item.minioPath);
+          url = await this.uploadService.getSignedUrl(item.minioPath, 300);
         } catch (err) {
           console.warn('[Portfolio] getSignedUrl failed:', err);
         }
@@ -106,10 +111,8 @@ export class PortfolioService {
     // Le journal de vie publie des photos et des vidéos de l'enfant : sans
     // droit à l'image actif, la publication est refusée AVANT le
     // téléversement. Un contenu textuel n'est pas concerné.
-    if (
-      file.mimetype.startsWith('image/') ||
-      file.mimetype.startsWith('video/')
-    ) {
+    const visuel = file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/');
+    if (visuel) {
       await this.consentements.assertPublicationImageAutorisee(
         dto.ecoleId,
         dto.eleveId,
@@ -121,6 +124,14 @@ export class PortfolioService {
 
     await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
 
+    if (visuel) {
+      try {
+        await this.consentements.assertPublicationImageAutorisee(dto.ecoleId, dto.eleveId);
+      } catch (error) {
+        await this.uploadService.deletePhoto(objectPath);
+        throw error;
+      }
+    }
     return this.itemModel.create({
       ecoleId: new Types.ObjectId(dto.ecoleId),
       eleveId: new Types.ObjectId(dto.eleveId),
@@ -175,10 +186,14 @@ export class PortfolioService {
     statut: StatutValidationPortfolio,
     commentaire?: string,
   ) {
-    const item = await this.itemModel.findById(id).select('ecoleId').exec();
+    const item = await this.itemModel.findById(id).select('ecoleId eleveId typeFichier').exec();
     if (!item) throw new NotFoundException('Fichier introuvable');
     if (item.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    if (statut === StatutValidationPortfolio.VALIDE &&
+        ![TypeFichier.AUDIO, TypeFichier.DOCUMENT].includes(item.typeFichier)) {
+      await this.consentements.assertPublicationImageAutorisee(ecoleId, item.eleveId);
     }
     item.statutValidation = statut;
     item.commentaireValidation = commentaire?.trim() || null;

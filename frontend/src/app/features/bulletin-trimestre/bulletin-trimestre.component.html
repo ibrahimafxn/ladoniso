@@ -138,18 +138,18 @@
       } @else if (b.parMatiere.length === 0) {
         <p class="muted">{{ ts.t('bulletinsSection.aucuneEvaluation') }}</p>
       } @else {
-        <table class="table-matieres">
+        <table #triM="dnSort" [dnSort]="b.parMatiere" [dnSortValues]="triMatieresValeurs" class="table-matieres">
           <thead>
             <tr>
-              <th class="col-matiere">{{ ts.t('bulletinTrimestre.matiere') }}</th>
-              <th class="col-num">{{ ts.t('bulletinTrimestre.nbNotes') }}</th>
-              <th class="col-num">{{ ts.t('bulletinTrimestre.moyenne20') }}</th>
-              <th class="col-num">{{ ts.t('bulletinTrimestre.coef') }}</th>
-              <th class="col-num">{{ ts.t('common.total') }}</th>
+              <th dnSortKey="matiere" class="col-matiere">{{ ts.t('bulletinTrimestre.matiere') }}</th>
+              <th dnSortKey="notes" class="col-num">{{ ts.t('bulletinTrimestre.nbNotes') }}</th>
+              <th dnSortKey="moyenne" class="col-num">{{ ts.t('bulletinTrimestre.moyenne20') }}</th>
+              <th dnSortKey="coefficient" class="col-num">{{ ts.t('bulletinTrimestre.coef') }}</th>
+              <th dnSortKey="produit" class="col-num">{{ ts.t('common.total') }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (m of b.parMatiere; track m.matiere) {
+            @for (m of triM.rows(); track m.matiere) {
               <tr>
                 <td>{{ m.matiere }}</td>
                 <td class="col-num">{{ m.notes }}</td>

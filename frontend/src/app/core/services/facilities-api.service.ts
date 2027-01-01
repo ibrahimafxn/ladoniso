@@ -26,6 +26,8 @@ export interface EquipementLocal {
 }
 
 export interface Facility {
+  aCompleter?: boolean;
+  classeCle?: string | null;
   _id: string;
   ecoleId: string;
   nom: string;

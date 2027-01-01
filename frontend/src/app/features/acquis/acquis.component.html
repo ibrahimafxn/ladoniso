@@ -649,18 +649,18 @@
               <!-- Tableau du classement -->
               @if (sec.rows.length > 0) {
                 <div class="synthese-table-wrap">
-                  <table class="synthese-table synthese-table--notes">
+                  <table #triRow="dnSort" [dnSort]="sec.rows" [dnSortValues]="triNotesValeurs" class="synthese-table synthese-table--notes">
                     <thead>
                       <tr>
-                        <th class="col-rang">{{ ts.t('bulletinTrimestre.rang') }}</th>
-                        <th>{{ ts.t('acquis.eleveLabel') }}</th>
-                        <th>{{ ts.t('bulletinTrimestre.moyenne20') }}</th>
-                        <th>{{ ts.t('bulletinTrimestre.mention') }}</th>
-                        <th class="col-notes">{{ ts.t('acquis.notesSaisies') }}</th>
+                        <th dnSortKey="rang" class="col-rang">{{ ts.t('bulletinTrimestre.rang') }}</th>
+                        <th dnSortKey="prenom nom">{{ ts.t('acquis.eleveLabel') }}</th>
+                        <th dnSortKey="moyenne">{{ ts.t('bulletinTrimestre.moyenne20') }}</th>
+                        <th dnSortKey="mention">{{ ts.t('bulletinTrimestre.mention') }}</th>
+                        <th dnSortKey="nbNotes" class="col-notes">{{ ts.t('acquis.notesSaisies') }}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (row of sec.rows; track row.eleveId) {
+                      @for (row of triRow.rows(); track row.eleveId) {
                         <tr [class.row-non-evalue]="!row.evalue">
                           <td class="col-rang">
                             @if (row.evalue && row.rang !== null) {
@@ -775,38 +775,32 @@
               <!-- Tableau -->
               @if (s.eleves.length > 0) {
                 <div class="synthese-table-wrap">
-                  <table class="synthese-table">
+                  <table #triAcquis="dnSort" [dnSort]="synthRows()" [dnSortValues]="triAcquisValeurs" class="synthese-table">
                     <thead>
                       <tr>
-                        <th (click)="sortSynthese('nom')" class="sortable">
+                        <th dnSortKey="nom">
                           {{ ts.t('acquis.eleveLabel') }}
-                          {{ synthSortField() === 'nom' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                         </th>
-                        <th>{{ ts.t('acquis.sectionLabel') }}</th>
-                        <th (click)="sortSynthese('acquis')" class="sortable">
+                        <th dnSortKey="section">{{ ts.t('acquis.sectionLabel') }}</th>
+                        <th dnSortKey="acquis">
                           {{ ts.t('acquis.acquis') }}
-                          {{ synthSortField() === 'acquis' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                         </th>
-                        <th (click)="sortSynthese('enCours')" class="sortable">
+                        <th dnSortKey="enCours">
                           {{ ts.t('acquis.enCours') }}
-                          {{ synthSortField() === 'enCours' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                         </th>
-                        <th (click)="sortSynthese('nonEvalue')" class="sortable">
+                        <th dnSortKey="nonEvalue">
                           {{ ts.t('acquis.nonEvalue') }}
-                          {{ synthSortField() === 'nonEvalue' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                         </th>
-                        <th (click)="sortSynthese('total')" class="sortable">
+                        <th dnSortKey="total">
                           Total
-                          {{ synthSortField() === 'total' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                         </th>
-                        <th (click)="sortSynthese('pct')" class="sortable">
+                        <th dnSortKey="pct">
                           {{ ts.t('acquis.progression') }}
-                          {{ synthSortField() === 'pct' ? (synthSortAsc() ? '↑' : '↓') : '' }}
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (row of synthRows(); track row.eleveId) {
+                      @for (row of triAcquis.rows(); track row.eleveId) {
                         <tr>
                           <td class="eleve-cell">
                             <span

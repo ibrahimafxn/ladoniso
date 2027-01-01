@@ -363,6 +363,7 @@ export class EmploiDuTempsService {
     let totalMinutes = 0;
 
     for (const c of creneaux) {
+      if (semaine && c.semaine == null && c.semainesAnnulees?.includes(semaine)) continue;
       const minutes = this.durationMinutes(c.heureDebut, c.heureFin);
       totalMinutes += minutes;
       const category = this.getCategory(c.matiere);

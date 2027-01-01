@@ -121,6 +121,7 @@ export class EmploiDuTempsComponent implements OnInit {
   info = signal('');
   classesEnAttente = signal<string[]>([]);
   suiviErreur = signal(false);
+  private salleClasse = signal('');
   private suiviSub?: Subscription;
   readonly proposition = computed(
     () => !this.direction() && this.auth.hasRole('ENSEIGNANT') && this.mode() === 'collaboratif',
@@ -141,12 +142,14 @@ export class EmploiDuTempsComponent implements OnInit {
       .subscribe({
         next: (r) => {
           if (this.mode() && this.mode() !== r.mode) this.showForm.set(false);
+          this.salleClasse.set(r.salleClasse ?? '');
           this.mode.set(r.mode);
           this.classesEnAttente.set(r.classes);
           this.propositions.set(r.propositions);
           this.suiviErreur.set(false);
         },
         error: () => {
+          this.salleClasse.set('');
           this.suiviErreur.set(true);
           this.mode.set(null);
           this.classesEnAttente.set([]);
@@ -464,7 +467,7 @@ export class EmploiDuTempsComponent implements OnInit {
 
   readonly compliance = computed(() => {
     const section = this.selectedSection();
-    const creneaux = this.creneaux();
+    const creneaux = this.creneaux().filter((c) => !this.isAnnule(c));
     const totals = { langues: 0, mathsSciences: 0, autres: 0, inconnu: 0 };
     let dicteeSessions = 0;
     let lectureSessions = 0;
@@ -634,6 +637,9 @@ export class EmploiDuTempsComponent implements OnInit {
     if (current) this.selectSection(current);
     else {
       this.lecture?.unsubscribe();
+      this.suiviSub?.unsubscribe();
+      this.salleClasse.set('');
+      this.showForm.set(false);
       this.selectedSection.set(null);
       this.creneaux.set([]);
       this.propositions.set([]);
@@ -642,6 +648,7 @@ export class EmploiDuTempsComponent implements OnInit {
   }
 
   selectSection(s: Section): void {
+    this.salleClasse.set('');
     this.selectedSection.set(s);
     this.info.set('');
     this.propositions.set([]);
@@ -679,7 +686,7 @@ export class EmploiDuTempsComponent implements OnInit {
     this.formFin.set('09:00');
     this.formMatiere.set('Langage');
     this.formEnseignantId.set('');
-    this.formSalle.set('');
+    this.formSalle.set(this.salleClasse());
     this.formDesc.set('');
     this.formCouleur.set(MATIERES_COULEURS['Langage']);
     this.formExceptionnel.set(false);

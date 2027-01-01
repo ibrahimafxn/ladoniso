@@ -668,18 +668,18 @@
           role="region"
           aria-labelledby="school-detail-operations"
         >
-          <table class="logs-table">
+          <table #triLog="dnSort" [dnSort]="logRows()" class="logs-table">
             <thead>
               <tr>
-                <th>{{ ts.t('presences.colDate') }}</th>
-                <th>{{ ts.t('journal.action') }}</th>
-                <th>{{ ts.t('schoolDetail.ressource') }}</th>
-                <th>{{ ts.t('schoolDetail.utilisateur') }}</th>
-                <th>{{ ts.t('schoolDetail.details') }}</th>
+                <th dnSortKey="timestamp">{{ ts.t('presences.colDate') }}</th>
+                <th dnSortKey="action">{{ ts.t('journal.action') }}</th>
+                <th dnSortKey="ressource">{{ ts.t('schoolDetail.ressource') }}</th>
+                <th dnSortKey="userEmail userId">{{ ts.t('schoolDetail.utilisateur') }}</th>
+                <th dnSortKey="details">{{ ts.t('schoolDetail.details') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (log of logRows(); track log._id) {
+              @for (log of triLog.rows(); track log._id) {
                 <tr>
                   <td>{{ log.timestamp | date: 'dd-MM-yyyy HH:mm' }}</td>
                   <td>

@@ -329,6 +329,15 @@ describe('LogsService', () => {
     });
   });
 
+  it('refuse un export école trop volumineux sans produire un fichier tronqué', async () => {
+    const model = makeJournalModel(new Array(10001).fill({}));
+    const query = model.find();
+    query.select = jest.fn().mockReturnThis();
+    const service = new LogsService(model, {} as never, rollupsStub() as never);
+    await expect(service.exportSchoolJournal(ECOLE_ID, {})).rejects.toMatchObject({status: 413});
+    expect(query.limit).toHaveBeenCalledWith(10001);
+  });
+
   describe('exportDisi', () => {
     it('merge journal et admin audit et retourne du CSV compatible', async () => {
       const journalEntry = {

@@ -31,14 +31,15 @@
     </div>
   </header>
 
-  @if (error()) {
+  @if (error() && !showForm()) {
     <div class="locaux-banner locaux-banner--error">{{ error() }}</div>
   }
   @if (success()) {
     <div class="locaux-banner locaux-banner--success">{{ success() }}</div>
   }
 
-  <section class="locaux-stats">
+  @if (!loading() && !loadFailed()) {
+  <section class="locaux-stats" aria-live="polite">
     <article class="stat-card">
       <span class="stat-value">{{ stats().total }}</span>
       <span class="stat-label">{{ ts.t('locaux.locaux') }}</span>
@@ -59,7 +60,17 @@
       <span class="stat-value">{{ stats().urgents }}</span>
       <span class="stat-label">{{ ts.t('locaux.besoinsUrgents') }}</span>
     </article>
+    <article class="stat-card">
+      <span class="stat-value">{{ stats().capacite }}</span>
+      <span class="stat-label">{{ ts.t('locaux.places') }}</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-value">{{ stats().equipements }}</span>
+      <span class="stat-label">{{ ts.t('locaux.equipements') }}</span>
+    </article>
   </section>
+  }
+
 
   <section class="locaux-toolbar">
     <div class="search-box">
@@ -111,10 +122,23 @@
         </button>
       }
     </div>
+    <div class="inventory-controls">
+      <button type="button" class="chip" [class.active]="incompleteOnly()" [attr.aria-pressed]="incompleteOnly()"
+        (click)="incompleteOnly.set(!incompleteOnly())">{{ ts.t('locaux.incomplet') }} ({{ pending() }})</button>
+      <select [attr.aria-label]="ts.t('locaux.niveauUrgence')" [value]="urgency()" (change)="urgency.set($any($event.target).value)">
+        <option value="all">{{ ts.t('locaux.toutesUrgences') }}</option>
+        @for (opt of urgenceOptions; track opt.value) {
+          <option [value]="opt.value">{{ urgenceLabel(opt.value) }}</option>
+        }
+      </select>
+      <dn-sort-menu [fields]="['nom','capacite']" [(order)]="order" />
+      <button type="button" class="btn-secondary" (click)="exportInventory()"
+        [disabled]="loading() || saving() || !stats().total">{{ ts.t('locaux.exporter') }}</button>
+    </div>
   </section>
 
   @if (showForm()) {
-    <section class="editor-card">
+    <section #editor tabindex="-1" class="editor-card">
       <div class="editor-head">
         <div>
           <p class="section-label">{{ editingId() ? 'Modification' : 'Création' }}</p>
@@ -130,6 +154,9 @@
         </button>
       </div>
 
+      @if (completing()) {
+        <p class="locaux-banner" role="status">{{ ts.t('locaux.aRenseigner') }}</p>
+      }
       <div class="form-grid">
         <label>
           <span>{{ ts.t('locaux.nomLocal') }}</span>
@@ -141,7 +168,7 @@
         </label>
         <label>
           <span>{{ ts.t('evaluations.type') }}</span>
-          <select [value]="draft().type" (change)="setType($any($event.target).value)">
+          <select [disabled]="linkedRoom() || completing()" [value]="draft().type" (change)="setType($any($event.target).value)">
             @for (opt of typeOptions; track opt.value) {
               <option [value]="opt.value">{{ typeLabel(opt.value) }}</option>
             }
@@ -153,6 +180,7 @@
             [value]="draft().sousType"
             (change)="draft.update((d) => ({ ...d, sousType: $any($event.target).value }))"
           >
+            @if (completing()) { <option disabled value="">{{ ts.t('locaux.choisir') }}</option> }
             @for (opt of sousTypeOptions; track opt.value) {
               <option [value]="opt.value">{{ sousTypeLabel(opt.value) }}</option>
             }
@@ -193,6 +221,7 @@
             [value]="draft().etat"
             (change)="draft.update((d) => ({ ...d, etat: $any($event.target).value }))"
           >
+            @if (completing()) { <option disabled value="">{{ ts.t('locaux.choisir') }}</option> }
             @for (opt of etatOptions; track opt.value) {
               <option [value]="opt.value">{{ etatLabel(opt.value) }}</option>
             }
@@ -208,14 +237,6 @@
               <option [value]="opt.value">{{ urgenceLabel(opt.value) }}</option>
             }
           </select>
-        </label>
-        <label class="checkbox-field">
-          <input
-            type="checkbox"
-            [checked]="draft().besoinUrgent"
-            (change)="draft.update((d) => ({ ...d, besoinUrgent: $any($event.target).checked }))"
-          />
-          <span>{{ ts.t('locaux.besoinUrgentRemonter') }}</span>
         </label>
         <label>
           <span>{{ ts.t('locaux.site') }}</span>
@@ -291,6 +312,7 @@
         }
       </div>
 
+      @if (error()) { <p class="locaux-banner locaux-banner--error" role="alert">{{ error() }}</p> }
       <div class="editor-actions">
         <button type="button" class="btn-secondary" dnActionButton="cancel" (click)="cancelForm()">
           {{ ts.t('common.cancel') }}
@@ -311,6 +333,8 @@
   <section class="locaux-list">
     @if (loading()) {
       <p class="loading">{{ ts.t('locaux.chargement') }}</p>
+    } @else if (loadFailed()) {
+      <button type="button" class="btn-secondary" (click)="loadAll()">{{ ts.t('common.retry') }}</button>
     } @else if (filteredFacilities().length === 0) {
       <div class="empty-state">
         <p>{{ ts.t('locaux.aucunLocal') }}</p>
@@ -324,18 +348,21 @@
           <header class="local-head">
             <div>
               <p class="local-type">{{ typeLabel(item.type) }}</p>
+              @if (item.aCompleter) {
+                <button type="button" class="btn-secondary" (click)="editFacility(item)">{{ ts.t('locaux.completer') }}</button>
+              }
               <h3>{{ item.nom }}</h3>
             </div>
-            <span class="etat-pill etat-pill--{{ item.etat }}">{{ etatLabel(item.etat) }}</span>
+            <span class="etat-pill etat-pill--{{ item.etat }}">{{ item.aCompleter ? ts.t('locaux.incomplet') : etatLabel(item.etat) }}</span>
           </header>
 
           <div class="local-meta">
-            <span>{{ sousTypeLabel(item.sousType) }}</span>
+            @if (!item.aCompleter) { <span>{{ sousTypeLabel(item.sousType) }}</span> }
             <span>{{ usageLabel(item.usage) }}</span>
             <span>{{ item.capacite ?? '—' }} places</span>
             <span>{{ item.superficie ?? '—' }} m²</span>
             <span>{{ item.site || 'Sans site' }}</span>
-            <span>Urgence : {{ urgenceLabel(item.niveauUrgence) }}</span>
+            <span>Urgence : {{ urgenceLabel(level(item)) }}</span>
           </div>
 
           @if (
@@ -359,8 +386,8 @@
           }
 
           <div class="equipements-preview">
-            @if ((item.equipementsDetails?.length ?? 0) > 0) {
-              @for (eq of item.equipementsDetails ?? []; track eq.nom + $index) {
+            @if (equipment(item).length > 0) {
+              @for (eq of equipment(item); track eq.nom + $index) {
                 <div class="equipement-pill">
                   <strong>{{ eq.nom }}</strong>
                   <span>{{ eq.quantite }} x · {{ etatLabel(eq.etat) }}</span>

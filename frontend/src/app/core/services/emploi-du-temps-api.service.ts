@@ -89,6 +89,7 @@ export class EmploiDuTempsApiService {
     return this.http.get<{
       mode: ModePlanning;
       classes: string[];
+      salleClasse?: string | null;
       propositions: PropositionPlanning[];
     }>(this.base + '/suivi', { params: { sectionId } });
   }

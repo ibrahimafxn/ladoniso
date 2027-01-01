@@ -1,8 +1,5 @@
 <div data-module-page class="page-container np-page">
-  <header
-    dnModuleBar [primaryHeading]="true"
-    [caption]="ts.t('frais.title')"
-  ></header>
+  <header dnModuleBar [primaryHeading]="true" [caption]="ts.t('frais.title')"></header>
 
   <header dnModuleBanner="💳" class="no-print">
     <div>
@@ -34,7 +31,7 @@
     </div>
   </header>
 
-  <div class="frais-page">
+  <div #zoneFinances class="frais-page" [style.min-height.px]="hauteurVisible()">
     <a
       class="no-print grille-link"
       routerLink="../grilles-tarifaires"
@@ -208,119 +205,243 @@
 
     <!-- ══════════ TAB DASHBOARD ══════════ -->
     @if (activeTab() === 'dashboard') {
-      @if (dashboardLoading() && !dashboard()) {
-        <div class="loading" role="status">{{ ts.t('common.loading') }}</div>
-      } @else if (dashboardError()) {
-        <div class="page-feedback page-feedback--error" role="alert">
-          {{ dashboardError() }}
-        </div>
-      } @else if (dashboard(); as d) {
-        @if (d.exigible; as e) {
-          <section class="echu">
-            <h2>{{ ts.t('frais.exigible') }} · {{ e.au | date: 'dd/MM/yyyy' : 'UTC' }}</h2>
-            @if (e.taux !== null) {
-              <strong>{{ e.taux }} %</strong>
-              <span>{{ formatFCFA(e.paye) }} / {{ formatFCFA(e.du) }}</span>
-              <p>
-                {{ ts.t('frais.resteEchu') }} <b>{{ formatFCFA(e.reste) }}</b>
-              </p>
-            } @else {
-              <p>{{ ts.t('frais.aucunEchu') }}</p>
+      <section class="finance-filters no-print">
+        <div class="finance-filter-head">
+          <strong
+            >{{ ts.t('frais.filtres') }}
+            @if (nbFiltres()) {
+              · {{ nbFiltres() }}
             }
-            <small>{{ ts.t('frais.avances') }} · {{ formatFCFA(e.avances) }}</small>
-            @if (e.sansDate) {
-              <small>{{ ts.t('frais.sansDate') }} · {{ e.sansDate }}</small>
-            }
-          </section>
-        }
-        <h2 class="annee-kpi">{{ ts.t('frais.annuel') }} · {{ d.anneeScol }}</h2>
-        <div class="kpi-grid">
-          <div class="kpi-card kpi-primary">
-            <div class="kpi-label">{{ ts.t('frais.kpiTotalAttendu') }}</div>
-            <div class="kpi-value">{{ formatFCFA(d.totalDu) }}</div>
-          </div>
-          <div class="kpi-card kpi-success">
-            <div class="kpi-label">{{ ts.t('frais.kpiEncaisse') }}</div>
-            <div class="kpi-value">{{ formatFCFA(d.totalEncaisse) }}</div>
-          </div>
-          <div class="kpi-card kpi-warn">
-            <div class="kpi-label">{{ ts.t('frais.kpiRestant') }}</div>
-            <div class="kpi-value">{{ formatFCFA(d.totalDu - d.totalEncaisse) }}</div>
-          </div>
-          <div class="kpi-card kpi-info">
-            <div class="kpi-label">{{ ts.t('frais.kpiTauxRecouvrement') }}</div>
-            <div class="kpi-value">{{ d.tauxRecouvrement }}%</div>
-            <div class="kpi-bar-track">
-              <div class="kpi-bar" [style.width.%]="d.tauxRecouvrement"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Signal de fiabilité des chiffres de recouvrement ci-dessus -->
-        @if (d.integrite; as integrite) {
-          <div
-            class="integrite-banner"
-            [class.integrite-banner--ok]="integrite.fiable"
-            [class.integrite-banner--warn]="!integrite.fiable"
+          </strong>
+          <button
+            type="button"
+            class="controle"
+            data-button-action-ignore
+            [disabled]="!nbFiltres()"
+            (click)="appliquerFiltres(null)"
           >
-            @if (integrite.fiable) {
-              <span>✓ {{ ts.t('frais.integriteFiable') }} · 0 {{ ts.t('frais.ecarts') }}</span>
-            } @else {
-              <span>
-                ⚠️ {{ integrite.anomaliesDetectees }}
-                {{ ts.t('frais.integriteAnomalies') }}
-              </span>
-            }
-            <time [attr.datetime]="integrite.verifieLe">
-              {{ ts.t('frais.controle') }} ·
-              {{ integrite.verifieLe | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC
-            </time>
-            <button
-              type="button"
-              class="controle"
-              data-button-action-ignore
-              [disabled]="dashboardLoading()"
-              (click)="loadDashboard(true)"
-            >
-              {{ ts.t(dashboardLoading() ? 'common.loading' : 'frais.recontroler') }}
-            </button>
-          </div>
-        }
-
-        <!-- Détail par statut -->
-        <div class="statut-grid">
-          <div class="statut-card statut-solde">
-            <span class="statut-dot"></span>
-            <div>
-              <div class="statut-label">{{ ts.t('frais.statutsPluriel.SOLDE') }}</div>
-              <div class="statut-count">
-                {{ d.SOLDE.count }} {{ ts.t('frais.fraisMot') }} —
-                {{ formatFCFA(d.SOLDE.totalPaye) }}
-              </div>
-            </div>
-          </div>
-          <div class="statut-card statut-partiel">
-            <span class="statut-dot"></span>
-            <div>
-              <div class="statut-label">{{ ts.t('frais.statutsPluriel.PARTIEL') }}</div>
-              <div class="statut-count">
-                {{ d.PARTIEL.count }} {{ ts.t('frais.fraisMot') }} —
-                {{ formatFCFA(d.PARTIEL.totalPaye) }} / {{ formatFCFA(d.PARTIEL.totalDu) }}
-              </div>
-            </div>
-          </div>
-          <div class="statut-card statut-impaye">
-            <span class="statut-dot"></span>
-            <div>
-              <div class="statut-label">{{ ts.t('frais.statutsPluriel.IMPAYE') }}</div>
-              <div class="statut-count">
-                {{ d.IMPAYE.count }} {{ ts.t('frais.fraisMot') }} —
-                {{ formatFCFA(d.IMPAYE.totalDu) }}
-              </div>
-            </div>
-          </div>
+            {{ ts.t('frais.effacerFiltres') }}
+          </button>
         </div>
-      }
+        <div class="finance-fields">
+          <label
+            >{{ ts.t('frais.classeActuelle') }}
+            <select
+              [ngModel]="filtres().sectionId || ''"
+              [disabled]="elevesLoading()"
+              (ngModelChange)="appliquerFiltres({ sectionId: $event })"
+            >
+              <option value="">{{ ts.t('frais.toutesClasses') }}</option>
+              @for (classe of classes(); track classe[0]) {
+                <option [value]="classe[0]">{{ classe[1] }}</option>
+              }
+            </select>
+          </label>
+          <label
+            >{{ ts.t('frais.nature') }}
+            <select
+              [ngModel]="filtres().type || ''"
+              (ngModelChange)="appliquerFiltres({ type: $event })"
+            >
+              <option value="">{{ ts.t('frais.tousTypes') }}</option>
+              @for (type of TYPES; track type) {
+                <option [value]="type">{{ typeLabel(type) }}</option>
+              }
+              <option value="PENALITE">{{ ts.t('frais.penalite') }}</option>
+            </select>
+          </label>
+          <label
+            >{{ ts.t('frais.etat') }}
+            <select
+              [ngModel]="filtres().statut || ''"
+              (ngModelChange)="appliquerFiltres({ statut: $event })"
+            >
+              @for (statut of STATUT_FILTERS; track statut) {
+                <option [value]="statut">{{ filtreLabel(statut) }}</option>
+              }
+            </select>
+          </label>
+          <label
+            >{{ ts.t('frais.debutEcheance') }}
+            <input
+              type="date"
+              [ngModel]="filtres().debut || ''"
+              [attr.max]="filtres().fin || null"
+              (ngModelChange)="appliquerFiltres({ debut: $event })"
+            />
+          </label>
+          <label
+            >{{ ts.t('frais.finEcheance') }}
+            <input
+              type="date"
+              [ngModel]="filtres().fin || ''"
+              [attr.min]="filtres().debut || null"
+              (ngModelChange)="appliquerFiltres({ fin: $event })"
+            />
+          </label>
+        </div>
+        @if (elevesError()) {
+          <p role="alert">{{ elevesError() }}</p>
+        }
+        <small>{{ ts.t('frais.portee') }}</small>
+      </section>
+      <div class="finance-results" [attr.aria-busy]="dashboardLoading()">
+        @if (dashboardLoading() && dashboard()) {
+          <span class="finance-refresh" role="status">{{ ts.t('common.loading') }}</span>
+        }
+        <div [attr.inert]="dashboardLoading() && dashboard() ? '' : null">
+          @if (dashboardLoading() && !dashboard()) {
+            <div class="loading" role="status">{{ ts.t('common.loading') }}</div>
+          } @else if (dashboardError()) {
+            <div class="page-feedback page-feedback--error" role="alert">
+              {{ dashboardError() }}
+            </div>
+          } @else if (dashboard(); as d) {
+            @if (d.exigible; as e) {
+              <section class="echu">
+                <h2>{{ ts.t('frais.exigible') }} · {{ e.au | date: 'dd/MM/yyyy' : 'UTC' }}</h2>
+                @if (e.taux !== null) {
+                  <strong>{{ formatTaux(e.taux) }}</strong>
+                  <span>{{ formatFCFA(e.paye) }} / {{ formatFCFA(e.du) }}</span>
+                  <p>
+                    {{ ts.t('frais.resteEchu') }} <b>{{ formatFCFA(e.reste) }}</b>
+                  </p>
+                } @else {
+                  <p>{{ ts.t('frais.aucunEchu') }}</p>
+                }
+                <small>{{ ts.t('frais.avances') }} · {{ formatFCFA(e.avances) }}</small>
+                @if (e.sansDate) {
+                  <small>{{ ts.t('frais.sansDate') }} · {{ e.sansDate }}</small>
+                }
+              </section>
+            }
+            <h2 class="annee-kpi">
+              {{ ts.t(nbFiltres() ? 'frais.selection' : 'frais.annuel') }} · {{ d.anneeScol }}
+            </h2>
+            <div class="kpi-grid">
+              <div class="kpi-card kpi-primary">
+                <div class="kpi-label">{{ ts.t('frais.kpiTotalAttendu') }}</div>
+                <div class="kpi-value">{{ formatFCFA(d.totalDu) }}</div>
+              </div>
+              <div class="kpi-card kpi-success">
+                <div class="kpi-label">{{ ts.t('frais.kpiEncaisse') }}</div>
+                <div class="kpi-value">{{ formatFCFA(d.totalEncaisse) }}</div>
+              </div>
+              <div class="kpi-card kpi-warn">
+                <div class="kpi-label">{{ ts.t('frais.kpiRestant') }}</div>
+                <div class="kpi-value">{{ formatFCFA(d.totalDu - d.totalEncaisse) }}</div>
+              </div>
+              <div class="kpi-card kpi-info">
+                <div class="kpi-label">{{ ts.t('frais.kpiTauxRecouvrement') }}</div>
+                <div class="kpi-value">{{ formatTaux(d.tauxRecouvrement) }}</div>
+                @if (d.tauxRecouvrement !== null) {
+                  <div class="kpi-bar-track">
+                    <div class="kpi-bar" [style.width.%]="d.tauxRecouvrement"></div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Détail par statut -->
+            <div class="statut-grid">
+              <div class="statut-card statut-solde">
+                <span class="statut-dot"></span>
+                <div>
+                  <div class="statut-label">{{ ts.t('frais.statutsPluriel.SOLDE') }}</div>
+                  <div class="statut-count">
+                    {{ d.SOLDE.count }} {{ ts.t('frais.fraisMot') }} —
+                    {{ formatFCFA(d.SOLDE.totalPaye) }}
+                  </div>
+                </div>
+              </div>
+              <div class="statut-card statut-partiel">
+                <span class="statut-dot"></span>
+                <div>
+                  <div class="statut-label">{{ ts.t('frais.statutsPluriel.PARTIEL') }}</div>
+                  <div class="statut-count">
+                    {{ d.PARTIEL.count }} {{ ts.t('frais.fraisMot') }} —
+                    {{ formatFCFA(d.PARTIEL.totalPaye) }} / {{ formatFCFA(d.PARTIEL.totalDu) }}
+                  </div>
+                </div>
+              </div>
+              <div class="statut-card statut-impaye">
+                <span class="statut-dot"></span>
+                <div>
+                  <div class="statut-label">{{ ts.t('frais.statutsPluriel.IMPAYE') }}</div>
+                  <div class="statut-count">
+                    {{ d.IMPAYE.count }} {{ ts.t('frais.fraisMot') }} —
+                    {{ formatFCFA(d.IMPAYE.totalDu) }}
+                  </div>
+                </div>
+              </div>
+            </div>
+            @if (d.encaissements) {
+              <section class="finance-ledger">
+                <h2>{{ ts.t('frais.ventilation') }}</h2>
+                <small>{{ ts.t('frais.datesRecus') }}</small>
+                @for (ligne of d.encaissements; track ligne._id) {
+                  <div class="ledger-row">
+                    <span
+                      >{{ modeLabel(ligne._id) }}
+                      <small>· {{ ligne.nombre }} {{ ts.t('frais.recus') }}</small></span
+                    >
+                    <b>{{ formatFCFA(ligne.montant) }}</b>
+                    <progress
+                      [attr.aria-label]="modeLabel(ligne._id)"
+                      [max]="d.totalRecus || 1"
+                      [value]="ligne.montant"
+                    ></progress>
+                  </div>
+                } @empty {
+                  <p>{{ ts.t('frais.sansRecus') }}</p>
+                }
+                <div class="ledger-row ledger-total">
+                  <strong>{{ ts.t('frais.totalRecus') }}</strong
+                  ><b>{{ formatFCFA(d.totalRecus) }}</b>
+                </div>
+                @if (d.ecartRecus !== 0) {
+                  <p class="ledger-alert" role="alert">
+                    {{ ts.t('frais.ecartRecus') }} {{ formatFCFA(d.ecartRecus) }}
+                  </p>
+                }
+              </section>
+            }
+            <!-- Signal de fiabilité des chiffres de recouvrement ci-dessus -->
+            @if (d.integrite; as integrite) {
+              <h2 class="annee-kpi">{{ ts.t('frais.controleAnnuel') }} · {{ d.anneeScol }}</h2>
+              <div
+                class="integrite-banner"
+                [class.integrite-banner--ok]="integrite.fiable && !d.ecartRecus"
+                [class.integrite-banner--warn]="!integrite.fiable || !!d.ecartRecus"
+              >
+                @if (d.ecartRecus && integrite.fiable) {
+                  <span>{{ ts.t('frais.recontroleNecessaire') }}</span>
+                } @else if (integrite.fiable) {
+                  <span>✓ {{ ts.t('frais.integriteFiable') }} · 0 {{ ts.t('frais.ecarts') }}</span>
+                } @else {
+                  <span>
+                    ⚠️ {{ integrite.anomaliesDetectees }}
+                    {{ ts.t('frais.integriteAnomalies') }}
+                  </span>
+                }
+                <time [attr.datetime]="integrite.verifieLe">
+                  {{ ts.t('frais.controle') }} ·
+                  {{ integrite.verifieLe | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC
+                </time>
+                <button
+                  type="button"
+                  class="controle"
+                  data-button-action-ignore
+                  [disabled]="dashboardLoading()"
+                  (click)="loadDashboard(true)"
+                >
+                  {{ ts.t(dashboardLoading() ? 'common.loading' : 'frais.recontroler') }}
+                </button>
+              </div>
+            }
+          }
+        </div>
+      </div>
     }
 
     <!-- ══════════ TAB FRAIS ══════════ -->
@@ -332,14 +453,17 @@
               type="button"
               class="tab-btn"
               data-button-action-ignore
+              [attr.aria-pressed]="filterStatut() === s"
               [class.active]="filterStatut() === s"
               (click)="setFiltreStatut(s)"
             >
               {{ filtreLabel(s) }}
+              @if (!loading() && !fraisError()) { <b>{{ effectifsFrais()[s] }}</b> }
             </button>
           }
         </div>
-        <span class="result-count">{{ filteredFrais().length }} {{ ts.t('frais.fraisMot') }}</span>
+        <button type="button" class="controle" data-button-action-ignore
+          [disabled]="loading()" (click)="setTab('frais')">{{ ts.t('frais.actualiserListe') }}</button>
       </div>
 
       @if (loading()) {
@@ -349,22 +473,38 @@
           {{ fraisError() }}
         </div>
       } @else {
-        <div class="frais-table-wrap" data-scroll-table tabindex="0" role="region"
-          [attr.aria-label]="ts.t('frais.title')">
-          <table class="frais-table">
+        @if (dernierRecu(); as recu) {
+          <p class="receipt-summary" role="status">
+            <strong>{{ ts.t('frais.recuCourt') }} {{ recu.numeroRecu }}</strong>
+            @if (dernierFrais(); as ligne) {
+              · {{ ligne.eleveNom }} · {{ ligne.libelle }} · {{ statutLabel(ligne.statut) }}
+              · {{ ts.t('frais.restant') }} {{ formatFCFA(ligne.montantDu - ligne.montantPaye) }}
+            } @else {
+              · {{ ts.t('frais.ligneIntrouvable') }}
+            }
+          </p>
+        }
+        <div
+          class="frais-table-wrap"
+          data-scroll-table
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="ts.t('frais.title')"
+        >
+          <table #triF="dnSort" [dnSort]="filteredFrais()" [dnSortValues]="triFraisValeurs" class="frais-table">
             <thead>
               <tr>
-                <th scope="col">{{ ts.t('frais.eleve') }}</th>
-                <th scope="col">{{ ts.t('frais.libelle') }}</th>
-                <th scope="col">{{ ts.t('frais.type') }}</th>
-                <th scope="col">{{ ts.t('frais.colDu') }}</th>
-                <th scope="col">{{ ts.t('frais.colPaye') }}</th>
-                <th scope="col">{{ ts.t('frais.colStatut') }}</th>
+                <th dnSortKey="eleveNom" scope="col">{{ ts.t('frais.eleve') }}</th>
+                <th dnSortKey="libelle" scope="col">{{ ts.t('frais.libelle') }}</th>
+                <th dnSortKey="nature" scope="col">{{ ts.t('frais.type') }}</th>
+                <th dnSortKey="montantDu" scope="col">{{ ts.t('frais.colDu') }}</th>
+                <th dnSortKey="montantPaye" scope="col">{{ ts.t('frais.colPaye') }}</th>
+                <th dnSortKey="etat" scope="col">{{ ts.t('frais.colStatut') }}</th>
                 <th scope="col">{{ ts.t('frais.colActions') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (f of filteredFrais(); track f._id) {
+              @for (f of triF.rows(); track f._id) {
                 <tr>
                   <td class="td-eleve">{{ f.eleveNom }}</td>
                   <td>{{ f.libelle }}</td>
@@ -442,8 +582,9 @@
           <p>{{ ts.t('frais.aucunImpaye') }} {{ anneeScol() }} !</p>
         </div>
       } @else {
-        <div class="impayes-list">
-          @for (imp of impayes(); track imp.eleveId) {
+        <dn-sort-menu [fields]="['eleveNom', 'restant']" [order]="triListe()" (orderChange)="triListe.set($event)" />
+    <div class="impayes-list">
+          @for (imp of impayesTries(); track imp.eleveId) {
             <div class="impaye-row">
               <div class="impaye-avatar">{{ imp.eleveNom[0] }}</div>
               <div class="impaye-info">
@@ -562,15 +703,19 @@
                   </span>
                 }
               </div>
-              <button
-                type="button"
-                class="btn-recu"
-                dnActionButton="export"
-                [disabled]="!!downloadingId()"
-                (click)="downloadRecu(p)"
-              >
-                {{ downloadingId() === p._id ? '…' : '⬇ PDF' }}
-              </button>
+              @if (p.statut === 'ANNULE' || p.statut === 'EN_ATTENTE_VALIDATION') {
+                <span>{{ ts.t(p.statut === 'ANNULE' ? 'frais.annule' : 'frais.enAttente') }}</span>
+              } @else {
+                <button
+                  type="button"
+                  class="btn-recu"
+                  dnActionButton="export"
+                  [disabled]="!!downloadingId()"
+                  (click)="downloadRecu(p)"
+                >
+                  {{ downloadingId() === p._id ? '…' : '⬇ PDF' }}
+                </button>
+              }
             </div>
           }
         </div>

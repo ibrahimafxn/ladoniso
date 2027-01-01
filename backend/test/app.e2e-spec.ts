@@ -655,6 +655,7 @@ describe('AppController (e2e)', () => {
         dateNaissance: new Date('2020-06-15'),
         genre: 'Garçon',
         photoMinioPath: 'ecole1/eleve1/photo.jpg',
+        consentementImage: { accord: true, dateSignature: new Date(), dateRetrait: null },
         actif: true,
       });
 

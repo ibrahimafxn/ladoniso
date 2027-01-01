@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -24,7 +25,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-pilotage',
   standalone: true,
-  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, RouterLink, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, ModuleBannerComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './pilotage.component.html',
   styleUrls: ['./pilotage.component.scss'],
 })

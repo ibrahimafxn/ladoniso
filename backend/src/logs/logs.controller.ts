@@ -1,4 +1,8 @@
+import { journalFilters, journalPeriod } from './school-journal';
+import { ActionLog } from './journal-acces.schema';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 import {
+  BadRequestException,
   Controller,
   Get,
   Param,
@@ -129,10 +133,43 @@ export class LogsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    return this.logsService.stats(ecoleId, {
-      from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+    return this.logsService.stats(ecoleId, journalPeriod(from, to));
+  }
+
+  @Get(':ecoleId/export')
+  @UseGuards(TenantGuard)
+  @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
+  async exportSchool(
+    @Param('ecoleId') ecoleId: string,
+    @Query() query: Record<string, string>,
+    @Req() req: AuthRequest,
+    @Res() res: Response,
+  ) {
+    const { csv, count } = await this.logsService.exportSchoolJournal(
+      ecoleId,
+      journalFilters(query),
+    );
+    const actor = req.user;
+    await this.logsService.logAudit(ActionLog.EXPORT, 'journal-ecole', {
+      ecoleId,
+      userId: actor.userId,
+      userEmail: actor.email,
+      roles: actor.roles,
+      module: 'logs',
+      method: 'GET',
+      statusCode: 200,
+      details: `Export CSV du journal (${count} opérations)`,
+      impersonated: actor.impersonated,
+      impersonatedByUserId: actor.impersonatedByUserId,
+      impersonationSessionId: actor.impersonationSessionId,
     });
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="journal-ecole.csv"',
+    );
+    res.send(csv);
   }
 
   /**
@@ -145,27 +182,14 @@ export class LogsController {
     @Param('ecoleId') ecoleId: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
-    @Query('action') action?: string,
-    @Query('userId') userId?: string,
-    @Query('categorie') categorie?: string,
-    @Query('module') module?: string,
-    @Query('success') success?: string,
-    @Query('from') from?: string,
-    @Query('to') to?: string,
+    @Query() query: Record<string, string>,
   ) {
+    if (page < 1 || limit < 1 || limit > 500)
+      throw new BadRequestException('Pagination invalide.');
     return this.logsService.findAll(ecoleId, {
       page,
       limit,
-      action,
-      userId,
-      categorie,
-      module,
-      success:
-        success === undefined || success === ''
-          ? undefined
-          : success === 'true',
-      from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
+      ...journalFilters(query),
     });
   }
 

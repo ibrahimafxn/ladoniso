@@ -144,6 +144,8 @@ export function codeTarif(niveau: NiveauSection) {
 }
 
 export interface Section {
+  localId?: string | null;
+  localACompleter?: boolean;
   sourceDemo?: string | null;
   isSynthetic?: boolean;
   _id: string;
@@ -236,6 +238,10 @@ export class SectionsApiService {
       affectes: number;
       refuses: Array<{ eleveId: string; motif: string }>;
     }>(`${this.base}/affectations`, { affectations });
+  }
+
+  completerLocaux() {
+    return this.http.post<{ rattachees: number }>(`${this.base}/completer-locaux`, {});
   }
 
   create(dto: CreateSectionDto) {

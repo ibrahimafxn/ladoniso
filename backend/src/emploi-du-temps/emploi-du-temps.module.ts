@@ -1,3 +1,5 @@
+import { Section, SectionSchema } from '../sections/section.schema';
+import { Facility, FacilitySchema } from '../facility/facility.schema';
 import {
   PlanningWorkflow,
   ConfigSchema,
@@ -15,6 +17,8 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: Section.name, schema: SectionSchema },
+      { name: Facility.name, schema: FacilitySchema },
       { name: 'PlanningConfig', schema: ConfigSchema },
       { name: 'PlanningProposition', schema: PropositionSchema },
       { name: EmploiDuTemps.name, schema: EmploiDuTempsSchema },

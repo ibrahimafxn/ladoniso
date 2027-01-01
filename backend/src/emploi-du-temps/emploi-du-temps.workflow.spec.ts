@@ -53,6 +53,8 @@ function setup(mode?: string) {
     slots as never,
     access as never,
     service as never,
+    {} as never,
+    {} as never,
   );
   return { w, service, access, autres, original, demandes };
 }
@@ -183,6 +185,18 @@ describe('Droits du planning', () => {
   it('gère les chevauchements, remplacements et semaines exceptionnelles', () => {
     const autre = { ...slot, sectionId: id(), enseignantId: id(), salle: 'C' };
     expect(conflit(slot, autre)).toBe(false);
+    expect(
+      conflit(slot, {
+        ...autre,
+        enseignantId: slot.enseignantId.toUpperCase(),
+      }),
+    ).toBe(true);
+    expect(
+      conflit(slot, { ...autre, sectionId: slot.sectionId.toUpperCase() }),
+    ).toBe(true);
+    expect(
+      conflit({ ...slot, salle: 'Étage' }, { ...autre, salle: 'E\u0301tage' }),
+    ).toBe(true);
     expect(conflit(slot, { ...autre, salle: ' b  3 ' })).toBe(true);
     expect(conflit(slot, { ...autre, enseignantId: slot.enseignantId })).toBe(
       true,
@@ -209,7 +223,9 @@ it('revérifie l’affectation du professeur au moment de publier', async () => 
   const { w, service, access } = setup('collaboratif');
   await w.ecrire(e, prof, 'creation', slot, undefined, true);
   access.assertSectionAllowed.mockRejectedValueOnce(new ForbiddenException());
-  await expect(w.decider(e, dir, id(), true)).rejects.toThrow(ForbiddenException);
+  await expect(w.decider(e, dir, id(), true)).rejects.toThrow(
+    ForbiddenException,
+  );
   expect(service.create).not.toHaveBeenCalled();
 });
 
@@ -217,7 +233,9 @@ it('applique séparément deux politiques de planning', async () => {
   const a = setup('autonome');
   const b = setup('centralise');
   await a.w.ecrire(e, prof, 'creation', slot);
-  await expect(b.w.ecrire(id(), prof, 'creation', slot)).rejects.toThrow(ForbiddenException);
+  await expect(b.w.ecrire(id(), prof, 'creation', slot)).rejects.toThrow(
+    ForbiddenException,
+  );
   expect(a.service.create).toHaveBeenCalledTimes(1);
   expect(b.service.create).not.toHaveBeenCalled();
 });

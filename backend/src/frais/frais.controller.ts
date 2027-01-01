@@ -1,3 +1,4 @@
+import { DashboardFraisDto } from './dto/dashboard-frais.dto';
 import { GrilleEcoleDto } from './dto/grille-ecole.dto';
 import {
   Controller,
@@ -247,9 +248,10 @@ export class FraisController {
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   getDashboard(
     @Request() req: { user: JwtUser },
-    @Query('anneeScol') anneeScol: string,
+    @Query() query: DashboardFraisDto,
   ) {
-    return this.fraisService.getDashboard(req.user.ecoleId, anneeScol);
+    const { anneeScol, ...filtres } = query;
+    return this.fraisService.getDashboard(req.user.ecoleId, anneeScol, filtres);
   }
 
   @Get('integrite')

@@ -111,18 +111,18 @@
       @if (!hLoading() && hRecords().length > 0) {
         <div class="pt-histo-table-wrap" data-scroll-table tabindex="0" role="region"
           [attr.aria-label]="ts.t('presences.tabHistorique')">
-          <table class="pt-histo-table">
+          <table #triR="dnSort" [dnSort]="hRecords()" [dnSortValues]="triPointageValeurs" class="pt-histo-table">
             <thead>
               <tr>
-                <th scope="col">{{ ts.t('presences.colDate') }}</th>
-                <th scope="col">{{ ts.t('presences.eleve') }}</th>
-                <th scope="col">{{ ts.t('pointage.arrivee') }}</th>
-                <th scope="col">{{ ts.t('pointage.depart') }}</th>
-                <th scope="col">{{ ts.t('parentAideMaison.duree') }}</th>
+                <th dnSortKey="date" scope="col">{{ ts.t('presences.colDate') }}</th>
+                <th dnSortKey="prenom nom" scope="col">{{ ts.t('presences.eleve') }}</th>
+                <th dnSortKey="heureArrivee" scope="col">{{ ts.t('pointage.arrivee') }}</th>
+                <th dnSortKey="heureDepart" scope="col">{{ ts.t('pointage.depart') }}</th>
+                <th dnSortKey="duree" scope="col">{{ ts.t('parentAideMaison.duree') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (r of hRecords(); track r._id) {
+              @for (r of triR.rows(); track r._id) {
                 <tr>
                   <td>{{ r.date }}</td>
                   <td>

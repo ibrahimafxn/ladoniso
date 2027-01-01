@@ -237,22 +237,23 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-ecoles">
-          <table class="supervision-table">
+          <small class="no-print">{{ ts.t('tri.page') }}</small>
+          <table #triSchool="dnSort" [dnSort]="filteredSchools()" class="supervision-table">
             <thead>
               <tr>
-                <th>{{ ts.t('supervision.colEcole') }}</th>
-                <th>{{ ts.t('nouvelleEcole.ville') }}</th>
-                <th>{{ ts.t('evaluations.type') }}</th>
-                <th>{{ ts.t('supervision.eleves') }}</th>
-                <th>{{ ts.t('supervision.utilisateurs') }}</th>
-                <th>{{ ts.t('frais.colStatut') }}</th>
+                <th dnSortKey="nom">{{ ts.t('supervision.colEcole') }}</th>
+                <th dnSortKey="ville">{{ ts.t('nouvelleEcole.ville') }}</th>
+                <th dnSortKey="typeEtablissement">{{ ts.t('evaluations.type') }}</th>
+                <th dnSortKey="nbEleves">{{ ts.t('supervision.eleves') }}</th>
+                <th dnSortKey="nbUtilisateurs">{{ ts.t('supervision.utilisateurs') }}</th>
+                <th dnSortKey="statut">{{ ts.t('frais.colStatut') }}</th>
                 <th>{{ ts.t('supervision.colFiche') }}</th>
                 <th>{{ ts.t('supervision.colLoginEcole') }}</th>
                 <th>{{ ts.t('journal.action') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (school of filteredSchools(); track school._id) {
+              @for (school of triSchool.rows(); track school._id) {
                 <tr>
                   <td>
                     <strong>{{ school.nom }}</strong>
@@ -445,20 +446,20 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-zones">
-          <table class="supervision-table">
+          <table #triZone="dnSort" [dnSort]="drenaRanking()" class="supervision-table">
             <thead>
               <tr>
-                <th>{{ ts.t('supervision.zone') }}</th>
-                <th>{{ ts.t('supervision.ecoles') }}</th>
-                <th>{{ ts.t('supervision.eleves') }}</th>
-                <th>{{ ts.t('supervision.actives') }}</th>
-                <th>Complétude indicative des contrôles applicables</th>
-                <th>{{ ts.t('supervision.suspendues') }}</th>
-                <th>{{ ts.t('supervision.qualite') }}</th>
+                <th dnSortKey="zone">{{ ts.t('supervision.zone') }}</th>
+                <th dnSortKey="ecoles">{{ ts.t('supervision.ecoles') }}</th>
+                <th dnSortKey="eleves">{{ ts.t('supervision.eleves') }}</th>
+                <th dnSortKey="actives">{{ ts.t('supervision.actives') }}</th>
+                <th dnSortKey="trial">Complétude indicative des contrôles applicables</th>
+                <th dnSortKey="suspendues">{{ ts.t('supervision.suspendues') }}</th>
+                <th dnSortKey="scoreQualite">{{ ts.t('supervision.qualite') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (zone of drenaRanking(); track zone.zone) {
+              @for (zone of triZone.rows(); track zone.zone) {
                 <tr>
                   <td>
                     <strong>{{ zone.zone }}</strong>
@@ -534,21 +535,21 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-consentements">
-          <table class="supervision-table">
+          <table #triProtection="dnSort" [dnSort]="snpe.ecoles" class="supervision-table">
             <thead>
               <tr>
-                <th>École</th>
-                <th>Élèves actifs</th>
-                <th>Registre</th>
-                <th>Accords</th>
-                <th>Refus / retraits</th>
-                <th>Non renseignés</th>
-                <th>PAI actifs</th>
-                <th>Dossiers santé</th>
+                <th dnSortKey="nom">École</th>
+                <th dnSortKey="elevesActifs">Élèves actifs</th>
+                <th dnSortKey="tauxCompletudeConsentementImage">Registre</th>
+                <th dnSortKey="consentementsImageAccordes">Accords</th>
+                <th dnSortKey="consentementsImageRefuses">Refus / retraits</th>
+                <th dnSortKey="consentementsImageNonRenseignes">Non renseignés</th>
+                <th dnSortKey="dossiersPai">PAI actifs</th>
+                <th dnSortKey="dossiersSante">Dossiers santé</th>
               </tr>
             </thead>
             <tbody>
-              @for (school of snpe.ecoles; track school.ecoleId) {
+              @for (school of triProtection.rows(); track school.ecoleId) {
                 <tr>
                   <td>
                     <strong>{{ school.nom }}</strong>
@@ -773,57 +774,33 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-preuves">
-          <table class="supervision-table">
+          @let audit = snpe.santeApplication.audit;
+          @let preuves = [
+            { label: "Audit plateforme", description: "Actions super-admin, écoles, abonnements, référentiels", total: audit.adminAuditTotal30j, chained: audit.adminAuditChained30j, legacy: null, date: audit.latestAdminAuditAt },
+            { label: "Journal d'accès tenant", description: "Actions école, santé, consentements, exports, impersonation", total: audit.journalAccesTotal30j, chained: audit.journalAccesChained30j, legacy: audit.journalAccesLegacy30j, date: audit.latestJournalAt },
+            { label: "Actions DISI sensibles", description: "Rétention longue, données personnelles et santé", total: audit.journalDisi30j, chained: null, legacy: null, date: audit.latestJournalAt },
+            { label: "Incarnations super-admin", description: "Traçabilité des accès support aux écoles", total: audit.journalImpersonations30j, chained: null, legacy: null, date: audit.latestJournalAt }
+          ];
+          <table #triPreuves="dnSort" [dnSort]="preuves" class="supervision-table">
             <thead>
               <tr>
-                <th>Preuve</th>
-                <th>Total</th>
-                <th>Chaînées</th>
-                <th>Legacy</th>
-                <th>Dernière trace</th>
+                <th dnSortKey="label">Preuve</th>
+                <th dnSortKey="total">Total</th>
+                <th dnSortKey="chained">Chaînées</th>
+                <th dnSortKey="legacy">Legacy</th>
+                <th dnSortKey="date">Dernière trace</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>
-                  <strong>Audit plateforme</strong>
-                  <small>Actions super-admin, écoles, abonnements, référentiels</small>
-                </td>
-                <td>{{ snpe.santeApplication.audit.adminAuditTotal30j }}</td>
-                <td>{{ snpe.santeApplication.audit.adminAuditChained30j }}</td>
-                <td>—</td>
-                <td>{{ formatDateTime(snpe.santeApplication.audit.latestAdminAuditAt) }}</td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Journal d'accès tenant</strong>
-                  <small>Actions école, santé, consentements, exports, impersonation</small>
-                </td>
-                <td>{{ snpe.santeApplication.audit.journalAccesTotal30j }}</td>
-                <td>{{ snpe.santeApplication.audit.journalAccesChained30j }}</td>
-                <td>{{ snpe.santeApplication.audit.journalAccesLegacy30j }}</td>
-                <td>{{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Actions DISI sensibles</strong>
-                  <small>Rétention longue, données personnelles et santé</small>
-                </td>
-                <td>{{ snpe.santeApplication.audit.journalDisi30j }}</td>
-                <td>—</td>
-                <td>—</td>
-                <td>{{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Incarnations super-admin</strong>
-                  <small>Traçabilité des accès support aux écoles</small>
-                </td>
-                <td>{{ snpe.santeApplication.audit.journalImpersonations30j }}</td>
-                <td>—</td>
-                <td>—</td>
-                <td>{{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</td>
-              </tr>
+              @for (preuve of triPreuves.rows(); track preuve.label) {
+                <tr>
+                  <td><strong>{{ preuve.label }}</strong><small>{{ preuve.description }}</small></td>
+                  <td>{{ preuve.total }}</td>
+                  <td>{{ preuve.chained ?? '—' }}</td>
+                  <td>{{ preuve.legacy ?? '—' }}</td>
+                  <td>{{ formatDateTime(preuve.date) }}</td>
+                </tr>
+              }
             </tbody>
           </table>
         </div>
@@ -888,18 +865,18 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="supervision-abonnements">
-          <table class="supervision-table">
+          <table #triRow="dnSort" [dnSort]="overview.ecoles" class="supervision-table">
             <thead>
               <tr>
-                <th>{{ ts.t('supervision.colEcole') }}</th>
-                <th>{{ ts.t('supervision.plan') }}</th>
-                <th>{{ ts.t('supervision.statutAbonnement') }}</th>
-                <th>{{ ts.t('supervision.echeance') }}</th>
+                <th dnSortKey="nom">{{ ts.t('supervision.colEcole') }}</th>
+                <th dnSortKey="abonnement.plan">{{ ts.t('supervision.plan') }}</th>
+                <th dnSortKey="abonnement.statut">{{ ts.t('supervision.statutAbonnement') }}</th>
+                <th dnSortKey="abonnement.dateFin">{{ ts.t('supervision.echeance') }}</th>
                 <th>{{ ts.t('journal.action') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (row of overview.ecoles; track row.ecoleId) {
+              @for (row of triRow.rows(); track row.ecoleId) {
                 <tr>
                   <td>
                     <strong>{{ row.nom }}</strong>

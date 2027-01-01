@@ -54,6 +54,7 @@ describe('ElevesService', () => {
       find: jest.fn(),
       findById: jest.fn(),
       findByIdAndUpdate: jest.fn(),
+      findOneAndUpdate: jest.fn(),
       save: jest.fn(),
     };
 
@@ -98,10 +99,20 @@ describe('ElevesService', () => {
       expect(result[0].prenom).toBe('Aminata');
     });
 
+    it('ne signe pas une photo résiduelle après le retrait', async () => {
+      const fiche = { ...mockEleve, photoMinioPath: 'ancienne.jpg',
+        consentementImage: { accord: true, dateRetrait: new Date() } };
+      mockEleveModel.find.mockReturnValue({ lean: () => ({ exec: () => [fiche] }) });
+      const result = await service.findAll({ userId: mockUserId, roles: [Role.DIRECTEUR] }, mockEcoleId);
+      expect(result[0]).toMatchObject({ photoUrl: null, photoMinioPath: null });
+      expect(mockUploadService.getSignedUrl).not.toHaveBeenCalled();
+    });
+
     it("retourne l'URL signée quand un élève a une photo", async () => {
       const eleveWithPhoto = {
         ...mockEleve,
         photoMinioPath: 'ecole/eleve/photo.jpg',
+        consentementImage: { accord: true, dateRetrait: null },
       };
       mockEleveModel.find.mockReturnValue({
         lean: () => ({ exec: () => [eleveWithPhoto] }),
@@ -757,6 +768,7 @@ describe('ElevesService', () => {
       };
       mockEleveModel.findById.mockReturnValue({ exec: () => doc });
 
+      mockEleveModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: async () => doc }) });
       const result = await service.uploadPhotoEleve(
         mockEleveId,
         photoFile,
@@ -769,13 +781,26 @@ describe('ElevesService', () => {
       );
       expect(mockUploadService.uploadFile).toHaveBeenCalledWith(
         expect.stringMatching(
-          new RegExp(`${mockEcoleId}/eleves/${mockEleveId}/profil-\\d+\\.jpeg`),
+          new RegExp(`${mockEcoleId}/eleves/${mockEleveId}/profil-[a-f0-9]{24}\\.jpeg`),
         ),
         photoFile.buffer,
         'image/jpeg',
       );
-      expect(doc.save).toHaveBeenCalled();
+      expect(mockEleveModel.findOneAndUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ 'consentementImage.accord': true, 'consentementImage.dateRetrait': null }),
+        expect.anything(), expect.anything(),
+      );
       expect(result.photoUrl).toBe('https://minio/signed-url');
+    });
+
+    it('supprime le nouveau fichier sans le signer si le droit change pendant le transfert', async () => {
+      const doc = { ...mockEleve, consentementImage: { accord: true, dateRetrait: null } };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+      mockEleveModel.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: async () => null }) });
+      await expect(service.uploadPhotoEleve(mockEleveId, photoFile, mockEcoleId,
+        {userId:mockUserId,roles:[Role.DIRECTEUR]})).rejects.toThrow('Actualisez la fiche');
+      expect(mockUploadService.deletePhoto).toHaveBeenCalledWith(mockUploadService.uploadFile.mock.calls[0][0]);
+      expect(mockUploadService.getSignedUrl).not.toHaveBeenCalled();
     });
 
     it('refuse la photo sans consentement image actif', async () => {

@@ -672,7 +672,11 @@
   .journal-page .audit-entries {
     min-width: 0;
     display: block;
-    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    thead {
+    display: block;
+    tr { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+    th:not([dnSortKey]) { display: none; }
+  }
     tbody { display: block; }
     tr {
       display: grid;
@@ -688,4 +692,18 @@
     .col-action { grid-row: 3; grid-column: 1; }
     .col-statut { grid-row: 3; grid-column: 2; }
   }
+}
+
+.journal-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-block: 1rem;
+
+  small { flex: 1 1 18rem; }
+  button { flex: 1 0 auto; min-height: 44px; }
+  button:disabled { opacity: .6; cursor: not-allowed; }
+  @media (min-width: 640px) { button { flex-grow: 0; } }
 }

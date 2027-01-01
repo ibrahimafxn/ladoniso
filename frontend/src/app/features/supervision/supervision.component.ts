@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { schoolLogoFallback } from '../../shared/utils/school-logo-fallback';
 import { themeForSave } from '../../shared/utils/school-theme-config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -71,7 +72,7 @@ interface ThemePresetOption {
 @Component({
   selector: 'app-supervision',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [ListSort, SortHeader, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './supervision.component.html',
   styleUrls: ['./supervision.component.scss'],
 })

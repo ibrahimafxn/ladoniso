@@ -152,6 +152,9 @@ export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
 
 @Schema({ timestamps: true })
 export class Section {
+  @Prop({ type: Types.ObjectId, default: null })
+  localId?: Types.ObjectId | null;
+
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 

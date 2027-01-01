@@ -459,20 +459,20 @@
       </p>
     } @else {
       <div class="dos-scroll">
-        <table class="dos-table">
+        <table #triDossier="dnSort" [dnSort]="dossiersAffiches()" class="dos-table">
           <thead>
             <tr>
-              <th scope="col">N° dossier</th>
-              <th scope="col">Enfant</th>
-              <th scope="col">Demande</th>
-              <th scope="col">Classe demandée</th>
-              <th scope="col">État</th>
-              <th scope="col">Reçu le</th>
+              <th dnSortKey="numeroDossier" scope="col">N° dossier</th>
+              <th dnSortKey="enfant.prenom enfant.nom" scope="col">Enfant</th>
+              <th dnSortKey="typeDemande" scope="col">Demande</th>
+              <th dnSortKey="niveauDemande" scope="col">Classe demandée</th>
+              <th dnSortKey="statut" scope="col">État</th>
+              <th dnSortKey="createdAt" scope="col">Reçu le</th>
               <th scope="col"><span class="dos-sr">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            @for (dossier of dossiersAffiches(); track dossier._id) {
+            @for (dossier of triDossier.rows(); track dossier._id) {
               <tr>
                 <td class="dos-mono" data-label="Dossier">{{ dossier.numeroDossier }}</td>
                 <td data-label="Enfant">

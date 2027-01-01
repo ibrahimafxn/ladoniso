@@ -265,7 +265,7 @@ export class AgendaComponent implements OnInit {
     this.dateDebut.set(ev.dateDebut.slice(0, 16));
     this.dateFin.set(ev.dateFin.slice(0, 16));
     this.type.set(ev.type);
-    this.destinataires.set(ev.destinataires ?? 'ecole');
+    this.destinataires.set(ev.sectionId ? 'section' : ev.destinataires ?? 'ecole');
     this.sectionId.set(ev.sectionId ?? '');
     this.visibleParents.set(ev.visibleParents);
     this.coverMinioPath.set(ev.coverMinioPath ?? undefined);
@@ -295,7 +295,7 @@ export class AgendaComponent implements OnInit {
       dateFin: this.dateFin(),
       type: this.type(),
       destinataires: this.destinataires(),
-      sectionId: this.sectionId() || undefined,
+      sectionId: this.destinataires() === 'section' ? this.sectionId() || undefined : undefined,
       visibleParents: this.visibleParents(),
       coverMinioPath: this.coverMinioPath(),
     };
@@ -384,6 +384,10 @@ export class AgendaComponent implements OnInit {
 
   async saveEvenement(): Promise<void> {
     if (!this.titre() || !this.dateDebut() || !this.dateFin()) return;
+    if (this.destinataires() === 'section' && !this.sectionId()) {
+      this.error.set(this.ts.t('agenda.choisirClasse'));
+      return;
+    }
     const isEdit = !!this.editingId();
     const ok = await this.confirmSvc.confirm({
       title: isEdit ? "Modifier l'événement" : "Créer l'événement",

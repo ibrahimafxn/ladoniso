@@ -1,7 +1,8 @@
 import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { of, throwError } from 'rxjs';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -76,5 +77,16 @@ describe('WhatsappComponent', () => {
     expect(component.waLink('76 12 34 56', 'Bonjour famille !')).toBe(
       'https://wa.me/22376123456?text=Bonjour%20famille%20!',
     );
+  });
+  it('utilise le préfixe API une seule fois et distingue une panne d’une liste vide', () => {
+    const component = creer('ML');
+    expect(http.get).toHaveBeenCalledWith(`${environment.apiUrl}/parents/par-section`);
+    expect(component.loadError()).toBe(false);
+    http.get.mockReturnValueOnce(throwError(() => new Error('offline')));
+    component.loadContacts();
+    expect(component.loadError()).toBe(true);
+    component.loadContacts();
+    expect(component.loadError()).toBe(false);
+    expect(component.numeroWhatsApp('76 12 34 56')).toBe('22376123456');
   });
 });

@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ClassLabelPipe } from '../../shared/class-picker/class-label.pipe';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
@@ -87,11 +88,13 @@ export interface SyntheseSecondaire {
 @Component({
   selector: 'app-acquis',
   standalone: true,
-  imports: [ClassLabelPipe, ModuleBarComponent, CommonModule, DecimalPipe, RouterLink, PaginationComponent, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ClassLabelPipe, ModuleBarComponent, CommonModule, DecimalPipe, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './acquis.component.html',
   styleUrls: ['./acquis.component.scss'],
 })
 export class AcquisComponent implements OnInit {
+  readonly triNotesValeurs = { moyenne: (r: { evalue: boolean; moyenne: number }) => r.evalue ? r.moyenne : null };
+
   private acquisApi = inject(AcquisApiService);
   private evaluationsApi = inject(EvaluationsApiService);
   readonly auth = inject(AuthService);
@@ -206,8 +209,9 @@ export class AcquisComponent implements OnInit {
   synthAnneeScol = signal(this.anneeActive.fallback());
   synthTrimestre = signal<Trimestre>('T1');
   synthLoading = signal(false);
-  synthSortField = signal<keyof SyntheseEleveRow>('nom');
-  synthSortAsc = signal(true);
+  readonly triAcquisValeurs = {
+    section: (row: SyntheseEleveRow) => this.sectionNom(row.sectionId),
+  };
 
   readonly trimestreOptions: Trimestre[] = ['T1', 'T2', 'T3'];
   trimestreLabel(t: Trimestre): string {
@@ -216,17 +220,9 @@ export class AcquisComponent implements OnInit {
     return label === key ? TRIMESTRE_LABELS[t] : label;
   }
 
-  synthRows = computed(() => {
-    const rows = [...(this.synthSection()?.eleves ?? [])];
-    const field = this.synthSortField();
-    const asc = this.synthSortAsc() ? 1 : -1;
-    return rows.sort((a, b) => {
-      const va = a[field] ?? 0;
-      const vb = b[field] ?? 0;
-      if (typeof va === 'string') return (va as string).localeCompare(vb as string) * asc;
-      return ((va as number) - (vb as number)) * asc;
-    });
-  });
+  synthRows = computed(() =>
+    [...(this.synthSection()?.eleves ?? [])].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+  );
 
   /** Classe sélectionnée dans l'onglet synthèse (null = « toutes les sections »). */
   synthSelectedSection = computed(
@@ -611,15 +607,6 @@ export class AcquisComponent implements OnInit {
       meilleure: moyennes.length ? Math.max(...moyennes) : 0,
       plusBasse: moyennes.length ? Math.min(...moyennes) : 0,
     };
-  }
-
-  sortSynthese(field: keyof SyntheseEleveRow): void {
-    if (this.synthSortField() === field) {
-      this.synthSortAsc.update((v) => !v);
-    } else {
-      this.synthSortField.set(field);
-      this.synthSortAsc.set(true);
-    }
   }
 
   sectionNom(sectionId: string | null): string {

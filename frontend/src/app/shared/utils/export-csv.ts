@@ -3,7 +3,8 @@ export function exportCsv(filename: string, rows: Record<string, unknown>[]): vo
   const headers = Object.keys(rows[0]);
   const escape = (v: unknown) => {
     const s = v == null ? '' : String(v).replace(/"/g, '""');
-    return `"${s}"`;
+    const safe = typeof v === 'string' && /^\s*[=+@-]/.test(s) ? "'" + s : s;
+    return `"${safe}"`;
   };
   const csv = [
     headers.map(escape).join(';'),

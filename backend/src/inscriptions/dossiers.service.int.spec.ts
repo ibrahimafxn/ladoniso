@@ -574,6 +574,10 @@ describe('DossiersService — intégration MongoDB', () => {
       await cloture.clotureAnnee(String(ecoleId), { anneeScol: annee });
       expect(await eleveModel.countDocuments({ sectionAvantCloture: source._id })).toBe(1);
       expect(await lancement()).toMatchObject({ promus: 1, creees: ['GS A'] });
+      const gs = await sectionModel.findOne({ ecoleId, anneeScol, nom: 'GS A' }).orFail();
+      expect(gs.localId).toBeDefined();
+      expect(await sectionModel.db.collection('facilities').findOne({ _id: gs.localId!, ecoleId }))
+        .toMatchObject({ nom: 'Salle GS A', aCompleter: true, actif: true });
       expect(await eleveModel.countDocuments({ ecoleId, actif: false })).toBe(1);
     });
 

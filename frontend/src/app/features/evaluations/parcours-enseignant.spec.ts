@@ -22,6 +22,7 @@ describe('Outils enseignant', () => {
     findByEleve: jest.fn(() => of([])),
   };
   const getBySection = jest.fn();
+  const suivi = jest.fn();
   beforeEach(() => {
     jest.restoreAllMocks();
     jest.clearAllMocks();
@@ -38,7 +39,7 @@ describe('Outils enseignant', () => {
         },
         { provide: TranslationService, useValue: { t: (k: string) => k } },
         { provide: EvaluationsApiService, useValue: api },
-        { provide: EmploiDuTempsApiService, useValue: { getBySection } },
+        { provide: EmploiDuTempsApiService, useValue: { getBySection, suivi } },
         { provide: AnneeScolaireActiveService, useValue: { fallback: () => '2026-2027' } },
         ...[
           SectionsApiService,
@@ -156,6 +157,33 @@ describe('Outils enseignant', () => {
     comp.editEvaluation(ev);
     expect(comp.showForm()).toBe(false);
   });
+  it('propose la salle de la classe sans la reporter sur une autre classe', () => {
+    const comp = TestBed.createComponent(EmploiDuTempsComponent).componentInstance;
+    getBySection.mockReturnValue(of([]));
+    const base = { mode: 'collaboratif', classes: [], propositions: [] };
+    suivi.mockReturnValueOnce(of({ ...base, salleClasse: 'Salle 9e A' })).mockReturnValueOnce(of(base));
+    comp.selectSection({ _id: 'a' } as Section);
+    comp.openForm();
+    expect(comp.formSalle()).toBe('Salle 9e A');
+    comp.startEdit({ salle: 'Bibliothèque' } as Creneau);
+    expect(comp.formSalle()).toBe('Bibliothèque');
+    comp.selectSection({ _id: 'b' } as Section);
+    comp.openForm();
+    expect(comp.formSalle()).toBe('');
+  });
+
+  it('garde la séance annulée visible sans la compter dans le bilan', () => {
+    const comp = TestBed.createComponent(EmploiDuTempsComponent).componentInstance;
+    const semaine = '2027-01-04';
+    comp.currentMonday.set(semaine);
+    comp.creneaux.set([
+      { matiere: 'Dictée', heureDebut: '08:00', heureFin: '09:00', semainesAnnulees: [semaine] },
+      { matiere: 'Maths', heureDebut: '08:00', heureFin: '08:45', semaine },
+    ] as Creneau[]);
+    expect(comp.creneaux()).toHaveLength(2);
+    expect(comp.compliance()).toMatchObject({ totalMinutes: 45, dicteeSessions: 0 });
+  });
+
   it('ignore le planning précédent si sa réponse est tardive', () => {
     const comp = TestBed.createComponent(EmploiDuTempsComponent).componentInstance;
     const a = new Subject<Creneau[]>(),

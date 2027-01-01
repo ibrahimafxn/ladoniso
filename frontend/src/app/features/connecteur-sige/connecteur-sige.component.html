@@ -74,20 +74,20 @@
       @if (q.parRegion.length > 1) {
         <h3>{{ ts.t('connecteurSige.parDrena') }}</h3>
         <div class="table-scroll">
-          <table>
+          <table #triR="dnSort" [dnSort]="q.parRegion">
             <thead>
               <tr>
-                <th>{{ ts.t('connecteurSige.drena') }}</th>
-                <th>{{ ts.t('connecteurSige.ecoles') }}</th>
-                <th>{{ ts.t('connecteurSige.global') }}</th>
-                <th>{{ ts.t('connecteurSige.completude2') }}</th>
-                <th>{{ ts.t('connecteurSige.fraicheur2') }}</th>
-                <th>{{ ts.t('connecteurSige.coherence2') }}</th>
-                <th>{{ ts.t('connecteurSige.aCorriger') }}</th>
+                <th dnSortKey="region">{{ ts.t('connecteurSige.drena') }}</th>
+                <th dnSortKey="nbEcoles">{{ ts.t('connecteurSige.ecoles') }}</th>
+                <th dnSortKey="scoreGlobal">{{ ts.t('connecteurSige.global') }}</th>
+                <th dnSortKey="completude">{{ ts.t('connecteurSige.completude2') }}</th>
+                <th dnSortKey="fraicheur">{{ ts.t('connecteurSige.fraicheur2') }}</th>
+                <th dnSortKey="coherence">{{ ts.t('connecteurSige.coherence2') }}</th>
+                <th dnSortKey="nbBloquants">{{ ts.t('connecteurSige.aCorriger') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (r of q.parRegion; track r.region) {
+              @for (r of triR.rows(); track r.region) {
                 <tr>
                   <td>{{ r.region }}</td>
                   <td>{{ r.nbEcoles }}</td>
@@ -109,19 +109,19 @@
 
       <h3>{{ ts.t('connecteurSige.etablissementsARelancerEn') }}</h3>
       <div class="table-scroll">
-        <table>
+        <table #triE="dnSort" [dnSort]="topRelance()">
           <thead>
             <tr>
-              <th>{{ ts.t('connecteurSige.etablissement') }}</th>
-              <th>{{ ts.t('connecteurSige.drena2') }}</th>
-              <th>{{ ts.t('connecteurSige.global2') }}</th>
-              <th>{{ ts.t('connecteurSige.champsManquants') }}</th>
-              <th>{{ ts.t('connecteurSige.anomalies') }}</th>
-              <th>{{ ts.t('connecteurSige.derniereMaj') }}</th>
+              <th dnSortKey="nom">{{ ts.t('connecteurSige.etablissement') }}</th>
+              <th dnSortKey="region">{{ ts.t('connecteurSige.drena2') }}</th>
+              <th dnSortKey="scoreGlobal">{{ ts.t('connecteurSige.global2') }}</th>
+              <th dnSortKey="champsManquants">{{ ts.t('connecteurSige.champsManquants') }}</th>
+              <th dnSortKey="anomalies">{{ ts.t('connecteurSige.anomalies') }}</th>
+              <th dnSortKey="joursDepuisMaj">{{ ts.t('connecteurSige.derniereMaj') }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (e of topRelance(); track e.codeEtab) {
+            @for (e of triE.rows(); track e.codeEtab) {
               <tr [class.row-bloquant]="e.bloquant">
                 <td>
                   {{ e.nom }}
@@ -265,16 +265,16 @@
     <section class="apercu">
       <h2 id="connecteur-sige-apercu">{{ ts.t('connecteurSige.apercuLignes') }} {{ formatNumber(a.meta.nbEtablissements) }}</h2>
       <div class="table-wrap" tabindex="0" role="region" aria-labelledby="connecteur-sige-apercu">
-        <table class="table-sige">
+        <table #triRow="dnSort" [dnSort]="echantillon()" class="table-sige">
           <thead>
             <tr>
               @for (c of colonnes; track c) {
-                <th>{{ c }}</th>
+                <th [dnSortKey]="c">{{ c }}</th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (row of echantillon(); track row.CODE_ETAB) {
+            @for (row of triRow.rows(); track row.CODE_ETAB) {
               <tr>
                 @for (c of colonnes; track c) {
                   <td [class.muted]="valeur($any(row), c) === '—'">{{ valeur($any(row), c) }}</td>

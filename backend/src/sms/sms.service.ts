@@ -1,3 +1,5 @@
+import { School, SchoolDocument } from '../schools/school.schema';
+import { countryProfileFor } from '../schools/country-profile';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { InjectQueue } from '@nestjs/bull';
@@ -7,6 +9,18 @@ import { ConfigService } from '@nestjs/config';
 import { SmsLog, SmsLogDocument, SmsTrigger } from './sms-log.schema';
 import { SmsSettings, SmsSettingsDocument } from './sms-settings.schema';
 import { User, UserDocument } from '../auth/user.schema';
+
+const WELCOME =
+  'DONISO : votre compte a été créé. Contactez votre école pour votre première connexion.';
+const flags: Record<SmsTrigger, keyof SmsSettings> = {
+  ABSENCE: 'absenceEnabled',
+  MESSAGE: 'messageEnabled',
+  BULLETIN: 'bulletinEnabled',
+  PAIEMENT_CONFIRME: 'paiementConfirmeEnabled',
+  PAIEMENT_RETARD: 'paiementRetardEnabled',
+  COMPTE_CREE: 'compteCreéEnabled',
+  AGENDA_J1: 'agendaJ1Enabled',
+};
 
 export const SMS_QUEUE = 'sms';
 
@@ -32,6 +46,7 @@ export class SmsService {
     @InjectModel(SmsSettings.name)
     private settingsModel: Model<SmsSettingsDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectQueue(SMS_QUEUE) private smsQueue: Queue<SendSmsJobData>,
   ) {
     const apiKey = this.config.get<string>('AT_API_KEY')?.trim();
@@ -114,25 +129,8 @@ export class SmsService {
     return this.enqueueIfEnabled(ecoleId, parentId, 'BULLETIN', msg);
   }
 
-  async triggerCompteCreé(
-    ecoleId: string,
-    userId: string,
-    email: string,
-    motDePasse: string,
-  ) {
-    if (!this.queueEnabled) return;
-    const settings = await this.getSettings(ecoleId);
-    if (!settings?.compteCreéEnabled) return;
-    const user = await this.destinataireEcole(ecoleId, userId);
-    if (!user?.telephone || user.smsOptIn === false) return;
-    const msg = `DONISO: Bienvenue ! Email: ${email} — Mot de passe temporaire: ${motDePasse}. Changez-le dès la première connexion.`;
-    await this.enqueueJob({
-      ecoleId,
-      destinataireId: userId,
-      telephone: user.telephone,
-      message: msg,
-      trigger: 'COMPTE_CREE',
-    });
+  async triggerCompteCreé(ecoleId: string, userId: string) {
+    return this.enqueueIfEnabled(ecoleId, userId, 'COMPTE_CREE', WELCOME);
   }
 
   /** Envoi effectif via Africa's Talking (appelé par le processor Bull) */
@@ -140,11 +138,13 @@ export class SmsService {
     const ttl90j = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
     const settings = await this.getSettings(data.ecoleId);
 
+    // Neutraliser aussi les anciens jobs qui contenaient un mot de passe.
+    const message = data.trigger === 'COMPTE_CREE' ? WELCOME : data.message;
     const log = await this.logModel.create({
       ecoleId: new Types.ObjectId(data.ecoleId),
       destinataireId: new Types.ObjectId(data.destinataireId),
       telephone: data.telephone,
-      message: data.message,
+      message,
       trigger: data.trigger,
       status: 'queued',
       expireAt: ttl90j,
@@ -166,12 +166,24 @@ export class SmsService {
       return;
     }
 
+    const telephone = await this.authorizedPhone(
+      data.ecoleId,
+      data.destinataireId,
+      data.trigger,
+      settings,
+    );
+    if (!telephone || telephone !== this.normalizePhone(data.telephone)) {
+      await this.logModel.findByIdAndUpdate(log._id, {
+        status: 'failed',
+        errorMessage: 'Autorisation ou numéro SMS non valide',
+      });
+      return;
+    }
     try {
       const senderId = settings?.senderId ?? 'DONISO';
-      const telephone = this.normalizePhone(data.telephone);
       const res = await this.atSms.send({
         to: [telephone],
-        message: data.message,
+        message,
         from: senderId,
       });
       const recipient = res?.SMSMessageData?.Recipients?.[0];
@@ -182,7 +194,7 @@ export class SmsService {
         errorMessage: ok ? null : (recipient?.status ?? 'Unknown error'),
       });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = 'Erreur de communication avec le prestataire SMS';
       const statusCode = this.extractHttpStatus(err);
       if (statusCode === 401 || statusCode === 403) {
         const errorMessage = `Authentification SMS refusée par Africa's Talking (${statusCode}). Vérifiez AT_USERNAME et AT_API_KEY.`;
@@ -196,22 +208,25 @@ export class SmsService {
         return;
       }
 
-      this.logger.error(`SMS failed → ${data.telephone}: ${msg}`);
+      this.logger.error(msg);
       await this.logModel.findByIdAndUpdate(log._id, {
         status: 'failed',
         errorMessage: msg,
       });
-      throw err;
+      throw new Error(msg);
     }
   }
 
   async getLogs(ecoleId: string, limit = 100) {
     const safeLimit = Math.min(100, Math.max(1, Math.floor(limit) || 100));
-    return this.logModel
+    const logs = await this.logModel
       .find({ ecoleId: new Types.ObjectId(ecoleId) })
       .sort({ sentAt: -1 })
       .limit(safeLimit)
       .lean();
+    return logs.map((log) =>
+      log.trigger === 'COMPTE_CREE' ? { ...log, message: WELCOME } : log,
+    );
   }
 
   async getSettings(ecoleId: string) {
@@ -260,31 +275,60 @@ export class SmsService {
     if (!this.queueEnabled) return false;
 
     const settings = await this.getSettings(ecoleId);
-    const flagMap: Record<SmsTrigger, keyof SmsSettings> = {
-      ABSENCE: 'absenceEnabled',
-      MESSAGE: 'messageEnabled',
-      BULLETIN: 'bulletinEnabled',
-      PAIEMENT_CONFIRME: 'paiementConfirmeEnabled',
-      PAIEMENT_RETARD: 'paiementRetardEnabled',
-      COMPTE_CREE: 'compteCreéEnabled',
-      AGENDA_J1: 'agendaJ1Enabled',
-    };
-    if (settings && !settings[flagMap[trigger]]) return false;
-    const user = await this.destinataireEcole(ecoleId, destinataireId);
-    if (!user?.telephone || user.smsOptIn === false) return false;
+    const telephone = await this.authorizedPhone(
+      ecoleId,
+      destinataireId,
+      trigger,
+      settings,
+    );
+    if (!telephone) return false;
     await this.enqueueJob({
       ecoleId,
       destinataireId,
-      telephone: user.telephone,
+      telephone,
       message,
       trigger,
     });
     return true;
   }
 
+  private async authorizedPhone(
+    ecoleId: string,
+    userId: string,
+    trigger: SmsTrigger,
+    settings: Partial<SmsSettings> | null,
+  ) {
+    if (!this.queueEnabled || settings?.[flags[trigger]] !== true) return null;
+    const user = await this.destinataireEcole(ecoleId, userId);
+    if (
+      !user?.telephone ||
+      user.smsOptIn !== true ||
+      !user.smsOptInAt ||
+      user.contactOptInPhone !== user.telephone
+    )
+      return null;
+    const school = await this.schoolModel
+      .findOne({ _id: ecoleId, statut: { $in: ['active', 'trial'] } })
+      .select('pays')
+      .lean();
+    if (!school?.pays) return null;
+    const profile = countryProfileFor(school.pays);
+    if (!profile) return null;
+    const number = this.normalizePhone(user.telephone);
+    const local = number.startsWith(profile.indicatif)
+      ? number.slice(profile.indicatif.length)
+      : number;
+    if (!/^\d+$/.test(local) || local.length !== profile.longueurNumeroNational)
+      return null;
+    return profile.indicatif + local;
+  }
+
   private destinataireEcole(ecoleId: string, userId: string) {
     // User.ecoleId est une chaîne, contrairement au champ ObjectId des élèves.
-    return this.userModel.findOne({ _id: userId, ecoleId }).select('telephone smsOptIn').lean();
+    return this.userModel
+      .findOne({ _id: userId, ecoleId })
+      .select('telephone smsOptIn smsOptInAt +contactOptInPhone')
+      .lean();
   }
 
   private async enqueueJob(data: SendSmsJobData) {
@@ -300,7 +344,7 @@ export class SmsService {
   }
 
   private normalizePhone(phone: string): string {
-    return phone.replace(/[\s.-]/g, '');
+    return phone.replace(/[\s.()-]/g, '').replace(/^00/, '+');
   }
 
   private maskPhone(phone: string): string {

@@ -99,6 +99,7 @@ describe('profil pays des établissements', () => {
         [
           NiveauSection.ML_FOND1_1A,
           NiveauSection.ML_FOND1_2A,
+          NiveauSection.ML_FOND2_9A,
           NiveauSection.ML_LYCEE_10,
         ],
       ),

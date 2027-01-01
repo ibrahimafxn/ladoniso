@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { Router } from '@angular/router';
 import { estEcoleIvoirienne } from '../../shared/utils/entete-officielle';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -39,11 +40,13 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
 @Component({
   selector: 'app-config-ecole',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './config-ecole.component.html',
   styleUrls: ['./config-ecole.component.scss'],
 })
 export class ConfigEcoleComponent implements OnInit {
+  readonly triProgrammesValeurs = { somme: (p: EcoleProgramme) => this.totalCoefficients(p) };
+
 
   private api = inject(ReferentielCiApiService);
   private confirmSvc = inject(ConfirmService);
@@ -82,6 +85,9 @@ export class ConfigEcoleComponent implements OnInit {
   /** Programme actuellement édité (modal). */
   editing = signal<EcoleProgramme | null>(null);
   editMatieres = signal<MatiereProgramme[]>([]);
+  readonly lignesEdition = computed(() =>
+    this.editMatieres().map((matiere, indexSource) => ({ ...matiere, indexSource })),
+  );
 
   /** Group programmes par cycle pour l'affichage. */
   programmesByCycle = computed(() => {

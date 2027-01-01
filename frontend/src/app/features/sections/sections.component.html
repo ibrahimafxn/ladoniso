@@ -57,10 +57,25 @@
       <div class="alert alert--error">{{ error() }}</div>
     }
     @if (success()) {
-      <div class="alert alert--success">{{ success() }}</div>
+      <div class="alert alert--success" role="status">{{ success() }}</div>
+    }
+    @if (localACompleter(); as localId) {
+      <section class="room-prompt" aria-live="polite">
+        <strong>{{ ts.t('locaux.ficheCreee') }}</strong>
+        <p>{{ ts.t('locaux.aRenseigner') }}</p>
+        <a class="btn-primary" routerLink="../locaux-infrastructures" [queryParams]="{ local: localId }">
+          {{ ts.t('locaux.completer') }}
+        </a>
+        <button type="button" class="btn-secondary" (click)="localACompleter.set(null)">
+          {{ ts.t('locaux.plusTard') }}
+        </button>
+      </section>
     }
     @if (messageReconduction(); as bilan) {
       <div class="alert alert--success">{{ bilan }}</div>
+      <a routerLink="../locaux-infrastructures" [queryParams]="{ incomplets: 1 }" class="btn-secondary">
+        {{ ts.t('locaux.voirIncomplets') }}
+      </a>
     }
 
     <!--
@@ -233,6 +248,7 @@
       </div>
     </div>
 
+    <dn-sort-menu [fields]="['nom', 'niveau', 'capacite']" [order]="triListe()" (orderChange)="triListe.set($event)" />
     <!-- ── Grille des sections ── -->
     <div class="sections-grid dn-directory-grid">
       @for (section of filteredSections(); track section._id) {
@@ -549,16 +565,16 @@
                     <p class="empty-state">{{ ts.t('sections.aucunEleveSection') }}</p>
                   } @else {
                     <div class="presences-table-wrap">
-                      <table class="presences-table">
+                      <table #triEleve="dnSort" [dnSort]="detailEleves()" [dnSortValues]="triPresencesValeurs" class="presences-table">
                         <thead>
                           <tr>
-                            <th>{{ ts.t('sections.eleve') }}</th>
-                            <th>{{ ts.t('sections.statut') }}</th>
-                            <th>{{ ts.t('sections.note') }}</th>
+                            <th dnSortKey="prenom nom">{{ ts.t('sections.eleve') }}</th>
+                            <th dnSortKey="statut">{{ ts.t('sections.statut') }}</th>
+                            <th dnSortKey="note">{{ ts.t('sections.note') }}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          @for (eleve of detailEleves(); track eleve._id) {
+                          @for (eleve of triEleve.rows(); track eleve._id) {
                             @let record = presenceOf(eleve._id);
                             <tr>
                               <td>

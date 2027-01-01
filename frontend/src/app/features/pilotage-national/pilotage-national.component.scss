@@ -1787,3 +1787,14 @@
   color: var(--muted);
   margin-top: 0.15rem;
 }
+
+.region-sort {
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  .sort-ind { margin-inline-start: .35rem; font-size: .9rem; }
+}

@@ -408,6 +408,330 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
           ecoleId: String(ecoleA), userId: String(userId),
         }));
 
+    it('D13 — crée une fiche liée à la classe, sans doublon ni partage entre écoles', async () => {
+      const client = request(app.getHttpServer());
+      const auth = (school: Types.ObjectId) =>
+        'Bearer ' +
+        tokenFor(['DIRECTEUR'], {
+          ecoleId: String(school),
+          userId: String(directeurA),
+        });
+      const create = (school: Types.ObjectId) =>
+        client
+          .post('/api/v1/sections')
+          .set('Authorization', auth(school))
+          .send({
+            nom: 'PS D13',
+            niveau: 'PS',
+            anneeScol: currentSchoolYear(),
+            capacite: 32,
+          });
+      const { body: classe } = await create(ecoleA).expect(201);
+      expect(classe.localACompleter).toBe(true);
+      const suivi = (school: Types.ObjectId) => client
+        .get('/api/v1/emploi-du-temps/suivi?sectionId=' + classe._id)
+        .set('Authorization', auth(school));
+      expect((await suivi(ecoleA).expect(200)).body.salleClasse).toBe('Salle PS D13');
+      await suivi(ecoleB).expect(403);
+      const cours = (sectionId: string, salle: string) => client.post('/api/v1/emploi-du-temps')
+        .set('Authorization', auth(ecoleA))
+        .send({ sectionId, salle, jour: 4, heureDebut: '16:00', heureFin: '17:00', matiere: 'Lecture' });
+      const booked = (await cours(classe._id, 'Salle PS D13').expect(201)).body;
+      try {
+        await cours(String(sectionA), ' salle  PS d13 ').expect(409);
+      } finally {
+        await client.delete('/api/v1/emploi-du-temps/' + booked._id)
+          .set('Authorization', auth(ecoleA)).expect(200);
+      }
+      expect(classe.localId).toBeTruthy();
+      await create(ecoleA).expect(409);
+      const autre = (await create(ecoleB).expect(201)).body;
+      expect(autre.localId).not.toEqual(classe.localId);
+      const salles = async () =>
+        (await read('facilities').expect(200)).body.filter(
+          (s: { nom: string }) => s.nom === 'Salle PS D13',
+        );
+      expect(await salles()).toEqual([
+        expect.objectContaining({
+          _id: classe.localId,
+          capacite: 32,
+          equipementsDetails: [],
+          superficie: null,
+          site: null,
+          aCompleter: true,
+        }),
+      ]);
+      await client
+        .patch('/api/v1/facilities/' + classe.localId)
+        .set('Authorization', auth(ecoleA))
+        .send({
+          capacite: 34,
+          site: 'Bâtiment A',
+          superficie: 45,
+          sousType: 'dur',
+          etat: 'acceptable',
+        })
+        .expect(200);
+      await client
+        .patch('/api/v1/facilities/' + classe.localId)
+        .set('Authorization', auth(ecoleA))
+        .send({ type: 'bureau' })
+        .expect(404);
+      await client
+        .post('/api/v1/sections/completer-locaux')
+        .set('Authorization', auth(ecoleA))
+        .expect(200);
+      expect(await salles()).toEqual([
+        expect.objectContaining({
+          _id: classe.localId,
+          capacite: 34,
+          aCompleter: false,
+        }),
+      ]);
+    });
+
+    it('D13 — contrôle capacité, urgences, archivage et périmètre des locaux', async () => {
+      const auth = (school: Types.ObjectId) =>
+        'Bearer ' +
+        tokenFor(['DIRECTEUR'], {
+          ecoleId: String(school),
+          userId: String(directeurA),
+        });
+      const path = '/api/v1/facilities';
+      const create = await request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', auth(ecoleA))
+        .send({
+          nom: 'Salle D13',
+          type: 'salle_classe',
+          capacite: 30,
+          equipementsDetails: [{ nom: 'Tables', quantite: 15, etat: 'bon' }],
+        })
+        .expect(201);
+      const id = create.body._id;
+      const patch = (data: object, school = ecoleA) =>
+        request(app.getHttpServer())
+          .patch(path + '/' + id)
+          .set('Authorization', auth(school))
+          .send(data);
+      await patch({ capacite: 32 }, ecoleB).expect(404);
+      await patch({ capacite: 3.5 }).expect(400);
+      await patch({
+        equipementsDetails: [{ nom: 'Tables', quantite: 0, etat: 'bon' }],
+      }).expect(400);
+      await patch({ nom: '   ' }).expect(400);
+      await patch({ niveauUrgence: 'invalide' }).expect(400);
+      const urgent = await patch({
+        capacite: 36,
+        niveauUrgence: 'critique',
+      }).expect(200);
+      expect(urgent.body).toMatchObject({
+        capacite: 36,
+        besoinUrgent: true,
+        equipements: ['Tables'],
+      });
+      expect((await read('facilities').expect(200)).body).toContainEqual(
+        expect.objectContaining({
+          _id: id,
+          capacite: 36,
+          niveauUrgence: 'critique',
+        }),
+      );
+      expect(
+        (
+          await patch({ niveauUrgence: 'normal', besoinUrgent: true }).expect(
+            200,
+          )
+        ).body.besoinUrgent,
+      ).toBe(false);
+      await read('facilities', 'PARENT', parentA).expect(403);
+      await request(app.getHttpServer())
+        .delete(path + '/' + id)
+        .set('Authorization', auth(ecoleB))
+        .expect(404);
+      await request(app.getHttpServer())
+        .delete(path + '/' + id)
+        .set('Authorization', auth(ecoleA))
+        .expect(204);
+      await patch({ capacite: 42 }).expect(404);
+      expect((await read('facilities').expect(200)).body).not.toContainEqual(
+        expect.objectContaining({ _id: id }),
+      );
+    });
+
+    it('D12 — rapproche trois opérations avec le CSV filtré et exclut les données confidentielles', async () => {
+      const journal = app.get<Model<unknown>>(
+        getModelToken('JournalAcces'),
+      ).collection;
+      const base = {
+        ecoleId: ecoleA,
+        userId: 'acteur-d12',
+        userEmail: '=TEST@example.org',
+        roles: ['DIRECTEUR'],
+        categorie: 'standard',
+        ressource: '/api/v1/users/42?token=prive',
+        details: 'details-prives',
+        ipAddress: '192.0.2.44',
+        method: 'PATCH',
+        success: true,
+        statusCode: 200,
+        module: 'test-d12',
+      };
+      const path = 'logs/' + ecoleA;
+      const query =
+        '?from=2026-09-10&to=2026-09-10&userId=acteur-d12&module=test-d12';
+      try {
+        await journal.insertMany([
+          {
+            ...base,
+            action: 'MUTATION',
+            timestamp: new Date('2026-09-10T00:00:00Z'),
+          },
+          {
+            ...base,
+            action: 'LOGIN_FAILED',
+            success: false,
+            statusCode: 401,
+            timestamp: new Date('2026-09-10T12:00:00Z'),
+          },
+          {
+            ...base,
+            action: 'LOGOUT',
+            timestamp: new Date('2026-09-10T23:59:59.999Z'),
+          },
+          {
+            ...base,
+            action: 'LOGIN',
+            timestamp: new Date('2026-09-11T00:00:00Z'),
+          },
+          {
+            ...base,
+            action: 'LOGIN',
+            timestamp: new Date('2026-09-10T08:00:00Z'),
+            ecoleId: ecoleB,
+          },
+        ]);
+        const page = (await read(path + query + '&limit=2').expect(200)).body;
+        expect(page.total).toBe(3);
+        const last = (await read(path + query + '&limit=2&page=2').expect(200))
+          .body;
+        const csv = await read(path + '/export' + query).expect(200);
+        expect(csv.headers['cache-control']).toContain('no-store');
+        const lines = csv.text.split('\r\n').slice(1);
+        expect(lines.map((line: string) => line.split(';')[0])).toEqual(
+          [...page.items, ...last.items].map((entry) => '"' + entry._id + '"'),
+        );
+        expect(csv.text).toContain('UPDATE_UTILISATEUR');
+        expect(csv.text).toContain('DIRECTEUR');
+        expect(csv.text).toContain("'=TEST@example.org");
+        expect(csv.text).not.toMatch(
+          /details-prives|192\.0\.2\.44|token=|\/api\//,
+        );
+        const failed = await read(
+          path + '/export' + query + '&success=false',
+        ).expect(200);
+        expect(failed.text.split('\r\n')).toHaveLength(2);
+        expect(failed.text).toContain('Échec');
+        expect(failed.text).toContain('2026-09-10T12:00:00.000Z');
+        await read(path + '/export?from=2026-02-31').expect(400);
+        await read(path + '/export?from=2026-09-10&to=2026-09-09').expect(400);
+        await read(path + '?success=unknown').expect(400);
+        await read('logs/' + ecoleB + '/export').expect(403);
+        await read(path + '/export', 'PARENT', parentA).expect(403);
+        await read(path + '/export', 'ENSEIGNANT', parentA).expect(403);
+        expect(
+          await journal.countDocuments({
+            ecoleId: ecoleA,
+            action: 'EXPORT',
+            ressource: 'journal-ecole',
+          }),
+        ).toBeGreaterThanOrEqual(2);
+      } finally {
+        await journal.deleteMany({ module: 'test-d12' });
+      }
+    });
+
+    it('D11 — retire les médias nominatifs de la galerie et du journal, en conservant la preuve', async () => {
+      const photos = app.get<Model<unknown>>(getModelToken('GaleriePhoto')).collection;
+      const items = app.get<Model<unknown>>(getModelToken('PortfolioItem')).collection;
+      const photoId = new Types.ObjectId();
+      const itemId = new Types.ObjectId();
+      const auth = 'Bearer ' + tokenFor(['DIRECTEUR'], {
+        ecoleId: String(ecoleA), userId: String(directeurA),
+      });
+      const registre = '/api/v1/registre-consentements';
+      const decision = (accord: boolean) => request(app.getHttpServer())
+        .post(registre).set('Authorization', auth)
+        .send({ eleveId: String(eleveA), type: 'DROIT_IMAGE', accord }).expect(200);
+      const galerie = () => read('galerie', 'PARENT', parentA).expect(200);
+      const journal = () => read('portfolio/' + eleveA, 'PARENT', parentA).expect(200);
+      try {
+        for (const route of [registre, '/api/v1/consentements']) {
+          await request(app.getHttpServer()).post(route)
+            .set('Authorization', 'Bearer ' + tokenFor(['ENSEIGNANT'], {
+              ecoleId: String(ecoleA), userId: String(parentA),
+            }))
+            .send({ eleveId: String(eleveA), type: 'DROIT_IMAGE', accord: false }).expect(403);
+        }
+        await decision(true);
+        const media = { ecoleId: ecoleA, eleveId: eleveA, minioPath: 'test/d11.jpg' };
+        await photos.insertOne({ ...media, _id: photoId, sectionId: sectionA, album: 'D11' });
+        await items.insertOne({ ...media, _id: itemId, typeFichier: 'image', titre: 'D11' });
+        expect((await galerie()).body).toContainEqual(expect.objectContaining({ _id: String(photoId) }));
+        expect((await journal()).body).toContainEqual(expect.objectContaining({ _id: String(itemId) }));
+        await request(app.getHttpServer()).delete(registre + '/' + eleveA + '/DROIT_IMAGE')
+          .set('Authorization', auth).send({}).expect(200);
+        expect((await galerie()).body).not.toContainEqual(expect.objectContaining({ _id: String(photoId) }));
+        expect((await journal()).body).not.toContainEqual(expect.objectContaining({ _id: String(itemId) }));
+        await read('galerie/' + photoId + '/download', 'PARENT', parentA).expect(403);
+        const historique = (await read('registre-consentements/' + eleveA, 'PARENT', parentA).expect(200))
+          .body.find((line: {type: string}) => line.type === 'DROIT_IMAGE').historique;
+        expect(historique.slice(-2)).toEqual([
+          expect.objectContaining({action: 'ACCORD', par: null}),
+          expect.objectContaining({action: 'RETRAIT', par: null}),
+        ]);
+        await read('registre-consentements/' + eleveB).expect(403);
+      } finally {
+        await photos.deleteOne({ _id: photoId });
+        await items.deleteOne({ _id: itemId });
+      }
+    });
+
+    it('D10 — sépare les accords SMS et WhatsApp et retire le contact après révocation', async () => {
+      const users = app.get<Model<unknown>>(getModelToken('User')).collection;
+      const students = app.get<Model<unknown>>(getModelToken('Eleve')).collection;
+      const telephone = '+22376123456';
+      const save = (smsOptIn: boolean, whatsappOptIn: boolean) =>
+        request(app.getHttpServer()).patch('/api/v1/auth/me')
+          .set('Authorization', 'Bearer ' + tokenFor(['PARENT'], {
+            ecoleId: String(ecoleA), userId: String(parentA),
+          }))
+          .send({ telephone, smsOptIn, whatsappOptIn }).expect(200);
+      const contacts = async () => {
+        const { body } = await read('parents/par-section').expect(200);
+        return body.flatMap((section: { parents: { _id: string }[] }) =>
+          section.parents.map(parent => parent._id));
+      };
+      try {
+        await read('parents/par-section', 'PARENT', parentA).expect(403);
+        await save(true, false);
+        expect((await read('auth/me/contact', 'PARENT', parentA).expect(200)).body)
+          .toEqual({ telephone, smsOptIn: true, whatsappOptIn: false });
+        expect(await contacts()).not.toContain(String(parentA));
+        await save(false, true);
+        await users.updateOne({ _id: parentB }, { $set: { telephone, contactOptInPhone: telephone, whatsappOptInAt: new Date() } });
+        await students.updateOne({ _id: eleveA }, { $addToSet: { parentIds: parentB } });
+        expect(await contacts()).toEqual([String(parentA)]);
+        await save(false, false);
+        expect(await contacts()).toEqual([]);
+      } finally {
+        await students.updateOne({ _id: eleveA }, { $set: { parentIds: [parentA] } });
+        await users.updateMany({ _id: { $in: [parentA, parentB] } }, { $unset: {
+          telephone: '', contactOptInPhone: '', whatsappOptInAt: '', smsOptInAt: '', smsOptIn: '',
+        } });
+      }
+    });
+
     it.each(['ADMIN', 'DIRECTEUR'])('isole toutes les lectures du journal pour %s', async role => {
       for (const suffix of ['', '/stats', '/user/' + parentB]) {
         await read('logs/' + ecoleB + suffix, role).expect(403);
@@ -610,6 +934,64 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   // ─────────────────────────────────────────────────────────────────────────
   //  PARENT SUMMARY
   // ─────────────────────────────────────────────────────────────────────────
+  it('D15 — refuse un conseil de classe sans classe cible', async () => {
+    await request(app.getHttpServer()).post('/api/v1/agenda')
+      .set('Authorization', 'Bearer ' + tokenFor(['DIRECTEUR'], { ecoleId: String(ecoleA) }))
+      .send({ titre: 'Conseil de classe', type: 'REUNION', destinataires: 'section',
+        dateDebut: '2027-01-06T09:00:00Z', dateFin: '2027-01-06T10:00:00Z' })
+      .expect(400).expect(res => expect(res.body.message).toContain('Choisissez une classe'));
+  });
+
+  it('D14 — suspend le planning de A sans affecter B ni le pointage', async () => {
+    const api = request(app.getHttpServer());
+    const auth = (school: Types.ObjectId) =>
+      'Bearer ' + tokenFor(['DIRECTEUR'], { ecoleId: String(school) });
+    const direction = auth(ecoleA);
+    const toggle = (planningActif: boolean) => api.patch('/api/v1/schools/mon-ecole')
+      .set('Authorization', direction).send({ planningActif });
+    const planning = (session: string, sectionId: Types.ObjectId) =>
+      api.get('/api/v1/emploi-du-temps?sectionId=' + sectionId).set('Authorization', session);
+    try {
+      await toggle(false).expect(200);
+      await planning(direction, sectionA).expect(403);
+      await planning(auth(ecoleB), sectionB).expect(200);
+      await api.get('/api/v1/pointage?date=2026-05-04').set('Authorization', direction).expect(200);
+    } finally {
+      await toggle(true).expect(200);
+    }
+    await planning(direction, sectionA).expect(200);
+  });
+
+  it('D14 — conserve le congé de B si une ancienne période de A pointe sur son agenda', async () => {
+    const api = request(app.getHttpServer());
+    const auth = (school: Types.ObjectId) =>
+      'Bearer ' + tokenFor(['DIRECTEUR'], { ecoleId: String(school) });
+    const url = '/api/v1/calendrier-scolaire';
+    const create = (school: Types.ObjectId) => api.post(url).set('Authorization', auth(school))
+      .send({ type: 'VACANCES', anneeScolaireCode: '2026-2027', libelle: 'Congé D14',
+        dateDebut: '2027-02-14', dateFin: '2027-02-16', visibleAgenda: true }).expect(201);
+    const a = (await create(ecoleA)).body;
+    const b = (await create(ecoleB)).body;
+    const periods = app.get<Model<unknown>>(getModelToken('PeriodeFermeture')).collection;
+    const events = app.get<Model<unknown>>(getModelToken('Evenement')).collection;
+    const foreign = { _id: new Types.ObjectId(b.evenementId), ecoleId: ecoleB };
+    try {
+      const update = (data: object) => api.put(url + '/' + a._id).set('Authorization', auth(ecoleA)).send(data);
+      await update({ dateFin: '2027-02-30' }).expect(400);
+      await update({ dateDebut: null }).expect(400);
+      await periods.updateOne({ _id: new Types.ObjectId(a._id) }, { $set: { evenementId: foreign._id } });
+      const repaired = (await update({ libelle: 'Report A' }).expect(200)).body;
+      const restored = { _id: new Types.ObjectId(repaired.evenementId), ecoleId: ecoleA };
+      expect(await events.findOne(restored)).toMatchObject({ titre: 'Report A' });
+      await api.delete(url + '/' + a._id).set('Authorization', auth(ecoleA)).expect(200);
+      expect(await events.findOne(restored)).toBeNull();
+      expect(await events.findOne(foreign)).toMatchObject({ titre: 'Congé D14' });
+    } finally {
+      await periods.deleteMany({ _id: { $in: [new Types.ObjectId(a._id), new Types.ObjectId(b._id)] } });
+      await events.deleteMany({ _id: { $in: [new Types.ObjectId(a.evenementId), foreign._id] } });
+    }
+  });
+
   it('désactive le pointage pour A seulement et rétablit les droits sans reconnexion', async () => {
     const session = (role: string, school: Types.ObjectId) =>
       'Bearer ' + tokenFor([role], { ecoleId: school.toHexString() });
@@ -815,6 +1197,39 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   //  FRAIS
   // ─────────────────────────────────────────────────────────────────────────
   describe('Module Frais', () => {
+    it('filtre les finances par classe sans élargir le périmètre de la direction', async () => {
+      const dashboard = (role: string, query: Record<string, string>) =>
+        request(app.getHttpServer())
+          .get('/api/v1/frais/dashboard')
+          .query({ anneeScol: '2025-2026', ...query })
+          .set(
+            'Authorization',
+            'Bearer ' + tokenFor([role], { ecoleId: String(ecoleA) }),
+          );
+      const own = await dashboard('DIRECTEUR', {
+        sectionId: String(sectionA),
+        type: 'MENSUALITE',
+        statut: 'IMPAYE',
+      }).expect(200);
+      expect(own.body.totalDu).toBe(25000);
+      const other = await dashboard('DIRECTEUR', {
+        sectionId: String(sectionB),
+      }).expect(200);
+      expect(other.body).toMatchObject({
+        totalDu: 0,
+        encaissements: [],
+        tauxRecouvrement: null,
+      });
+      await dashboard('PARENT', {}).expect(403);
+      await dashboard('ENSEIGNANT', {}).expect(403);
+      await dashboard('DIRECTEUR', { debut: '2026-02-30' }).expect(400);
+      await dashboard('DIRECTEUR', { statut: 'inconnu' }).expect(400);
+      await dashboard('DIRECTEUR', {
+        debut: '2026-02-01',
+        fin: '2026-01-31',
+      }).expect(400);
+    });
+
     it("PARENT(A) ne peut PAS lister les frais d'un élève de B (403)", async () => {
       const t = tokenFor(['PARENT'], {
         userId: parentA.toHexString(),

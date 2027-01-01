@@ -1,3 +1,4 @@
+import { classroomFor } from '../facility/classroom';
 import { cursusAnnee } from '../schools/cursus-annee';
 import {
   CampagneInscription,
@@ -172,18 +173,70 @@ export class SectionsService {
         `Une classe "${nom}" existe déjà pour ${dto.anneeScol}`,
       );
 
-    return this.sectionModel.create({
-      ecoleId: schoolId,
-      nom,
-      niveau: dto.niveau,
-      serie: dto.serie ?? null,
-      enseignantId: dto.enseignantId
-        ? new Types.ObjectId(dto.enseignantId)
-        : null,
-      capacite: dto.capacite ?? 25,
-      anneeScol: dto.anneeScol,
-      active: true,
+    return this.sectionModel.db.transaction(async (session) => {
+      const room = await classroomFor(
+        this.sectionModel.db,
+        session,
+        schoolId,
+        nom,
+        dto.capacite,
+      );
+      const [created] = await this.sectionModel.create(
+        [
+          {
+            ecoleId: schoolId,
+            nom,
+            niveau: dto.niveau,
+            serie: dto.serie ?? null,
+            enseignantId: dto.enseignantId
+              ? new Types.ObjectId(dto.enseignantId)
+              : null,
+            capacite: dto.capacite ?? 25,
+            anneeScol: dto.anneeScol,
+            active: true,
+            localId: room._id,
+          },
+        ],
+        { session },
+      );
+      return { ...created.toObject(), localACompleter: room.aCompleter };
     });
+  }
+
+  /** Rattrapage des classes créées avant la liaison automatique. */
+  async completerLocaux(ecoleId: string) {
+    const schoolId = ecoleObjectId(ecoleId);
+    const anneeScol = await this.resolveActiveSchoolYear(ecoleId);
+    const classes = await this.sectionModel
+      .find({ ecoleId: schoolId, anneeScol, active: true })
+      .select('_id')
+      .lean()
+      .exec();
+    let rattachees = 0;
+    for (const { _id } of classes) {
+      const changed = await this.sectionModel.db.transaction(
+        async (session) => {
+          const classe = await this.sectionModel
+            .findOne({ _id, ecoleId: schoolId, anneeScol, active: true })
+            .session(session);
+          if (!classe) return false;
+          const room = await classroomFor(
+            this.sectionModel.db,
+            session,
+            schoolId,
+            classe.nom,
+            classe.capacite,
+            classe.localId,
+          );
+          if (classe.localId?.equals(room._id)) return false;
+          classe.localId = room._id;
+          await classe.save({ session });
+          return true;
+        },
+      );
+      if (changed) rattachees++;
+    }
+    return { rattachees };
   }
 
   /**
@@ -294,15 +347,31 @@ export class SectionsService {
         else enseignantsNonRepris.push(modele.nom);
       }
 
-      await this.sectionModel.create({
-        ecoleId: schoolId,
-        nom: modele.nom,
-        niveau: modele.niveau,
-        serie: modele.serie ?? null,
-        enseignantId,
-        capacite: modele.capacite ?? 25,
-        anneeScol: vers,
-        active: true,
+      await this.sectionModel.db.transaction(async (session) => {
+        const room = await classroomFor(
+          this.sectionModel.db,
+          session,
+          schoolId,
+          modele.nom,
+          modele.capacite,
+          modele.localId,
+        );
+        await this.sectionModel.create(
+          [
+            {
+              ecoleId: schoolId,
+              nom: modele.nom,
+              niveau: modele.niveau,
+              serie: modele.serie ?? null,
+              enseignantId,
+              capacite: modele.capacite ?? 25,
+              anneeScol: vers,
+              active: true,
+              localId: room._id,
+            },
+          ],
+          { session },
+        );
       });
       creees.push(modele.nom);
       existantes.add(modele.nom);
@@ -604,7 +673,9 @@ export class SectionsService {
   // La saisie manuelle du CP1 reste possible même si la campagne propose un CP unique.
   private async cursusCreation(ecoleId: string) {
     const cursus = await cursusAnnee(this.schoolModel, this.campagnes, ecoleId);
-    const niveaux: string[] = [...cursus.niveauxProposes].map((niveau) => String(niveau));
+    const niveaux: string[] = [...cursus.niveauxProposes].map((niveau) =>
+      String(niveau),
+    );
     if (
       cursus.pays !== 'ML' &&
       cursus.cycles.some((cycle) => cycle === 'primaire') &&
@@ -617,7 +688,8 @@ export class SectionsService {
   }
 
   async preparation(ecoleId: string) {
-    const { active, cycles, niveauxProposes } = await this.cursusCreation(ecoleId);
+    const { active, cycles, niveauxProposes } =
+      await this.cursusCreation(ecoleId);
     const g = await this.grilles
       .findOne({
         ecoleId: ecoleObjectId(ecoleId),

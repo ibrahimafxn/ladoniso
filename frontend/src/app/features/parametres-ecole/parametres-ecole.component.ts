@@ -533,6 +533,10 @@ export class ParametresEcoleComponent implements OnInit {
     this.toast.info(this.ts.t('parametresEcole.statusEnCours'));
     const payload = this.cleanForm(data);
     const current = this.ecole();
+    // Une autre direction peut avoir modifié les modules depuis l’ouverture de la fiche.
+    for (const { key } of this.moduleOptions) {
+      if (current && payload[key] === (current[key] !== false)) delete payload[key];
+    }
     if (
       current &&
       payload.latitude === (current.latitude ?? undefined) &&

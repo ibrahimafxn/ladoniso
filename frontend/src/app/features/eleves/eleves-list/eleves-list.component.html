@@ -192,7 +192,8 @@
     </details>
 
     @if (!loading()) {
-      <!-- ── Vue RECHERCHE : liste plate paginée ── -->
+      <dn-sort-menu [fields]="['nom', 'prenom', 'dateNaissance']" [order]="triListe()" (orderChange)="triListe.set($event); page.set(1)" />
+    <!-- ── Vue RECHERCHE : liste plate paginée ── -->
       @if (searchQuery()) {
         @if (paged().length === 0) {
           <p class="empty">{{ ts.t('eleves.aucunResultat') }} "{{ searchQuery() }}".</p>

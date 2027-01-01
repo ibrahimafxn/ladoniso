@@ -824,8 +824,10 @@
 }
 
 .cr-histo-table thead {
-  display: none;
-}
+    display: block;
+    tr { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+    th:not([dnSortKey]) { display: none; }
+  }
 
 .cr-histo-table,
 .cr-histo-table tbody,
@@ -980,6 +982,8 @@
 
   .cr-histo-table thead {
     display: table-header-group;
+    tr { display: table-row; }
+    th:not([dnSortKey]) { display: table-cell; }
   }
 
   .cr-histo-table tr {

@@ -40,6 +40,50 @@ Le contrôle public a retourné HTTP 200 pour le [portail côté API](https://la
 
 **Trois écarts à traiter.** Sur les appels incomplets, la direction doit distinguer présence et couverture. Sur les dossiers, les statuts du PDF n’alimentent pas tous le compteur. Sur les frais, le support et l’API emploient des précisions différentes. Les décisions chiffrées figurent ci-dessous. L’annuaire, les exports et la supervision nécessitent une validation des droits par fonction, même au sein d’une seule école.
 
+**D10 · Communications, pages 21 et 25.** La version de travail recueille deux accords distincts dans le profil. Chaque accord est daté et lié au numéro enregistré. Un ancien accord SMS sans date doit être confirmé à nouveau. Après un changement de numéro, la famille choisit de nouveau les canaux souhaités. Le [scénario de cloisonnement](../../backend/test/cross-tenant-matrix.e2e-spec.ts) vérifie le retrait et le rejet d’un parent rattaché à une autre école.
+
+- **WhatsApp.** L’annuaire affiche les parents autorisés au moment du chargement. Actualiser avant utilisation. Le lien ouvre une conversation et la direction confirme manuellement l’envoi. Un retrait ne supprime pas les copies déjà effectuées.
+- **SMS.** La direction active les alertes disponibles pour son école. Le [service SMS](../../backend/src/sms/sms.service.ts) contrôle l’accord avant la mise en file et à chaque tentative. Les SMS sont limités au pays de l’école, avec huit chiffres locaux pour le Mali (+223). La mise en file, l’acceptation par le prestataire et la remise au téléphone sont trois étapes distinctes. Les tests simulent le prestataire.
+- **Décision en attente.** Maintenir les communications externes hors du pilote. Avant activation, faire valider les tarifs et les plafonds par la direction, vérifier la couverture au Mali et obtenir des preuves de remise. Les déclencheurs sans parcours connecté restent masqués dans les réglages.
+
+**D11 · Registre et images, pages 22 et 25.** Dans la version de travail, la direction et les administrateurs de l’école enregistrent les décisions et les retraits. Confirmer cette délégation avec COSSEF. Le registre conserve la chronologie. La famille consulte les dates et les décisions de ses enfants, sans l’identité de l’agent. Un refus explicite et un retrait bloquent la diffusion nominative.
+
+| Support | Contrôle à reproduire avec des données fictives |
+|---|---|
+| Fiche élève et cantine | Vérifier le retrait de la photo, y compris pendant un dépôt. En cas d’échec de suppression dans le stockage, faire contrôler le fichier par le support. |
+| Galerie et albums | Vérifier les listes, les aperçus, les favoris, le ZIP, les liens d’album et le téléchargement direct. Après retrait, aucune nouvelle URL ne doit être générée pour l’image nominative. |
+| Portfolio et journal de vie | Vérifier que les photos et vidéos ne sont plus proposées et ne peuvent plus être validées. Les documents et enregistrements audio restent accessibles selon les droits habituels. |
+| Registre | Contrôler le résumé et l’historique après retrait, puis changer rapidement de fiche. Rejouer le [scénario D11](../../backend/test/cross-tenant-matrix.e2e-spec.ts) avec deux écoles. |
+
+**Limites avant pilote.** Les liens directs déjà signés restent valables jusqu’à expiration si l’objet existe encore. En production, les nouveaux liens de galerie et de portfolio expirent après cinq minutes et ceux du profil après quinze minutes. Vérifier manuellement les photos de groupe sans identifiant, les images intégrées aux PDF et les copies externes. Le retrait masque les médias nominatifs conservés dans les albums et le portfolio. Un nouvel accord peut les rendre visibles à nouveau. Faire arbitrer cette règle et les demandes d’effacement avant tout usage de photos réelles.
+
+**D12 · Journal d’audit, pages 23 et 25.** Dans le journal détaillé, la direction et les administrateurs peuvent exporter les opérations de leur école. Le [scénario de rapprochement](../../backend/test/cross-tenant-matrix.e2e-spec.ts) compare trois opérations fictives sur deux pages et vérifie que les entrées d’une autre école restent exclues.
+
+- Filtrer par période, acteur, action, catégorie ou résultat. Les bornes incluent les journées entières en UTC, heure de Bamako. Le tableau de bord agrège la période seule.
+- Le CSV reprend toutes les pages filtrées au moment de la demande, par ordre chronologique décroissant. Le tri manuel de la page ne change pas cet ordre. Au-delà de 10 000 opérations, réduire la période pour éviter un fichier incomplet.
+- Rapprocher les identifiants, les heures, les acteurs, les rôles, les actions et les résultats. Le CSV exclut les adresses IP, les chemins et les commentaires libres. Il contient les adresses électroniques des acteurs et doit rester réservé aux personnes habilitées. L’export crée sa propre entrée après la lecture.
+- Avant ouverture du pilote, faire rejouer la comparaison par la direction sur des comptes de test et confirmer les personnes habilitées à conserver le fichier.
+
+**D13 · Locaux et équipements, pages 24 et 25.** La création de la classe et le rattachement de son local sont enregistrés dans une même transaction, y compris à la rentrée. La reconduction conserve la salle liée. À défaut, Donisô recherche une salle active du même nom dans l’école avant de créer sa fiche.
+
+- À la création, compléter la fiche immédiatement ou la retrouver dans « À compléter ». Vérifier le site, la superficie, la capacité, la construction et l’état. Recenser uniquement les équipements observés.
+- Pour les classes de l’année active déjà présentes, utiliser « Rattacher les classes existantes ». Rejouer l’opération et vérifier que les capacités renseignées restent inchangées.
+- Pendant la recette, signaler une urgence, comparer les compteurs filtrés au CSV puis rétablir le niveau normal. Le signalement est enregistré dans l’inventaire. La direction doit encore valider le parcours sur place.
+
+**D14 · Paramètres et calendrier, pages 25 et 26.** Les [tests de cloisonnement](../../backend/test/cross-tenant-matrix.e2e-spec.ts) vérifient la désactivation du planning et du pointage indépendamment pour chaque école. Une sauvegarde de la fiche transmet uniquement les options de modules modifiées.
+
+- Vérifier avec la direction le profil Mali, la 9e du deuxième cycle fondamental, l’année active et le logo après reconnexion.
+- Désactiver chaque module à tour de rôle. Vérifier le refus côté serveur et le retour de l’accès après réactivation, avec la même session.
+- Créer, reporter puis supprimer un congé visible. Contrôler les dates côté parent et l’exclusion des présences. Une date impossible est refusée. Si le lien vers l’agenda est absent ou étranger, la modification recrée un événement dans l’école concernée.
+- La recette sur les comptes pilotes reste ouverte. Vérifier les éventuels doublons historiques dans l’agenda avant ouverture.
+
+**D15 · Pilotage pédagogique et organisation, pages 25 et 26.** Le planning propose la salle active rattachée à la classe pour un nouveau créneau. Le personnel peut saisir un autre lieu. Le créneau conserve le nom saisi, même après renommage du local.
+
+- Essayer deux réservations simultanées d’une même salle avec deux classes. Vérifier également le refus pour un même enseignant, puis le passage à deux heures consécutives. Les conflits de salle reposent sur le nom normalisé. Employer un nom distinct par bâtiment.
+- Annuler une dictée de 60 minutes pour une semaine et programmer 45 minutes de mathématiques en remplacement. Le [bilan hebdomadaire](../../frontend/src/app/features/evaluations/parcours-enseignant.spec.ts) de ces deux séances doit afficher 45 minutes et zéro dictée.
+- Pour un conseil interne, choisir la classe et décocher la visibilité parents. Vérifier les destinataires avant validation, car la cible est conservée après création. Envoyer la convocation par messagerie aux personnels concernés et contrôler la réception avec deux comptes de test.
+- En recette pilote, rapprocher le bilan de classe des registres, puis tester la clôture sur une année fictive. Vérifier les archives et l’année suivante avant toute clôture réelle.
+
 ### 3. Enseignants • pages 27 à 34
 
 **Présent dans le code.** Les [affectations](../../backend/src/sections/section-access.service.ts) tiennent compte de l’école, de l’année active et de l’enseignant. Les [tests de cours](../../backend/src/evaluations/cours.int.spec.ts) traitent les homonymes et la révocation de la saisie. Les contrôles T01 à T12 couvrent aussi les remplacements, le hors-ligne, le cahier, les groupes et les bulletins.
@@ -55,7 +99,7 @@ Chaque vérification utilise une école, une année, une période, une classe, u
 | D01 · Présence et couverture, p. 12 | Le serveur retient le dernier appel par élève et jour, après-midi prioritaire. Présents et cantine comptent au numérateur. 69 présents, 2 absents et 1 justifié donnent 69/72 = 95,83 %, soit 96 %. La cantine est un statut exclusif, les repas ne s’ajoutent pas. Avec seulement 12 appels tous présents, afficher aussi « 12 sur 72 renseignés » et signaler une couverture de 16,67 %. Jour fermé ou aucun appel ne valent pas 0 % d’assiduité. | Vie scolaire |
 | P03 / T03 · Séances | Le résumé parent compte les lignes du mois. La direction retient la dernière séance du jour. Matin présent et après-midi absent donnent une séance présente sur deux et un dernier statut absent. Libeller les deux périmètres et conserver l’historique des corrections. | Vie scolaire |
 | D02 · Dossiers, p. 13–14 | La version de travail distingue les ouverts, ceux à traiter (SOUMIS, EN_INSTRUCTION, PIECES_MANQUANTES) et ceux en attente de place (LISTE_ATTENTE). Les trois dossiers du PDF donnent 3 ouverts, 2 à traiter, 1 en attente de place. Les dossiers acceptés en attente de paiement sont exclus de ce total. Depuis le tableau de bord, vérifier l’année même si la campagne suivante est ouverte, puis filtrer par type. Le [générateur](../../backend/scripts/lib/cossef-documents.cjs) crée trois premières inscriptions. Il reste à faire confirmer la définition par COSSEF et à observer une réinscription complète et sa notification. | Secrétariat |
-| D09 · Recouvrement, p. 20 | 9 360 000 − 8 100 000 = 1 260 000 FCFA. Le ratio vaut 86,538… %, soit 86,54 % dans la capture et 87 % avec [l’arrondi API](../../backend/src/frais/frais.service.ts). Choisir une précision commune. Rapprocher chaque reçu au franc près. L’exigible exclut les échéances futures et sans date. Isoler les avances et afficher une absence de taux si rien n’est exigible. | Comptabilité |
+| D09 · Recouvrement, p. 20 | La version de travail affiche 8 100 000 / 9 360 000 = 86,54 % et un solde de 1 260 000 FCFA. L’exigible et les relances excluent les échéances futures et sans date. Les [tests du bilan](../../frontend/src/app/features/frais/frais.component.spec.ts) couvrent les filtres et les écarts. La classe est l’affectation actuelle des élèves actifs. La période porte sur les échéances, les reçus confirmés associés couvrent toutes les dates de versement. Valider ces conventions avec la comptabilité et rapprocher les pièces justificatives avant ouverture. | Comptabilité |
 | T08 / P09 · Notes, p. 6 et 31 | [Calcul actuel](../../backend/src/evaluations/calcul-notes.ts) sur 20, pondération des épreuves, moyenne matière arrondie au centième, coefficient maximal des épreuves pour la matière, rang dense. À poids égaux, 15, 13, 14 et 14 donnent 14/20. Pour démontrer le rang 3/12, préparer 12 dossiers avec exactement deux moyennes distinctes supérieures. Tester ex æquo et élève sans note, hors classement. | Direction des études |
 | P02 / T11 · Communication | Compter séparément événements, destinataires habilités, notifications créées, livraisons confirmées et lectures. Une préférence désactivée ne vaut pas échec. Un accusé de mise en file ne vaut pas livraison. | Référent école |
 

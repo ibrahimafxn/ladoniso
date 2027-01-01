@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { niveauDansCycles } from '../../core/services/sections-api.service';
 import { NIVEAUX, niveauxCampagne } from '../../shared/utils/niveaux-inscription';
 import { CommonModule } from '@angular/common';
@@ -61,7 +62,7 @@ const DECISIONS_MOTIVEES: StatutDossier[] = ['REFUSE', 'PIECES_MANQUANTES', 'ANN
 @Component({
   selector: 'app-dossiers',
   standalone: true,
-  imports: [CommonModule, FormsModule, DragDropModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, CommonModule, FormsModule, DragDropModule, ActionButtonDirective],
   templateUrl: './dossiers.component.html',
   styleUrl: './dossiers.component.scss',
   /*

@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { RouterLink } from '@angular/router';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
@@ -39,7 +40,7 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
 @Component({
   selector: 'app-referentiel',
   standalone: true,
-  imports: [RouterLink, ModuleBarComponent, CommonModule, PaginationComponent, ActionButtonDirective],
+  imports: [ListSort, SortHeader, RouterLink, ModuleBarComponent, CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './referentiel.component.html',
   styleUrls: ['./referentiel.component.scss'],
 })

@@ -21,6 +21,7 @@ export interface Frais {
 }
 
 export interface Paiement {
+  statut?: 'CONFIRME' | 'ANNULE' | 'EN_ATTENTE_VALIDATION';
   _id: string;
   fraisId: string;
   eleveId: string;
@@ -41,13 +42,24 @@ export interface IntegriteRecouvrement {
   verifieLe: string;
 }
 
+export interface FiltresRecouvrement {
+  sectionId?: string;
+  type?: TypeFrais | 'PENALITE';
+  statut?: StatutFrais;
+  debut?: string;
+  fin?: string;
+}
+
 export interface DashboardFrais {
   IMPAYE: { count: number; totalDu: number; totalPaye: number };
   PARTIEL: { count: number; totalDu: number; totalPaye: number };
   SOLDE: { count: number; totalDu: number; totalPaye: number };
   totalDu: number;
   totalEncaisse: number;
-  tauxRecouvrement: number;
+  tauxRecouvrement: number | null;
+  encaissements: { _id: string; nombre: number; montant: number }[];
+  totalRecus: number;
+  ecartRecus: number;
   anneeScol: string;
   integrite: IntegriteRecouvrement;
   exigible?: {
@@ -135,8 +147,12 @@ export class FraisApiService {
     return this.http.get<unknown[]>(this.base + '/integrite', { params: { anneeScol } });
   }
 
-  getDashboard(anneeScol: string) {
-    return this.http.get<DashboardFrais>(`${this.base}/dashboard`, { params: { anneeScol } });
+  getDashboard(anneeScol: string, filtres: FiltresRecouvrement = {}) {
+    let params = new HttpParams().set('anneeScol', anneeScol);
+    for (const [cle, valeur] of Object.entries(filtres)) {
+      if (valeur) params = params.set(cle, valeur);
+    }
+    return this.http.get<DashboardFrais>(`${this.base}/dashboard`, { params });
   }
 
   getImpayes(anneeScol: string) {

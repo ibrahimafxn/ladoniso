@@ -32,7 +32,7 @@ export function pageBounds(total: number, requested: number, pageSize: number) {
   return { page, totalPages, start, end: Math.min(count, start + size) };
 }
 
-export function paginate<T>(items: T[], page: number, pageSize: number): T[] {
+export function paginate<T>(items: readonly T[], page: number, pageSize: number): T[] {
   const { start, end } = pageBounds(items.length, page, pageSize);
   return items.slice(start, end);
 }

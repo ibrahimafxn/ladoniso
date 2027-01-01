@@ -252,20 +252,20 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pilotage-effectifs">
-          <table class="pilotage-table">
+          <table #triRow="dnSort" [dnSort]="statmen.effectifs.lignes" class="pilotage-table">
             <thead>
               <tr>
-                <th>{{ ts.t('pilotage.section') }}</th>
-                <th>{{ ts.t('pilotage.niveau') }}</th>
-                <th>{{ ts.t('pilotage.total') }}</th>
-                @if (profilCI()) { <th>{{ ts.t('pilotage.ci') }}</th> }
-                @if (profilCI()) { <th>{{ ts.t('pilotage.etrangers2') }}</th> }
-                <th>{{ ts.t('pilotage.capacite') }}</th>
-                <th>{{ ts.t('pilotage.remplissage') }}</th>
+                <th dnSortKey="sectionNom">{{ ts.t('pilotage.section') }}</th>
+                <th dnSortKey="niveau">{{ ts.t('pilotage.niveau') }}</th>
+                <th dnSortKey="total">{{ ts.t('pilotage.total') }}</th>
+                @if (profilCI()) { <th dnSortKey="ivoiriens">{{ ts.t('pilotage.ci') }}</th> }
+                @if (profilCI()) { <th dnSortKey="etrangers">{{ ts.t('pilotage.etrangers2') }}</th> }
+                <th dnSortKey="capacite">{{ ts.t('pilotage.capacite') }}</th>
+                <th dnSortKey="tauxRemplissage">{{ ts.t('pilotage.remplissage') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (row of statmen.effectifs.lignes; track row.sectionNom) {
+              @for (row of triRow.rows(); track row.sectionNom) {
                 <tr>
                   <td [attr.data-label]="ts.t('pilotage.section')">{{ row.sectionNom }}</td>
                   <td [attr.data-label]="ts.t('pilotage.niveau')">{{ row.niveau }}</td>
@@ -310,17 +310,17 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pilotage-enseignants">
-          <table class="pilotage-table">
+          <table #triPersonnel="dnSort" [dnSort]="statmen.personnel.lignes" class="pilotage-table">
             <thead>
               <tr>
-                <th>{{ ts.t('pilotage.enseignant') }}</th>
-                <th>{{ ts.t('pilotage.classes') }}</th>
-                <th>{{ ts.t('pilotage.statut') }}</th>
-                <th>{{ ts.t('pilotage.diplome') }}</th>
+                <th dnSortKey="prenom nom">{{ ts.t('pilotage.enseignant') }}</th>
+                <th dnSortKey="classesAssignees">{{ ts.t('pilotage.classes') }}</th>
+                <th dnSortKey="statutEmploi">{{ ts.t('pilotage.statut') }}</th>
+                <th dnSortKey="diplomePrincipal">{{ ts.t('pilotage.diplome') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (row of statmen.personnel.lignes; track row.email) {
+              @for (row of triPersonnel.rows(); track row.email) {
                 <tr>
                   <td [attr.data-label]="ts.t('pilotage.enseignant')">
                     {{ row.prenom }} {{ row.nom }}
@@ -366,17 +366,17 @@
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pilotage-locaux">
-          <table class="pilotage-table">
+          <table #triLocal="dnSort" [dnSort]="statmen.locaux.lignes" class="pilotage-table">
             <thead>
               <tr>
-                <th>{{ ts.t('pilotage.local') }}</th>
-                <th>{{ ts.t('pilotage.type2') }}</th>
-                <th>{{ ts.t('pilotage.capacite2') }}</th>
-                <th>{{ ts.t('pilotage.etat') }}</th>
+                <th dnSortKey="nom">{{ ts.t('pilotage.local') }}</th>
+                <th dnSortKey="type">{{ ts.t('pilotage.type2') }}</th>
+                <th dnSortKey="capacite">{{ ts.t('pilotage.capacite2') }}</th>
+                <th dnSortKey="etat">{{ ts.t('pilotage.etat') }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (local of statmen.locaux.lignes; track local.nom) {
+              @for (local of triLocal.rows(); track local.nom) {
                 <tr>
                   <td [attr.data-label]="ts.t('pilotage.local')">
                     <strong>{{ local.nom }}</strong>

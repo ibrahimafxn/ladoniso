@@ -197,6 +197,7 @@
       <p class="loading">{{ ts.t('common.loading') }}</p>
     }
 
+    <dn-sort-menu [fields]="['nom', 'prenom', 'email', 'roles']" [order]="triListe()" (orderChange)="triListe.set($event); page.set(1)" />
     <!-- Liste -->
     <div class="users-grid dn-directory-grid">
       @for (u of pagedUsers(); track u._id) {

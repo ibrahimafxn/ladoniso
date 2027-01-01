@@ -1663,7 +1663,9 @@ td .dos-meta,
   }
 
   .dos-table thead {
-    display: none;
+    display: block;
+    tr { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+    th:not([dnSortKey]) { display: none; }
   }
 
   .dos-table tbody {

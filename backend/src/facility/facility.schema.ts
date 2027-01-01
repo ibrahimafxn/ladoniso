@@ -56,6 +56,12 @@ export class EquipementLocal {
 
 @Schema({ timestamps: true, collection: 'facilities' })
 export class Facility {
+  @Prop({ type: String, default: null })
+  classeCle: string | null;
+
+  @Prop({ type: Boolean, default: false })
+  aCompleter: boolean;
+
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 
@@ -112,3 +118,11 @@ export class Facility {
 
 export const FacilitySchema = SchemaFactory.createForClass(Facility);
 FacilitySchema.index({ ecoleId: 1, type: 1 });
+
+FacilitySchema.index(
+  { ecoleId: 1, classeCle: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { actif: true, classeCle: { $type: 'string' } },
+  },
+);

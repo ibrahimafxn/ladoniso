@@ -4,7 +4,7 @@
         type="button"
         class="np-appbar__action np-appbar__action--bold"
         (click)="save()"
-        [disabled]="saving()"
+        [disabled]="saving() || !contactReady()"
       >
         {{ saving() ? '…' : 'OK' }}
       </button>
@@ -59,7 +59,14 @@
 
     <!-- SMS -->
     <section class="np-section">
-      <div class="np-section__header">{{ ts.t('smsSettings.title') }}</div>
+      <div class="np-section__header">{{ ts.t('smsSettings.contactTitle') }}</div>
+      @if (contactError()) {
+        <div role="alert">{{ ts.t('smsSettings.erreurChargement') }}
+          <button type="button" (click)="loadContact()">{{ ts.t('common.retry') }}</button>
+        </div>
+      } @else if (!contactReady()) {
+        <p role="status">{{ ts.t('common.loading') }}</p>
+      }
       <div class="np-list">
         <div class="np-row">
           <div class="np-row__body">
@@ -69,7 +76,8 @@
             type="tel"
             class="profil-inline-input"
             [ngModel]="telephone()"
-            (ngModelChange)="telephone.set($event)"
+            [disabled]="!contactReady() || saving()"
+            (ngModelChange)="telephone.set($event); smsOptIn.set(false); whatsappOptIn.set(false)"
             [placeholder]="placeholderTelephone()"
             autocomplete="tel"
           />
@@ -81,10 +89,23 @@
             <span class="np-row__subtitle">{{ ts.t('profil.recevoirAlertesSous') }}</span>
           </div>
           <span class="np-toggle">
-            <input type="checkbox" [checked]="smsOptIn()" (change)="smsOptIn.set(!smsOptIn())" />
+            <input type="checkbox" [disabled]="!contactReady() || saving() || !telephone().trim()" [checked]="smsOptIn()" (change)="smsOptIn.set(!smsOptIn())" />
             <span class="np-toggle__slider"></span>
           </span>
         </label>
+        @if (u.roles.includes('PARENT')) {
+          <label class="np-row">
+            <div class="np-row__body">
+              <span class="np-row__title">WhatsApp</span>
+              <span class="np-row__subtitle">{{ ts.t('smsSettings.waConsent') }}</span>
+            </div>
+            <span class="np-toggle">
+              <input type="checkbox" [disabled]="!contactReady() || saving() || !telephone().trim()"
+                [checked]="whatsappOptIn()" (change)="whatsappOptIn.set(!whatsappOptIn())" />
+              <span class="np-toggle__slider"></span>
+            </span>
+          </label>
+        }
       </div>
     </section>
 

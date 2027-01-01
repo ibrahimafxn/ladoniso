@@ -1,9 +1,11 @@
+import { SortMenu } from '../../shared/sort/sort-menu';
+import { ListSort, SortHeader, Order, orderRows } from '../../shared/sort/list-sort';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ElementRef, inject, signal, computed, OnInit, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -11,6 +13,7 @@ import {
   Frais,
   Paiement,
   DashboardFrais,
+  FiltresRecouvrement,
   ImpayeFamille,
   TypeFrais,
   StatutFrais,
@@ -33,11 +36,22 @@ type Tab = 'dashboard' | 'frais' | 'impayes';
 @Component({
   selector: 'app-frais',
   standalone: true,
-  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [SortMenu, ListSort, SortHeader,
+    ModuleBarComponent,
+    ModuleBannerComponent,
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    ActionButtonDirective,
+  ],
   templateUrl: './frais.component.html',
   styleUrl: './frais.component.scss',
 })
 export class FraisComponent implements OnInit {
+  readonly impayesTries = computed(() => orderRows(this.impayes(), this.triListe()));
+  readonly triListe = signal<Order | null>(null);
+  readonly triFraisValeurs = { nature: (f: Frais) => this.typeLabel(f.type), etat: (f: Frais) => this.statutLabel(f.statut) };
+
   private fraisApi = inject(FraisApiService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
@@ -69,6 +83,46 @@ export class FraisComponent implements OnInit {
      en base (School.anneeScolaireActive) avant le premier chargement. */
   anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
   filterStatut = signal<'' | StatutFrais>('');
+
+  readonly filtres = signal<FiltresRecouvrement>({});
+  readonly nbFiltres = computed(() => Object.values(this.filtres()).filter(Boolean).length);
+  readonly classes = computed(() => {
+    const classes = new Map<string, string>();
+    for (const eleve of this.eleves()) {
+      if (eleve.actif && eleve.sectionId && eleve.classe)
+        classes.set(eleve.sectionId, eleve.classe);
+    }
+    return [...classes].sort((a, b) => a[1].localeCompare(b[1], this.ts.lang(), { numeric: true }));
+  });
+
+  private readonly zoneFinances = viewChild<ElementRef<HTMLElement>>('zoneFinances');
+  readonly hauteurVisible = signal<number | null>(null);
+
+  private stabiliserVue(): void {
+    const zone = this.zoneFinances()?.nativeElement;
+    if (!zone) return;
+    // Si les résultats raccourcissent, préserver seulement la hauteur nécessaire
+    // au défilement actuel. Aucune restauration tardive après un geste manuel.
+    const { top, height } = zone.getBoundingClientRect();
+    const visible = Math.max(0, window.innerHeight - top);
+    this.hauteurVisible.set(Math.ceil(Math.min(height, visible)));
+  }
+
+  appliquerFiltres(choix: FiltresRecouvrement | null): void {
+    this.stabiliserVue();
+    this.filtres.set(choix ? { ...this.filtres(), ...choix } : {});
+    this.loadDashboard();
+  }
+
+  formatTaux(taux: number | null): string {
+    if (taux == null || !Number.isFinite(taux)) return '—';
+    return (
+      taux.toLocaleString(this.ts.lang(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) + ' %'
+    );
+  }
 
   dashboard = signal<DashboardFrais | null>(null);
   dashboardLoading = signal(false);
@@ -119,6 +173,19 @@ export class FraisComponent implements OnInit {
     return !!this.selectedFrais() && this.isPositiveAmount(montant) && montant <= this.restantDu();
   });
 
+  // Les trois compteurs et les lignes proviennent de la même lecture annuelle.
+  readonly effectifsFrais = computed(() => {
+    const totaux = { '': this.fraisList().length, IMPAYE: 0, PARTIEL: 0, SOLDE: 0 };
+    for (const frais of this.fraisList()) totaux[frais.statut]++;
+    return totaux;
+  });
+
+  readonly dernierRecu = signal<Paiement | null>(null);
+  readonly dernierFrais = computed(() => {
+    const recu = this.dernierRecu();
+    return recu ? this.fraisList().find((f) => f._id === recu.fraisId) : undefined;
+  });
+
   readonly filteredFrais = computed(() => {
     const s = this.filterStatut();
     return s ? this.fraisList().filter((f) => f.statut === s) : this.fraisList();
@@ -163,6 +230,7 @@ export class FraisComponent implements OnInit {
   }
 
   setTab(t: Tab): void {
+    this.stabiliserVue();
     this.activeTab.set(t);
     if (!this.hasLoadContext()) return;
     if (t === 'dashboard') this.loadDashboard();
@@ -187,7 +255,15 @@ export class FraisComponent implements OnInit {
     const requestId = ++this.dashboardRequestId;
     this.dashboardLoading.set(true);
     this.dashboardError.set(null);
-    const lecture = this.fraisApi.getDashboard(anneeScol);
+    const filtres = this.filtres();
+    if (filtres.debut && filtres.fin && filtres.debut > filtres.fin) {
+      this.dashboard.set(null);
+      this.dashboardError.set(this.ts.t('frais.periodeInvalide'));
+      this.dashboardLoading.set(false);
+      return;
+    }
+    if (this.dashboard()?.anneeScol !== anneeScol) this.dashboard.set(null);
+    const lecture = this.fraisApi.getDashboard(anneeScol, filtres);
     const requete = recontroler
       ? this.fraisApi.verifierIntegrite(anneeScol).pipe(switchMap(() => lecture))
       : lecture;
@@ -213,16 +289,14 @@ export class FraisComponent implements OnInit {
     const anneeScol = this.anneeScol().trim();
     if (!anneeScol) return;
 
-    const statut = this.filterStatut();
     const requestId = ++this.fraisRequestId;
     this.loading.set(true);
     this.fraisError.set(null);
-    this.fraisApi.listEcole(anneeScol, statut || undefined).subscribe({
+    this.fraisApi.listEcole(anneeScol).subscribe({
       next: (list) => {
         if (
           requestId !== this.fraisRequestId ||
-          anneeScol !== this.anneeScol().trim() ||
-          statut !== this.filterStatut()
+          anneeScol !== this.anneeScol().trim()
         ) {
           return;
         }
@@ -298,15 +372,17 @@ export class FraisComponent implements OnInit {
 
     const nextAnnee = a.trim();
     if (!nextAnnee || nextAnnee === this.anneeScol()) return;
+    this.stabiliserVue();
+    this.filtres.set({});
+    this.dernierRecu.set(null);
     this.anneeScol.set(nextAnnee);
     this.closePaiement();
     this.loadAll();
   }
 
   setFiltreStatut(statut: '' | StatutFrais): void {
+    this.stabiliserVue();
     this.filterStatut.set(statut);
-    if (!this.hasLoadContext()) return;
-    this.loadFrais();
   }
 
   toggleCreateForm(): void {
@@ -460,7 +536,8 @@ export class FraisComponent implements OnInit {
         reference: reference || undefined,
       })
       .subscribe({
-        next: () => {
+        next: (recu) => {
+          this.dernierRecu.set(recu);
           this.pSaving.set(false);
           this.toast.show(this.ts.t('frais.toastPaiement'), 'success');
           this.closePaiement();
@@ -522,6 +599,7 @@ export class FraisComponent implements OnInit {
     this.fraisRequestId++;
     this.impayesRequestId++;
     this.dashboard.set(null);
+    this.dernierRecu.set(null);
     this.fraisList.set([]);
     this.impayes.set([]);
     this.dashboardError.set(null);
@@ -574,7 +652,7 @@ export class FraisComponent implements OnInit {
     return this.tOr(`frais.types.${t}`, t);
   }
 
-  modeLabel(m: ModePaiement): string {
+  modeLabel(m: string): string {
     return this.tOr(`frais.modes.${m}`, m);
   }
 
@@ -603,9 +681,14 @@ export class FraisComponent implements OnInit {
     return typeof value === 'number' && Number.isFinite(value) && value > 0;
   }
 
-  sendRappels(): void {
+  async sendRappels(): Promise<void> {
     const anneeScol = this.anneeScol().trim();
     if (this.sendingRappels() || this.impayes().length === 0 || !anneeScol) return;
+    const ok = await this.confirm.confirm({
+      title: this.ts.t('frais.envoyerRappels'),
+      message: this.ts.t('frais.confirmerRelance') + ' ' + anneeScol,
+    });
+    if (!ok || this.sendingRappels() || this.anneeScol().trim() !== anneeScol) return;
     this.sendingRappels.set(true);
     this.fraisApi.sendRappels(anneeScol).subscribe({
       next: (res) => {

@@ -200,6 +200,7 @@ domain(
   A.VALIDATE_OBSERVATION,
 );
 domain('DELETE', 'carnet-numerique/observations/' + id, A.DELETE_OBSERVATION);
+domain('GET', 'logs/' + id + '/export', A.EXPORT);
 domain('GET', 'rgpd/export/' + id + '(?:/pdf)?', A.EXPORT);
 domain('DELETE', 'rgpd/effacement/' + id, A.DELETE);
 domain('POST', 'rgpd/rectification', A.UPDATE_ELEVE);

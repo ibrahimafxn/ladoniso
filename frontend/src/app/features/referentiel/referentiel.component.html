@@ -92,18 +92,18 @@
                 <span>{{ domaine.subjects.length }} matière(s)</span>
               </summary>
               <div class="mali-domain__table-wrap">
-                <table>
+                <table #triMatiere="dnSort" [dnSort]="domaine.subjects">
                   <thead>
                     <tr>
-                      <th>Matière</th>
-                      <th>Évaluation</th>
-                      <th>Heures / semaine</th>
-                      <th>Coef.</th>
-                      <th>Statut</th>
+                      <th dnSortKey="name">Matière</th>
+                      <th dnSortKey="evaluationType">Évaluation</th>
+                      <th dnSortKey="weeklyHours">Heures / semaine</th>
+                      <th dnSortKey="coefficient">Coef.</th>
+                      <th dnSortKey="isRequired">Statut</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (matiere of domaine.subjects; track matiere.code) {
+                    @for (matiere of triMatiere.rows(); track matiere.code) {
                       <tr>
                         <td>
                           <strong>{{ matiere.name }}</strong>

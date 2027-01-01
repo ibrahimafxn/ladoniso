@@ -226,19 +226,19 @@
           <section class="bilan-bloc">
             <h2>{{ ts.t('pilotageNational.2DemographieAmpEquite') }}</h2>
             <div class="bilan-table-wrap">
-              <table class="bilan-table">
+              <table #triC="dnSort" [dnSort]="s.demographie.parCycle" [dnSortValues]="triCyclesValeurs" class="bilan-table">
                 <thead>
                   <tr>
-                    <th>{{ ts.t('pilotageNational.cycle') }}</th>
-                    <th>{{ ts.t('pilotageNational.eleves2') }}</th>
-                    <th>{{ ts.t('pilotageNational.part') }}</th>
-                    <th [title]="ts.t('pilotageNational.ratioElevesEnseignantTitulaire')">
+                    <th dnSortKey="cycle">{{ ts.t('pilotageNational.cycle') }}</th>
+                    <th dnSortKey="nbEleves">{{ ts.t('pilotageNational.eleves2') }}</th>
+                    <th dnSortKey="part">{{ ts.t('pilotageNational.part') }}</th>
+                    <th dnSortKey="ratio" [title]="ts.t('pilotageNational.ratioElevesEnseignantTitulaire')">
                       {{ ts.t('pilotageNational.ratioElEns') }}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (c of s.demographie.parCycle; track c.cycle) {
+                  @for (c of triC.rows(); track c.cycle) {
                     <tr>
                       <td>{{ cycleLabel(c.cycle) }}</td>
                       <td>{{ c.nbEleves | number: '1.0-0' }}</td>
@@ -271,15 +271,15 @@
           <section class="bilan-bloc">
             <h2>{{ ts.t('pilotageNational.3CouvertureDuReseau') }}</h2>
             <div class="bilan-table-wrap">
-              <table class="bilan-table">
+              <table #triT="dnSort" [dnSort]="s.couverture.parType" class="bilan-table">
                 <thead>
                   <tr>
-                    <th>{{ ts.t('pilotageNational.typeDEtablissement') }}</th>
-                    <th>{{ ts.t('pilotageNational.nombre') }}</th>
+                    <th dnSortKey="type">{{ ts.t('pilotageNational.typeDEtablissement') }}</th>
+                    <th dnSortKey="count">{{ ts.t('pilotageNational.nombre') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (t of s.couverture.parType; track t.type) {
+                  @for (t of triT.rows(); track t.type) {
                     <tr>
                       <td>{{ typeLabel(t.type) }}</td>
                       <td>{{ t.count | number: '1.0-0' }}</td>
@@ -294,16 +294,16 @@
             <h2>{{ ts.t('pilotageNational.4ResultatsAcademiques') }}</h2>
             @if (s.resultats.parMatiere.length > 0) {
               <div class="bilan-table-wrap">
-                <table class="bilan-table">
+                <table #triM="dnSort" [dnSort]="s.resultats.parMatiere" class="bilan-table">
                   <thead>
                     <tr>
-                      <th>{{ ts.t('pilotageNational.matiere') }}</th>
-                      <th>{{ ts.t('pilotageNational.moyenne20') }}</th>
-                      <th>{{ ts.t('pilotageNational.notes') }}</th>
+                      <th dnSortKey="matiere">{{ ts.t('pilotageNational.matiere') }}</th>
+                      <th dnSortKey="moyenne">{{ ts.t('pilotageNational.moyenne20') }}</th>
+                      <th dnSortKey="nbNotes">{{ ts.t('pilotageNational.notes') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (m of s.resultats.parMatiere; track m.matiere) {
+                    @for (m of triM.rows(); track m.matiere) {
                       <tr>
                         <td>{{ m.matiere }}</td>
                         <td>{{ m.moyenne }}</td>
@@ -522,17 +522,17 @@
             </div>
 
             <div class="table-scroll alerte-list-wrap">
-              <table class="data-table data-table--dense">
+              <table #triItem="dnSort" [dnSort]="alertes()" class="data-table data-table--dense">
                 <thead>
                   <tr>
-                    <th>{{ ts.t('pilotageNational.sev') }}</th>
-                    <th>{{ ts.t('pilotageNational.drena2') }}</th>
-                    <th>{{ ts.t('pilotageNational.alerte') }}</th>
+                    <th dnSortKey="severite">{{ ts.t('pilotageNational.sev') }}</th>
+                    <th dnSortKey="region">{{ ts.t('pilotageNational.drena2') }}</th>
+                    <th dnSortKey="label">{{ ts.t('pilotageNational.alerte') }}</th>
                     <th class="num">{{ ts.t('pilotageNational.action') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (item of alertes(); track item.region + item.type) {
+                  @for (item of triItem.rows(); track item.region + item.type) {
                     <tr>
                       <td><span class="sev-dot" [attr.data-sev]="item.severite"></span></td>
                       <td>
@@ -601,37 +601,37 @@
             <table class="data-table data-table--rank">
               <thead>
                 <tr>
-                  <th class="sortable" (click)="trier('region')">
-                    {{ ts.t('pilotageNational.drena3')
-                    }}<span class="sort-ind">{{ triIndicateur('region') }}</span>
+                  <th class="sortable" [attr.aria-sort]="sortKey() === 'region' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('region')">{{ ts.t('pilotageNational.drena3')
+                    }}<span class="sort-ind">{{ triIndicateur('region') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('nbEcoles')">
-                    {{ ts.t('pilotageNational.ecoles2')
-                    }}<span class="sort-ind">{{ triIndicateur('nbEcoles') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'nbEcoles' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('nbEcoles')">{{ ts.t('pilotageNational.ecoles2')
+                    }}<span class="sort-ind">{{ triIndicateur('nbEcoles') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('nbEleves')">
-                    {{ ts.t('pilotageNational.eleves5')
-                    }}<span class="sort-ind">{{ triIndicateur('nbEleves') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'nbEleves' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('nbEleves')">{{ ts.t('pilotageNational.eleves5')
+                    }}<span class="sort-ind">{{ triIndicateur('nbEleves') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('tauxFilles')">
-                    {{ ts.t('pilotageNational.filles2')
-                    }}<span class="sort-ind">{{ triIndicateur('tauxFilles') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'tauxFilles' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('tauxFilles')">{{ ts.t('pilotageNational.filles2')
+                    }}<span class="sort-ind">{{ triIndicateur('tauxFilles') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('ratioElevesEnseignant')">
-                    {{ ts.t('pilotageNational.ratio')
-                    }}<span class="sort-ind">{{ triIndicateur('ratioElevesEnseignant') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'ratioElevesEnseignant' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('ratioElevesEnseignant')">{{ ts.t('pilotageNational.ratio')
+                    }}<span class="sort-ind">{{ triIndicateur('ratioElevesEnseignant') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('moyenneAcademique')">
-                    {{ ts.t('pilotageNational.moy20')
-                    }}<span class="sort-ind">{{ triIndicateur('moyenneAcademique') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'moyenneAcademique' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('moyenneAcademique')">{{ ts.t('pilotageNational.moy20')
+                    }}<span class="sort-ind">{{ triIndicateur('moyenneAcademique') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('tauxRecouvrement')">
-                    {{ ts.t('pilotageNational.recouvr')
-                    }}<span class="sort-ind">{{ triIndicateur('tauxRecouvrement') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'tauxRecouvrement' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('tauxRecouvrement')">{{ ts.t('pilotageNational.recouvr')
+                    }}<span class="sort-ind">{{ triIndicateur('tauxRecouvrement') }}</span></button>
                   </th>
-                  <th class="num sortable" (click)="trier('alertes')">
-                    {{ ts.t('pilotageNational.alertes')
-                    }}<span class="sort-ind">{{ triIndicateur('alertes') }}</span>
+                  <th class="num sortable" [attr.aria-sort]="sortKey() === 'alertes' ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                    <button class="region-sort" type="button" data-button-action-ignore (click)="trier('alertes')">{{ ts.t('pilotageNational.alertes')
+                    }}<span class="sort-ind">{{ triIndicateur('alertes') }}</span></button>
                   </th>
                 </tr>
               </thead>
@@ -840,15 +840,15 @@
 
               <h4 class="sub">{{ ts.t('pilotageNational.repartitionParTypeD') }}</h4>
               <div class="table-scroll">
-                <table class="data-table">
+                <table #triT="dnSort" [dnSort]="s.couverture.parType" class="data-table">
                   <thead>
                     <tr>
-                      <th>{{ ts.t('pilotageNational.type') }}</th>
-                      <th class="num">{{ ts.t('pilotageNational.nombre2') }}</th>
+                      <th dnSortKey="type">{{ ts.t('pilotageNational.type') }}</th>
+                      <th dnSortKey="count" class="num">{{ ts.t('pilotageNational.nombre2') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (t of s.couverture.parType; track t.type) {
+                    @for (t of triT.rows(); track t.type) {
                       <tr>
                         <td>{{ typeLabel(t.type) }}</td>
                         <td class="num">{{ t.count }}</td>
@@ -949,16 +949,16 @@
               </div>
             }
             <div class="table-scroll">
-              <table class="data-table">
+              <table #triC="dnSort" [dnSort]="s.demographie.parCycle" [dnSortValues]="triEffectifsValeurs" class="data-table">
                 <thead>
                   <tr>
-                    <th>{{ ts.t('pilotageNational.cycle2') }}</th>
-                    <th class="num">{{ ts.t('pilotageNational.effectif') }}</th>
-                    <th class="num">% {{ ts.t('pilotageNational.duTotal') }}</th>
+                    <th dnSortKey="cycle">{{ ts.t('pilotageNational.cycle2') }}</th>
+                    <th dnSortKey="nbEleves" class="num">{{ ts.t('pilotageNational.effectif') }}</th>
+                    <th dnSortKey="part" class="num">% {{ ts.t('pilotageNational.duTotal') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (c of s.demographie.parCycle; track c.cycle) {
+                  @for (c of triC.rows(); track c.cycle) {
                     <tr>
                       <td>{{ cycleLabel(c.cycle) }}</td>
                       <td class="num">
@@ -1095,19 +1095,20 @@
               <p class="muted">{{ ts.t('pilotageNational.donneesInsuffisantesPourEtablir') }}</p>
             } @else {
               <div class="table-scroll">
-                <table class="data-table data-table--ranking">
+                <table #triE="dnSort" [dnSort]="topEcolesScopees()" class="data-table data-table--ranking">
                   <thead>
                     <tr>
-                      <th class="rang">{{ ts.t('pilotageNational.rang') }}</th>
-                      <th>{{ ts.t('pilotageNational.etablissement') }}</th>
-                      <th>{{ ts.t('pilotageNational.ville') }}</th>
-                      <th>{{ ts.t('pilotageNational.drena4') }}</th>
-                      <th class="num">{{ ts.t('pilotageNational.moyenne203') }}</th>
-                      <th class="num">{{ ts.t('pilotageNational.nbNotes') }}</th>
+                      <th dnSortKey="@index" class="rang">{{ ts.t('pilotageNational.rang') }}</th>
+                      <th dnSortKey="nom">{{ ts.t('pilotageNational.etablissement') }}</th>
+                      <th dnSortKey="ville">{{ ts.t('pilotageNational.ville') }}</th>
+                      <th dnSortKey="region">{{ ts.t('pilotageNational.drena4') }}</th>
+                      <th dnSortKey="moyenne" class="num">{{ ts.t('pilotageNational.moyenne203') }}</th>
+                      <th dnSortKey="nbNotes" class="num">{{ ts.t('pilotageNational.nbNotes') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (e of topEcolesScopees(); track e.ecoleId; let i = $index) {
+                    @for (e of triE.rows(); track e.ecoleId) {
+                      @let i = topEcolesScopees().indexOf(e);
                       <tr [class.row-top]="i < 3">
                         <td class="rang">{{ i + 1 }}</td>
                         <td>
@@ -1161,16 +1162,16 @@
                 <p class="muted">{{ ts.t('pilotageNational.aucunPaiementEnregistre') }}</p>
               } @else {
                 <div class="table-scroll">
-                  <table class="data-table">
+                  <table #triP="dnSort" [dnSort]="s.financier.parMode" class="data-table">
                     <thead>
                       <tr>
-                        <th>{{ ts.t('pilotageNational.mode') }}</th>
-                        <th class="num">{{ ts.t('pilotageNational.transactions') }}</th>
-                        <th class="num">{{ ts.t('pilotageNational.volume') }}</th>
+                        <th dnSortKey="mode">{{ ts.t('pilotageNational.mode') }}</th>
+                        <th dnSortKey="count" class="num">{{ ts.t('pilotageNational.transactions') }}</th>
+                        <th dnSortKey="total" class="num">{{ ts.t('pilotageNational.volume') }}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (p of s.financier.parMode; track p.mode) {
+                      @for (p of triP.rows(); track p.mode) {
                         <tr>
                           <td>{{ modeLabel(p.mode) }}</td>
                           <td class="num">{{ p.count }}</td>

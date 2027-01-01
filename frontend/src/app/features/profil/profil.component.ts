@@ -35,7 +35,10 @@ export class ProfilComponent implements OnInit {
   readonly photoUrl = this.profilePhoto.photoUrl;
 
   telephone = signal('');
-  smsOptIn = signal(true);
+  smsOptIn = signal(false);
+  whatsappOptIn = signal(false);
+  contactReady = signal(false);
+  contactError = signal(false);
   saving = signal(false);
   readonly placeholderTelephone = () => placeholderTelephonePourCompte(this.user());
 
@@ -60,9 +63,7 @@ export class ProfilComponent implements OnInit {
   mfaError = signal<string | null>(null);
 
   ngOnInit() {
-    const u = this.user();
-    this.telephone.set(u?.telephone ?? '');
-    this.smsOptIn.set(u?.smsOptIn !== false);
+    this.loadContact();
     // this.photoUrl (ProfilePhotoService) se charge et se synchronise seul.
     this.chargerStatutMfa();
   }
@@ -163,13 +164,29 @@ export class ProfilComponent implements OnInit {
     });
   }
 
+  loadContact() {
+    this.contactError.set(false);
+    this.contactReady.set(false);
+    this.http.get<{telephone: string | null; smsOptIn: boolean; whatsappOptIn: boolean}>(`${environment.apiUrl}/auth/me/contact`)
+      .subscribe({
+        next: contact => {
+          this.telephone.set(contact.telephone ?? '');
+          this.smsOptIn.set(contact.smsOptIn === true);
+          this.whatsappOptIn.set(contact.whatsappOptIn === true);
+          this.contactReady.set(true);
+        },
+        error: () => this.contactError.set(true),
+      });
+  }
+
   save() {
-    if (this.saving()) return;
+    if (this.saving() || !this.contactReady()) return;
     this.saving.set(true);
     this.http
       .patch(`${environment.apiUrl}/auth/me`, {
         telephone: this.telephone() || null,
         smsOptIn: this.smsOptIn(),
+        whatsappOptIn: this.whatsappOptIn(),
       })
       .subscribe({
         next: () => {

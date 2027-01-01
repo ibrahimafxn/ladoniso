@@ -1,5 +1,6 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ACTION_LABELS, actionBadge, entryLabel } from './audit-presentation';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
@@ -42,7 +43,7 @@ interface BarreJour {
 @Component({
   selector: 'app-journal',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, ActionButtonDirective],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
 })
@@ -108,21 +109,56 @@ export class JournalComponent implements OnInit {
   }
 
   // ── Chargements ──────────────────────────────────────────────────────────
+  readonly exporting = signal(false);
+  readonly exportError = signal('');
+  readonly invalidPeriod = computed(() => !!this.from() && !!this.to() && this.from() > this.to());
+  private exportRequest?: Subscription;
+
+  private filters() {
+    return {
+      action: this.action() || undefined,
+      userId: this.userId() || undefined,
+      categorie: this.categorie() || undefined,
+      success: this.succes() === '' ? undefined : this.succes() === 'true',
+      from: this.from() || undefined,
+      to: this.borneFin(),
+    };
+  }
+
+  exportCsv() {
+    if (this.loading() || this.exporting() || !this.total() || this.invalidPeriod() || this.journalErreur()) return;
+    this.exportError.set('');
+    this.exporting.set(true);
+    this.exportRequest = this.logsApi.exportSchool(this.ecoleId, this.filters())
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.exporting.set(false)))
+      .subscribe({
+        next: blob => {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `journal-${this.toInputDate(new Date())}.csv`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        error: err => this.exportError.set(err.status === 413 ? 'journal.exportLimit' : 'journal.exportError'),
+      });
+  }
+
   load() {
+    this.exportRequest?.unsubscribe();
+    this.exportError.set('');
     this.journalRequest?.unsubscribe();
     this.journalErreur.set(false);
+    if (this.invalidPeriod()) {
+      this.entries.set([]);
+      this.total.set(0);
+      this.pages.set(1);
+      this.loading.set(false);
+      return;
+    }
     this.loading.set(true);
     this.journalRequest = this.logsApi
-      .getAll(this.ecoleId, {
-        page: this.page(),
-        limit: 50,
-        action: this.action() || undefined,
-        userId: this.userId() || undefined,
-        categorie: this.categorie() || undefined,
-        success: this.succes() === '' ? undefined : this.succes() === 'true',
-        from: this.from() || undefined,
-        to: this.borneFin(),
-      })
+      .getAll(this.ecoleId, { page: this.page(), limit: 50, ...this.filters() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (r) => {
@@ -143,6 +179,11 @@ export class JournalComponent implements OnInit {
 
   loadStats() {
     this.statsRequest?.unsubscribe();
+    if (this.invalidPeriod()) {
+      this.stats.set(null);
+      this.statsLoading.set(false);
+      return;
+    }
     this.statsLoading.set(true);
     this.statsErreur.set(false);
     this.statsRequest = this.logsApi
@@ -288,6 +329,7 @@ export class JournalComponent implements OnInit {
 
   formatDate(ts: string) {
     return new Date(ts).toLocaleString('fr-FR', {
+      timeZone: 'UTC',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -299,6 +341,7 @@ export class JournalComponent implements OnInit {
 
   formatDateCourte(ts: string) {
     return new Date(ts).toLocaleString('fr-FR', {
+      timeZone: 'UTC',
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',

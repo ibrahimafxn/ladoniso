@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -16,7 +17,7 @@ interface TriggerRow {
 @Component({
   selector: 'app-sms-settings',
   standalone: true,
-  imports: [ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
+  imports: [ListSort, SortHeader, ModuleBarComponent, CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './sms-settings.component.html',
   styleUrl: './sms-settings.component.scss',
 })
@@ -33,7 +34,12 @@ export class SmsSettingsComponent implements OnInit {
 
   /** Valeurs issues du backend : on retombe sur la valeur brute si non traduite. */
   triggerLabel(trigger: string): string {
-    return this.tOr(`smsSettings.triggers.${trigger}.label`, trigger);
+    const names: Record<string, string> = {
+      ABSENCE: 'absence', MESSAGE: 'message', BULLETIN: 'bulletin',
+      PAIEMENT_CONFIRME: 'paiementConfirme', PAIEMENT_RETARD: 'paiementRetard',
+      COMPTE_CREE: 'compteCree', AGENDA_J1: 'agendaJ1',
+    };
+    return this.tOr(`smsSettings.triggers.${names[trigger] ?? trigger}.label`, trigger);
   }
 
   statusLabel(status: string): string {
@@ -49,11 +55,8 @@ export class SmsSettingsComponent implements OnInit {
 
   readonly triggers: TriggerRow[] = [
     { key: 'absenceEnabled', i18n: 'absence' },
-    { key: 'messageEnabled', i18n: 'message' },
-    { key: 'bulletinEnabled', i18n: 'bulletin' },
+    { key: 'paiementConfirmeEnabled', i18n: 'paiementConfirme' },
     { key: 'paiementRetardEnabled', i18n: 'paiementRetard' },
-    { key: 'compteCreéEnabled', i18n: 'compteCree' },
-    { key: 'agendaJ1Enabled', i18n: 'agendaJ1' },
   ];
 
   logStatusClass = computed(() => (status: string) => {

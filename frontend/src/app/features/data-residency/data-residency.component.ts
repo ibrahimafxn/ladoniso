@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBannerComponent } from '../../shared/module-banner/module-banner.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-data-residency',
   standalone: true,
-  imports: [ModuleBarComponent, ModuleBannerComponent, CommonModule],
+  imports: [ListSort, SortHeader, ModuleBarComponent, ModuleBannerComponent, CommonModule],
   templateUrl: './data-residency.component.html',
   styleUrls: ['./data-residency.component.scss'],
 })

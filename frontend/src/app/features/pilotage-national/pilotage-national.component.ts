@@ -1,3 +1,4 @@
+import { ListSort, SortHeader } from '../../shared/sort/list-sort';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -149,7 +150,7 @@ const SECTIONS = [
 @Component({
   selector: 'app-pilotage-national',
   standalone: true,
-  imports: [
+  imports: [ListSort, SortHeader,
     ModuleBarComponent,
     CommonModule,
     FormsModule,
@@ -161,6 +162,10 @@ const SECTIONS = [
   styleUrls: ['./pilotage-national.component.scss'],
 })
 export class PilotageNationalComponent implements OnInit, OnDestroy {
+  readonly triEffectifsValeurs = { part: (r: { nbEleves: number }) => r.nbEleves };
+
+  readonly triCyclesValeurs = { part: (r: { nbEleves: number }) => r.nbEleves, ratio: (r: { cycle: string }) => this.ratioPourCycle(this.synthese()?.demographie.ratioParCycle ?? [], r.cycle) };
+
   readonly ts = injectPilotageTranslations();
 
   private api = inject(PilotageNationalApiService);
@@ -254,7 +259,7 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
 
   /** Indicateur de tri (▲/▼) pour l'en-tête de colonne, ou '' si inactive. */
   triIndicateur(key: RegionSortKey): string {
-    if (this.sortKey() !== key) return '';
+    if (this.sortKey() !== key) return '↕';
     return this.sortDir() === 'asc' ? '▲' : '▼';
   }
 

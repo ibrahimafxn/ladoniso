@@ -1,3 +1,4 @@
+import { PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -5,6 +6,9 @@ import {
   IsOptional,
   IsEnum,
   IsNumber,
+  IsInt,
+  Matches,
+  ValidateIf,
   IsArray,
   Min,
   ValidateNested,
@@ -19,9 +23,10 @@ import {
 
 export class EquipementLocalDto {
   @IsString()
+  @Matches(/\S/)
   nom: string;
 
-  @IsNumber()
+  @IsInt()
   @Min(1)
   quantite: number;
 
@@ -31,16 +36,17 @@ export class EquipementLocalDto {
 
 export class CreateFacilityDto {
   @IsString()
+  @Matches(/\S/)
   nom: string;
 
   @IsEnum(TypeLocal)
   type: TypeLocal;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(SousTypeLocal)
   sousType?: SousTypeLocal;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(UsageLocal)
   usage?: UsageLocal;
 
@@ -52,20 +58,20 @@ export class CreateFacilityDto {
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt()
   @Min(1)
   capacite?: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(EtatLocal)
   etat?: EtatLocal;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @IsString({ each: true })
   equipements?: string[];
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => EquipementLocalDto)
@@ -79,16 +85,20 @@ export class CreateFacilityDto {
   @IsString()
   commentaires?: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   besoinUrgent?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(NiveauUrgenceInfrastructure)
   niveauUrgence?: NiveauUrgenceInfrastructure;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @IsString({ each: true })
   photosJustificatives?: string[];
 }
+
+export class UpdateFacilityDto extends PartialType(CreateFacilityDto, {
+  skipNullProperties: false,
+}) {}

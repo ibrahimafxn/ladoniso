@@ -1,6 +1,7 @@
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { forkJoin } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -39,6 +40,7 @@ export class WhatsappComponent implements OnInit {
 
   sections = signal<SectionGroup[]>([]);
   loading = signal(true);
+  loadError = signal(false);
   whatsappEcole = signal<string | null>(null);
   paysEcole = signal<string | null>(null);
   selectedSection = signal<string | null>(null);
@@ -77,18 +79,25 @@ export class WhatsappComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.schoolsApi.getMonEcole().subscribe({
-      next: (school) => {
+    this.loadContacts();
+  }
+
+  loadContacts(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.sections.set([]);
+    forkJoin({
+      school: this.schoolsApi.getMonEcole(),
+      sections: this.http.get<SectionGroup[]>(`${environment.apiUrl}/parents/par-section`),
+    }).subscribe({
+      next: ({ school, sections }) => {
         this.whatsappEcole.set(school.whatsappNumero ?? null);
         this.paysEcole.set(school.pays ?? null);
-      },
-    });
-    this.http.get<SectionGroup[]>(`${environment.apiUrl}/api/v1/parents/par-section`).subscribe({
-      next: (data) => {
-        this.sections.set(data);
+        this.sections.set(sections);
         this.loading.set(false);
       },
       error: () => {
+        this.loadError.set(true);
         this.loading.set(false);
       },
     });

@@ -1,3 +1,5 @@
+import { SortMenu } from '../../shared/sort/sort-menu';
+import { ListSort, SortHeader, Order, orderRows } from '../../shared/sort/list-sort';
 import { ModuleSearchComponent } from '../../shared/module-search/module-search.component';
 import { ModuleBarComponent } from '../../shared/module-bar/module-bar.component';
 import { Component, inject, signal, computed, linkedSignal, OnInit } from '@angular/core';
@@ -45,11 +47,14 @@ import { CURRICULUM_ML } from '../../core/constants/curriculum-mali';
 @Component({
   selector: 'app-sections',
   standalone: true,
-  imports: [ModuleSearchComponent, ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
+  imports: [SortMenu, ListSort, SortHeader, ModuleSearchComponent, ModuleBarComponent, CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './sections.component.html',
   styleUrls: ['./sections.component.scss'],
 })
 export class SectionsComponent implements OnInit {
+  readonly triListe = signal<Order | null>(null);
+  readonly triPresencesValeurs = { statut: (e: { _id: string }) => this.presenceOf(e._id)?.statut, note: (e: { _id: string }) => this.presenceOf(e._id)?.note };
+
   private sectionsApi = inject(SectionsApiService);
   private params = inject(ActivatedRoute).snapshot.queryParamMap;
   readonly dossierId = this.params.get('dossier')?.match(/^[a-f0-9]{24}$/i)?.[0];
@@ -179,7 +184,7 @@ export class SectionsComponent implements OnInit {
     const byNiveau = n
       ? visibles.filter((section) => this.niveauCanonique(section.niveau) === n)
       : visibles;
-    return smartFilter(byNiveau, this.searchSections(), ['nom', 'niveau', 'anneeScol']);
+    return orderRows(smartFilter(byNiveau, this.searchSections(), ['nom', 'niveau', 'anneeScol']), this.triListe());
   });
 
   onSearchSections(q: string): void {
@@ -207,6 +212,7 @@ export class SectionsComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
+  readonly localACompleter = signal<string | null>(null);
 
   // Détail section
   selectedSectionId = signal<string | null>(null);
@@ -509,6 +515,7 @@ export class SectionsComponent implements OnInit {
       .pipe(finalize(() => this.enregistrement.set(false)))
       .subscribe({
         next: (created) => {
+          this.localACompleter.set(created.localACompleter ? created.localId ?? null : null);
           this.success.set(`Classe ${created.nom} créée pour ${created.anneeScol}.`);
           this.classeCreee.set(
             codeTarif(created.niveau) === this.niveauDemande ? created._id : null,
